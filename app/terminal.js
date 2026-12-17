@@ -28,7 +28,7 @@ root.PartisanTerminal=function(h){
     if(version!==epoch)return false;
     balance={...b,holdings:Array.isArray(b.holdings)?b.holdings:[]};orders=Array.isArray(o.items)?o.items:[];updated=h.time();
     notice(locked?'응답 미확인 주문이 있습니다. 중복 전송을 막았습니다. 당일 주문내역을 대조하세요.':`${s.envName} 서버 · ${s.armed?'주문 허용 중':'주문 정지 상태'} · 주문은 매번 확인 후 전송합니다.`);
-   }else{balance=null;orders=[];notice(s.acctMsg||'주문 서버 미설정 · 맥: bash 맥에서_실행.command --trade 로 실행하세요.');}
+   }else{balance=null;orders=[];notice(s.acctMsg||'주문 서버 미설정 · 실행기를 주문 기능으로 다시 켜세요. 윈도우: 윈도우_뒤에서_켜기.bat --trade · 맥: 맥에서_실행.command --trade');}
    render();return true;
   }catch(e){if(version===epoch){status=null;balance=null;orders=[];notice('계좌 조회 실패 · '+e.message);render();}return false;}
   finally{refreshing=false;}
