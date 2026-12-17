@@ -8,7 +8,7 @@ const root=path.resolve(__dirname,'..');const artifacts=path.join(root,'work','t
  const page=await browser.newPage({viewport:{width:1600,height:1100}}),errors=[],requests=[];
  page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',r=>{requests.push(r.request().url());const u=new URL(r.request().url());if(u.port===String(server.address().port))return r.continue();return r.abort();});
  await page.goto(`http://127.0.0.1:${server.address().port}/partisan_investment.html`,{waitUntil:'networkidle'});
- await page.getByRole('heading',{name:'다음 기회를 찾는 곳.'}).waitFor();assert.equal(await page.locator('#watchList .watch-item').count(),0);await page.locator('[data-page=workspace]').click();await page.getByRole('heading',{name:'가격보다 먼저, 흐름을 보세요.'}).waitFor();assert.deepEqual(errors,[]);
+ await page.getByRole('heading',{name:'조건검색',exact:true}).waitFor();assert.equal(await page.locator('#watchList .watch-item').count(),0);await page.locator('[data-page=workspace]').click();await page.getByRole('heading',{name:'불러온 시세가 없습니다.'}).waitFor();assert.deepEqual(errors,[]);
  const series=Object.fromEntries(['111111','222222','333333'].map((code,i)=>[code,{name:['가상 알파','가상 베타','가상 감마'][i],bars:fixtures()}]));
  await page.locator('#fileInput').setInputFiles({name:'fixtures.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({series}))});await page.waitForFunction(()=>document.querySelector('#chartEmpty').hidden);
  await page.locator('#connectionStatus').evaluate(el=>el.textContent='● 가상 데이터로 화면 검증 중');

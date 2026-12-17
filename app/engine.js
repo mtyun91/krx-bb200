@@ -3,7 +3,7 @@
 'use strict';
 const VERSION='2.0';
 const DEFAULTS=Object.freeze({capital:10000000,riskPct:.5,totalRiskPct:2,maxPositionPct:20,maxPositions:5,minValue:10,feePct:.01,taxPct:.2,slipPct:.05,confirmation:2,minuteRequired:true});
-const PHASES=Object.freeze({DATA:{name:'자료 부족',color:'#94a3b8',action:'200일 이상 시세를 먼저 확보하세요'},BASE:{name:'기반 형성',color:'#8b97a7',action:'가격 정리와 이전 상승 흔적을 관찰하세요'},WAIT:{name:'첫 시도 · 대기',color:'#b48239',action:'상단 접근만으로 진입하지 말고 지지·재돌파를 기다리세요'},READY:{name:'준비된 돌파',color:'#087f77',action:'분봉과 구조 손절 거리로 진입 가격을 점검하세요'},HOLD:{name:'추세 유지',color:'#358a94',action:'5일선 흔들림보다 지지 구조와 거래 흐름을 보세요'},PULLBACK:{name:'정상 눌림 후보',color:'#738ac1',action:'줄어든 매도 거래량과 지지 회복을 확인하세요'},WEAK:{name:'힘 약화',color:'#c78040',action:'추가 매수를 멈추고 반등 실패 여부를 확인하세요'},FAIL:{name:'구조 훼손',color:'#b85b63',action:'보유분의 축소·청산 계획을 확인하세요'}});
+const PHASES=Object.freeze({DATA:{name:'자료 부족',color:'#94a3b8',action:'200일 이상 시세를 먼저 확보하세요'},BASE:{name:'기반 형성',color:'#8b97a7',action:'가격 정리와 이전 상승 흔적을 관찰하세요'},WAIT:{name:'첫 시도 · 대기',color:'#b48239',action:'상단 접근만으로 진입하지 말고 지지·재돌파를 기다리세요'},READY:{name:'준비된 돌파',color:'#087f77',action:'분봉과 구조 손절 거리로 진입 가격을 점검하세요'},HOLD:{name:'추세 유지',color:'#358a94',action:'5일선 이탈만으로 팔지 말고 지지 구조와 거래량을 함께 점검하세요'},PULLBACK:{name:'정상 눌림 후보',color:'#738ac1',action:'줄어든 매도 거래량과 지지 회복을 확인하세요'},WEAK:{name:'힘 약화',color:'#c78040',action:'추가 매수를 멈추고 반등 실패 여부를 확인하세요'},FAIL:{name:'구조 훼손',color:'#b85b63',action:'보유분의 축소·청산 계획을 확인하세요'}});
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
 const min=a=>a.length?Math.min(...a):null,max=a=>a.length?Math.max(...a):null;
