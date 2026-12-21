@@ -2,8 +2,9 @@
 // 입력 bars는 PartisanEngine.indicators 결과(ma20·ma60·atr·vol20·value20 포함). 판정은 i봉 종가까지의 정보만 쓴다.
 (function(root){
 'use strict';
-const VERSION='sig-1';
-const P=Object.freeze({brkLook:20,brkVol:1.5,brkClv:.6,brkExt:3,stopAtr:2,pbLook:5,pbTouch:.5,pbStopAtr:.2,exitLook:10,exitVol:1.2,maxHold:20,targetR:2,creditRate:9,minTrades:30,minOos:15});
+const VERSION='sig-2';
+// 기본값은 사용자 습관 기준(2026-12-21): 신용 3~10일 스윙 → 최대 12거래일 · 손절은 지지가 깨질 때 → 넓은 손절(2.5 ATR, 눌림 저점 −0.3 ATR) · 돌파·눌림 같은 비중 · 신용 이자 연 9%
+const P=Object.freeze({brkLook:20,brkVol:1.5,brkClv:.6,brkExt:3,stopAtr:2.5,pbLook:5,pbTouch:.5,pbStopAtr:.3,exitLook:10,exitVol:1.2,maxHold:12,targetR:2,creditRate:9,minTrades:30,minOos:15});
 // 사용자가 조정하는 수치: [이름, 최소, 최대, 단위]
 const FIELDS=Object.freeze({
  brkLook:['돌파 기준 고가 기간',5,120,'일'],brkVol:['돌파 거래량 배수',1,10,'배'],brkClv:['돌파 종가 위치 하한',0,1,'(0~1)'],brkExt:['20일선 과열 한도',.5,10,'ATR'],stopAtr:['돌파 손절 폭',.5,6,'ATR'],

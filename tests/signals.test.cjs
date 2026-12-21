@@ -11,7 +11,7 @@ function breakout(){const t=days(140),rows=[];let p=10000;
 let n=0;const test=(name,fn)=>{fn();n++;console.log('PASS',name);};
 test('breakout rule fires with exact numbers',()=>{const bars=E.indicators(breakout());const c=S.check(bars,130,{minValue:0});const brk=c.items[0];
  assert.equal(brk.id,'BRK');assert(brk.hit,JSON.stringify(brk.conds));assert(brk.conds.every(x=>typeof x.value==='string'&&x.value.length));
- assert(Math.abs(brk.stop-(bars[130].c-2*bars[130].atr))<1e-6);assert(Math.abs(brk.target-(brk.entry+2*(brk.entry-brk.stop)))<1e-6);
+ assert(Math.abs(brk.stop-(bars[130].c-S.P.stopAtr*bars[130].atr))<1e-6);assert(Math.abs(brk.target-(brk.entry+2*(brk.entry-brk.stop)))<1e-6);
  const before=S.check(bars,129,{minValue:0}).items[0];assert(!before.hit,'no breakout before the bar');});
 test('liquidity condition uses settings.minValue',()=>{const bars=E.indicators(breakout());const c=S.check(bars,130,{minValue:1e9});assert(!c.items[0].hit);assert.equal(c.items[0].conds.at(-1).ok,false);});
 test('no lookahead: future bars do not change a past check',()=>{const rows=breakout();const a=S.check(E.indicators(rows.slice(0,131)),130,{minValue:0}),b=S.check(E.indicators(rows),130,{minValue:0});
