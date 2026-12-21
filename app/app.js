@@ -13,6 +13,7 @@ function name(code){if(!code)return '종목을 선택하세요';return state.mas
 function save(){const data={version:2,htsMigrated:true,settings:state.settings,watch:state.watch,selected:state.selected,notes:state.notes,cash:state.cash,positions:state.positions,agendas:state.agendas,log:state.log,track:state.track};try{localStorage.setItem(storageKey(),JSON.stringify(data));}catch(_){notify('브라우저 저장 공간이 부족합니다. 기록을 내보내세요.');}}
 function load(){
  try{const d=JSON.parse(localStorage.getItem(storageKey())||'null');if(d?.version===2){for(const k of Object.keys(E.DEFAULTS))if(typeof d.settings?.[k]===typeof E.DEFAULTS[k])state.settings[k]=d.settings[k];
+ if(window.PartisanSignals&&d.settings?.signal&&typeof d.settings.signal==='object')state.settings.signal=window.PartisanSignals.clean(d.settings.signal);
  state.watch=Array.isArray(d.watch)?d.watch.filter(c=>/^[0-9A-Z]{6}$/.test(c)):state.watch;
  if(!d.htsMigrated){const reference=['067310','085660','214430','383220','251270','005930'];if(state.watch.length===6&&reference.every(c=>state.watch.includes(c))&&!d.notes?.length&&!Object.keys(d.positions||{}).length&&!d.log?.length)state.watch=[];}state.selected=state.watch.includes(d.selected)?d.selected:state.watch[0]||null;
  state.notes=Array.isArray(d.notes)?d.notes.slice(0,500):[];state.cash=Number.isFinite(d.cash)&&d.cash>=0?d.cash:state.settings.capital;state.positions=d.positions&&typeof d.positions==='object'?d.positions:{};state.agendas=Array.isArray(d.agendas)?d.agendas.slice(0,100):[];state.log=Array.isArray(d.log)?d.log.slice(0,300):[];state.track=d.track&&typeof d.track==='object'?d.track:{};
@@ -152,6 +153,8 @@ $('connectForm').addEventListener('submit',async e=>{e.preventDefault();const bu
  if(state.mode!==mode){save();state.mode=mode;state.data={};state.minutes={};state.notes=[];state.positions={};state.agendas=[];state.log=[];state.settings={...E.DEFAULTS};state.cash=E.DEFAULTS.capital;state.watch=[];state.selected=null;state.monitor=false;load();}
  $('bridgeToken').value='';$('connectDialog').close();$('connectionStatus').textContent=health.demo?'● 가상 시세 연결':'● 시세 연결됨';$('connectionStatus').className='connection live';try{setMaster(await bridge('/krx/master',{}));}catch(_){notify('종목 목록을 받지 못했습니다. 코드로 검색할 수 있습니다.');}loadScreener();renderScreener();await terminal.refresh();await refreshWatch();renderPortfolio();notify(health.demo?'가상 시세 모드입니다. 실제 종목 성과로 해석하지 마세요.':'시세 연결 완료 · 조건검색을 실행하거나 주문 · 잔고에서 계좌를 확인하세요.');
  }catch(err){state.connection.ok=false;state.connection.token='';state.monitor=false;$('monitorBtn').textContent='자동 관찰 시작';$('connectionStatus').textContent='● 연결 안 됨';$('connectionStatus').className='connection';$('connectionError').textContent=err.message;if(e.autoConnect)$('connectionStatus').textContent='● 자동 연결 실패 · 연결을 누르세요';}finally{button.disabled=false;}});
+$('signalForm').addEventListener('input',()=>{clearTimeout(sigPreview.t);sigPreview.t=setTimeout(sigPreview,250);});
+$('signalForm').addEventListener('submit',e=>{e.preventDefault();if(!$('signalForm').reportValidity())return;state.settings.signal=SG.clean(sigFormValues());save();$('signalDialog').close();log('신호 조건 변경','',JSON.stringify(state.settings.signal));renderChart();renderSigReport();notify(sigFresh()?'신호 조건 저장':'신호 조건 저장 · 성적표 다시 계산 필요');});
 $('settingsForm').addEventListener('submit',e=>{e.preventDefault();if(!$('settingsForm').reportValidity())return;for(const input of $('settingsFields').querySelectorAll('input'))state.settings[input.name]=Number(input.value);state.settings.minuteRequired=$('minuteRequired').checked;
  for(const d of Object.values(state.data))d.analysis=E.timeline(d.bars,state.settings);btResult=null;save();$('settingsDialog').close();renderWatch();renderChart();renderPortfolio();renderLab();});
 $('annotationForm').addEventListener('submit',e=>{e.preventDefault();if(!rangeDraft)return;state.notes.unshift({...rangeDraft,id:crypto.randomUUID(),role:$('annotationRole').value,note:$('annotationNote').value.trim().slice(0,1500),at:now().text});state.notes=state.notes.slice(0,500);save();$('annotationDialog').close();chart.markMode=false;$('annotateBtn').classList.remove('primary');renderChart();renderLab();notify('구간 의미와 당시 특징을 저장했습니다. 매수·매도 정답으로 자동 적용하지 않습니다.');});
@@ -162,6 +165,7 @@ $('fileInput').addEventListener('change',async()=>{try{if($('fileInput').files[0
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;try{
  if(b.dataset.lens){aiLens=b.dataset.lens;aiShow();aiRun(false);return;}
  if(b.dataset.sigTicket){sigTicket(b.dataset.sigTicket);return;}
+ if(b.dataset.sigParams){sigParamsDialog();return;}
  if(b.hasAttribute('data-close')){b.closest('dialog').close();return;}
  if(b.dataset.screenOpen){page('workspace');await select(b.dataset.screenOpen);return;}
  if(b.dataset.screenWatch){const code=b.dataset.screenWatch;if(!state.watch.includes(code))state.watch.push(code);save();renderWatch();renderScreener();return;}
@@ -189,7 +193,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  case 'screenPrev':screen.page=Math.max(0,screen.page-1);renderScreener();break;
  case 'screenNext':screen.page++;renderScreener();break;
  case 'prepareBroker':ticket(holding(state.selected)?'SELL':'BUY');break;
- case 'chartBuy':ticket('BUY');break;case 'aiBtn':aiOpen();break;case 'sigReportBtn':await runSignalReport();break;case 'aiRun':aiRun(true);break;case 'chartSell':ticket('SELL');break;
+ case 'chartBuy':ticket('BUY');break;case 'aiBtn':aiOpen();break;case 'sigReportBtn':await runSignalReport();break;case 'sigParamsBtn':sigParamsDialog();break;case 'sigDefaults':sigParamsFill(SG.P);break;case 'aiRun':aiRun(true);break;case 'chartSell':ticket('SELL');break;
 
  case 'tvBtn':setEngine('tv');break;case 'indBtn':$('indMenu').hidden=!$('indMenu').hidden;if(!$('indMenu').hidden&&tv){const on=tv.indicators();$('indMenu').querySelectorAll('[data-ind]').forEach(x=>x.checked=!!on[x.dataset.ind]);}break;case 'hlineBtn':case 'trendBtn':{if(!tv||!state.selected)break;const m=tv.setMode(b.id==='hlineBtn'?'hline':'trend');$('hlineBtn').classList.toggle('active',m==='hline');$('trendBtn').classList.toggle('active',m==='trend');if(m)notify(m==='hline'?'차트에서 선을 그을 가격을 누르세요':'추세선 시작점을 누르세요');break;}case 'clearDrawBtn':if(tv&&state.selected){tv.clearDrawings();notify('이 종목의 선을 지웠습니다');}break;case 'appVersion':location.reload();break;case 'classicBtn':setEngine('classic');break;
  case 'latestBtn':state.index=null;chart.latest();tv?.latest();renderDecision();break;
@@ -287,11 +291,12 @@ async function aiRun(force){const code=state.selected,lens=aiLens,k=code+'|'+len
 const SG=window.PartisanSignals,SIG_KEY='partisan.v2.sigreport';
 let sigReport=(()=>{try{const r=JSON.parse(localStorage.getItem(SIG_KEY)||'null');return r&&SG&&r.version===SG.VERSION?r:null;}catch(_){return null;}})();
 const sgn=(v,d=2)=>v==null||!Number.isFinite(v)?'—':(v>=0?'+':'')+v.toFixed(d);
-function sigStat(id){if(!sigReport)return '';if(id==='EXIT'){const x=sigReport.exit;return x?.n?`과거 ${x.n}회 · 10일 뒤 평균 ${sgn(x.r10,1)}% (평소 ${sgn(x.base,1)}%) · ${x.down.toFixed(0)}% 하락`:'과거 표본 없음';}
+function sigFresh(){return !!sigReport&&sigReport.key===SG.key(state.settings)&&sigReport.minValue===state.settings.minValue;}
+function sigStat(id){if(!sigReport)return '';if(!sigFresh())return '조건이 바뀌어 성적표 다시 계산 필요';if(id==='EXIT'){const x=sigReport.exit;return x?.n?`과거 ${x.n}회 · 10일 뒤 평균 ${sgn(x.r10,1)}% (평소 ${sgn(x.base,1)}%) · ${x.down.toFixed(0)}% 하락`:'과거 표본 없음';}
  const st=sigReport.rules?.[id];return st?.n?`과거 ${st.n}건 · 승률 ${st.win.toFixed(0)}% · 평균 ${sgn(st.avgRc)}R(이자 포함) · ${st.verdict}`:'과거 표본 없음';}
 function signalSection(d,i,historical){if(!SG)return '';const c=SG.check(d.bars,i,state.settings);
  if(!c)return '<section class="decision-section"><h3>정밀 신호</h3><p class="small-note">70일 이상 시세 필요</p></section>';
- return `<section class="decision-section sig-box"><h3>정밀 신호</h3>${c.items.map(s=>{const ex=s.id==='EXIT';
+ return `<section class="decision-section sig-box"><h3>정밀 신호<button class="text-button" data-sig-params="1">조건 수치</button></h3>${c.items.map(s=>{const ex=s.id==='EXIT';
   return `<div class="sig${s.hit?' hit':''}${ex?' exit':''}" data-sig="${s.id}"><div class="sig-head"><b>${SG.RULES[s.id].name}</b><span>${s.hit?(ex?'발생':'충족'):ex?'없음':`${s.met}/${s.conds.length}`}</span></div>
   <ul>${s.conds.map(x=>`<li class="${x.ok?'ok':''}"><i>${x.ok?'✓':'·'}</i><span>${esc(x.label)}</span><em>${esc(x.value)}</em></li>`).join('')}</ul>
   ${s.entry!=null&&s.valid?`<div class="sig-px"><span>진입 <b>${money(s.entry)}</b></span><span>손절 <b>${money(s.stop)}</b> −${s.riskPct.toFixed(1)}%</span><span>목표 <b>${money(s.target)}</b></span></div>`:''}
@@ -314,12 +319,19 @@ async function runSignalReport(){const btn=$('sigReportBtn');btn.disabled=true;$
 function renderSigReport(){const el=$('sigReportBody');if(!el||!SG)return;if(!sigReport){el.innerHTML='<div class="empty-note">아직 계산하지 않았습니다. 저장된 일봉 전체로 신호마다 과거 성적을 냅니다.</div>';return;}
  const r=sigReport,P=r.params,row=(id,st)=>{const c=st.verdict==='검증 통과'?'pass':st.verdict==='검증 실패'?'fail':'';return `<tr><td><b>${SG.RULES[id].name}</b><small>${esc(SG.RULES[id].desc)}</small></td><td>${st.n||0}</td><td>${st.n?st.win.toFixed(0)+'%':'—'}</td><td>${sgn(st.avgR)}R</td><td>${sgn(st.avgRc)}R</td><td>${st.pf?st.pf.toFixed(2):'—'}</td><td>${st.n?'−'+st.mdd.toFixed(1)+'R':'—'}</td><td>${st.n?st.hold.toFixed(1)+'일':'—'}</td><td>${st.is?.n||0}건 ${sgn(st.is?.avgRc)}R</td><td>${st.oos?.n||0}건 ${sgn(st.oos?.avgRc)}R</td><td class="verdict ${c}">${st.verdict}</td></tr>`;};
  const x=r.exit||{};
- el.innerHTML=`<p class="small-note">${r.codes}종목 · 앞 70% / 뒤 30% 경계 ${r.cut?date(r.cut):'—'} · ${new Date(r.at).toLocaleString('ko-KR')}</p>
+ el.innerHTML=`${sigFresh()?'':'<div class="historical-banner">조건 수치나 거래대금 기준이 바뀌었습니다. 아래 결과는 이전 조건 기준입니다. 다시 계산하세요.</div>'}<p class="small-note">${r.codes}종목 · 앞 70% / 뒤 30% 경계 ${r.cut?date(r.cut):'—'} · ${new Date(r.at).toLocaleString('ko-KR')}</p>
  <div class="table-scroll"><table class="sig-table"><thead><tr><th>진입 신호</th><th>표본</th><th>승률</th><th>평균 R</th><th>이자 포함</th><th>손익비</th><th>최대 낙폭</th><th>평균 보유</th><th>앞 70%</th><th>뒤 30%</th><th>판정</th></tr></thead><tbody>${['BRK','PB'].map(id=>row(id,r.rules[id])).join('')}</tbody></table></div>
  <div class="table-scroll"><table class="sig-table"><thead><tr><th>이탈 신호</th><th>발생</th><th>10일 뒤 평균</th><th>평소 10일 평균</th><th>10일 뒤 하락 비율</th><th>10일 안 최저 평균</th></tr></thead><tbody><tr><td><b>${SG.RULES.EXIT.name}</b><small>${esc(SG.RULES.EXIT.desc)}</small></td><td>${x.n||0}</td><td>${sgn(x.r10,1)}%</td><td>${sgn(x.base,1)}%</td><td>${x.n?x.down.toFixed(0)+'%':'—'}</td><td>${sgn(x.worst,1)}%</td></tr></tbody></table></div>
  <p class="small-note">R = 진입가와 손절가 차이. 평균 +0.3R이면 1회 위험 10만 원일 때 평균 3만 원. 판정은 앞·뒤 기간 모두 이자 포함 평균 R이 0보다 클 때만 통과(표본 ${P.minTrades}건, 뒤 기간 ${P.minOos}건 이상).</p>
  <p class="small-note">규칙: 손절 ${P.stopAtr} ATR(눌림은 눌림 저점 − ${P.pbStopAtr} ATR) · +1R 도달 뒤 본전 손절 · 추세 이탈 신호면 다음 날 시가 청산 · 최대 ${P.maxHold}거래일 · 목표 표시 ${P.targetR}R</p>
  <p class="small-note">${r.limits.map(esc).join(' · ')}</p>`;}
+// 신호 조건 수치 설정 — 바꾸면 판단·차트·성적표·AI 근거에 같이 적용
+function sigParamsFill(q){$('sigFields').innerHTML=Object.entries(SG.FIELDS).map(([k,[label,lo,hi,unit]])=>`<label>${label} <small>${unit} · 기본 ${SG.P[k]}</small><input name="${k}" type="number" value="${q[k]}" min="${lo}" max="${hi}" step="${['brkLook','pbLook','exitLook','maxHold'].includes(k)?1:.05}" required></label>`).join('');sigPreview();}
+function sigParamsDialog(){if(!SG)return;sigParamsFill(SG.params(state.settings));$('signalDialog').showModal();}
+function sigFormValues(){const out={};for(const i of $('sigFields').querySelectorAll('input'))out[i.name]=Number(i.value);return out;}
+function sigPreview(){const d=state.data[state.selected],el=$('sigPreview');if(!d?.bars?.length){el.textContent='';return;}
+ const cur={...state.settings},next={...state.settings,signal:sigFormValues()},from=d.bars.length-250,count=st=>{const c={BRK:0,PB:0,EXIT:0};for(const x of SG.scan(d.bars,st))if(x.i>=from)c[x.id]++;return c;},a=count(cur),b=count(next);
+ el.innerHTML=`${esc(name(state.selected))} 최근 250일 발생 횟수 — ${['BRK','PB','EXIT'].map(id=>`${SG.RULES[id].name} <b>${a[id]}→${b[id]}</b>`).join(' · ')}`;}
 function brokerSync(){const bal=account().balance,held=holdings();if(bal){let added=false;for(const q of held)if(!state.watch.includes(q.code)){state.watch.push(q.code);added=true;}
   for(const c of Object.keys(state.track))if(!held.some(q=>q.code===c))delete state.track[c];
   if(added){save();for(const q of held)if(!state.data[q.code]&&state.connection.ok)loadCode(q.code).then(()=>{renderWatch();if(q.code===state.selected)renderChart();}).catch(()=>{});}

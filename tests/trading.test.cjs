@@ -50,6 +50,12 @@ case '/ai/ask':{const q=JSON.parse(route.request().postData());aiCalls.push(q);d
  await page.locator('[data-page=lab]').click();await page.locator('#sigReportBtn').click();await page.waitForFunction(()=>document.querySelector('#sigReportBody').textContent.includes('판정'),null,{timeout:60000});
  assert((await page.locator('#sigReportBody').innerText()).includes('추세 이탈'));await page.screenshot({path:artifacts+'/signal-report.png'});
  await page.locator('[data-page=workspace]').click();await page.waitForFunction(()=>document.querySelector('#decisionBody .sig-stat'));await page.screenshot({path:artifacts+'/signal-panel.png'});
+ // 신호 조건 수치 변경 → 패널 조건 문구·성적표 상태·저장 반영
+ await page.locator('[data-sig-params]').click();await page.locator('#sigFields input[name=brkVol]').fill('1.2');await page.waitForFunction(()=>document.querySelector('#sigPreview').textContent.includes('→'));await page.screenshot({path:artifacts+'/signal-params.png'});
+ await page.locator('#signalForm button.primary').click();await page.waitForFunction(()=>document.querySelector('#decisionBody .sig-box').textContent.includes('1.2배 이상'));
+ assert((await page.locator('#decisionBody .sig-box').innerText()).includes('다시 계산 필요'));
+ assert.equal((await page.evaluate(()=>JSON.parse(localStorage.getItem('partisan.v2.demo')))).settings.signal.brkVol,1.2);
+ await page.locator('[data-sig-params]').click();assert.equal(await page.locator('#sigFields input[name=brkVol]').inputValue(),'1.2');await page.locator('#sigDefaults').click();assert.equal(await page.locator('#sigFields input[name=brkVol]').inputValue(),'1.5');await page.locator('#signalDialog [data-close]').click();
  assert.deepEqual(writes,[],'no order, arm or other write requests');assert.deepEqual(errors,[]);
  console.log('BROKER LINK PASS: holdings join watch list and chart, held chip, sell/buy buttons prefill ticket, strategy agenda goes to ticket, structure-break sell agenda, no paper fills, no order requests');
  }finally{await browser.close();server.close();}})().catch(e=>{console.error(e);process.exitCode=1});

@@ -4,6 +4,15 @@
 'use strict';
 const VERSION='sig-1';
 const P=Object.freeze({brkLook:20,brkVol:1.5,brkClv:.6,brkExt:3,stopAtr:2,pbLook:5,pbTouch:.5,pbStopAtr:.2,exitLook:10,exitVol:1.2,maxHold:20,targetR:2,creditRate:9,minTrades:30,minOos:15});
+// 사용자가 조정하는 수치: [이름, 최소, 최대, 단위]
+const FIELDS=Object.freeze({
+ brkLook:['돌파 기준 고가 기간',5,120,'일'],brkVol:['돌파 거래량 배수',1,10,'배'],brkClv:['돌파 종가 위치 하한',0,1,'(0~1)'],brkExt:['20일선 과열 한도',.5,10,'ATR'],stopAtr:['돌파 손절 폭',.5,6,'ATR'],
+ pbLook:['눌림 확인 기간',2,20,'일'],pbTouch:['20일선 근접 허용',0,3,'ATR'],pbStopAtr:['눌림 손절 여유',0,2,'ATR'],
+ exitLook:['이탈 기준 저가 기간',3,60,'일'],exitVol:['이탈 거래량 배수',.5,5,'배'],
+ maxHold:['최대 보유',3,120,'거래일'],targetR:['목표',.5,10,'R'],creditRate:['신용 이자',0,20,'연 %']});
+function params(settings){const q={...P},x=settings&&settings.signal;if(x&&typeof x==='object')for(const k of Object.keys(FIELDS)){const v=+x[k],[,lo,hi]=FIELDS[k];if(Number.isFinite(v)&&v>=lo&&v<=hi)q[k]=['brkLook','pbLook','exitLook','maxHold'].includes(k)?Math.round(v):v;}return q;}
+function clean(x){const q=params({signal:x}),out={};for(const k of Object.keys(FIELDS))if(q[k]!==P[k])out[k]=q[k];return out;}
+const key=q=>Object.keys(FIELDS).map(k=>q[k]).join(',');
 const RULES=Object.freeze({
  BRK:{name:'거래량 돌파',kind:'entry',color:'#19c3a0',mark:'돌파',desc:'20일 고가를 거래량과 함께 종가로 넘음'},
  PB:{name:'추세 눌림 재개',kind:'entry',color:'#4aa3ff',mark:'눌림',desc:'상승 추세에서 20일선까지 눌린 뒤 전일 고가 회복'},
@@ -13,12 +22,12 @@ const won=v=>Math.round(v).toLocaleString('ko-KR');
 const fx=(v,d=2)=>Number.isFinite(v)?+v.toFixed(d):null;
 const hiOf=(bars,a,b)=>{let m=-Infinity;for(let k=Math.max(0,a);k<=b;k++)m=Math.max(m,bars[k].h);return m;};
 const loOf=(bars,a,b)=>{let m=Infinity;for(let k=Math.max(0,a);k<=b;k++)m=Math.min(m,bars[k].l);return m;};
-function ready(bars,i){const b=bars[i],p=bars[i-1];return i>=70&&b&&p&&b.ma20!=null&&b.ma60!=null&&b.atr>0&&p.vol20>0&&bars[i-10].ma60!=null;}
+function ready(bars,i){/* 기간이 길어도 70봉 이후만 판정 */const b=bars[i],p=bars[i-1];return i>=70&&b&&p&&b.ma20!=null&&b.ma60!=null&&b.atr>0&&p.vol20>0&&bars[i-10].ma60!=null;}
 const cond=(label,ok,value)=>({label,ok:!!ok,value});
 
 // i봉 기준 세 신호의 조건별 충족 여부와 수치
 function check(bars,i,settings={}){
- if(!ready(bars,i))return null;
+ if(!ready(bars,i))return null;const P=params(settings);
  const b=bars[i],p=bars[i-1],atr=b.atr,minValue=settings.minValue??10,liquid=b.value20>=minValue;
  const hi20=hiOf(bars,i-P.brkLook,i-1),volx=b.v/p.vol20,clv=b.h>b.l?(b.c-b.l)/(b.h-b.l):1,ext=(b.c-b.ma20)/atr;
  const brkStop=b.c-P.stopAtr*atr;
@@ -54,16 +63,17 @@ function check(bars,i,settings={}){
 // 차트 표시용: 각 봉의 신호 (같은 신호가 연속되면 첫 봉만)
 const scanCache=new WeakMap();
 function scan(bars,settings={}){
- const key=bars,hit=scanCache.get(key);if(hit&&hit.n===bars.length&&hit.mv===settings.minValue)return hit.out;
+ const k=key(params(settings)),hit=scanCache.get(bars);if(hit&&hit.n===bars.length&&hit.mv===settings.minValue&&hit.k===k)return hit.out;
  const out=[],last={};
  for(let i=70;i<bars.length;i++){const c=check(bars,i,settings);if(!c)continue;for(const s of c.items){if(s.hit&&last[s.id]!==i-1)out.push({i,t:bars[i].t,id:s.id,stop:s.stop,entry:s.entry});if(s.hit)last[s.id]=i;}}
- scanCache.set(key,{n:bars.length,mv:settings.minValue,out});return out;
+ scanCache.set(bars,{n:bars.length,mv:settings.minValue,k,out});return out;
 }
 
 function days(a,b){const d=s=>Date.UTC(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8));return Math.max(1,Math.round((d(b)-d(a))/864e5));}
 
 // 진입 신호 백테스트: 다음 날 시가 진입, 손절(갭은 시가), +1R 도달 뒤 본전 손절, 이탈 신호면 다음 날 시가, 최대 20거래일
 function tradesFor(code,bars,settings={}){
+ const P=params(settings);
  const buy=((settings.feePct??.01)+(settings.slipPct??.05))/100,sell=((settings.feePct??.01)+(settings.taxPct??.2)+(settings.slipPct??.05))/100,rate=(settings.creditRate??P.creditRate)/100;
  const trades=[],exits=[],busy={BRK:-1,PB:-1};let lastExit=-99;
  const checks=new Array(bars.length);for(let i=70;i<bars.length;i++)checks[i]=check(bars,i,settings);
@@ -92,6 +102,7 @@ function stats(list){
  return {n,win:list.filter(x=>x.Rc>0).length/n*100,avgR:sum(R)/n,avgRc:sum(Rc)/n,pf:neg?pos/neg:null,mdd:dd,hold:sum(list.map(x=>x.hold))/n};
 }
 function report(series,settings={}){
+ const P=params(settings);
  const all=[],exits=[];let codes=0,base=0,baseN=0;
  for(const s of series){if(!s?.bars||s.bars.length<90)continue;codes++;const r=tradesFor(s.code,s.bars,settings);all.push(...r.trades);exits.push(...r.exits);
   for(let i=70;i+10<s.bars.length;i+=5){base+=(s.bars[i+10].c/s.bars[i].c-1)*100;baseN++;}}
@@ -101,9 +112,9 @@ function report(series,settings={}){
   const verdict=st.n<P.minTrades?'표본 부족':b.n<P.minOos?'검증 기간 표본 부족':a.avgRc>0&&b.avgRc>0?'검증 통과':'검증 실패';
   rules[id]={...st,is:a,oos:b,verdict};}
  const ex=exits.length?{n:exits.length,r10:exits.reduce((s,x)=>s+x.r10,0)/exits.length,down:exits.filter(x=>x.r10<0).length/exits.length*100,worst:exits.reduce((s,x)=>s+x.worst,0)/exits.length,base:baseN?base/baseN:null}:{n:0};
- return {version:VERSION,at:Date.now(),codes,cut,rules,exit:ex,params:P,
+ return {version:VERSION,at:Date.now(),codes,cut,rules,exit:ex,params:P,key:key(P),minValue:settings.minValue,
   limits:['일봉 종가 신호 → 다음 거래일 시가 진입','손절은 장중 저가 기준, 갭 하락은 시가 체결','앞 70% 기간과 뒤 30% 기간을 따로 계산 · 뒤 기간은 규칙을 맞추는 데 쓰지 않음',`신용 이자 연 ${P.creditRate}% 가정(실제 금리는 계좌별로 다름)`,'불러온 종목만 사용 · 상장폐지 종목 없음(생존 편향)']};
 }
-const api={VERSION,P,RULES,check,scan,tradesFor,stats,report};
+const api={VERSION,P,FIELDS,RULES,params,clean,key:s=>key(params(s)),check,scan,tradesFor,stats,report};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;root.PartisanSignals=api;
 })(typeof self!=='undefined'?self:this);
