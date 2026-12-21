@@ -4,12 +4,14 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');const root
 (async()=>{const server=http.createServer((req,res)=>{const p=path.join(root,new URL(req.url,'http://localhost').pathname);try{res.setHeader('Content-Type',p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':'text/html;charset=utf-8');res.end(fs.readFileSync(p));}catch(_){res.writeHead(404);res.end();}});await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch();try{
  const page=await browser.newPage({viewport:{width:1500,height:1100}});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.clock.install({time:new Date('2026-11-05T00:40:00Z')});
  const bars=fixtures(701);let day=new Date('2026-11-05T00:00:00Z');for(let i=700;i>=0;i--){while([0,6].includes(day.getUTCDay()))day.setUTCDate(day.getUTCDate()-1);bars[i].t=day.toISOString().slice(0,10).replaceAll('-','');day.setUTCDate(day.getUTCDate()-1);}
- let price=11300;const writes=[];
+ let price=11300;const writes=[],aiCalls=[];
  let holdings=[{code:'028050',name:'삼성E&A',type:'현금',qty:30,avg:11000,price:11300,eval:339000,pnl:9000,rate:2.73,credit:false},{code:'028050',name:'삼성E&A',type:'유통융자',qty:9,avg:11500,price:11300,eval:101700,pnl:-1800,rate:-1.74,credit:true,loanDate:'20261201',due:'20270531',loan:60000}];
  const orders=[{no:2001,code:'028050',name:'삼성E&A',side:'매도',qty:10,price:27500,filled:0,open:10,canceled:0}];
  await page.route('**/*',async route=>{const url=new URL(route.request().url());if(url.port===String(server.address().port))return route.continue();if(url.port!=='8766')return route.abort();
  let data={};switch(url.pathname){
- case '/health':data={ok:true,demo:true};break;
+ case '/health':data={ok:true,demo:true,ai:true};break;
+case '/news':data={items:[{title:'삼성E&A, 중동 수주 기대',source:'가상일보',link:'https://example.com/a',at:1793000000}]};break;
+case '/ai/ask':{const q=JSON.parse(route.request().postData());aiCalls.push(q);data={text:q.purpose==='lens_plan'?'[A] 눌림 매수 ★\n[B] 관망':'차트 분석 결과',model:'mock',at:1793000000};break;}
  case '/krx/master':data={items:[['067310','하나마이크론','KOSDAQ'],['028050','삼성E&A','KOSPI']]};break;
  case '/krx/daily':data={name:'가상 검증 종목',bars,quote:{date:'20261105',time:'094000',price,open:11275,high:Math.max(11360,price+50),low:Math.min(11235,price-50),vol:3000000}};break;
  case '/krx/chart':data={bars:Array.from({length:8},(_,i)=>({t:'2026110509'+String(i*5).padStart(2,'0'),o:11180+i*12,h:11192+i*12,l:11170+i*12,c:11189+i*12,v:10000})).map((b,i)=>i===7?{...b,h:11310,c:11300}:b)};break;
@@ -38,6 +40,11 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');const root
  await page.locator('[data-approve]').first().click();assert.equal(await page.locator('#orderSide').inputValue(),'SELL');assert.equal(await page.locator('#orderQty').inputValue(),'12');
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('partisan.v2.demo')));assert(saved.log.some(x=>x.kind==='주문창 이동'));assert(!saved.log.some(x=>/모의/.test(x.kind)));assert(!JSON.stringify(saved).includes('MOCK-ONLY'));
  await page.locator('[data-page=workspace]').click();await page.locator('.watch-item[data-code="028050"]').click();await page.waitForTimeout(300);await page.screenshot({path:artifacts+'/broker-chart.png'});
+ // 종목 AI 분석 창: 탭별 분석, 내 관점·보유·뉴스가 함께 전달
+ await page.locator('#aiBtn').click();await page.waitForFunction(()=>document.querySelector('#aiOut').textContent.includes('눌림 매수'));assert((await page.locator('#aiNews').innerText()).includes('중동 수주'));
+ await page.locator('#aiView').fill('신용 스윙, 돌파만');await page.locator('[data-lens=lens_chart]').click();await page.waitForFunction(()=>document.querySelector('#aiOut').textContent.includes('차트 분석 결과'));
+ assert.equal(aiCalls.length,2);assert.equal(aiCalls[0].purpose,'lens_plan');assert(aiCalls[0].facts.뉴스[0].includes('중동 수주'));assert.equal(aiCalls[0].facts.보유.신용수량,9);assert.equal(aiCalls[1].facts.내관점,'신용 스윙, 돌파만');assert(!aiCalls[1].facts.뉴스,'chart lens has no news');
+ await page.locator('[data-lens=lens_plan]').click();await page.waitForTimeout(200);assert.equal(aiCalls.length,2,'cached per tab');await page.screenshot({path:artifacts+'/ai-dialog.png'});await page.locator('#aiDialog [data-close]').click();
  assert.deepEqual(writes,[],'no order, arm or other write requests');assert.deepEqual(errors,[]);
  console.log('BROKER LINK PASS: holdings join watch list and chart, held chip, sell/buy buttons prefill ticket, strategy agenda goes to ticket, structure-break sell agenda, no paper fills, no order requests');
  }finally{await browser.close();server.close();}})().catch(e=>{console.error(e);process.exitCode=1});

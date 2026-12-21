@@ -42,11 +42,11 @@ class TVChart{
  ensure(){
   if(this.chart||!LW)return !!this.chart;
   const c=LW.createChart(this.el,{autoSize:true,
-   layout:{background:{type:'solid',color:'#0b0e12'},textColor:'#8a94a0',fontSize:11,fontFamily:"-apple-system,BlinkMacSystemFont,'Segoe UI','Malgun Gothic',sans-serif",panes:{separatorColor:'#252c36',separatorHoverColor:'#2f3a47'}},
-   grid:{vertLines:{color:'#151a21'},horzLines:{color:'#151a21'}},
-   crosshair:{mode:LW.CrosshairMode.Normal,vertLine:{color:'#5b6573',labelBackgroundColor:'#2b3440'},horzLine:{color:'#5b6573',labelBackgroundColor:'#2b3440'}},
-   rightPriceScale:{borderColor:'#252c36',scaleMargins:{top:.08,bottom:.08}},
-   timeScale:{borderColor:'#252c36',rightOffset:6,barSpacing:7,minBarSpacing:1},
+   layout:{background:{type:'solid',color:'#000000'},textColor:'#8a94a0',fontSize:11,fontFamily:"'Partisan Mono','D2Coding',Consolas,'Malgun Gothic',monospace",panes:{separatorColor:'#2b2b2b',separatorHoverColor:'#383838'}},
+   grid:{vertLines:{color:'#191919'},horzLines:{color:'#191919'}},
+   crosshair:{mode:LW.CrosshairMode.Normal,vertLine:{color:'#5b6573',labelBackgroundColor:'#333333'},horzLine:{color:'#5b6573',labelBackgroundColor:'#333333'}},
+   rightPriceScale:{borderColor:'#2b2b2b',scaleMargins:{top:.08,bottom:.08}},
+   timeScale:{borderColor:'#2b2b2b',rightOffset:6,barSpacing:7,minBarSpacing:1},
    localization:{locale:'ko-KR',priceFormatter:p=>Math.abs(p)>=1000?Math.round(p).toLocaleString('ko-KR'):String(Math.round(p*100)/100),timeFormatter:t=>label(t,this.intraday)}});
   const line=(color,style=0,width=1,pane=0)=>c.addSeries(LW.LineSeries,{color,lineWidth:width,lineStyle:style,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false},pane);
   this.upper=line('#c7686c',2);this.lower=line('#5d87bd',2);this.mid=line('#8a95a3');this.ma20=line('#e3b04b');this.ma5=line('#b48cf2');
