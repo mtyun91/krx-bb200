@@ -48,3 +48,5 @@ dialog{background:#141920;color:var(--ink);border:1px solid #2a323d;border-radiu
 #toast{background:#1d242ef5;border:1px solid #2c3540;border-radius:4px}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#2a323d;border-radius:5px;border:2px solid var(--bg)}::-webkit-scrollbar-track{background:transparent}
 @media(max-width:680px){.topbar{height:auto;min-height:0;padding:8px 10px 0;gap:8px}.topbar nav{height:36px}.topbar nav .nav{padding:0 8px;font-size:11px}.screener-page,.secondary-page{padding:10px}}
+.tv-chart{position:absolute;inset:0;z-index:1}.tv-chart a[href*="tradingview"]{opacity:.55}
+.stock-tools .seg,.stock-tools .button{white-space:nowrap;flex-shrink:0}@media(max-width:1250px){.stock-tools{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}}
