@@ -7,6 +7,12 @@
 36줄
 
 
+## app/signals.js (정밀 신호)
+- `check(bars,i,settings)` 세 신호(BRK·PB·EXIT)의 조건별 충족·수치·진입·손절·목표
+- `scan(bars,settings)` 차트 표시용 발생 목록 · `tradesFor` 신호별 거래 시뮬레이션 · `report(series,settings)` 성적표(앞 70%/뒤 30%)
+- 화면 연결: app.js `signalSection`·`sigTicket`·`sigFacts`(AI 근거)·`runSignalReport`·`renderSigReport`, tvchart.js 표시, worker.js `type:'signals'`
+- 시험: tests/signals.test.cjs
+
 ## app/engine.js
 
 202줄

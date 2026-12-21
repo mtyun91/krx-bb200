@@ -120,3 +120,9 @@ h1,h2,h3{letter-spacing:0;color:#f2f2f2}
 .stock-heading{flex-wrap:nowrap}.stock-heading>div:first-child,.stock-price{white-space:nowrap;flex-shrink:0}.stock-heading .eyebrow{letter-spacing:0}.stock-tools{min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.trade-quick{flex-shrink:0}
 @media(max-width:1250px){.stock-heading{flex-wrap:wrap}}
 .stock-heading{flex-wrap:wrap;row-gap:6px;padding:8px 0}.stock-tools{flex-basis:100%;margin-left:0}.chart-wrap{height:max(380px,calc(100vh - 230px))}.chart-footer #chartHint:empty{display:none}.chart-footer{justify-content:flex-end;border-bottom:0}
+/* 정밀 신호 */
+.sig{border:1px solid var(--line);border-radius:4px;padding:8px 9px;margin-bottom:7px;background:#050505}.sig.hit{border-color:#19c3a0}.sig.exit.hit{border-color:#f0a83a}
+.sig-head{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px}.sig-head span{color:var(--muted);font-size:11px}.sig.hit .sig-head span{color:#19c3a0;font-weight:600}.sig.exit.hit .sig-head span{color:#f0a83a}
+.sig ul{list-style:none;margin:0;padding:0;display:grid;gap:3px}.sig li{display:grid;grid-template-columns:12px 1fr auto;gap:4px;font-size:10.5px;color:#777;line-height:1.45}.sig li.ok{color:#cfcfcf}.sig li i{font-style:normal;color:#555}.sig li.ok i{color:#19c3a0}.sig li em{font-style:normal;color:var(--muted);white-space:nowrap}
+.sig-px{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:10.5px;color:var(--muted)}.sig-px b{color:var(--ink);font-weight:600}.sig-stat{margin-top:5px;font-size:10px;color:#9a9a9a}.sig .button{margin-top:7px;padding:6px}
+.sig-table{white-space:nowrap;margin:8px 0}.sig-table td small{display:block;color:var(--muted);font-size:9.5px;margin-top:3px;white-space:normal}.sig-table .verdict{font-weight:600}.verdict.pass{color:#19c3a0}.verdict.fail{color:#f04452}

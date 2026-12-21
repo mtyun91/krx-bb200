@@ -43,8 +43,13 @@ case '/ai/ask':{const q=JSON.parse(route.request().postData());aiCalls.push(q);d
  // 종목 AI 분석 창: 탭별 분석, 내 관점·보유·뉴스가 함께 전달
  await page.locator('#aiBtn').click();await page.waitForFunction(()=>document.querySelector('#aiOut').textContent.includes('눌림 매수'));assert((await page.locator('#aiNews').innerText()).includes('중동 수주'));
  await page.locator('#aiView').fill('신용 스윙, 돌파만');await page.locator('[data-lens=lens_chart]').click();await page.waitForFunction(()=>document.querySelector('#aiOut').textContent.includes('차트 분석 결과'));
- assert.equal(aiCalls.length,2);assert.equal(aiCalls[0].purpose,'lens_plan');assert(aiCalls[0].facts.뉴스[0].includes('중동 수주'));assert.equal(aiCalls[0].facts.보유.신용수량,9);assert.equal(aiCalls[1].facts.내관점,'신용 스윙, 돌파만');assert(!aiCalls[1].facts.뉴스,'chart lens has no news');
+ assert.equal(aiCalls.length,2);assert.equal(aiCalls[0].purpose,'lens_plan');assert(aiCalls[0].facts.뉴스[0].includes('중동 수주'));assert.equal(aiCalls[0].facts.보유.신용수량,9);assert.equal(aiCalls[1].facts.내관점,'신용 스윙, 돌파만');assert(!aiCalls[1].facts.뉴스,'chart lens has no news');assert(aiCalls[0].facts.정밀신호.신호['거래량 돌파'].조건.length===6,'precise signal facts');
  await page.locator('[data-lens=lens_plan]').click();await page.waitForTimeout(200);assert.equal(aiCalls.length,2,'cached per tab');await page.screenshot({path:artifacts+'/ai-dialog.png'});await page.locator('#aiDialog [data-close]').click();
+ // 정밀 신호: 판단 패널 조건표 → 성적표 계산(작업자) → 패널에 성적 표시
+ assert.equal(await page.locator('#decisionBody .sig').count(),3);assert((await page.locator('#decisionBody .sig-box').innerText()).includes('20일 고가'));
+ await page.locator('[data-page=lab]').click();await page.locator('#sigReportBtn').click();await page.waitForFunction(()=>document.querySelector('#sigReportBody').textContent.includes('판정'),null,{timeout:60000});
+ assert((await page.locator('#sigReportBody').innerText()).includes('추세 이탈'));await page.screenshot({path:artifacts+'/signal-report.png'});
+ await page.locator('[data-page=workspace]').click();await page.waitForFunction(()=>document.querySelector('#decisionBody .sig-stat'));await page.screenshot({path:artifacts+'/signal-panel.png'});
  assert.deepEqual(writes,[],'no order, arm or other write requests');assert.deepEqual(errors,[]);
  console.log('BROKER LINK PASS: holdings join watch list and chart, held chip, sell/buy buttons prefill ticket, strategy agenda goes to ticket, structure-break sell agenda, no paper fills, no order requests');
  }finally{await browser.close();server.close();}})().catch(e=>{console.error(e);process.exitCode=1});

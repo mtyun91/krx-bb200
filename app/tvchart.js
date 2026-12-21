@@ -121,6 +121,9 @@ class TVChart{
    this.macd.setData(bars.map((b,i)=>m[i]==null?{time:ts(b.t)}:{time:ts(b.t),value:m[i]}));
    this.macdSig.setData(bars.map((b,i)=>sig[i]==null?{time:ts(b.t)}:{time:ts(b.t),value:sig[i]}));
    this.macdHist.setData(bars.map((b,i)=>m[i]==null||sig[i]==null?{time:ts(b.t)}:{time:ts(b.t),value:m[i]-sig[i],color:m[i]-sig[i]>=0?'#f0445288':'#3d8bfd88'}));}
+  // 정밀 신호(숫자 조건) 표시 — 있으면 엔진 단계 표시 대신 씀
+  const SG=typeof window!=='undefined'&&window.PartisanSignals;
+  if(daily&&SG&&bars.length&&bars[bars.length-1].ma60!==undefined){marks.length=0;for(const x of SG.scan(bars,opts.settings||{})){const r=SG.RULES[x.id];marks.push({time:ts(x.t),position:r.kind==='exit'?'aboveBar':'belowBar',shape:r.kind==='exit'?'arrowDown':'arrowUp',color:r.color,text:r.mark});}}
   this.markers.setMarkers(marks);
   for(const l of this.lines)this.candle.removePriceLine(l);this.lines=[];
   const last=analysis.at(-1);
