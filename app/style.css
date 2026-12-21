@@ -63,6 +63,41 @@ dialog{background:#141920;color:var(--ink);border:1px solid #2a323d;border-radiu
 .holding-chip{font-size:11px;padding:5px 8px;border:1px solid var(--line);border-radius:5px;background:#12161c;white-space:nowrap;font-variant-numeric:tabular-nums}
 .held-tag{font-style:normal;font-size:9px;font-weight:600;color:var(--accent,#f0a83a);border:1px solid #5a4320;border-radius:3px;padding:0 3px;margin-left:4px;vertical-align:1px}
 .auto-switch{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);padding:0 8px;cursor:not-allowed}.auto-switch b{color:#8a94a0;font-weight:600}
-#brokerStats{grid-template-columns:repeat(3,1fr)}
+
 @media(max-width:1250px){.trade-quick{order:2}}
-@media(max-width:680px){.trade-quick{width:100%}.trade-quick .button{flex:1}#brokerStats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:680px){.trade-quick{width:100%}.trade-quick .button{flex:1}}
+/* 주문 · 잔고 — HTS 배치: 호가 | 주문창 | 잔고·미체결 */
+.acct-strip{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid var(--line);border-radius:6px;background:var(--paper);margin:12px 0}
+.acct-cell{padding:9px 12px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}.acct-cell:nth-child(5n){border-right:0}.acct-cell:nth-last-child(-n+5){border-bottom:0}
+.acct-cell span{display:block;font-size:10px;color:var(--muted)}.acct-cell strong{display:block;font-size:14px;margin-top:3px;font-variant-numeric:tabular-nums;color:#e6ebf1;font-weight:600}
+.acct-cell.warn strong{color:#ffb547}.acct-cell.up strong{color:var(--red)}.acct-cell.down strong{color:var(--blue)}
+.desk{display:grid;grid-template-columns:250px 300px minmax(0,1fr);gap:12px;align-items:start}
+.book-panel,.order-ticket{background:var(--paper);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.book-head{display:flex;justify-content:space-between;align-items:baseline;padding:9px 10px;border-bottom:1px solid var(--line);font-size:12px}.book-head small{font-size:10px}
+.book{display:flex;flex-direction:column}
+.book-row{display:grid;grid-template-columns:1fr 82px 1fr;align-items:center;width:100%;padding:0;border-bottom:1px solid #1a1f27;font-size:11.5px;font-variant-numeric:tabular-nums;min-height:23px}
+.book-row b{text-align:center;font-weight:600}.book-row.ask{background:#0e1726}.book-row.bid{background:#21101a}.book-row:hover{outline:1px solid var(--accent,#f0a83a);outline-offset:-1px}
+.book-row.now b{outline:1px solid #e6ebf1;outline-offset:-2px}
+.book-row .vol{position:relative;display:block;padding:0 6px;color:#aab4c0;font-size:10.5px}.book-row.ask .vol{text-align:right}.book-row.bid .vol{text-align:left}
+.book-row .vol i{position:absolute;top:3px;bottom:3px;opacity:.28;z-index:0}.book-row.ask .vol i{right:0;background:#3d8bfd}.book-row.bid .vol i{left:0;background:#f04452}
+.book-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;padding:8px 10px;font-size:10px;color:var(--muted)}.book-foot em{flex-basis:100%;font-style:normal;color:#ffb547}
+.order-ticket{position:static;padding:0}.order-ticket form{padding:12px}
+.side-tabs{display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:1px solid var(--line)}
+.side-tab{padding:10px 0;font-size:13px;font-weight:700;color:var(--muted);border-bottom:2px solid transparent}
+.side-tab.buy.active{color:#ff5a66;border-color:#f04452;background:#22121a}.side-tab.sell.active{color:#5b9dff;border-color:#3d8bfd;background:#0f1a2b}.side-tab.mod.active{color:#e6ebf1;border-color:#8a94a0;background:#161b22}
+.ticket-row{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;gap:8px;margin-bottom:8px}.ticket-row>span{font-size:11px;color:var(--muted)}
+.ticket-row select,.ticket-row input{width:100%;background:#0e1217;border:1px solid #2a323d;border-radius:4px;padding:7px 8px;font-size:13px;color:#e6ebf1}
+.code-box{display:grid;grid-template-columns:84px minmax(0,1fr);gap:6px;align-items:center}.code-box em{font-style:normal;font-size:12px;color:#e6ebf1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg-pick{display:grid;grid-template-columns:1fr 1fr;border:1px solid #2a323d;border-radius:4px;overflow:hidden}.seg-pick .pick{padding:7px 0;font-size:12px;color:var(--muted)}.seg-pick .pick.active{background:#2a323d;color:#fff;font-weight:600}
+.seg-pick .pick[data-credit="AA"].active{background:#3b2350;color:#e3c6ff}
+.stepper{display:grid;grid-template-columns:30px minmax(0,1fr) 30px;border:1px solid #2a323d;border-radius:4px;overflow:hidden}.stepper input{border:0!important;border-radius:0!important;text-align:right;font-variant-numeric:tabular-nums}.stepper button{background:#161b22;color:#c8d3d9;font-size:15px}.stepper button:hover{background:#1f2630}
+.pct-row{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0 0 8px 48px}.pct-row button{font-size:11px;padding:5px 0;border:1px solid #2a323d;border-radius:4px;color:#aab4c0}.pct-row button:hover{background:#1a2029}
+.capacity{font-size:11px;color:#aab4c0;margin:0 0 8px 48px;line-height:1.5}.capacity b{color:#e6ebf1}
+.order-ticket .ticket-total{display:flex;justify-content:space-between;padding:8px 0;margin-bottom:8px;border-top:1px solid var(--line);font-size:12px}
+.button.full.buy,.button.full.sell{padding:11px;font-size:14px;font-weight:700}.button.full.buy{background:#f04452;border-color:#f04452;color:#fff}.button.full.sell{background:#3d8bfd;border-color:#3d8bfd;color:#fff}
+.order-ticket .execution-boundary{margin:0;border-top:1px solid var(--line);padding:10px 12px;font-size:11px}
+.hts-table td small{display:block;font-size:10px;color:var(--muted)}.hts-table td.warn{color:#ffb547}.button.small{padding:4px 8px;font-size:11px}
+.credit-tag,.cash-tag{font-size:10px;padding:2px 5px;border-radius:3px;white-space:nowrap}.credit-tag{background:#2e1c3d;color:#d7b2ff;border:1px solid #4b2e66}.cash-tag{background:#1a2029;color:#aab4c0;border:1px solid #2a323d}
+.terminal-page .account-content .surface{padding:14px}
+@media(max-width:1250px){.desk{grid-template-columns:240px minmax(0,1fr)}.desk .account-content{grid-column:1/-1}.acct-strip{grid-template-columns:repeat(5,1fr)}}
+@media(max-width:680px){.desk{grid-template-columns:minmax(0,1fr)}.acct-strip{grid-template-columns:repeat(2,1fr)}.acct-cell{border-right:1px solid var(--line)!important;border-bottom:1px solid var(--line)!important}.book-panel{order:2}.order-ticket{order:1}.desk .account-content{order:3}.account-content table{min-width:640px}}

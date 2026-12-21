@@ -1644,6 +1644,10 @@ def trade_order(req):
     typ = "MKT" if req.get("type") == "MKT" else "LMT"
     code = str(req.get("code", "")).strip()
     qty, price, ref = int(_num(req.get("qty"))), _num(req.get("price")), _num(req.get("ref"))
+    credit = req.get("credit") == "AA"   # AA = 유통융자/자기융자 (나무 PLUG 명세 261218)
+    loan_dt = str(req.get("loanDate") or "").strip()
+    if loan_dt and not (len(loan_dt) == 8 and loan_dt.isdigit()):
+        raise RuntimeError("대출일자가 올바르지 않습니다 (YYYYMMDD)")
     if not trade_available():
         raise RuntimeError("실계좌 주문이 설정되지 않았습니다 — 실행기를 'python nh_bridge.py --ask --trade' 로 켜세요")
     if not (len(code) == 6 and code.isalnum()) or qty < 1:
@@ -1666,17 +1670,25 @@ def trade_order(req):
         if used + amount > MAX_DAY:
             raise RuntimeError(f"하루 한도 초과 — 오늘 {used:,}원 + 이번 {amount:,}원 > 한도 {MAX_DAY:,}원")
         _day_add(amount)   # 보내기 전에 먼저 차감 — 응답이 끊겨도 한도가 새지 않게
-        what = f"{code} {'매수' if side == 'BUY' else '매도'} {qty:,}주 {'시장가' if typ == 'MKT' else f'지정가 {int(price):,}원'}"
+        what = f"{code} {'신용' if credit else '현금'}{'매수' if side == 'BUY' else '매도'} {qty:,}주 {'시장가' if typ == 'MKT' else f'지정가 {int(price):,}원'}{f' (대출일 {loan_dt})' if credit and loan_dt else ''}"
         if TRADE_ENV == "demo":
             TRADE["demo_no"] += 1
             trade_log("order", f"주문 접수 #{TRADE['demo_no']} — {what}")
             return {"ok": True, "orderNo": TRADE["demo_no"], "msg": "데모 주문 접수", "amount": amount, "usedToday": used + amount}
         inp = {"act_no": ACCT_NO, "iem_cd": code, "orr_qty": qty, "nmn_pr_tp_cd": "05" if typ == "MKT" else "01",
-               "orr_cnd_dit_cd": "00", "ssl_nmn_pr_dit_cd": "00", "rmt_mkt_cd": "KRX", "sor_mkt_sli_yn": "N"}
+               "orr_cnd_dit_cd": "00", "rmt_mkt_cd": "KRX", "sor_mkt_sli_yn": "N"}
+        if credit:
+            inp["cfd_lon_cd"] = "AA"
+            if side == "SELL" and loan_dt:   # 상환할 대출 건 지정
+                inp["lon_dt"] = loan_dt
+            path = "/krstock/order/v1/creditBuy" if side == "BUY" else "/krstock/order/v1/creditSell"
+        else:
+            inp["ssl_nmn_pr_dit_cd"] = "00"
+            path = "/krstock/order/v1/cashBuy" if side == "BUY" else "/krstock/order/v1/cashSell"
         if typ == "LMT":
             inp["orr_pr"] = int(price)
         try:
-            data, _ = nh_trade_post("/krstock/order/v1/cashBuy" if side == "BUY" else "/krstock/order/v1/cashSell", {"Input_0": inp})
+            data, _ = nh_trade_post(path, {"Input_0": inp})
         except RuntimeError as err:   # 증권사가 HTTP 오류로 거부
             if "HTTP 4" in str(err):
                 _day_add(-amount)
@@ -1711,11 +1723,140 @@ def trade_cancel(req):
     return {"ok": True, "orderNo": int(_num(out.get("mkt_orr_no"))), "msg": msg}
 
 
+def trade_modify(req):
+    """미체결 주문의 가격 정정 (남은 수량 전부). 원주문 정보는 증권사 주문내역에서 다시 읽음 — 화면 값은 믿지 않음"""
+    code, no, price = str(req.get("code", "")).strip(), int(_num(req.get("orderNo"))), int(_num(req.get("price")))
+    if not trade_available() or not (len(code) == 6 and code.isalnum()) or no <= 0 or price <= 0:
+        raise RuntimeError("정정할 주문번호·종목코드·가격이 필요합니다")
+    with _trade_lock:
+        if not TRADE["armed"]:
+            raise RuntimeError("실계좌 주문이 정지 상태입니다 — 화면에서 '주문 허용'을 켜세요")
+        trade_check_acct()
+        if TRADE["acct_ok"] is not True:
+            raise RuntimeError(TRADE["acct_msg"] or "계좌 확인이 아직 안 됐습니다")
+        o = next((x for x in trade_orders()["items"] if x["no"] == no and x["code"] == code), None)
+        if not o or o["open"] <= 0:
+            raise RuntimeError("정정할 미체결 수량이 없습니다")
+        qty = int(o["open"])
+        if qty * price > MAX_ORDER:
+            raise RuntimeError(f"1회 한도 초과 — 정정 후 {qty * price:,}원 > 한도 {MAX_ORDER:,}원")
+        extra = max(0, int(qty * (price - o["price"])))   # 가격을 올린 만큼만 하루 한도에 더함
+        _, used = _day_used()
+        if used + extra > MAX_DAY:
+            raise RuntimeError(f"하루 한도 초과 — 오늘 {used:,}원 + 정정 증가분 {extra:,}원 > 한도 {MAX_DAY:,}원")
+        _day_add(extra)
+        what = f"#{no} {code} 정정 {qty:,}주 {int(o['price']):,}원 → {price:,}원"
+        if TRADE_ENV == "demo":
+            TRADE["demo_no"] += 1
+            trade_log("modify", f"정정 접수 #{TRADE['demo_no']} — {what}")
+            return {"ok": True, "orderNo": TRADE["demo_no"]}
+        inp = {"act_no": ACCT_NO, "org_mkt_orr_no": no, "all_pat_dit_cd": "1", "iem_cd": code, "cor_qty": qty, "cor_pr": price,
+               "sop_cnd_pr": 0, "rmt_mkt_cd": o.get("market") or "KRX", "sor_mkt_sli_yn": "N"}
+        try:
+            data, _ = nh_trade_post("/krstock/order/v1/modify", {"Input_0": inp})
+        except RuntimeError as err:
+            if "HTTP 4" in str(err):
+                _day_add(-extra)
+            trade_log("error", f"정정 실패 — {what}: {err}")
+            raise
+        except Exception as err:
+            trade_log("error", f"응답 없음 — {what}: {err}")
+            raise RuntimeError("증권사 응답을 받지 못했습니다. 정정이 들어갔을 수 있으니 주문내역을 확인하세요 (자동 재전송하지 않음)")
+        out, (msg, cd) = _block(data), _msg(data)
+        new_no = int(_num(out.get("mkt_orr_no") or out.get("can_cld_mkt_orr_no1")))
+        if new_no <= 0:
+            _day_add(-extra)
+            trade_log("error", f"정정 거부 — {what}: {msg} ({cd})")
+            raise RuntimeError(f"정정 거부: {msg or '응답에 주문번호가 없습니다'} ({cd})")
+        trade_log("modify", f"정정 접수 #{new_no} — {what} · {msg}")
+        return {"ok": True, "orderNo": new_no, "msg": msg}
+
+
+def _inquiry(path, inp):
+    """조회 전용 — 블록이 비어 있으면 증권사 메시지를 그대로 오류로"""
+    data, _ = nh_trade_post(path, {"Input_0": inp})
+    out = _block(data)
+    if not out:
+        msg, cd = _msg(data)
+        raise RuntimeError(f"{msg or '조회 결과 없음'} ({cd})")
+    return out
+
+
+def trade_capacity(req):
+    """주문 가능 금액·수량 (조회만). 매수: 현금·신용 / 매도: 현금 잔고 또는 지정한 신용 대출 건"""
+    code, side, price = str(req.get("code", "")).strip(), req.get("side"), int(_num(req.get("price")))
+    loan_dt = str(req.get("loanDate") or "").strip()
+    if not trade_available() or not (len(code) == 6 and code.isalnum()):
+        raise RuntimeError("종목코드가 필요합니다")
+    if TRADE_ENV == "demo":
+        p = price or 10000
+        if side == "SELL":
+            return {"sell": {"qty": 30 if not loan_dt else 20, "loanDate": loan_dt}}
+        return {"cash": {"amt": 10_000_000, "qty": 10_000_000 // p}, "credit": {"amt": 15_000_000, "qty": 15_000_000 // p, "rate": 8.9}}
+    if side == "SELL":
+        last = None
+        for cd in (("01", "02") if loan_dt else ("00",)):
+            inp = {"act_no": ACCT_NO, "iem_cd": code, "cfd_lon_cd": cd}
+            if loan_dt:
+                inp["lon_dt"] = loan_dt
+            try:
+                o = _inquiry("/krstock/inquiry/v1/sellableQuantity", inp)
+                return {"sell": {"qty": _num(o.get("sll_pbl_qty")), "balance": _num(o.get("bnc_qty")), "open": _num(o.get("tdt_sll_ny_cns_qty")), "kind": o.get("dit_nm", ""), "loanDate": loan_dt}}
+            except RuntimeError as err:
+                last = err
+        raise last
+    base = {"act_no": ACCT_NO, "iem_cd": code, "nmn_pr_tp_cd": "01" if price > 0 else "05"}
+    if price > 0:
+        base["orr_pr"] = price
+    out = {}
+    try:
+        o = _inquiry("/krstock/inquiry/v1/buyableQuantity", {**base, "ost_dit_cd": "1"})
+        out["cash"] = {"amt": _num(o.get("csh_orr_pbl_amt")), "qty": _num(o.get("csh_orr_pbl_qty"))}
+    except RuntimeError as err:
+        out["cash"] = {"error": str(err)}
+    for cd in ("01", "02"):   # 유통융자 → 자기융자 순서로, 계좌에 맞는 쪽
+        try:
+            o = _inquiry("/krstock/inquiry/v1/buyableQuantity", {**base, "ost_dit_cd": "2", "cfd_lon_cd": cd})
+            out["credit"] = {"amt": _num(o.get("cfd_orr_pbl_amt")), "qty": _num(o.get("cfd_orr_pbl_qty")), "rate": _num(o.get("int_rt")), "kind": "유통융자" if cd == "01" else "자기융자"}
+            if out["credit"]["qty"] > 0:
+                break
+        except RuntimeError as err:
+            out.setdefault("credit", {"error": str(err)})
+    return out
+
+
+def quote_book(code):
+    """10단계 호가 (현재가 시세 조회). 시세 조회라 주문 설정 없이도 됨"""
+    if not (len(code) == 6 and code.isalnum()):
+        raise RuntimeError("종목코드 6자리가 필요합니다")
+    if DEMO:
+        p = int(demo_daily(code, 2)["quote"]["price"]) or 10000
+        t = _tick_size(p)
+        p -= p % t
+        return {"code": code, "price": p, "prev": p - t * 3, "upper": int(p * 1.3), "lower": int(p * .7), "vol": 1_234_567,
+                "asks": [[p + t * (i + 1), 1000 + 137 * i] for i in range(10)], "bids": [[p - t * i, 1200 + 91 * i] for i in range(10)],
+                "totalAsk": 15000, "totalBid": 16000, "time": time.strftime("%H%M%S")}
+    data, _ = nh_trade_post("/krstock/quote/v1/currentPrice", {"Input_0": {"market_cd": "KRX", "iem_cd": code}}, base=NH_REST)
+    o = _block(data)
+    if not o:
+        msg, cd = _msg(data)
+        raise RuntimeError(f"{msg or '호가 없음'} ({cd})")
+    g = lambda k: int(_num(o.get(k)))
+    return {"code": code, "name": o.get("iem_nm", ""), "price": g("stck_prpr"), "prev": g("stck_prdy_clpr"), "rate": _num(o.get("prdy_ctrt")),
+            "upper": g("stck_mxpr"), "lower": g("stck_llam"), "open": g("stck_oprc"), "high": g("stck_hgpr"), "low": g("stck_lwpr"), "vol": g("acml_vol"),
+            "asks": [[g(f"askp{i}"), g(f"askp_rsqn{i}")] for i in range(1, 11)], "bids": [[g(f"bidp{i}"), g(f"bidp_rsqn{i}")] for i in range(1, 11)],
+            "totalAsk": g("total_askp_rsqn"), "totalBid": g("total_bidp_rsqn"), "time": o.get("hoga_bsop_hour", ""),
+            "notice": " ".join(str(o.get(f"market{i}") or "").strip() for i in range(1, 7)).strip()}
+
+
 def trade_balance():
     if not trade_available():
         raise RuntimeError("실계좌 주문이 설정되지 않았습니다")
     if TRADE_ENV == "demo":
-        return {"cash": 10_000_000, "orderable": 10_000_000, "total": 0, "pnl": 0, "rate": 0, "holdings": []}
+        return {"cash": 10_000_000, "d2": 9_500_000, "orderable": 10_000_000, "withdrawable": 9_500_000, "total": 1_014_000, "net": 10_514_000, "pnl": 14_000, "rate": 1.4,
+                "loanAmt": 500_000, "margin": 210.5, "unpaid": 0, "creditProduct": "데모 신용", "holdings": [
+                    {"code": "028050", "name": "데모 보유", "type": "현금", "qty": 30, "avg": 25000, "price": 26000, "eval": 780000, "pnl": 30000, "rate": 4.0, "credit": False, "loanDate": "", "due": "", "loan": 0},
+                    {"code": "028050", "name": "데모 보유", "type": "유통융자", "qty": 9, "avg": 27000, "price": 26000, "eval": 234000, "pnl": -9000, "rate": -3.7, "credit": True, "loanDate": "20261201", "due": "20270531", "loan": 160000}]}
     inp = {"act_no": ACCT_NO, "bnc_bse_cd": "1", "ltg_aot_dit_cd": "1", "aet_bse": "1", "qut_dit_cd": "UNT", "aly_qut_cd": "1"}
     head, rows, cts = None, [], ""
     for _ in range(5):
@@ -1725,11 +1866,20 @@ def trade_balance():
         if not cts:
             break
     h = head or {}
-    return {"cash": _num(h.get("dca")), "orderable": _num(h.get("orr_pbl_amt4") or h.get("dca")), "total": _num(h.get("tot_eal_amt")),
-            "pnl": _num(h.get("tot_eal_pls")), "rate": _num(h.get("pft_rt")),
-            "holdings": [{"code": str(r.get("iem_cd", ""))[-6:], "name": r.get("iem_nm", ""), "qty": _num(r.get("itg_bnc_qty")), "avg": _num(r.get("phs_pr")),
-                          "price": _num(r.get("now_pr")), "eval": _num(r.get("eal_amt")), "pnl": _num(r.get("eal_pls_amt")), "rate": _num(r.get("pft_rt"))}
-                         for r in rows if _num(r.get("itg_bnc_qty")) > 0]}
+
+    def lot(r):
+        loan_dt = str(r.get("lon_byn_dt") or "").strip()
+        kind = str(r.get("tp_cd_nm") or "").strip()
+        credit = bool(loan_dt.strip("0")) or any(w in kind for w in ("융자", "신용", "대출"))
+        return {"code": str(r.get("iem_cd", ""))[-6:], "name": r.get("iem_nm", ""), "type": kind or ("신용" if credit else "현금"), "credit": credit,
+                "qty": _num(r.get("itg_bnc_qty")), "avg": _num(r.get("phs_pr")), "price": _num(r.get("now_pr")), "eval": _num(r.get("eal_amt")),
+                "pnl": _num(r.get("eal_pls_amt")), "rate": _num(r.get("pft_rt")), "loanDate": loan_dt if credit else "",
+                "due": str(r.get("xrn_dt") or "").strip() if credit else "", "loan": _num(r.get("lon_bnc_amt"))}
+    return {"cash": _num(h.get("dca")), "d2": _num(h.get("nxt2_dd_dca")), "orderable": _num(h.get("orr_pbl_amt4") or h.get("dca")),
+            "withdrawable": _num(h.get("drn_pbl_amt")), "total": _num(h.get("tot_eal_amt")), "net": _num(h.get("nas_amt")),
+            "pnl": _num(h.get("tot_eal_pls")), "rate": _num(h.get("pft_rt")), "loanAmt": _num(h.get("lon_amt")), "margin": _num(h.get("mgg_rt")),
+            "unpaid": _num(h.get("rba")), "creditProduct": str(h.get("cfd_pdt_tp_nm") or "").strip(),
+            "holdings": [lot(r) for r in rows if _num(r.get("itg_bnc_qty")) > 0]}
 
 
 def trade_orders():
@@ -1747,7 +1897,8 @@ def trade_orders():
             break
     return {"items": [{"no": int(_num(r.get("itg_orr_no"))), "code": str(r.get("iem_cd", ""))[-6:], "name": r.get("iem_nm", ""), "side": r.get("sby_dit_cd_nm", ""),
                        "type": r.get("nmn_pr_tp_cd_nm", ""), "qty": _num(r.get("orr_qty")), "price": _num(r.get("orr_pr")), "filled": _num(r.get("tot_cns_qty")),
-                       "avg": _num(r.get("cns_avg_uit_pr")), "open": _num(r.get("ny_cns_qty")), "canceled": _num(r.get("can_qty")), "reject": r.get("orr_rjt_rsn_cd_nm", "")}
+                       "avg": _num(r.get("cns_avg_uit_pr")), "open": _num(r.get("ny_cns_qty")), "canceled": _num(r.get("can_qty")), "reject": r.get("orr_rjt_rsn_cd_nm", ""),
+                       "credit": str(r.get("cfd_lon_cd", "")).strip() not in ("", "00"), "loanDate": str(r.get("lon_dt") or "").strip(), "market": str(r.get("rmt_mkt_cd") or "KRX").strip() or "KRX"}
                       for r in rows]}
 
 
@@ -1818,7 +1969,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if self.path not in ("/krx/daily", "/krx/chart", "/krx/components", "/rt/subscribe", "/state/get", "/state/put", "/krx/master", "/krx/caps", "/krx/sectors", "/news", "/news/top", "/notify/telegram", "/notify/telegram_chat", "/notify/tg_start", "/notify/tg_stop", "/market/quotes", "/market/index", "/ai/brief", "/ai/test", "/ai/ask", "/ai/stt", "/ai/tts",
-                             "/trade/status", "/trade/arm", "/trade/order", "/trade/cancel", "/trade/balance", "/trade/orders"):
+                             "/trade/status", "/trade/arm", "/trade/order", "/trade/cancel", "/trade/balance", "/trade/orders",
+                             "/trade/modify", "/trade/capacity", "/krx/book"):
             return self._json(404, {"error": "not found"})
         if not self._guard():
             return
@@ -1841,7 +1993,8 @@ class Handler(BaseHTTPRequestHandler):
                         trade_log("arm", "주문 허용 켜짐" if on else "주문 정지 (비상 정지)")
                     return self._json(200, trade_status())
                 fn = {"/trade/status": lambda: trade_status(), "/trade/order": lambda: trade_order(req), "/trade/cancel": lambda: trade_cancel(req),
-                      "/trade/balance": trade_balance, "/trade/orders": trade_orders}[self.path]
+                      "/trade/balance": trade_balance, "/trade/orders": trade_orders,
+                      "/trade/modify": lambda: trade_modify(req), "/trade/capacity": lambda: trade_capacity(req)}[self.path]
                 return self._json(200, fn())
             if self.path in ("/ai/brief", "/ai/test", "/ai/ask", "/ai/stt", "/ai/tts"):
                 # 화면 설정에서 보낸 키는 이 요청에만 쓰고 저장·출력하지 않음
@@ -1892,6 +2045,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(facts, dict):
                     return self._json(400, {"error": "facts 가 필요합니다"})
                 return self._json(200, ai_brief(facts, bool(req.get("force")), provider, key, model))
+            if self.path == "/krx/book":
+                return self._json(200, quote_book(str(req.get("code", "")).strip()))
             if self.path == "/krx/sectors":
                 m = krx_sectors(bool(req.get("force")))
                 return self._json(200, {"at": m.get("at", 0), "items": m["items"]})

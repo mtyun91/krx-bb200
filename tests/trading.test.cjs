@@ -5,7 +5,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');const root
  const page=await browser.newPage({viewport:{width:1500,height:1100}});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.clock.install({time:new Date('2026-11-05T00:40:00Z')});
  const bars=fixtures(701);let day=new Date('2026-11-05T00:00:00Z');for(let i=700;i>=0;i--){while([0,6].includes(day.getUTCDay()))day.setUTCDate(day.getUTCDate()-1);bars[i].t=day.toISOString().slice(0,10).replaceAll('-','');day.setUTCDate(day.getUTCDate()-1);}
  let price=11300;const writes=[];
- let holdings=[{code:'028050',name:'삼성E&A',qty:30,avg:11000,price:11300,eval:339000,pnl:9000,rate:2.73}];
+ let holdings=[{code:'028050',name:'삼성E&A',type:'현금',qty:30,avg:11000,price:11300,eval:339000,pnl:9000,rate:2.73,credit:false},{code:'028050',name:'삼성E&A',type:'유통융자',qty:9,avg:11500,price:11300,eval:101700,pnl:-1800,rate:-1.74,credit:true,loanDate:'20261201',due:'20270531',loan:60000}];
  const orders=[{no:2001,code:'028050',name:'삼성E&A',side:'매도',qty:10,price:27500,filled:0,open:10,canceled:0}];
  await page.route('**/*',async route=>{const url=new URL(route.request().url());if(url.port===String(server.address().port))return route.continue();if(url.port!=='8766')return route.abort();
  let data={};switch(url.pathname){
@@ -16,14 +16,16 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');const root
  case '/trade/status':data={available:true,env:'live',envName:'실전',acct:'*******0000',acctOk:true,armed:false,maxOrder:1000000,maxDay:3000000,usedToday:0};break;
  case '/trade/balance':data={cash:5000000,orderable:5000000,total:5339000,pnl:9000,rate:.5,holdings};break;
  case '/trade/orders':data={items:orders};break;
+ case '/trade/capacity':data={sell:{qty:30}};break;case '/krx/book':data={code:'028050',price:11300,prev:11000,upper:14300,lower:7700,asks:[[11310,10]],bids:[[11300,12]],totalAsk:10,totalBid:12};break;
  default:writes.push(url.pathname);return route.abort();}await route.fulfill({json:data});});
  await page.goto(`http://127.0.0.1:${server.address().port}/partisan_investment.html`);await page.locator('#connectBtn').click();await page.locator('#bridgeToken').fill('MOCK-ONLY');await page.locator('#connectForm button[type=submit]').click();await page.waitForFunction(()=>document.querySelector('#connectionStatus').textContent.includes('가상 시세'));{const r=await page.evaluate(()=>JSON.parse(localStorage.getItem('partisan.v2.bridge')));assert.equal(r.token,'MOCK-ONLY','remembered on this device');await page.reload();await page.waitForFunction(()=>document.querySelector('#connectionStatus').textContent.includes('가상 시세'));}
  // 보유 종목이 관찰 목록·차트에 연동
  await page.locator('[data-page=workspace]').click();await page.waitForFunction(()=>document.querySelector('#watchList').textContent.includes('보유'));
- await page.locator('.watch-item[data-code="028050"]').click();await page.waitForFunction(()=>!document.querySelector('#holdingChip').hidden);assert((await page.locator('#holdingChip').innerText()).includes('보유 30주'));
+ await page.locator('.watch-item[data-code="028050"]').click();await page.waitForFunction(()=>!document.querySelector('#holdingChip').hidden);assert((await page.locator('#holdingChip').innerText()).includes('보유 39주 (신용 9)'));
  assert.equal(await page.locator('#chartSell').isDisabled(),false);
  await page.locator('#chartSell').click();assert.equal(await page.locator('#orderSide').inputValue(),'SELL');assert.equal(await page.locator('#orderQty').inputValue(),'30');assert.equal(await page.locator('#orderCode').inputValue(),'028050');
  assert((await page.locator('#brokerHoldings').innerText()).includes('삼성E&A'));
+ assert((await page.locator('#brokerHoldings').innerText()).includes('유통융자'));await page.locator('[data-broker-sell="1"]').click();assert.equal(await page.locator('#orderCredit').inputValue(),'AA');assert.equal(await page.locator('#orderLoan').inputValue(),'20261201');assert.equal(await page.locator('#orderQty').inputValue(),'9');assert.equal(await page.locator('#brokerReview').innerText(),'신용 상환 매도');await page.waitForTimeout(400);await page.screenshot({path:artifacts+'/broker-terminal.png'});
  // 전략 안건 → 주문창 (모의 체결 없음)
  await page.locator('[data-page=workspace]').click();await page.locator('#search').fill('067310');await page.locator('[data-search-code="067310"]').click();
  await page.waitForFunction(()=>document.querySelector('#stockPrice').textContent.includes('11,300'));assert(await page.locator('#chartSell').isDisabled(),'cannot sell what is not held');
