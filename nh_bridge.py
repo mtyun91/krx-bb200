@@ -181,7 +181,7 @@ def serve_page():
 
 
 # ── GitHub 최신 코드 자동 받기 (이 폴더가 git 으로 연결돼 있을 때만) ──────────
-PULL_EVERY = 10 * 60
+PULL_EVERY = 5 * 60
 
 
 def _git(*a, timeout=60):

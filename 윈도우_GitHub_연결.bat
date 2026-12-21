@@ -2,7 +2,7 @@
 chcp 65001 >nul
 setlocal
 rem ZIP으로 받은 이 폴더를 GitHub 저장소(main)에 연결 — 처음 한 번
-rem 연결한 뒤에는 중계기가 켜져 있는 동안 10분마다 GitHub 최신 코드를 자동으로 받음 (이 PC에서 고친 파일이 있으면 받지 않음)
+rem 연결한 뒤에는 중계기가 켜져 있는 동안 5분마다 GitHub 최신 코드를 자동으로 받음 (이 PC에서 고친 파일이 있으면 받지 않음)
 cd /d "%~dp0"
 where git >nul 2>nul
 if errorlevel 1 (
