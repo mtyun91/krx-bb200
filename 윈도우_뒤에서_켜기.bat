@@ -29,7 +29,7 @@ if not errorlevel 1 (
 )
 
 echo.
-echo 앱키·시크릿을 넣으면 중계기가 뒤에서 돌기 시작해요. 그다음 이 창은 닫아도 돼요.
+echo 저장된 키가 있으면 바로 켜지고, 없으면 앱키·시크릿을 물어봐요. 켜진 뒤 이 창은 닫아도 돼요.
 echo.
 set "MODE=--ask"
 echo %* | findstr /c:"--demo" >nul && set "MODE="

@@ -10,10 +10,18 @@
     python nh_bridge.py --ask --trade   (+ 실계좌 주문 — 계좌번호·환경·한도 입력)
     python nh_bridge.py --demo          (가짜 시세)
     python nh_bridge.py --ask --background   (키를 입력한 뒤 창 없이 뒤에서 돎 — 창을 닫아도 계속, 끄기는 윈도우_중계기_끄기.bat)
+    python nh_bridge.py --setup-autostart    (키를 이 PC에 암호화 저장 + 윈도우 로그인 때 자동으로 켜기)
+    python nh_bridge.py --remove-autostart   (자동 켜기 끄기)   ·   --forget (저장된 키 지우기)
+
+키 저장: 사용자가 고른 경우에만, 윈도우는 DPAPI(이 윈도우 사용자 계정으로만 풀림), 맥은 키체인에 저장한다.
+저장 위치는 저장소 밖(사용자 폴더 .partisan_keys / 키체인)이라 git 에 들어가지 않는다. 값은 화면·기록에 찍지 않는다.
 종료: Ctrl+C
 """
+import base64
+import json
 import os
 import py_compile
+import socket
 import subprocess
 import sys
 import time
@@ -41,6 +49,140 @@ def hidden_input(prompt):
             return line.strip()
     import getpass
     return getpass.getpass("").strip()
+
+
+# ── 키 저장 (사용자가 고른 경우에만) ─────────────────────────────────────────
+KEY_FIELDS = ("NH_APPKEY", "NH_APPSECRET", "ANTHROPIC_API_KEY", "NH_ACCT_NO", "NH_TRADE_ENV", "NH_MAX_ORDER", "NH_MAX_DAY")
+KEY_FILE = os.path.join(os.path.expanduser("~"), ".partisan_keys")
+MAC_SERVICE, MAC_ACCOUNT = "partisan-bridge", "keys"
+
+
+def _dpapi(data, protect):
+    """윈도우 DPAPI — 이 윈도우 사용자 계정으로 로그인한 상태에서만 풀리는 암호화"""
+    import ctypes
+    import ctypes.wintypes as wt
+
+    class BLOB(ctypes.Structure):
+        _fields_ = [("cbData", wt.DWORD), ("pbData", ctypes.POINTER(ctypes.c_char))]
+
+    buf = ctypes.create_string_buffer(data, len(data))
+    src = BLOB(len(data), ctypes.cast(buf, ctypes.POINTER(ctypes.c_char)))
+    out = BLOB()
+    crypt = ctypes.windll.crypt32
+    if protect:
+        ok = crypt.CryptProtectData(ctypes.byref(src), ctypes.c_wchar_p("partisan"), None, None, None, 0x1, ctypes.byref(out))
+    else:
+        ok = crypt.CryptUnprotectData(ctypes.byref(src), None, None, None, None, 0x1, ctypes.byref(out))
+    if not ok:
+        raise OSError("윈도우 암호화(DPAPI) 실패")
+    try:
+        return ctypes.string_at(out.pbData, out.cbData)
+    finally:
+        ctypes.windll.kernel32.LocalFree(out.pbData)
+
+
+def can_save_keys():
+    return os.name == "nt" or sys.platform == "darwin"
+
+
+def save_keys(values):
+    raw = json.dumps({k: v for k, v in values.items() if k in KEY_FIELDS and v}).encode("utf-8")
+    if os.name == "nt":
+        with open(KEY_FILE, "w", encoding="ascii") as f:
+            f.write("dpapi:" + base64.b64encode(_dpapi(raw, True)).decode("ascii"))
+    elif sys.platform == "darwin":
+        subprocess.run(["security", "add-generic-password", "-U", "-s", MAC_SERVICE, "-a", MAC_ACCOUNT,
+                        "-w", base64.b64encode(raw).decode("ascii")], check=True, capture_output=True)
+    else:
+        raise OSError("이 운영체제에서는 키 저장을 지원하지 않아요")
+
+
+def load_keys():
+    try:
+        if os.name == "nt":
+            with open(KEY_FILE, encoding="ascii") as f:
+                text = f.read().strip()
+            if not text.startswith("dpapi:"):
+                return None
+            raw = _dpapi(base64.b64decode(text[6:]), False)
+        elif sys.platform == "darwin":
+            r = subprocess.run(["security", "find-generic-password", "-s", MAC_SERVICE, "-a", MAC_ACCOUNT, "-w"],
+                               capture_output=True, text=True)
+            if r.returncode != 0:
+                return None
+            raw = base64.b64decode(r.stdout.strip())
+        else:
+            return None
+        data = json.loads(raw.decode("utf-8"))
+        return {k: str(v) for k, v in data.items() if k in KEY_FIELDS and v} or None
+    except (OSError, ValueError):
+        return None
+
+
+def forget_keys():
+    if os.name == "nt":
+        try:
+            os.remove(KEY_FILE)
+        except OSError:
+            pass
+    elif sys.platform == "darwin":
+        subprocess.run(["security", "delete-generic-password", "-s", MAC_SERVICE, "-a", MAC_ACCOUNT], capture_output=True)
+
+
+# ── 윈도우 로그인 때 자동으로 켜기 (시작프로그램 폴더의 바로가기) ─────────────
+SHORTCUT_NAME = "Partisan bridge.lnk"
+
+
+def _startup_dir():
+    return os.path.join(os.environ.get("APPDATA", ""), "Microsoft", "Windows", "Start Menu", "Programs", "Startup")
+
+
+def _ps_quote(p):
+    return "'" + p.replace("'", "''") + "'"
+
+
+def install_autostart():
+    pyw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
+    if not os.path.exists(pyw):
+        pyw = sys.executable
+    lnk = os.path.join(_startup_dir(), SHORTCUT_NAME)
+    args = '"' + os.path.abspath(__file__) + '" --auto --background --serve'
+    script = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut(" + _ps_quote(lnk) + ");"
+              "$s.TargetPath=" + _ps_quote(pyw) + ";$s.Arguments=" + _ps_quote(args) + ";"
+              "$s.WorkingDirectory=" + _ps_quote(HERE) + ";$s.WindowStyle=7;$s.Description='Partisan bridge';$s.Save()")
+    subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script], check=True)
+    return lnk
+
+
+def remove_autostart():
+    try:
+        os.remove(os.path.join(_startup_dir(), SHORTCUT_NAME))
+        return True
+    except OSError:
+        return False
+
+
+def port_open(port):
+    with socket.socket() as s:
+        s.settimeout(0.5)
+        return s.connect_ex(("127.0.0.1", port)) == 0
+
+
+def serve_page():
+    """화면 서버(8792)가 꺼져 있으면 창 없이 켬"""
+    if port_open(8792):
+        return
+    kw = dict(cwd=HERE, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True)
+    if os.name == "nt":
+        kw["creationflags"] = 0x00000008 | 0x00000200 | 0x08000000
+    else:
+        kw["start_new_session"] = True
+    subprocess.Popen([sys.executable, "-m", "http.server", "8792", "--bind", "127.0.0.1"], **kw)
+
+
+def yes(prompt, default=True):
+    a = input(prompt + (" [Y/n]: " if default else " [y/N]: ")).strip().lower()
+    return default if not a else a in ("y", "yes", "ㅛ", "예", "네")
 
 
 def log(msg):
@@ -114,15 +256,45 @@ def go_background(env, args):
     print("\n중계기를 뒤에서 켰어요. 이제 이 창을 닫아도 계속 돌아요.", flush=True)
     print(f"  · 기록: {log_path}", flush=True)
     print("  · 끄기: 윈도우_중계기_끄기.bat 더블클릭 (또는 컴퓨터를 끄면 꺼짐)", flush=True)
-    print("  · 컴퓨터를 다시 켜면 키를 다시 넣어야 해요 (키는 어디에도 저장하지 않음)", flush=True)
+    if load_keys():
+        print("  · 키는 이 PC에 암호화 저장돼 있어요. 자동 켜기는 윈도우_자동시작_켜기.bat", flush=True)
+    else:
+        print("  · 키를 저장하지 않아서 컴퓨터를 다시 켜면 키를 다시 넣어야 해요", flush=True)
     return 0
 
 
 def main():
-    args = [a for a in sys.argv[1:] if a not in ("--ask", "--trade", "--background")]
+    flags = ("--ask", "--trade", "--background", "--auto", "--serve", "--forget", "--setup-autostart", "--remove-autostart", "--new-keys")
+    args = [a for a in sys.argv[1:] if a not in flags]
     env = os.environ.copy()
     env["PYTHONIOENCODING"] = "utf-8"
+    if "--forget" in sys.argv:
+        forget_keys()
+        removed = os.name == "nt" and remove_autostart()
+        print("저장된 키를 지웠어요." + (" 자동 켜기도 껐어요." if removed else ""), flush=True)
+        return
+    if "--remove-autostart" in sys.argv:
+        print("자동 켜기를 껐어요." if remove_autostart() else "자동 켜기가 설정돼 있지 않아요.", flush=True)
+        return
+    setup = "--setup-autostart" in sys.argv
+    if setup and os.name != "nt":
+        print("자동 켜기 설정은 윈도우에서만 돼요.", flush=True)
+        sys.exit(1)
+    loaded = False
+    if "--demo" not in args and not env.get("NH_BG") and "--new-keys" not in sys.argv and not env.get("NH_APPKEY"):
+        saved = load_keys()
+        if saved:
+            env.update(saved)
+            loaded = True
+            acct = saved.get("NH_ACCT_NO", "")
+            print("이 PC에 저장된 키로 켭니다" + (f" (주문 계좌 끝 4자리 {acct[-4:]})" if acct else " (시세만)") +
+                  ". 키를 바꾸려면 윈도우_저장된_키_지우기.bat 후 다시 켜세요.", flush=True)
+        elif "--auto" in sys.argv:
+            print("저장된 키가 없어서 자동으로 켜지 못했어요. 윈도우_자동시작_켜기.bat 으로 키를 한 번 넣으세요.", flush=True)
+            sys.exit(1)
+    asked = False
     if "--demo" not in args and not (env.get("NH_APPKEY") and env.get("NH_APPSECRET")):
+        asked = True
         env["NH_APPKEY"] = env.get("NH_APPKEY") or hidden_input("나무 PLUG 앱키 붙여넣고 Enter (화면에 안 보임): ")
         print(f"  → 앱키 입력됨 ({len(env['NH_APPKEY'])}자)", flush=True)
         env["NH_APPSECRET"] = env.get("NH_APPSECRET") or hidden_input("나무 PLUG 앱시크릿 붙여넣고 Enter (화면에 안 보임): ")
@@ -130,15 +302,45 @@ def main():
         if not (env["NH_APPKEY"] and env["NH_APPSECRET"]):
             print("앱키·시크릿이 비어 있습니다. 다시 실행하세요.")
             sys.exit(1)
-    if "--ask" in sys.argv and not env.get("ANTHROPIC_API_KEY"):
+    if ("--ask" in sys.argv or setup) and asked and not env.get("ANTHROPIC_API_KEY"):
         k = hidden_input("(선택) Claude API 키 — 리서치 센터 AI 코멘트용, 없으면 그냥 Enter (화면에 안 보임): ")
         if k:
             env["ANTHROPIC_API_KEY"] = k
             print(f"  → Claude API 키 입력됨 ({len(k)}자)", flush=True)
         else:
             print("  → AI 코멘트 없이 실행", flush=True)
-    if "--trade" in sys.argv and "--demo" not in args and not env.get("NH_ACCT_NO"):
+    if "--demo" not in args and not env.get("NH_ACCT_NO") and not env.get("NH_BG") and (
+            "--trade" in sys.argv or (setup and yes("실계좌 주문 기능도 켤까요? (주문은 화면에서 매번 확인해야 나가요)", False))):
         ask_trade(env)
+        asked = asked or bool(env.get("NH_ACCT_NO"))
+    if asked and "--demo" not in args and can_save_keys() and (setup or yes(
+            "\n입력한 키를 이 PC에 암호화해서 저장할까요? 다음부터 입력 없이 켜집니다 (이 사용자 계정에서만 풀림)", True)):
+        try:
+            save_keys(env)
+            loaded = True
+            print("  → 저장했어요. 지우려면 윈도우_저장된_키_지우기.bat", flush=True)
+        except (OSError, subprocess.CalledProcessError) as err:
+            print(f"  → 저장하지 못했어요: {err}", flush=True)
+    if setup:
+        if not loaded:
+            print("키가 저장되지 않아서 자동 켜기를 설정하지 않았어요.", flush=True)
+            sys.exit(1)
+        lnk = install_autostart()
+        print(f"\n자동 켜기를 설정했어요. 이제 윈도우에 로그인하면 중계기와 화면 서버가 창 없이 켜져요.\n  · 바로가기: {lnk}", flush=True)
+        if port_open(8766):
+            print("  · 중계기가 이미 켜져 있어서 지금은 새로 켜지 않았어요.", flush=True)
+            return
+        print("  · 지금 바로 뒤에서 켭니다.", flush=True)
+        serve_page()
+        sys.exit(go_background(env, args))
+    if "--serve" in sys.argv:
+        serve_page()
+    if loaded:
+        env["NH_SAVED"] = "1"
+    if env.get("NH_BG"):   # 뒤에서 도는 실행기 자신의 번호 — 끄기 파일이 이 번호로 정확히 끔
+        os.makedirs(LOG_DIR, exist_ok=True)
+        with open(PID_FILE, "w", encoding="utf-8") as f:
+            f.write(str(os.getpid()))
     if "--background" in sys.argv and not env.get("NH_BG"):
         sys.exit(go_background(env, args))
 
@@ -158,7 +360,7 @@ def main():
                 child.kill()
                 child.wait(5)
 
-    log("키는 이 창의 메모리에만 있습니다. nh_bridge_core.py 를 고치면 중계기만 자동으로 다시 시작합니다 (키 재입력 불필요).")
+    log(("키는 이 PC에 암호화 저장돼 있습니다. " if env.get("NH_SAVED") else "키는 이 창의 메모리에만 있습니다. ") + "nh_bridge_core.py 를 고치면 중계기만 자동으로 다시 시작합니다 (키 재입력 불필요).")
     mtime = os.path.getmtime(CORE)
     started = start()
     broken_mtime = None   # 시작하자마자 죽은 버전 — 파일이 다시 바뀔 때까지 재시작하지 않음
