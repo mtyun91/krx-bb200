@@ -180,6 +180,38 @@ def serve_page():
     subprocess.Popen([sys.executable, "-m", "http.server", "8792", "--bind", "127.0.0.1"], **kw)
 
 
+# ── GitHub 최신 코드 자동 받기 (이 폴더가 git 으로 연결돼 있을 때만) ──────────
+PULL_EVERY = 10 * 60
+
+
+def _git(*a, timeout=60):
+    kw = dict(cwd=HERE, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout,
+              env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
+    if os.name == "nt":
+        kw["creationflags"] = 0x08000000   # 창 없음
+    return subprocess.run(["git", *a], **kw)
+
+
+def auto_pull():
+    """고치는 중인 파일이 없을 때만 main 을 빨리감기로 받음. 받은 내용 요약을 돌려줌 (없으면 빈 문자열)"""
+    if os.environ.get("PARTISAN_AUTO_PULL") == "0" or not os.path.isdir(os.path.join(HERE, ".git")):
+        return ""
+    try:
+        if _git("status", "--porcelain", "--untracked-files=no").stdout.strip():
+            return ""   # 이 PC에서 고친 파일이 있음 → 덮어쓰지 않음
+        before = _git("rev-parse", "HEAD").stdout.strip()
+        r = _git("pull", "--ff-only", "-q", timeout=120)
+        if r.returncode != 0:
+            return ""
+        after = _git("rev-parse", "HEAD").stdout.strip()
+        if before == after:
+            return ""
+        changed = _git("diff", "--name-only", before, after).stdout.split()
+        return ", ".join(changed[:6]) + (" 외" if len(changed) > 6 else "")
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
 def yes(prompt, default=True):
     a = input(prompt + (" [Y/n]: " if default else " [y/N]: ")).strip().lower()
     return default if not a else a in ("y", "yes", "ㅛ", "예", "네")
@@ -361,6 +393,10 @@ def main():
                 child.wait(5)
 
     log(("키는 이 PC에 암호화 저장돼 있습니다. " if env.get("NH_SAVED") else "키는 이 창의 메모리에만 있습니다. ") + "nh_bridge_core.py 를 고치면 중계기만 자동으로 다시 시작합니다 (키 재입력 불필요).")
+    pulled = auto_pull()
+    if pulled:
+        log(f"GitHub 최신 코드를 받았습니다: {pulled}")
+    last_pull = time.time()
     mtime = os.path.getmtime(CORE)
     started = start()
     broken_mtime = None   # 시작하자마자 죽은 버전 — 파일이 다시 바뀔 때까지 재시작하지 않음
@@ -368,6 +404,13 @@ def main():
     try:
         while True:
             time.sleep(1)
+            if time.time() - last_pull > PULL_EVERY:
+                last_pull = time.time()
+                pulled = auto_pull()
+                if pulled:
+                    log(f"GitHub 최신 코드를 받았습니다: {pulled} · 화면은 새로고침하면 바뀝니다")
+                    if "nh_bridge.py" in pulled.split(", "):
+                        log("실행기 파일도 바뀌었습니다. 다음에 중계기를 다시 켤 때 적용됩니다")
             try:
                 m = os.path.getmtime(CORE)
             except OSError:
