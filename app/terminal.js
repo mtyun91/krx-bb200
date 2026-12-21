@@ -13,9 +13,9 @@ root.PartisanTerminal=function(h){
   $('brokerArm').disabled=!valid||busy||status?.armed||locked;
   $('brokerReview').disabled=!valid||!status?.armed||busy||locked||!balance;
   $('brokerReconcile').hidden=!locked;
-  $('brokerStats').innerHTML=[['주문 가능 현금',balance?money(balance.orderable)+'원':'—'],['평가 손익',balance?money(balance.pnl)+'원':'—'],['보유 종목',balance?balance.holdings.length+'종목':'—'],['일 주문 한도 잔여',available?money(Math.max(0,status.maxDay-status.usedToday))+'원':'—']].map(([k,v])=>`<div class="stat"><span>${k}</span><strong>${v}</strong></div>`).join('');
-  $('brokerUpdated').textContent=updated||'조회 전';
-  $('brokerHoldings').innerHTML=balance?.holdings.length?`<table><thead><tr><th>종목</th><th>보유</th><th>평균가</th><th>현재가</th><th>평가손익</th><th></th></tr></thead><tbody>${balance.holdings.map(q=>`<tr><td>${esc(q.name)}<small>${esc(q.code)}</small></td><td>${money(q.qty)}</td><td>${money(q.avg)}</td><td>${money(q.price)}</td><td class="${q.pnl>=0?'up':'down'}">${money(q.pnl)}</td><td><button class="text-button" data-broker-sell="${esc(q.code)}">매도 준비</button></td></tr>`).join('')}</tbody></table>`:`<div class="empty-note">${balance?'보유 잔고가 없습니다.':'증권사 잔고를 조회하면 표시됩니다.'}</div>`;
+  $('brokerStats').innerHTML=[['예수금',balance?money(balance.cash)+'원':'—'],['주문 가능 현금',balance?money(balance.orderable)+'원':'—'],['총 평가금액',balance?money(balance.total)+'원':'—'],['평가 손익',balance?money(balance.pnl)+'원':'—'],['보유 종목',balance?balance.holdings.length+'종목':'—'],['일 주문 한도 잔여',available?money(Math.max(0,status.maxDay-status.usedToday))+'원':'—']].map(([k,v])=>`<div class="stat"><span>${k}</span><strong>${v}</strong></div>`).join('');
+  $('brokerUpdated').textContent=updated||'조회 전';h.changed?.();
+  $('brokerHoldings').innerHTML=balance?.holdings.length?`<table><thead><tr><th>종목</th><th>보유</th><th>평균가</th><th>현재가</th><th>평가손익</th><th>수익률</th><th></th></tr></thead><tbody>${balance.holdings.map(q=>`<tr><td><button class="symbol-link" data-open="${esc(q.code)}"><b>${esc(q.name)}</b><small>${esc(q.code)}</small></button></td><td>${money(q.qty)}</td><td>${money(q.avg)}</td><td>${money(q.price)}</td><td class="${q.pnl>=0?'up':'down'}">${money(q.pnl)}</td><td class="${q.rate>=0?'up':'down'}">${Number.isFinite(+q.rate)?(+q.rate).toFixed(2)+'%':'—'}</td><td><button class="text-button" data-broker-sell="${esc(q.code)}">매도 준비</button></td></tr>`).join('')}</tbody></table>`:`<div class="empty-note">${balance?'보유 잔고가 없습니다.':'증권사 잔고를 조회하면 표시됩니다.'}</div>`;
   $('brokerOrders').innerHTML=orders.length?`<table><thead><tr><th>주문번호 / 종목</th><th>구분</th><th>주문가</th><th>주문 / 체결</th><th>미체결</th><th>상태</th><th></th></tr></thead><tbody>${orders.map(o=>`<tr><td>#${esc(o.no)} · ${esc(o.name||o.code)}</td><td>${esc(o.side)}</td><td>${money(o.price)}</td><td>${money(o.qty)} / ${money(o.filled)}</td><td>${money(o.open)}</td><td>${esc(o.reject||(+o.open>0?'미체결':+o.canceled>0?'취소':+o.filled>0?'체결':'접수'))}</td><td>${+o.open>0?`<button class="button" data-broker-cancel="${esc(o.no)}" ${busy?'disabled':''}>취소</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty-note">조회된 당일 주문이 없습니다. 접수 후 반드시 체결 여부를 확인하세요.</div>';
  }
  async function refresh(){
@@ -28,7 +28,7 @@ root.PartisanTerminal=function(h){
     if(version!==epoch)return false;
     balance={...b,holdings:Array.isArray(b.holdings)?b.holdings:[]};orders=Array.isArray(o.items)?o.items:[];updated=h.time();
     notice(locked?'응답 미확인 주문이 있습니다. 중복 전송을 막았습니다. 당일 주문내역을 대조하세요.':`${s.envName} 서버 · ${s.armed?'주문 허용 중':'주문 정지 상태'} · 주문은 매번 확인 후 전송합니다.`);
-   }else{balance=null;orders=[];notice(s.acctMsg||'주문 서버 미설정 · 실행기를 주문 기능으로 다시 켜세요. 윈도우: 윈도우_뒤에서_켜기.bat --trade · 맥: 맥에서_실행.command --trade');}
+   }else{balance=null;orders=[];notice(s.acctMsg||'실계좌 미연결 · 윈도우: 윈도우_실계좌_연결.bat 을 한 번 실행하세요 · 맥: 맥에서_실행.command --trade');}
    render();return true;
   }catch(e){if(version===epoch){status=null;balance=null;orders=[];notice('계좌 조회 실패 · '+e.message);render();}return false;}
   finally{refreshing=false;}
@@ -76,7 +76,7 @@ root.PartisanTerminal=function(h){
     localStorage.removeItem(key);locked=false;notice(`주문 #${r.orderNo} 접수 · 체결 상태를 확인하세요.`);h.notify(`주문 #${r.orderNo} 접수 — 체결 내역에서 확인하세요.`);
    }else if(d.kind==='arm'){
     if(draft!==d)throw Error('허용 요청이 취소되었습니다.');
-    status=await h.request('/trade/arm',{on:true});h.notify('주문을 허용했습니다. 자동 주문은 활성화되지 않습니다.');
+    status=await h.request('/trade/arm',{on:true});h.notify('주문을 허용했습니다. 자동 매매는 꺼져 있습니다.');
    }else if(d.kind==='cancel'){
     if(draft!==d)throw Error('취소 확인이 만료되었습니다.');
     const o=orders.find(o=>String(o.no)===String(d.payload.orderNo)&&o.code===d.payload.code);
@@ -109,11 +109,11 @@ root.PartisanTerminal=function(h){
   if(b.id==='globalStop'||b.id==='brokerDialogStop'){await stop();return;}
   if(busy)return;
   if(b.id==='brokerRefresh'){await refresh();return;}
-  if(b.id==='brokerArm'){if(await refresh()&&status?.available&&!locked)confirm('arm',`${status.envName} 주문 허용`,`${status.envName} · ${status.acct}\n1회 ${money(status.maxOrder)}원 / 일 ${money(status.maxDay)}원\n주문마다 확인이 필요합니다. 전략 자동 주문은 연결되지 않았습니다.`);}
+  if(b.id==='brokerArm'){if(await refresh()&&status?.available&&!locked)confirm('arm',`${status.envName} 주문 허용`,`${status.envName} · ${status.acct}\n1회 ${money(status.maxOrder)}원 / 일 ${money(status.maxDay)}원\n주문마다 확인이 필요합니다. 자동 매매는 꺼져 있습니다.`);}
   if(b.dataset.brokerCancel){if(await refresh()){const o=orders.find(o=>String(o.no)===b.dataset.brokerCancel);if(o?.open>0)confirm('cancel','미체결 주문 취소',`주문 #${o.no} · ${o.name||o.code}\n미체결 ${money(o.open)}주 전량 취소를 요청합니다.`,{orderNo:o.no,code:o.code});}}
   if(b.dataset.brokerSell){const q=balance?.holdings.find(q=>q.code===b.dataset.brokerSell);if(q)prepare(q.code,q.price,'SELL',q.qty);}
   if(b.id==='brokerReconcile'&&await refresh())confirm('reconcile','응답 미확인 주문 대조',`${localStorage.getItem(pendingKey())||''}\n\n위 주문과 증권사 당일 주문내역을 대조했는지 확인하세요. 아직 확인되지 않으면 닫고 기다리세요. 잠금 해제는 기존 주문을 취소하지 않습니다.`);
  }catch(e){h.notify(e.message);}});
- render();return {refresh,prepare,reset,isBusy:()=>busy};
+ render();return {refresh,prepare,reset,isBusy:()=>busy,snapshot:()=>({status,balance,orders,updated,locked})};
 };
 })(globalThis);

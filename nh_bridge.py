@@ -239,16 +239,14 @@ def ask_trade(env):
         print("  → 계좌번호가 11자리 숫자가 아니라서 실계좌 주문 없이 실행합니다.", flush=True)
         return
     print(f"  → 계좌번호 입력됨 (끝 4자리 {acct[-4:]})", flush=True)
-    mode = input("어느 서버로 주문할까요? 모의투자=m · 실전=live [기본 m]: ").strip().lower() or "m"
-    if mode == "live":
-        if input("실전은 실제 돈으로 체결됩니다. 계속하려면 '실전' 이라고 입력: ").strip() != "실전":
-            print("  → 확인 문구가 달라서 모의투자로 실행합니다.", flush=True)
-            mode = "m"
+    if input("실계좌 주문은 실제 돈으로 체결됩니다. 계속하려면 '실전' 이라고 입력: ").strip() != "실전":
+        print("  → 확인 문구가 달라서 주문 기능 없이 실행합니다 (시세·잔고 화면은 그대로).", flush=True)
+        return
     env["NH_ACCT_NO"] = acct
-    env["NH_TRADE_ENV"] = "live" if mode == "live" else "mock"
+    env["NH_TRADE_ENV"] = "live"
     env["NH_MAX_ORDER"] = str(ask_money("1회 주문 한도", 1_000_000))
     env["NH_MAX_DAY"] = str(ask_money("하루 주문 한도 (매수·매도 합계)", 3_000_000))
-    print(f"  → {'실전' if mode == 'live' else '모의투자'} · 1회 {int(env['NH_MAX_ORDER']):,}원 · 하루 {int(env['NH_MAX_DAY']):,}원\n", flush=True)
+    print(f"  → 실전 · 1회 {int(env['NH_MAX_ORDER']):,}원 · 하루 {int(env['NH_MAX_DAY']):,}원\n", flush=True)
 
 
 LOG_DIR = os.path.join(HERE, "logs")
@@ -296,7 +294,7 @@ def go_background(env, args):
 
 
 def main():
-    flags = ("--ask", "--trade", "--background", "--auto", "--serve", "--forget", "--setup-autostart", "--remove-autostart", "--new-keys")
+    flags = ("--ask", "--trade", "--background", "--auto", "--serve", "--forget", "--setup-autostart", "--remove-autostart", "--new-keys", "--link-account")
     args = [a for a in sys.argv[1:] if a not in flags]
     env = os.environ.copy()
     env["PYTHONIOENCODING"] = "utf-8"
@@ -308,6 +306,19 @@ def main():
     if "--remove-autostart" in sys.argv:
         print("자동 켜기를 껐어요." if remove_autostart() else "자동 켜기가 설정돼 있지 않아요.", flush=True)
         return
+    if "--link-account" in sys.argv:   # 저장된 키에 실계좌만 새로 연결 (윈도우_실계좌_연결.bat)
+        saved = load_keys() or {}
+        if not (saved.get("NH_APPKEY") and saved.get("NH_APPSECRET")):
+            print("저장된 앱키가 없어요. 먼저 윈도우_자동시작_켜기.bat 으로 키를 저장하세요.", flush=True)
+            sys.exit(1)
+        for k in ("NH_ACCT_NO", "NH_TRADE_ENV", "NH_MAX_ORDER", "NH_MAX_DAY"):
+            saved.pop(k, None)
+        ask_trade(saved)
+        if not saved.get("NH_ACCT_NO"):
+            sys.exit(1)
+        save_keys(saved)
+        print("실계좌를 저장했어요. 중계기를 다시 켜면 적용돼요.", flush=True)
+        return
     setup = "--setup-autostart" in sys.argv
     if setup and os.name != "nt":
         print("자동 켜기 설정은 윈도우에서만 돼요.", flush=True)
@@ -316,8 +327,12 @@ def main():
     if "--demo" not in args and not env.get("NH_BG") and "--new-keys" not in sys.argv and not env.get("NH_APPKEY"):
         saved = load_keys()
         if saved:
-            env.update(saved)
             loaded = True
+            if saved.get("NH_ACCT_NO") and saved.get("NH_TRADE_ENV") != "live":   # 예전 모의투자 설정은 쓰지 않음
+                for k in ("NH_ACCT_NO", "NH_TRADE_ENV"):
+                    saved.pop(k, None)
+                print("예전 모의투자 계좌 설정은 더 이상 쓰지 않아요. 실계좌는 윈도우_실계좌_연결.bat 으로 연결하세요.", flush=True)
+            env.update(saved)
             acct = saved.get("NH_ACCT_NO", "")
             print("이 PC에 저장된 키로 켭니다" + (f" (주문 계좌 끝 4자리 {acct[-4:]})" if acct else " (시세만)") +
                   ". 키를 바꾸려면 윈도우_저장된_키_지우기.bat 후 다시 켜세요.", flush=True)

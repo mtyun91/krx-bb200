@@ -32,13 +32,13 @@ function rsi(closes,n=14){const out=closes.map(()=>null);let g=0,l=0;
  return out;}
 class TVChart{
  constructor(el,options={}){this.el=el;this.options=options;this.chart=null;this.key='';this.times=new Map();this.lines=[];this.drawn=[];this.intraday=false;
-  this.ind=load(IND_KEY,DEFAULT_IND);this.mode=null;this.pending=null;this.args=null;
+  this.ind=load(IND_KEY,DEFAULT_IND);this.mode=null;this.pending=null;this.args=null;this.trade=[];this.tradeLines=[];
   this.legend=document.createElement('div');this.legend.className='tv-legend';el.appendChild(this.legend);}
  ready(){return !!LW;}
  indicators(){return {...this.ind};}
  setIndicator(name,on){this.ind[name]=!!on;store(IND_KEY,this.ind);this.rebuild();}
  setMode(mode){this.mode=this.mode===mode?null:mode;this.pending=null;this.el.classList.toggle('drawing',!!this.mode);return this.mode;}
- rebuild(){if(this.chart){this.chart.remove();this.chart=null;}if(this.args){const key=this.key;this.key='';this.setData(...this.args);this.key=key;}}
+ rebuild(){if(this.chart){this.chart.remove();this.chart=null;this.candle=null;this.tradeLines=[];}if(this.args){const key=this.key;this.key='';this.setData(...this.args);this.key=key;}}
  ensure(){
   if(this.chart||!LW)return !!this.chart;
   const c=LW.createChart(this.el,{autoSize:true,
@@ -127,9 +127,13 @@ class TVChart{
   if(daily&&last?.support)this.lines.push(this.candle.createPriceLine({price:last.support,color:'#d79b4a',lineWidth:1,lineStyle:2,axisLabelVisible:true,title:'구조 지지'}));
   if(daily&&last?.resistance)this.lines.push(this.candle.createPriceLine({price:last.resistance,color:'#6b7a8c',lineWidth:1,lineStyle:3,axisLabelVisible:true,title:'이전 저항'}));
   this.chart.applyOptions({timeScale:{timeVisible:this.intraday,secondsVisible:false}});
-  this.drawings();this.showLegend(null);
+  this.drawings();this.trades();this.showLegend(null);
   if(key!==this.key){this.key=key;this.latest();}
  }
+ // 증권사 계좌 연동: 보유 평균가·미체결 주문을 가격선으로 표시 (주문은 주문창에서만)
+ setTrades(list){this.trade=Array.isArray(list)?list:[];this.trades();}
+ trades(){if(!this.candle)return;for(const l of this.tradeLines){try{this.candle.removePriceLine(l);}catch(_){}}this.tradeLines=[];
+  for(const t of this.trade)if(t.price>0)this.tradeLines.push(this.candle.createPriceLine({price:t.price,color:t.color||'#f0a83a',lineWidth:t.width||1,lineStyle:t.style??0,axisLabelVisible:true,title:t.title||''}));}
  latest(){if(!this.chart)return;const n=this.times.size;this.chart.timeScale().setVisibleLogicalRange({from:Math.max(0,n-(this.intraday?120:180)),to:n+5});}
 }
 TVChart.aggregate=aggregate;

@@ -20,7 +20,7 @@ const root=path.resolve(__dirname,'..');const artifacts=path.join(root,'work','t
  await page.locator('[data-page=lab]').click();assert(await page.locator('#annotationsList').innerText().then(x=>x.includes('작은 봉')));
  await page.locator('#backtestBtn').click();await page.waitForFunction(()=>document.querySelector('#backtestResult').textContent.includes('완료 거래'),null,{timeout:60000});
  await page.screenshot({path:artifacts+'/v2-lab.png',fullPage:true});
- await page.locator('[data-page=portfolio]').click();assert((await page.locator('#portfolioStats').innerText()).includes('10,000,000'));
+ await page.locator('[data-page=portfolio]').click();assert((await page.locator('#positionsList').innerText()).includes('실계좌가 연결되지 않았습니다'));assert(await page.locator('#autoTradeToggle').isDisabled(),'auto trading stays off');assert.equal(await page.locator('#approvalDialog').count(),0,'no paper-trading approval');
  await page.locator('#settingsBtn').click();await page.locator('input[name=riskPct]').fill('0.7');await page.locator('#settingsForm > button.primary').click();
  await page.reload({waitUntil:'networkidle'});await page.locator('#settingsBtn').click();assert.equal(await page.locator('input[name=riskPct]').inputValue(),'0.7');await page.locator('#settingsDialog [data-close]').click();
  await page.locator('#connectBtn').click();await page.locator('#bridgeToken').fill('DO-NOT-PERSIST-TEST-TOKEN');await page.locator('#connectDialog [data-close]').click();const stored=await page.evaluate(()=>JSON.stringify({...localStorage}));assert(!stored.includes('DO-NOT-PERSIST-TEST-TOKEN'));

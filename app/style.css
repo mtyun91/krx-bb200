@@ -56,3 +56,13 @@ dialog{background:#141920;color:var(--ink);border:1px solid #2a323d;border-radiu
 .tv-chart.drawing{cursor:crosshair}.stock-tools .seg.active#hlineBtn,.stock-tools .seg.active#trendBtn{background:#3a2a10;color:#f0a83a}
 .app-version{font-size:10px;color:var(--muted);padding:2px 6px;border-radius:3px}.app-version:hover{color:var(--ink);background:#1a2028}.app-version.new{color:#111;background:var(--accent);font-weight:600}
 @media(max-width:680px){.app-version{display:none}}
+/* 차트 매매 연동 · 실계좌 */
+.trade-quick{display:flex;align-items:center;gap:6px}.trade-quick .button{padding:7px 14px;font-size:12px}
+.button.buy{background:#3a1519;border-color:#f04452;color:#ff6b77}.button.buy:hover{background:#4a1a20}
+.button.sell{background:#12233d;border-color:#3d8bfd;color:#6aa6ff}.button.sell:hover{background:#17304f}
+.holding-chip{font-size:11px;padding:5px 8px;border:1px solid var(--line);border-radius:5px;background:#12161c;white-space:nowrap;font-variant-numeric:tabular-nums}
+.held-tag{font-style:normal;font-size:9px;font-weight:600;color:var(--accent,#f0a83a);border:1px solid #5a4320;border-radius:3px;padding:0 3px;margin-left:4px;vertical-align:1px}
+.auto-switch{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);padding:0 8px;cursor:not-allowed}.auto-switch b{color:#8a94a0;font-weight:600}
+#brokerStats{grid-template-columns:repeat(3,1fr)}
+@media(max-width:1250px){.trade-quick{order:2}}
+@media(max-width:680px){.trade-quick{width:100%}.trade-quick .button{flex:1}#brokerStats{grid-template-columns:repeat(2,1fr)}}

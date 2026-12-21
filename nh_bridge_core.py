@@ -4,7 +4,7 @@
 - 앱키·시크릿은 이 PC의 환경변수에만 두고, 브라우저에는 전달하지 않는다.
 - 127.0.0.1 에서만 열리며, 실행 시 출력되는 토큰이 있어야 요청을 처리한다.
 - 시세 조회(기간별 분·일·주·월봉 · ETF 구성종목)와 실시간 체결·호가(웹소켓)를 중계한다.
-- 실계좌 주문은 실행기를 --trade 로 켰을 때만 — 계좌번호·서버·한도는 실행기에서만 정하고, 켤 때마다 '정지' 상태로 시작 (화면의 모의투자는 가상 계좌).
+- 실계좌 주문은 실행기를 --trade 로 켰을 때만 — 계좌번호·서버·한도는 실행기에서만 정하고, 켤 때마다 '정지' 상태로 시작 .
 - 접근토큰은 24시간 유효 → 메모리에 보관하고 만료 1시간 전에만 다시 발급.
 
 보통은 실행기(nh_bridge.py)가 이 파일을 띄운다 — 키는 실행기에서 한 번만 입력하고,
@@ -1527,13 +1527,13 @@ def state_backup(out):
 #  한도: 1회 주문 금액 · 하루 합계(매수·매도) — 날짜별 누계는 사용자 폴더 파일에 남겨 중계기를 다시 켜도 이어짐
 ACCT_NO = os.environ.get("NH_ACCT_NO", "")
 TRADE_ENV = "demo" if DEMO and "--trade-test" in sys.argv else os.environ.get("NH_TRADE_ENV", "")
-TRADE_REST = {"live": "https://api.nhplug.com:8443", "mock": "https://moapi.nhplug.com:8443"}.get(TRADE_ENV, "")
+TRADE_REST = {"live": "https://api.nhplug.com:8443"}.get(TRADE_ENV, "")   # 모의투자 서버는 쓰지 않음 (2026-12-21 사용자 결정)
 MAX_ORDER = int(os.environ.get("NH_MAX_ORDER", "1000000") or 0)
 MAX_DAY = int(os.environ.get("NH_MAX_DAY", "3000000") or 0)
 TRADE_DAY_FILE = os.path.join(os.path.expanduser("~"), ".nh_trade_day.json")
 TRADE = {"armed": False, "log": [], "acct_ok": None, "acct_msg": "", "demo_no": 1000}
 _trade_lock = threading.Lock()
-TRADE_ENV_NAME = {"live": "실전", "mock": "모의투자", "demo": "데모(가짜)"}
+TRADE_ENV_NAME = {"live": "실전", "demo": "데모(가짜)"}
 
 
 def trade_available():
@@ -1615,11 +1615,11 @@ def trade_check_acct():
     rows = data.get("Output_0") or []
     rows = [rows] if isinstance(rows, dict) else rows
     hit = [r for r in rows if str(r.get("acct_no", "")).replace("-", "") == ACCT_NO]
-    want = ("03",) if TRADE_ENV == "mock" else ("01", "02")
+    want = ("01", "02")
     if not hit:
         TRADE["acct_ok"], TRADE["acct_msg"] = False, f"입력한 계좌({acct_mask()})가 이 앱키의 계좌 목록에 없습니다 — 실행기에서 계좌번호를 다시 입력하세요"
     elif str(hit[0].get("acct_type")) not in want:
-        TRADE["acct_ok"], TRADE["acct_msg"] = False, f"이 계좌는 종류 {hit[0].get('acct_type')} 라서 {TRADE_ENV_NAME[TRADE_ENV]} 서버에서 쓸 수 없습니다 (01·02 실전, 03 모의)"
+        TRADE["acct_ok"], TRADE["acct_msg"] = False, f"이 계좌는 종류 {hit[0].get('acct_type')} 라서 {TRADE_ENV_NAME[TRADE_ENV]} 서버에서 쓸 수 없습니다 (01·02 실전 계좌만 연결)"
     else:
         TRADE["acct_ok"], TRADE["acct_msg"] = True, ""
 
