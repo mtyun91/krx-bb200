@@ -394,6 +394,27 @@ assert len(us["items"]) == 35 and sum("error" in x for x in us["items"]) == 1 an
 del os.environ["NOTION_TOKEN"]; assert B.NOTE_BOOK.step() == 3600 and B.staff_duty({})["notion"]["on"] is False
 # AI 사용량: 회의 하나로 묶임 · 깨진 파일은 옆에 남김 · 기록 실패가 답을 막지 않음 · 질문 글은 남기지 않음
 old_demo, B.DEMO, B.USAGE_FILE = B.DEMO, False, os.path.join(tempfile.mkdtemp(), "u.json"); B.USD.update(at=B.time.time(), rate=1400)
+# Claude 요청 모양: 음성은 생각을 줄이고, Haiku 에는 넘기기 옵션을 보내지 않음. 말을 끊어도 쓴 만큼 셈
+import types as _T
+_seen, _use0 = [], B.usage_note
+class _S:
+    text_stream = ["가", "나"]
+    current_message_snapshot = _T.SimpleNamespace(usage=_T.SimpleNamespace(input_tokens=7, output_tokens=1))
+    def __enter__(s): return s
+    def __exit__(s, *a): return False
+    def get_final_message(s): return _T.SimpleNamespace(stop_reason="end_turn", model="claude-haiku-5-5", usage=_T.SimpleNamespace(input_tokens=9, output_tokens=2), content=[_T.SimpleNamespace(type="text", text="가나")])
+_fake = _T.ModuleType("anthropic")
+for _n in ("AuthenticationError", "PermissionDeniedError", "NotFoundError", "RateLimitError", "APIStatusError", "APIConnectionError"): setattr(_fake, _n, type(_n, (Exception,), {}))
+_fake.Anthropic = lambda **k: _T.SimpleNamespace(beta=_T.SimpleNamespace(messages=_T.SimpleNamespace(stream=lambda **a: (_seen.append(a), _S())[1])))
+_old = sys.modules.get("anthropic"); sys.modules["anthropic"] = _fake; _count = []; B.usage_note = lambda *a: _count.append(a)
+assert B._ask_claude("s", "p", "k", "claude-haiku-5-5", 100, None, lambda t: None, None, True)[0].strip() == "가나"
+B._ask_claude("s", "p", "k", "claude-opus-5-6", 100, None, lambda t: None, None, False)
+assert _seen[0]["output_config"] == {"effort": "low"} and "fallbacks" not in _seen[0] and _seen[1]["fallbacks"] == "default" and _seen[1]["output_config"] == {"effort": "medium"}
+def _cut(t): raise OSError
+try: B._ask_claude("s", "p", "k", "claude-haiku-5-5", 100, None, _cut, None, True); assert False
+except OSError: pass
+assert _count[-1] == ("claude-haiku-5-5", 7, 1)
+B.usage_note = _use0; sys.modules.pop("anthropic"); _old and sys.modules.__setitem__("anthropic", _old)
 B.usage_tag("staff_chart", {"id": "m-1", "name": "종목 회의 · 가상\n알파"}); B.usage_note("claude-opus-5-6", 1000, 200); B.usage_note("claude-opus-5-6", 500, None)
 B.usage_tag("chat", {"id": "나쁜 번호"}); B.usage_note("gemini-3.8-flash", 7, 3); u = B.ai_usage(); day = u["days"][u["today"]]
 assert day == {"claude-opus-5-6|staff_chart": [2, 1500, 200], "gemini-3.8-flash|chat": [1, 7, 3]} and u["rate"] == 1400

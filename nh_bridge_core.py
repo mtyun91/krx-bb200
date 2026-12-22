@@ -889,7 +889,7 @@ def ai_available():
     return bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
 
 
-def _ask_claude(system, prompt, key, model, max_tokens, history=None, on_text=None, image=None):
+def _ask_claude(system, prompt, key, model, max_tokens, history=None, on_text=None, image=None, fast=False):
     """on_text 를 주면 답이 만들어지는 대로 조각을 넘김 (화면에 바로 보여 주기)"""
     try:
         import anthropic
@@ -899,17 +899,22 @@ def _ask_claude(system, prompt, key, model, max_tokens, history=None, on_text=No
     ask = dict(
         model=model or AI_MODEL,
         max_tokens=max_tokens,
-        betas=["server-side-fallback-2026-07-01"],
-        fallbacks="default",
-        output_config={"effort": "medium"},
+        output_config={"effort": "low" if fast else "medium"},
         system=system,
         messages=_claude_msgs(history, prompt, image),
     )
+    if "haiku" not in ask["model"]:   # Haiku 는 거절 때 다른 모델로 넘기는 기능이 없음
+        ask.update(betas=["server-side-fallback-2026-07-01"], fallbacks="default")
     try:
         if on_text:
             with client.beta.messages.stream(**ask) as stream:
-                for piece in stream.text_stream:
-                    on_text(piece)
+                try:
+                    for piece in stream.text_stream:
+                        on_text(piece)
+                except OSError:   # 말을 끊음 → 여기까지 쓴 만큼 셈
+                    u = stream.current_message_snapshot.usage
+                    usage_note(ask["model"], u.input_tokens, u.output_tokens)
+                    raise
                 resp = stream.get_final_message()
         else:
             resp = client.beta.messages.create(**ask)
@@ -1264,7 +1269,7 @@ def _ask(provider, system, prompt, key, model, max_tokens, history=None, fast=Fa
         return _ask_gemini_any(system, prompt, key, model, max_tokens, history, parts, fast, on_text)
     if not key and not ai_available():
         raise RuntimeError("Claude 가 아직 연결되지 않았습니다 — 윈도우_클로드_연결.bat 을 한 번 실행하세요")
-    return _ask_claude(system, prompt, key, model, max_tokens, history, on_text, image)
+    return _ask_claude(system, prompt, key, model, max_tokens, history, on_text, image, fast)
 
 
 def ai_brief(facts, force=False, provider="claude", key="", model=""):

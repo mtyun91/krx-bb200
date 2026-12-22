@@ -37,6 +37,8 @@ const FIRM=[
  ['결제 · 업무지원','체결된 주식과 돈이 맞게 오갔는지 처리함',[],'나무증권이 처리함'],
  ['IT · 경영지원','시스템, 회계, 인사, 비서 업무',['sec'],'시스템과 AI 비용 계산은 프로그램이 맡음']];
 // 지금 프로그램이 하는 일마다: 담당(없으면 프로그램), 실제 부서, 실제 직급
+// 목소리: 브라우저 음성의 [남자 목소리, 빠르기, 높이]와 Gemini 음성 이름
+const VOICE={scout:[true,1.22,1.12,'Puck'],chart:[true,.98,.9,'Orus'],flow:[false,1.06,.98,'Aoede'],trend:[false,1.2,1.2,'Leda'],lead:[true,1,.96,'Charon'],risk:[true,.94,.78,'Algenib'],sec:[false,1.04,1.08,'Sulafat'],trade:[true,1.12,1.02,'Achird'],audit:[false,.97,.86,'Kore']};
 const JOBS=[
  ['전 종목 조건검색, 후보 찾기','scout','리서치센터 퀀트팀','대리~과장'],
  ['추세와 지지·저항, 돌파·눌림 신호','chart','리서치센터 투자전략팀','과장~차장'],
@@ -53,5 +55,5 @@ const JOBS=[
  ['주문 한도, 확인창, 비상 정지','','준법감시부 · 리스크관리본부','과장~부장'],
  ['AI 비용 계산','','경영지원본부 재무팀','대리~과장']];
 const RANKS='사원 → 주임 → 대리 → 과장 → 차장 → 부장 → 임원(이사·상무·본부장)';
-return {WHO,line,FIRM,JOBS,RANKS};
+return {WHO,line,FIRM,JOBS,RANKS,VOICE};
 });
