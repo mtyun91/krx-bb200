@@ -12,7 +12,8 @@
     "test:hts": "node tests/hts.test.cjs",
     "test:live": "node tests/live.test.cjs",
     "test:desk": "node tests/desk.test.cjs",
-    "test:bridge": "python3 tests/bridge.test.py"
+    "test:bridge": "python3 tests/bridge.test.py",
+    "test:update": "python3 tests/update.test.py"
   },
   "devDependencies": {
     "playwright": "1.62.1"

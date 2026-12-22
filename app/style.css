@@ -55,7 +55,7 @@ dialog{background:#181818;color:var(--ink);border:1px solid #313131;border-radiu
 .tv-legend{position:absolute;left:8px;top:6px;z-index:3;font-size:11px;color:#aab3be;pointer-events:none;white-space:nowrap;overflow:hidden;max-width:calc(100% - 90px)}.tv-legend b{color:#e6ebf1;font-weight:500;margin-right:6px}.tv-legend i{font-style:normal}.tv-legend .up{color:#f04452!important}.tv-legend .down{color:#3d8bfd!important}
 .tv-chart.drawing{cursor:crosshair}.stock-tools .seg.active#hlineBtn,.stock-tools .seg.active#trendBtn{background:#3a2a10;color:#f0a83a}
 .app-version{font-size:10px;color:var(--muted);padding:2px 6px;border-radius:3px}.app-version:hover{color:var(--ink);background:#1f1f1f}.app-version.new{color:#111;background:var(--accent);font-weight:600}
-@media(max-width:680px){.app-version{display:none}}
+#updateBtn{border:1px solid var(--line)}@media(max-width:680px){#appVersion{display:none}}
 /* 차트 매매 연동 · 실계좌 */
 .trade-quick{display:flex;align-items:center;gap:6px}.trade-quick .button{padding:7px 14px;font-size:12px}
 .button.buy{background:#212121;border-color:#f04452;color:#ff6b77}.button.buy:hover{background:#292929}

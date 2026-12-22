@@ -2,7 +2,7 @@
 chcp 65001 >nul
 setlocal
 rem ZIP으로 받은 이 폴더를 GitHub 저장소(main)에 연결 — 처음 한 번
-rem 연결한 뒤에는 중계기가 켜져 있는 동안 5분마다 GitHub 최신 코드를 자동으로 받음 (이 PC에서 고친 파일이 있으면 받지 않음)
+rem 연결한 뒤에는 켤 때와 화면의 업데이트 버튼을 누를 때 최신 코드를 받음 (이 PC에서 고친 파일이 있으면 받지 않음)
 cd /d "%~dp0"
 where git >nul 2>nul
 if errorlevel 1 (
@@ -28,7 +28,7 @@ if errorlevel 1 (
 )
 git reset -q origin/main
 rem ZIP 파일과 다른 부분은 지우지 않고 보관함(stash)에 넣어 둠 — 필요하면 git stash list 로 꺼낼 수 있음
-git stash push -q -m "ZIP 폴더와 다른 부분 보관" >nul 2>nul
+git -c user.name=partisan -c user.email=partisan@localhost stash push -q -m "ZIP 폴더와 다른 부분 보관" >nul 2>nul
 git branch -q -u origin/main
 where py >nul 2>nul && (py -3 tools\install_hooks.py >nul) || (python tools\install_hooks.py >nul 2>nul)
 echo.

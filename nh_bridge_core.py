@@ -1705,6 +1705,7 @@ MAX_DAY = int(os.environ.get("NH_MAX_DAY", "3000000") or 0)
 TRADE_DAY_FILE = os.path.join(os.path.expanduser("~"), ".nh_trade_day.json")
 TRADE = {"armed": False, "log": [], "acct_ok": None, "acct_msg": "", "demo_no": 1000}
 _trade_lock = threading.Lock()
+BOOT = secrets.token_hex(4)   # 켤 때마다 바뀜 — 업데이트 뒤 새 중계기가 켜졌는지 화면이 구분
 TRADE_ENV_NAME = {"live": "실전", "demo": "데모(가짜)"}
 
 
@@ -1809,6 +1810,33 @@ def trade_log(kind, text):
     TRADE["log"].insert(0, {"at": time.time(), "kind": kind, "text": text})
     del TRADE["log"][100:]
     print(f"[{time.strftime('%H:%M:%S')}] [실계좌 {TRADE_ENV_NAME.get(TRADE_ENV, '')}] {text}")
+
+
+def _updater():
+    d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools")
+    if d not in sys.path:
+        sys.path.insert(0, d)
+    import updater
+    return updater
+
+
+def update_check():
+    return _updater().check()
+
+
+def update_apply():
+    """새 버전 받기. 주문을 보내는 중에는 하지 않고, 중계기가 다시 켜지기 전에 주문을 정지함"""
+    if not _trade_lock.acquire(blocking=False):
+        raise RuntimeError("주문을 처리하는 중입니다. 끝난 뒤 다시 누르세요")
+    try:
+        r = _updater().apply()
+        if r["restart"]:
+            TRADE["armed"] = False
+        r["boot"] = BOOT
+        r["managed"] = bool(os.environ.get("NH_LAUNCHER"))   # 실행기가 있으면 스스로 다시 켜짐
+        return r
+    finally:
+        _trade_lock.release()
 
 
 class OrderUnknown(RuntimeError):
@@ -2285,7 +2313,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/rt/stream":
             return self._stream()
         now = datetime.now(KST)
-        self._json(200, {"ok": True, "demo": DEMO, "keys": bool(APPKEY and APPSECRET), "chart": True, "rt": True, "sync": (not DEMO) or "--state" in sys.argv, "master": True, "research": True, "market": True, "topnews": True, "notify": True, "tgcmd": True, "caps": True, "ai": ai_available(), "stateFile": STATE_FILE, "backupDir": "" if DEMO else BACKUP_DIR, "trade": trade_available(), "askStream": True, "gemini": bool(gemini_key()), "askImage": True,
+        self._json(200, {"ok": True, "boot": BOOT, "demo": DEMO, "keys": bool(APPKEY and APPSECRET), "chart": True, "rt": True, "sync": (not DEMO) or "--state" in sys.argv, "master": True, "research": True, "market": True, "topnews": True, "notify": True, "tgcmd": True, "caps": True, "ai": ai_available(), "stateFile": STATE_FILE, "backupDir": "" if DEMO else BACKUP_DIR, "trade": trade_available(), "askStream": True, "gemini": bool(gemini_key()), "askImage": True,
                          "kst": now.strftime("%Y-%m-%d %H:%M:%S")})
 
     def _stream(self):
@@ -2339,7 +2367,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path not in ("/krx/daily", "/krx/chart", "/krx/components", "/rt/subscribe", "/state/get", "/state/put", "/krx/master", "/krx/caps", "/krx/sectors", "/news", "/news/top", "/notify/telegram", "/notify/telegram_chat", "/notify/tg_start", "/notify/tg_stop", "/market/quotes", "/market/index", "/ai/brief", "/ai/test", "/ai/ask", "/ai/stt", "/ai/tts",
                              "/trade/status", "/trade/arm", "/trade/order", "/trade/cancel", "/trade/balance", "/trade/orders",
-                             "/trade/modify", "/trade/capacity", "/trade/pnl", "/trade/history", "/krx/book", "/krx/info", "/krx/flow", "/krx/trades"):
+                             "/trade/modify", "/trade/capacity", "/trade/pnl", "/trade/history", "/update/check", "/update/apply", "/krx/book", "/krx/info", "/krx/flow", "/krx/trades"):
             return self._json(404, {"error": "not found"})
         if not self._guard():
             return
@@ -2419,6 +2447,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(facts, dict):
                     return self._json(400, {"error": "facts 가 필요합니다"})
                 return self._json(200, ai_brief(facts, bool(req.get("force")), provider, key, model))
+            if self.path in ("/update/check", "/update/apply"):
+                return self._json(200, update_check() if self.path == "/update/check" else update_apply())
             if self.path in ("/krx/info", "/krx/flow", "/krx/trades"):
                 fn = {"/krx/info": quote_info, "/krx/flow": quote_flow, "/krx/trades": quote_trades}[self.path]
                 return self._json(200, fn(str(req.get("code", "")).strip()))
@@ -2505,7 +2535,8 @@ class Handler(BaseHTTPRequestHandler):
 
 class ExclusiveServer(ThreadingHTTPServer):
     # 윈도우에서는 주소 재사용을 켜면 두 중계기가 같은 포트를 동시에 열 수 있음 → 단독 사용으로 막음
-    allow_reuse_address = False
+    # 맥·리눅스에서는 켜야 다시 켤 때 이전 연결 때문에 포트를 못 잡는 일이 없음
+    allow_reuse_address = os.name != "nt"
 
     def server_bind(self):
         import socket
@@ -2546,9 +2577,16 @@ def main():
     if not DEMO and not (APPKEY and APPSECRET):
         print("환경변수 NH_APPKEY / NH_APPSECRET 를 먼저 설정하세요. (키 없이 화면만 보려면: python nh_bridge.py --demo)")
         sys.exit(1)
-    try:
-        server = ExclusiveServer((HOST, PORT), Handler)
-    except OSError:
+    server = None
+    for i in range(40 if os.environ.get("NH_LAUNCHER") else 1):   # 다시 켤 때는 이전 중계기의 포트가 풀리기를 최대 1분 기다림
+        try:
+            server = ExclusiveServer((HOST, PORT), Handler)
+            break
+        except OSError:
+            if i == 0 and os.environ.get("NH_LAUNCHER"):
+                print(f"포트 {PORT}이(가) 비기를 기다립니다", flush=True)
+            time.sleep(1.5 if os.environ.get("NH_LAUNCHER") else 0)
+    if server is None:
         print(f"포트 {PORT}을(를) 이미 다른 프로그램(이전 중계기 등)이 쓰고 있습니다. 그 창을 닫거나 Ctrl+C로 종료한 뒤 다시 실행하세요.")
         sys.exit(1)
     global RT

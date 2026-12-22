@@ -25,9 +25,12 @@ echo 끌 때는 이 창에서 Ctrl+C 를 누르세요.
 echo.
 set "MODE=--ask"
 echo %* | findstr /c:"--demo" >nul && set "MODE="
-%PY% nh_bridge.py %MODE% %*
-pause
-exit /b 0
+rem 한 묶음으로 — 업데이트로 이 파일이 바뀌어도 끝날 때 엉뚱한 줄을 읽지 않게
+(
+  %PY% nh_bridge.py %MODE% %*
+  pause
+  exit /b 0
+)
 
 :nopy
 echo.

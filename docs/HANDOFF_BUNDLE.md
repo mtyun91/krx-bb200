@@ -32,7 +32,7 @@
 - 브라우저 테스트는 모든 중계기 응답을 가로채 가짜 응답으로 시험한다. 실제 중계기·계좌를 시험에 쓰지 않는다.
 - 테스트 스크린샷은 `work/test-output/`에 저장한다. `PLAYWRIGHT_MODULE`, `PLAYWRIGHT_BROWSERS_PATH` 환경변수로 기존 설치를 사용할 수 있다.
 - 실시간·봉 주기·지표·Claude 대화: `npm run test:live`
-- 체결 알림·종목 정보·손익·가격 알림: `npm run test:desk`, 중계기 조회·통보: `npm run test:bridge`
+- 체결 알림·종목 정보·손익·가격 알림: `npm run test:desk`, 중계기 조회·통보: `npm run test:bridge`, 업데이트 버튼: `npm run test:update`
 - 조건검색: `npm run test:screener`
 - HTS 통합: `npm run test:hts` (모든 증권사 응답을 가로채며 실제 요청 없음)
 - 함수 지도: `python tools/make_handoff.py`
@@ -53,7 +53,7 @@
 6. 켜져 있는 사용자 중계기(8766)를 끄거나 재시작하지 않는다. 시험은 가상 응답 또는 별도 데모 포트로만 한다.
 7. 새 엔진은 인과적으로 계산한다. 확인에 필요한 오른쪽 봉이 아직 없으면 저점을 확정하지 않는다. 분봉 결과를 일봉 백테스트로 검증했다고 하지 않는다.
 8. GitHub 저장소는 비공개 유지. 작성자 이메일은 GitHub noreply. 작업을 마치면 검증 후 한국어 커밋·`git push`(main). 사용자 결정(2026-12-21): 모든 작업은 GitHub(main)와 윈도우 PC 내 문서 폴더에 함께 반영한다. 그 폴더에 직접 접근할 수 있으면 거기서도 받고, 없으면 중계기의 5분 자동 받기와 `윈도우_GitHub_연결.bat`로 맞추도록 안내한다.
-9. 화면 버전과 업데이트 시각(한국 시각)은 pre-commit 훅이 `partisan_investment.html`과 `version.json`에 함께 적는다. 손으로 올리지 않는다. 화면은 1분마다 `version.json`을 확인해 버전이 바뀌면 스스로 새로고침한다(주문 확인 중·입력 중이면 미룸). 중계기는 폴더가 git에 연결돼 있으면 5분마다 main을 받는다.
+9. 화면 버전과 업데이트 시각(한국 시각)은 pre-commit 훅이 `partisan_investment.html`과 `version.json`에 함께 적는다. 손으로 올리지 않는다. 화면은 1분마다 `version.json`을 확인해 버전이 바뀌면 스스로 새로고침한다(주문 확인 중·입력 중이면 미룸). 중계기는 켤 때 main을 받고, 켜져 있는 동안에는 화면의 `업데이트` 버튼(`/update/apply`, `tools/updater.py`)으로만 받는다. 매매 중에 중계기가 저절로 다시 켜지지 않게 하기 위해서다.
 10. 사용자가 실제 운용 판단을 이해할 수 있도록 한국어로 근거·반대 근거·무효화 가격을 함께 보여준다. 수익이나 특정 패턴의 성공을 보장하지 않는다.
 11. 화면·버튼·안내 문구는 HTS처럼 기능을 그대로 말한다. 광고 문구·슬로건("다음 기회를 찾는 곳.", "가격보다 먼저, 흐름을 보세요."), "A보다, B" 식 대비 문구, 장식용 영어 라벨(MARKET SCREENER 등), 사용자에게 묻는 척하는 제목("지금 어떤 상황인가요?")을 쓰지 않는다. 제목은 메뉴 이름이나 내용 이름("조건검색", "현재 판단"), 빈 화면은 상태와 할 일("불러온 시세가 없습니다.")로 쓴다. 문서·커밋 메시지·답변도 같은 기준이다.
 
@@ -165,7 +165,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/app.js
 
-535줄
+551줄
 
 - `now`: 10
 - `notify`: 12
@@ -287,6 +287,8 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `init`: 521
 - `showVersion`: 527
 - `checkUpdate`: 528
+- `checkRemote`: 534
+- `runUpdate`: 535
 
 ## app/chart.js
 
@@ -385,7 +387,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## nh_bridge_core.py
 
-2,575줄
+2,613줄
 
 - `_load_token`: 40
 - `origin_allowed`: 73
@@ -468,50 +470,53 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `state_read`: 1649
 - `state_write`: 1658
 - `state_backup`: 1679
-- `trade_available`: 1711
-- `acct_mask`: 1715
-- `_day_used`: 1719
-- `_day_add`: 1728
-- `nh_trade_post`: 1745
-- `_msg`: 1765
-- `_block`: 1772
-- `trade_check_acct`: 1777
-- `trade_status`: 1799
-- `trade_log`: 1808
-- `OrderUnknown`: 1814
-- `_once`: 1821
-- `_order_failed`: 1833
-- `trade_order`: 1842
-- `trade_cancel`: 1907
-- `trade_modify`: 1923
-- `_inquiry`: 1969
-- `trade_capacity`: 1979
-- `quote_book`: 2022
-- `quote_info`: 2050
-- `_rows`: 2085
-- `quote_flow`: 2090
-- `quote_trades`: 2109
-- `trade_pnl`: 2125
-- `trade_history`: 2154
-- `trade_balance`: 2183
-- `lot`: 2204
-- `trade_orders`: 2219
-- `_orders_of`: 2229
-- `Handler`: 2247
-- `_cors`: 2248
-- `_json`: 2257
-- `_guard`: 2266
-- `do_OPTIONS`: 2275
-- `do_GET`: 2280
-- `_stream`: 2291
-- `_ask_stream`: 2312
-- `send`: 2320
-- `do_POST`: 2339
-- `log_message`: 2502
-- `ExclusiveServer`: 2506
-- `server_bind`: 2510
-- `hidden_input`: 2517
-- `main`: 2538
+- `trade_available`: 1712
+- `acct_mask`: 1716
+- `_day_used`: 1720
+- `_day_add`: 1729
+- `nh_trade_post`: 1746
+- `_msg`: 1766
+- `_block`: 1773
+- `trade_check_acct`: 1778
+- `trade_status`: 1800
+- `trade_log`: 1809
+- `_updater`: 1815
+- `update_check`: 1823
+- `update_apply`: 1827
+- `OrderUnknown`: 1842
+- `_once`: 1849
+- `_order_failed`: 1861
+- `trade_order`: 1870
+- `trade_cancel`: 1935
+- `trade_modify`: 1951
+- `_inquiry`: 1997
+- `trade_capacity`: 2007
+- `quote_book`: 2050
+- `quote_info`: 2078
+- `_rows`: 2113
+- `quote_flow`: 2118
+- `quote_trades`: 2137
+- `trade_pnl`: 2153
+- `trade_history`: 2182
+- `trade_balance`: 2211
+- `lot`: 2232
+- `trade_orders`: 2247
+- `_orders_of`: 2257
+- `Handler`: 2275
+- `_cors`: 2276
+- `_json`: 2285
+- `_guard`: 2294
+- `do_OPTIONS`: 2303
+- `do_GET`: 2308
+- `_stream`: 2319
+- `_ask_stream`: 2340
+- `send`: 2348
+- `do_POST`: 2367
+- `log_message`: 2532
+- `ExclusiveServer`: 2536
+- `server_bind`: 2541
+- `hidden_input`: 2548
+- `main`: 2569
 
 ## 이전 버전
 

@@ -28,6 +28,10 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CORE = os.path.join(HERE, "nh_bridge_core.py")
+UPDATER = os.path.join(HERE, "tools", "updater.py")
+PAGE = os.path.join(HERE, "tools", "page_server.py")
+sys.path.insert(0, os.path.join(HERE, "tools"))
+import updater
 
 
 def hidden_input(prompt):
@@ -154,6 +158,17 @@ def install_autostart():
     return lnk
 
 
+def install_desktop_icon():
+    """바탕화면 '파르티잔' 아이콘 — 꺼져 있으면 켜고, 켜져 있으면 화면만 엶"""
+    bat = os.path.join(HERE, "윈도우_뒤에서_켜기.bat")
+    script = ("$d=[Environment]::GetFolderPath('Desktop');$s=(New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $d '파르티잔.lnk'));"
+              "$s.TargetPath=" + _ps_quote(bat) + ";$s.WorkingDirectory=" + _ps_quote(HERE) + ";$s.WindowStyle=7;$s.Save()")
+    try:
+        return subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script], capture_output=True).returncode == 0
+    except OSError:
+        return False
+
+
 def remove_autostart():
     try:
         os.remove(os.path.join(_startup_dir(), SHORTCUT_NAME))
@@ -175,39 +190,18 @@ def serve_page():
         kw["creationflags"] = 0x00000008 | 0x00000200 | 0x08000000
     else:
         kw["start_new_session"] = True
-    subprocess.Popen([sys.executable, os.path.join(HERE, "tools", "page_server.py")], **kw)
+    subprocess.Popen([sys.executable, PAGE], **kw)
 
 
-# ── GitHub 최신 코드 자동 받기 (이 폴더가 git 으로 연결돼 있을 때만) ──────────
-PULL_EVERY = 5 * 60
-
-
-def _git(*a, timeout=60):
-    kw = dict(cwd=HERE, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout,
-              env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
-    if os.name == "nt":
-        kw["creationflags"] = 0x08000000   # 창 없음
-    return subprocess.run(["git", *a], **kw)
-
-
-def auto_pull():
-    """고치는 중인 파일이 없을 때만 main 을 빨리감기로 받음. 받은 내용 요약을 돌려줌 (없으면 빈 문자열)"""
-    if os.environ.get("PARTISAN_AUTO_PULL") == "0" or not os.path.isdir(os.path.join(HERE, ".git")):
-        return ""
+# ── 켤 때 GitHub 최신 코드 받기 (켜져 있는 동안에는 화면의 '업데이트' 버튼으로만) ──
+def pull_on_start():
+    if os.environ.get("PARTISAN_AUTO_PULL") == "0" or os.environ.get("NH_RELAUNCH"):
+        return
     try:
-        if _git("status", "--porcelain", "--untracked-files=no").stdout.strip():
-            return ""   # 이 PC에서 고친 파일이 있음 → 덮어쓰지 않음
-        before = _git("rev-parse", "HEAD").stdout.strip()
-        r = _git("pull", "--ff-only", "-q", timeout=120)
-        if r.returncode != 0:
-            return ""
-        after = _git("rev-parse", "HEAD").stdout.strip()
-        if before == after:
-            return ""
-        changed = _git("diff", "--name-only", before, after).stdout.split()
-        return ", ".join(changed[:6]) + (" 외" if len(changed) > 6 else "")
-    except (OSError, subprocess.SubprocessError):
-        return ""
+        r = updater.apply(link=False, ask=False)
+        log(f"최신 버전 {r['version']}" if r["state"] == "latest" else f"업데이트했습니다: {r['before']} → {r['version']}")
+    except (updater.UpdateError, OSError, subprocess.SubprocessError) as err:
+        log(f"업데이트를 확인하지 못했습니다 — {err}")
 
 
 def yes(prompt, default=True):
@@ -310,6 +304,7 @@ def main():
     args = [a for a in sys.argv[1:] if a not in flags]
     env = os.environ.copy()
     env["PYTHONIOENCODING"] = "utf-8"
+    env["NH_LAUNCHER"] = "1"
     if "--forget" in sys.argv:
         forget_keys()
         removed = os.name == "nt" and remove_autostart()
@@ -414,6 +409,9 @@ def main():
             print("키가 저장되지 않아서 자동 켜기를 설정하지 않았어요.", flush=True)
             sys.exit(1)
         lnk = install_autostart()
+        icon = install_desktop_icon()
+        if icon:
+            print("\n바탕화면에 '파르티잔' 아이콘을 만들었어요. 더블클릭하면 화면이 열려요.", flush=True)
         print(f"\n자동 켜기를 설정했어요. 이제 윈도우에 로그인하면 중계기와 화면 서버가 창 없이 켜져요.\n  · 바로가기: {lnk}", flush=True)
         if port_open(8766):
             print("  · 중계기가 이미 켜져 있어서 지금은 새로 켜지 않았어요.", flush=True)
@@ -449,34 +447,43 @@ def main():
                 child.wait(5)
 
     log(("키는 이 PC에 암호화 저장돼 있습니다. " if env.get("NH_SAVED") else "키는 이 창의 메모리에만 있습니다. ") + "nh_bridge_core.py 를 고치면 중계기만 자동으로 다시 시작합니다 (키 재입력 불필요).")
-    pulled = auto_pull()
-    if pulled:
-        log(f"GitHub 최신 코드를 받았습니다: {pulled}")
-    last_pull = time.time()
-    mtime = os.path.getmtime(CORE)
+    def times(*files):
+        return tuple(os.path.getmtime(f) for f in files)
+
+    me, page = times(os.path.abspath(__file__)), times(PAGE)
+    pull_on_start()
+    mtime = times(CORE, UPDATER)
     started = start()
     broken_mtime = None   # 시작하자마자 죽은 버전 — 파일이 다시 바뀔 때까지 재시작하지 않음
     quick = 0             # 시작 직후 연속 종료 횟수
     try:
         while True:
             time.sleep(1)
-            if time.time() - last_pull > PULL_EVERY:
-                last_pull = time.time()
-                pulled = auto_pull()
-                if pulled:
-                    log(f"GitHub 최신 코드를 받았습니다: {pulled} · 화면은 새로고침하면 바뀝니다")
-                    if "nh_bridge.py" in pulled.split(", "):
-                        log("실행기 파일도 바뀌었습니다. 다음에 중계기를 다시 켤 때 적용됩니다")
             try:
-                m = os.path.getmtime(CORE)
+                if times(PAGE) != page:   # 화면 서버가 켜져 있을 때만 새 것으로 바꿈
+                    page = times(PAGE)
+                    if port_open(8792):
+                        serve_page()
+                if times(os.path.abspath(__file__)) != me:
+                    time.sleep(3)
+                    me = times(os.path.abspath(__file__))
+                    py_compile.compile(os.path.abspath(__file__), doraise=True)
+                    log("실행기가 바뀌었습니다 → 다시 시작 (키 재입력 불필요)")
+                    stop()
+                    # 키는 새 실행기의 메모리(환경변수)로만 넘김. 이 창은 새 실행기가 끝날 때까지 그대로 있음
+                    sys.exit(subprocess.call([sys.executable, "-u", os.path.abspath(__file__)] + args, env=dict(env, NH_RELAUNCH="1")))
+                m = times(CORE, UPDATER)
+            except py_compile.PyCompileError as err:
+                log(f"실행기 코드에 문법 오류가 있어 그대로 둡니다: {str(err).splitlines()[-1]}")
+                continue
             except OSError:
                 continue
             if m != mtime:
-                time.sleep(0.5)   # 저장이 끝날 때까지 잠깐 대기
-                m = os.path.getmtime(CORE)
-                mtime = m
+                time.sleep(3)   # 저장이 끝나고 화면에 결과를 답할 때까지 대기
+                mtime = m = times(CORE, UPDATER)
                 try:
                     py_compile.compile(CORE, doraise=True)
+                    py_compile.compile(UPDATER, doraise=True)
                 except py_compile.PyCompileError as err:
                     log(f"코드에 문법 오류가 있어 지금 중계기를 그대로 둡니다: {str(err).splitlines()[-1]}")
                     continue

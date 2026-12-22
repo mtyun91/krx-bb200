@@ -27,7 +27,7 @@
 
 ## app/app.js
 
-535줄
+551줄
 
 - `now`: 10
 - `notify`: 12
@@ -149,6 +149,8 @@
 - `init`: 521
 - `showVersion`: 527
 - `checkUpdate`: 528
+- `checkRemote`: 534
+- `runUpdate`: 535
 
 ## app/chart.js
 
@@ -247,7 +249,7 @@
 
 ## nh_bridge_core.py
 
-2,575줄
+2,613줄
 
 - `_load_token`: 40
 - `origin_allowed`: 73
@@ -330,50 +332,53 @@
 - `state_read`: 1649
 - `state_write`: 1658
 - `state_backup`: 1679
-- `trade_available`: 1711
-- `acct_mask`: 1715
-- `_day_used`: 1719
-- `_day_add`: 1728
-- `nh_trade_post`: 1745
-- `_msg`: 1765
-- `_block`: 1772
-- `trade_check_acct`: 1777
-- `trade_status`: 1799
-- `trade_log`: 1808
-- `OrderUnknown`: 1814
-- `_once`: 1821
-- `_order_failed`: 1833
-- `trade_order`: 1842
-- `trade_cancel`: 1907
-- `trade_modify`: 1923
-- `_inquiry`: 1969
-- `trade_capacity`: 1979
-- `quote_book`: 2022
-- `quote_info`: 2050
-- `_rows`: 2085
-- `quote_flow`: 2090
-- `quote_trades`: 2109
-- `trade_pnl`: 2125
-- `trade_history`: 2154
-- `trade_balance`: 2183
-- `lot`: 2204
-- `trade_orders`: 2219
-- `_orders_of`: 2229
-- `Handler`: 2247
-- `_cors`: 2248
-- `_json`: 2257
-- `_guard`: 2266
-- `do_OPTIONS`: 2275
-- `do_GET`: 2280
-- `_stream`: 2291
-- `_ask_stream`: 2312
-- `send`: 2320
-- `do_POST`: 2339
-- `log_message`: 2502
-- `ExclusiveServer`: 2506
-- `server_bind`: 2510
-- `hidden_input`: 2517
-- `main`: 2538
+- `trade_available`: 1712
+- `acct_mask`: 1716
+- `_day_used`: 1720
+- `_day_add`: 1729
+- `nh_trade_post`: 1746
+- `_msg`: 1766
+- `_block`: 1773
+- `trade_check_acct`: 1778
+- `trade_status`: 1800
+- `trade_log`: 1809
+- `_updater`: 1815
+- `update_check`: 1823
+- `update_apply`: 1827
+- `OrderUnknown`: 1842
+- `_once`: 1849
+- `_order_failed`: 1861
+- `trade_order`: 1870
+- `trade_cancel`: 1935
+- `trade_modify`: 1951
+- `_inquiry`: 1997
+- `trade_capacity`: 2007
+- `quote_book`: 2050
+- `quote_info`: 2078
+- `_rows`: 2113
+- `quote_flow`: 2118
+- `quote_trades`: 2137
+- `trade_pnl`: 2153
+- `trade_history`: 2182
+- `trade_balance`: 2211
+- `lot`: 2232
+- `trade_orders`: 2247
+- `_orders_of`: 2257
+- `Handler`: 2275
+- `_cors`: 2276
+- `_json`: 2285
+- `_guard`: 2294
+- `do_OPTIONS`: 2303
+- `do_GET`: 2308
+- `_stream`: 2319
+- `_ask_stream`: 2340
+- `send`: 2348
+- `do_POST`: 2367
+- `log_message`: 2532
+- `ExclusiveServer`: 2536
+- `server_bind`: 2541
+- `hidden_input`: 2548
+- `main`: 2569
 
 ## 이전 버전
 

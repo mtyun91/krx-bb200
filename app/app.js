@@ -24,7 +24,7 @@ function log(kind,code,reason,extra={}){state.log.unshift({id:crypto.randomUUID(
 function db(){if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{const r=indexedDB.open('krx-bars',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('bars'))r.result.createObjectStore('bars');};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});return dbPromise;}
 async function cached(code,mode=state.mode){try{const d=await db();return await new Promise(resolve=>{const r=d.transaction('bars').objectStore('bars').get(`${mode}:${code}`);r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>resolve(null);});}catch(_){return null;}}
 async function cache(code,data,mode){try{const d=await db();await new Promise((resolve,reject)=>{const tx=d.transaction('bars','readwrite');tx.objectStore('bars').put({bars:E.normalize(data.bars),name:data.name,saved:Date.now(),count:data.bars.length},`${mode}:${code}`);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}catch(_){notify('시세 캐시 저장 실패 — 현재 화면에서는 계속 볼 수 있습니다.');}}
-const ALLOWED=new Set(['/health','/krx/master','/krx/daily','/krx/chart','/krx/book','/trade/status','/trade/balance','/trade/orders','/trade/capacity','/trade/arm','/trade/order','/trade/modify','/trade/cancel','/ai/ask','/news','/rt/subscribe','/ai/stt','/ai/tts','/krx/info','/krx/flow','/krx/trades','/trade/pnl','/trade/history']);
+const ALLOWED=new Set(['/health','/krx/master','/krx/daily','/krx/chart','/krx/book','/trade/status','/trade/balance','/trade/orders','/trade/capacity','/trade/arm','/trade/order','/trade/modify','/trade/cancel','/ai/ask','/news','/rt/subscribe','/ai/stt','/ai/tts','/krx/info','/krx/flow','/krx/trades','/trade/pnl','/trade/history','/update/check','/update/apply']);
 async function bridge(path,body){if(!ALLOWED.has(path))throw Error('허용되지 않은 중계기 요청입니다');const c=state.connection;if(!c.token)throw Error('중계기를 먼저 연결하세요');const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),path==='/health'?8000:90000);
  try{const r=await fetch(c.url+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','X-Bridge-Token':c.token},body:body?JSON.stringify(body):undefined,signal:ctrl.signal});const d=await r.json();if(!r.ok){const er=Error(d.error||`시세 오류 ${r.status}`);er.rejected=d.rejected===true;throw er;}return d;}catch(e){if(e.name==='AbortError')throw Error('중계기 응답 지연 — 다시 시도하세요');throw e;}finally{clearTimeout(timer);}}
 function installData(code,r,source='cache'){
@@ -206,7 +206,7 @@ let retryTimer=0;function reconnect(){clearTimeout(retryTimer);retryTimer=setTim
 function connectDialog(){$('connectionError').textContent='';$('bridgeUrl').value=state.connection.url;$('rememberBridge').checked=!!remembered()||!state.connection.ok;$('connectDialog').showModal();}
 $('connectForm').addEventListener('submit',async e=>{e.preventDefault();const button=e.submitter;if(terminal.isBusy()){notify('주문 확인 작업이 끝난 뒤 연결을 변경하세요.');return;}button.disabled=true;try{scanRevision++;terminal.reset();desk.reset();link.lost=false;clearTimeout(retryTimer);const url=new URL($('bridgeUrl').value.trim());if(!['http:','https:'].includes(url.protocol)||url.username||url.password||url.search||url.hash)throw Error('올바른 중계기 주소를 입력하세요');state.connection.url=url.origin;state.connection.token=$('bridgeToken').value.trim();const health=await bridge('/health');state.connection.ai=!!health.ai;state.connection.gemini=!!health.gemini;const mode=health.demo?'demo':'real';state.connection.ok=true;try{if($('rememberBridge').checked)localStorage.setItem(REMEMBER_KEY,JSON.stringify({url:state.connection.url,token:state.connection.token}));else localStorage.removeItem(REMEMBER_KEY);}catch(_){}
  if(state.mode!==mode){save();state.mode=mode;state.data={};state.minutes={};state.extra={};state.notes=[];state.positions={};state.agendas=[];state.log=[];state.settings={...E.DEFAULTS};state.cash=E.DEFAULTS.capital;state.watch=[];state.selected=null;state.monitor=false;load();}
- $('bridgeToken').value='';$('connectDialog').close();$('connectionStatus').textContent=health.demo?'● 가상 시세 연결':'● 시세 연결됨';$('connectionStatus').className='connection live';try{setMaster(await bridge('/krx/master',{}));}catch(_){notify('종목 목록을 받지 못했습니다. 코드로 검색할 수 있습니다.');}loadScreener();renderScreener();await terminal.refresh();feed.start();desk.select();await refreshWatch();if(IN.isMinute(state.tf))await changeTf(state.tf,true);renderPortfolio();notify(health.demo?'가상 시세 모드입니다. 실제 종목 성과로 해석하지 마세요.':'시세 연결 완료 · 조건검색을 실행하거나 주문 · 잔고에서 계좌를 확인하세요.');
+ $('bridgeToken').value='';$('connectDialog').close();$('connectionStatus').textContent=health.demo?'● 가상 시세 연결':'● 시세 연결됨';$('connectionStatus').className='connection live';try{setMaster(await bridge('/krx/master',{}));}catch(_){notify('종목 목록을 받지 못했습니다. 코드로 검색할 수 있습니다.');}checkRemote();loadScreener();renderScreener();await terminal.refresh();feed.start();desk.select();await refreshWatch();if(IN.isMinute(state.tf))await changeTf(state.tf,true);renderPortfolio();notify(health.demo?'가상 시세 모드입니다. 실제 종목 성과로 해석하지 마세요.':'시세 연결 완료 · 조건검색을 실행하거나 주문 · 잔고에서 계좌를 확인하세요.');
  }catch(err){state.connection.ok=false;state.connection.token='';feed.stop();state.monitor=false;$('monitorBtn').textContent='자동 관찰 시작';$('connectionStatus').textContent='● 연결 안 됨';$('connectionStatus').className='connection';$('connectionError').textContent=err.message;if(e.autoConnect){const wait=err instanceof TypeError||/응답 지연/.test(err.message);$('connectionStatus').textContent=wait?'● PC 연결 대기 · 다시 시도 중':'● 자동 연결 실패 · 연결을 누르세요';if(wait)reconnect();}}finally{button.disabled=false;}});
 $('signalForm').addEventListener('input',()=>{clearTimeout(sigPreview.t);sigPreview.t=setTimeout(sigPreview,250);});
 $('signalForm').addEventListener('submit',e=>{e.preventDefault();if(!$('signalForm').reportValidity())return;state.settings.signal=SG.clean(sigFormValues());save();$('signalDialog').close();log('신호 조건 변경','',JSON.stringify(state.settings.signal));renderChart();renderSigReport();notify(sigFresh()?'신호 조건 저장':'신호 조건 저장 · 성적표 다시 계산 필요');});
@@ -251,7 +251,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  case 'prepareBroker':ticket(holding(state.selected)?'SELL':'BUY');break;
  case 'chartBuy':ticket('BUY');break;case 'aiBtn':aiOpen();break;case 'sigReportBtn':await runSignalReport();break;case 'sigParamsBtn':sigParamsDialog();break;case 'sigDefaults':sigParamsFill(SG.P);break;case 'aiRun':aiRun(true);break;case 'chartSell':ticket('SELL');break;
 
- case 'tvBtn':setEngine('tv');break;case 'hlineBtn':case 'trendBtn':{if(!tv||!state.selected)break;const m=tv.setMode(b.id==='hlineBtn'?'hline':'trend');$('hlineBtn').classList.toggle('active',m==='hline');$('trendBtn').classList.toggle('active',m==='trend');if(m)notify(m==='hline'?'차트에서 선을 그을 가격을 누르세요':'추세선 시작점을 누르세요');break;}case 'clearDrawBtn':if(tv&&state.selected){tv.clearDrawings();notify('이 종목의 선을 지웠습니다');}break;case 'appVersion':location.reload();break;case 'classicBtn':setEngine('classic');break;
+ case 'tvBtn':setEngine('tv');break;case 'hlineBtn':case 'trendBtn':{if(!tv||!state.selected)break;const m=tv.setMode(b.id==='hlineBtn'?'hline':'trend');$('hlineBtn').classList.toggle('active',m==='hline');$('trendBtn').classList.toggle('active',m==='trend');if(m)notify(m==='hline'?'차트에서 선을 그을 가격을 누르세요':'추세선 시작점을 누르세요');break;}case 'clearDrawBtn':if(tv&&state.selected){tv.clearDrawings();notify('이 종목의 선을 지웠습니다');}break;case 'appVersion':location.reload();break;case 'updateBtn':runUpdate();break;case 'classicBtn':setEngine('classic');break;
  case 'latestBtn':state.index=null;chart.latest();tv?.latest();renderDecision();break;
  case 'zoomIn':chart.zoom(-.2);break;case 'zoomOut':chart.zoom(.2);break;
  case 'askSend':askSend();break;case 'askStop':askCtrl?.abort();break;case 'askClear':askClear();break;case 'voiceBtn':case 'askVoiceBtn':voiceToggle();break;case 'voiceCut':voice.interrupt();break;
@@ -525,11 +525,27 @@ $('tfForm').addEventListener('submit',e=>{e.preventDefault();customTf($('tfInput
 // 버전 표시와 자동 업데이트 — 중계기가 GitHub 최신 코드를 받으면 version.json 이 바뀌고, 화면이 스스로 새로고침함
 const BUILD=typeof APP_VERSION!=='undefined'?APP_VERSION:'?',BUILT=typeof APP_DATE!=='undefined'?APP_DATE:'';
 function showVersion(){$('appVersion').textContent=`버전 ${BUILD} · ${BUILT} 업데이트`;$('appVersion').classList.remove('new');}
-async function checkUpdate(){if(location.protocol==='file:')return;try{const r=await fetch(`version.json?${Date.now()}`,{cache:'no-store'});if(!r.ok)return;const v=await r.json();if(!v.version||v.version===BUILD)return;
+async function checkUpdate(){if(location.protocol==='file:'||updating)return;try{const r=await fetch(`version.json?${Date.now()}`,{cache:'no-store'});if(!r.ok)return;const v=await r.json();if(!v.version||v.version===BUILD)return;
  const busy=terminal.isBusy()||[...document.querySelectorAll('dialog')].some(x=>x.open)||document.activeElement?.matches?.('input,textarea,select');
  $('appVersion').textContent=`새 버전 ${v.version} · ${v.updated} · 눌러서 적용`;$('appVersion').classList.add('new');
  if(!busy){notify(`새 버전 ${v.version} (${v.updated})을 적용합니다`);setTimeout(()=>{if(!terminal.isBusy())location.reload();},2500);}}catch(_){}}
+// 업데이트 버튼: 받기 → 중계기 재시작 → 새 화면. 새 버전 확인은 연결된 동안 5분마다
+let updating=false;
+async function checkRemote(){if(updating||!state.connection.ok)return;try{const r=await bridge('/update/check',{});if(updating)return;const b=$('updateBtn'),on=r.state==='available';b.textContent=on?`업데이트 ${r.next}`:'업데이트';b.classList.toggle('new',on);b.title=on?r.notes.join('\n'):r.state==='latest'?'최신 버전':'';}catch(_){}}
+async function runUpdate(){if(updating)return;
+ if(!state.connection.ok){notify('먼저 연결하세요. 업데이트는 PC의 중계기가 받습니다.');return;}
+ if(terminal.isBusy()||$('brokerConfirm').open){notify('주문 확인이 끝난 뒤 업데이트하세요.');return;}
+ const b=$('updateBtn'),wait=ms=>new Promise(r=>setTimeout(r,ms));updating=true;b.disabled=true;b.textContent='받는 중';
+ try{const r=await bridge('/update/apply',{});
+  if(r.state==='latest'){notify(`최신 버전입니다 · ${r.version}`);b.classList.remove('new');return;}
+  if(r.restart){if(!r.managed)throw Error('받았습니다. 중계기를 껐다 다시 켜면 적용됩니다.');
+   b.textContent='중계기 재시작';let up=false;for(let i=0;i<60&&!up;i++){try{const h=await bridge('/health');up=h.boot!==r.boot&&(location.protocol==='file:'||(await fetch('version.json?'+Date.now(),{cache:'no-store'})).ok);if(!up)await wait(1000);}catch(_){await wait(1500);}}
+   if(!up)throw Error('받았지만 중계기가 아직 켜지지 않았습니다. PC의 실행 창을 확인하세요.');}
+  try{sessionStorage.setItem('partisan.updated',`업데이트 완료 · ${r.version}${r.restart?' · 주문 허용은 다시 켜세요':''}`);}catch(_){}
+  location.reload();
+ }catch(e){notify(/not found/.test(e.message)?'중계기를 한 번 껐다 켜야 업데이트 버튼을 쓸 수 있습니다.':e.message,true);}finally{updating=false;b.disabled=false;b.textContent='업데이트';}}
+setInterval(checkRemote,300000);
 showVersion();setInterval(checkUpdate,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});
-init().then(autoConnect).catch(e=>notify(e.message));
+init().then(()=>{try{const m=sessionStorage.getItem('partisan.updated');if(m){sessionStorage.removeItem('partisan.updated');notify(m,true);}}catch(_){}autoConnect();}).catch(e=>notify(e.message));
 // Strategy monitoring never calls the broker order endpoint. Terminal confirmation owns execution.
 })();

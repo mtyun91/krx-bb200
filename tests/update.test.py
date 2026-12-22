@@ -1,0 +1,46 @@
+"""업데이트 버튼 — 가짜 원격 저장소(임시 폴더)만 사용"""
+import os, sys, subprocess, tempfile, shutil, json
+T = tempfile.mkdtemp()
+os.environ.update(HOME=T, GIT_CONFIG_NOSYSTEM="1")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
+import updater as U
+
+remote, dev = T + "/remote.git", T + "/dev"
+def g(d, *a): subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True, capture_output=True)
+def put(d, name, text):
+    os.makedirs(os.path.dirname(f"{d}/{name}"), exist_ok=True)
+    with open(f"{d}/{name}", "w") as f: f.write(text)
+def release(v, **files):
+    put(dev, "version.json", json.dumps({"version": v}))
+    for k, t in files.items(): put(dev, k.replace("__", "/") + ".py", t)
+    g(dev, "add", "-A"); g(dev, "commit", "-qm", "버전 " + v); g(dev, "push", "-q", "origin", "HEAD:main")
+def fails(word, **kw):
+    try: U.apply(**kw)
+    except U.UpdateError as e: assert word in str(e), e; return
+    raise SystemExit("오류가 나야 함: " + word)
+
+subprocess.run(["git", "init", "-q", "--bare", "-b", "main", remote], check=True); subprocess.run(["git", "init", "-q", "-b", "main", dev], check=True)
+g(dev, "remote", "add", "origin", remote); put(dev, ".gitignore", "krx_state*.json\n"); release("1.0", nh_bridge_core="a=1")
+
+# 연결된 폴더
+pc = U.HERE = T + "/pc"; U.URL = remote
+subprocess.run(["git", "clone", "-q", remote, pc], check=True)
+assert U.check()["state"] == "latest" and U.apply()["state"] == "latest"
+release("1.1", other="x=1"); r = U.check()
+assert r["state"] == "available" and r["next"] == "1.1" and r["notes"] == ["버전 1.1"] and U._version() == "1.0", r
+r = U.apply(); assert r["state"] == "updated" and r["version"] == "1.1" and r["restart"] is False
+release("1.2", nh_bridge_core="a=2"); assert U.apply()["restart"] is True
+# 고친 파일은 덮어쓰지 않음
+put(pc, "other.py", "mine"); release("1.3", other="x=3"); fails("other.py"); assert open(pc + "/other.py").read() == "mine"
+g(pc, "checkout", "--", "other.py"); assert U.apply()["version"] == "1.3"
+
+# ZIP 폴더: 켤 때는 건드리지 않고, 버튼을 누르면 연결. 다른 파일·개인 파일은 남음
+z = U.HERE = T + "/zip"; shutil.copytree(pc, z, ignore=shutil.ignore_patterns(".git")); put(z, "other.py", "old zip"); put(z, "krx_state.json", "{}")
+release("1.4", new="n=1"); assert U.check()["state"] == "unlinked"; fails("연결되지 않은", link=False); assert not os.path.exists(z + "/.git")
+U.URL = T + "/none.git"; fails("GitHub"); assert not os.path.exists(z + "/.git"), "실패하면 되돌림"
+U.URL = remote; r = U.apply(); assert r["version"] == "1.4" and os.path.exists(z + "/new.py") and os.path.exists(z + "/krx_state.json") and not U._edited()
+assert "old zip" in U.git("stash", "show", "-p").stdout
+release("1.5"); assert U.apply()["version"] == "1.5"
+# git 없음 → 안내
+U.find_git = lambda: ""; fails("GitHub Desktop")
+shutil.rmtree(T); print("UPDATE PASS")

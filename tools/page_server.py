@@ -8,7 +8,8 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.normcase(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PORT = int(os.environ.get("PAGE_PORT", "8792"))
-MARK = hashlib.sha256(HERE.encode("utf-8")).hexdigest()[:16]
+with open(os.path.abspath(__file__), "rb") as _f:   # 폴더나 서버 코드가 바뀌면 새 것으로 바꿔 켬
+    MARK = hashlib.sha256(HERE.encode("utf-8") + _f.read()).hexdigest()[:16]
 
 
 class Page(SimpleHTTPRequestHandler):

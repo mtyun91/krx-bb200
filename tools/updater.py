@@ -1,0 +1,136 @@
+"""프로그램 업데이트 — 화면의 '업데이트' 버튼과 실행기가 같이 씀. GitHub main 을 이 폴더로 받는다.
+
+이 PC에서 고친 파일이 있으면 덮어쓰지 않고 멈춘다. ZIP 으로 받은 폴더는 버튼을 처음 누를 때 GitHub 에 연결한다.
+"""
+import glob
+import json
+import os
+import shutil
+import subprocess
+import threading
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+URL = "https://github.com/mtyun91/krx-bb200.git"
+LOCK = threading.Lock()
+
+
+class UpdateError(RuntimeError):
+    pass
+
+
+def find_git():
+    """git 이 따로 없으면 GitHub Desktop 에 들어 있는 것을 씀"""
+    g = shutil.which("git")
+    if g:
+        return g
+    base = os.environ.get("LOCALAPPDATA", "")
+    found = glob.glob(os.path.join(base, "GitHubDesktop", "app-*", "resources", "app", "git", "cmd", "git.exe")) if base else []
+    return max(found, key=os.path.getmtime) if found else ""
+
+
+def git(*a, timeout=60, ask=False):
+    exe = find_git()
+    if not exe:
+        raise UpdateError("이 PC에 git 이 없습니다. GitHub Desktop 을 설치하면 됩니다")
+    kw = dict(cwd=HERE, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout, stdin=subprocess.DEVNULL,
+              env=dict(os.environ, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="auto" if ask else "never"))
+    if os.name == "nt":
+        kw["creationflags"] = 0x08000000   # 창 없음
+    return subprocess.run([exe, *a], **kw)
+
+
+def linked():
+    return os.path.exists(os.path.join(HERE, ".git")) and git("rev-parse", "-q", "--verify", "HEAD").returncode == 0
+
+
+def _fetch(ask):
+    helper = [] if git("config", "credential.helper").stdout.strip() or os.name != "nt" else ["-c", "credential.helper=manager"]
+    try:
+        r = git(*helper, "fetch", "-q", "origin", "main", timeout=75 if ask else 40, ask=ask)
+    except subprocess.TimeoutExpired:
+        raise UpdateError("GitHub 응답이 없습니다. PC에 GitHub 로그인 창이 떠 있으면 로그인한 뒤 다시 누르세요")
+    if r.returncode:
+        e = r.stderr.lower()
+        if any(w in e for w in ("authentication", "could not read", "403", "not found", "credential", "terminal prompts")):
+            raise UpdateError("GitHub 로그인이 필요합니다. PC에서 업데이트를 누르고 로그인 창에서 로그인하세요")
+        raise UpdateError("GitHub 에 연결하지 못했습니다. 인터넷을 확인하세요")
+
+
+def _version(rev=None):
+    try:
+        if rev:
+            return json.loads(git("show", rev + ":version.json").stdout)["version"]
+        with open(os.path.join(HERE, "version.json"), encoding="utf-8") as f:
+            return json.load(f)["version"]
+    except (OSError, ValueError, KeyError):
+        return ""
+
+
+def _edited():
+    return [l[3:] for l in git("-c", "core.quotepath=off", "status", "--porcelain", "--untracked-files=no").stdout.splitlines()]
+
+
+def check():
+    """새 버전이 있는지만 봄 — 파일은 바꾸지 않음"""
+    if not linked():
+        return {"state": "unlinked", "version": _version()}
+    with LOCK:
+        _fetch(False)
+        n = int(git("rev-list", "--count", "HEAD..origin/main").stdout.strip() or 0)
+        return {"state": "available" if n else "latest", "version": _version(), "next": _version("origin/main") if n else "",
+                "notes": git("log", "-10", "--format=%s", "HEAD..origin/main").stdout.splitlines() if n else []}
+
+
+def _link():
+    """ZIP 폴더를 GitHub 에 연결. 다른 부분은 지우지 않고 git stash 에 보관"""
+    fresh = not os.path.exists(os.path.join(HERE, ".git"))
+    if git("init", "-q", "-b", "main").returncode:
+        raise UpdateError("이 폴더를 GitHub 에 연결하지 못했습니다")
+    try:
+        git("remote", "add", "origin", URL)
+        _fetch(True)
+    except BaseException:
+        if fresh:   # 방금 만든 빈 연결만 지움
+            shutil.rmtree(os.path.join(HERE, ".git"), ignore_errors=True)
+        raise
+    git("reset", "-q", "origin/main")
+    git("branch", "-q", "-u", "origin/main")
+    if _edited():
+        r = git("-c", "user.name=partisan", "-c", "user.email=partisan@localhost", "stash", "push", "-q", "-m", "ZIP 폴더와 다른 부분 보관")
+        if r.returncode or _edited():
+            raise UpdateError("폴더를 최신으로 맞추지 못했습니다. 프로그램을 끄고 다시 시도하세요")
+
+
+def _stamp():
+    out = {}
+    for rel in ("nh_bridge_core.py", "nh_bridge.py", "tools/updater.py", "tools/page_server.py"):
+        try:
+            with open(os.path.join(HERE, rel), "rb") as f:
+                out[rel] = f.read()
+        except OSError:
+            out[rel] = b""
+    return out
+
+
+def apply(link=True, ask=True):
+    """최신 코드를 받음. restart 가 참이면 실행기가 중계기를 스스로 다시 켬"""
+    if not LOCK.acquire(timeout=45):
+        raise UpdateError("이미 업데이트 중입니다")
+    try:
+        before, files = _version(), _stamp()
+        if not linked():
+            if not link:
+                raise UpdateError("GitHub 와 연결되지 않은 폴더입니다. 화면의 업데이트를 누르면 연결합니다")
+            _link()
+        else:
+            mine = _edited()
+            if mine:
+                raise UpdateError("이 PC에서 고친 파일이 있어 멈췄습니다: " + ", ".join(mine[:3]) + (f" 외 {len(mine) - 3}개" if len(mine) > 3 else ""))
+            _fetch(ask)
+            if git("merge", "--ff-only", "-q", "origin/main").returncode:
+                raise UpdateError("이 PC에만 있는 커밋이 있거나 파일이 잠겨 있어 받지 못했습니다")
+        after = _version()
+        now = _stamp()
+        return {"state": "latest" if before == after and files == now else "updated", "before": before, "version": after, "restart": any(files[k] != now[k] for k in files if "page_server" not in k)}
+    finally:
+        LOCK.release()

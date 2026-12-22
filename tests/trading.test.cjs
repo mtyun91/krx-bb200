@@ -9,6 +9,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');const root
  const orders=[{no:2001,code:'028050',name:'삼성E&A',side:'매도',qty:10,price:27500,filled:0,open:10,canceled:0}];
  await page.route('**/*',async route=>{const url=new URL(route.request().url());if(url.port===String(server.address().port))return route.continue();if(url.port!=='8766')return route.abort();
  let data={};switch(url.pathname){
+ case '/update/check':data={state:'latest',version:'t'};break;
  case '/health':data={ok:true,demo:true,ai:true};break;
 case '/news':data={items:[{title:'삼성E&A, 중동 수주 기대',source:'가상일보',link:'https://example.com/a',at:1793000000}]};break;
 case '/ai/ask':{const q=JSON.parse(route.request().postData());aiCalls.push(q);data={text:q.purpose==='lens_plan'?'[A] 눌림 매수 ★\n[B] 관망':'차트 분석 결과',model:'mock',at:1793000000};break;}
