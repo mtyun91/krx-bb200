@@ -210,7 +210,7 @@ for bad in ({"op": "boss", "who": "x", "text": "a"}, {"op": "boss", "who": "lead
 # 1.67 기록(수첩 없음)도 그대로 읽음
 old = json.load(open(B.STAFF_FILE)); old.pop("notes"); json.dump({**old, "version": 1}, open(B.STAFF_FILE, "w"))
 assert B.staff_list()["notes"] == [] and len(B.staff_list()["items"]) == 4
-# 상시 근무: 장 마감 뒤 조건검색 → 품질 높은 순으로 하루 한도까지 회의. 주문 함수는 부르지 않음
+# 상시 근무: 장 마감 뒤 조건검색 → 품질 높은 순으로 모두 회의. 주문 함수는 부르지 않음
 from datetime import datetime
 import subprocess
 os.remove(B.STAFF_FILE)
@@ -250,12 +250,11 @@ try:
 except RuntimeError as err:
     assert "AI 키" in str(err)
 B.duty_ai = lambda p: True
-r = B.staff_duty({"on": True, "limit": 3, "minValue": 0, "view": "지지 우선", "signal": {"brkLook": 30, "x": 1}})["duty"]
-assert r["on"] and r["limit"] == 3 and r["minValue"] == 0 and r["provider"] == "gemini"
+r = B.staff_duty({"on": True, "minValue": 0, "view": "지지 우선", "signal": {"brkLook": 30, "x": 1}})["duty"]
+assert r["on"] and "limit" not in r and r["minValue"] == 0 and r["provider"] == "gemini"
 assert B._staff_read()["duty"]["signal"] == {"brkLook": 30.0}
 B.staff_note({"op": "boss", "who": "chart", "text": "지시"})
 assert duty.step(at(KEY + " 10:00")) == 30 and not loads and duty.status == "장 마감 뒤 시작", "장중에는 조회하지 않음"
-B._staff_write({**B._staff_read(), "duty": {**B._staff_read()["duty"], "limit": 1}})
 real_duty, B.DUTY, seen_work = B.DUTY, duty, set()
 for _ in range(20):
     duty.step(D0)
@@ -267,20 +266,20 @@ assert seen_work == {"scan", "meet", ""} and duty.work is None
 assert [(w["who"], w["said"]) for w in work][1] == ("flow", {"scout": "찬성", "chart": "찬성"}) and len(work[3]["said"]) == 4
 B.DUTY = real_duty
 got = B.staff_list()["items"]
-assert loads.count("000006") == 2 and "000005" not in loads and loads.count("000003") == 1
-assert len(got) == 1 and got[0]["auto"] == KEY and got[0]["code"] == "000001" and [o["stance"] for o in got[0]["items"]] == ["찬성"] * 5
-assert [a[0] for a in asks] == ["staff_chart", "staff_flow", "staff_risk", "staff_lead"]
-chart, flow, risk, lead = [a[1] for a in asks]
+assert loads.count("000006") == 2 and "000005" not in loads 
+assert len(got) == 3 and got[-1]["auto"] == KEY and got[-1]["code"] == "000001" and [o["stance"] for o in got[-1]["items"]] == ["찬성"] * 5, "찾은 종목은 모두 회의"
+assert len(asks) == 12 and [a[0] for a in asks[:4]] == ["staff_chart", "staff_flow", "staff_risk", "staff_lead"]
+chart, flow, risk, lead = [a[1] for a in asks[:4]]
 assert chart["업무수첩"]["대표지시"] == ["지시"] and "뉴스" not in chart and "거래량 돌파" in chart["정밀신호"] and chart["내관점"] == "지지 우선"
 assert flow["투자자순매수"] == "받지 못함" and flow["뉴스"][0].startswith("2026-10-2") and "최근30봉" not in flow
 assert len(risk["앞선의견"]) == 3 and len(lead["직원의견"]) == 4 and lead["직원성적"]["차트"] == "표본 부족" and "보지 않음" in lead["보유"]
 json.dumps(lead)
 d = B.staff_duty({})["duty"]
-assert d["last"] == f"{KEY[4:6]}.{KEY[6:]} 포착 3 · 회의 1 · 조회 실패 1" and d["count"] == 1
+assert d["last"] == f"{KEY[4:6]}.{KEY[6:]} 포착 3 · 회의 3 · 조회 실패 1" and d["count"] == 3
 n = len(loads)
 assert B.Duty().step(D0) == 60 and len(loads) == n, "끝난 거래일은 중계기를 다시 켜도 반복하지 않음"
 # 최근 7일 안에 회의한 종목은 건너뜀 · AI가 계속 막히면 세 번 뒤 그날은 그만 · 근무를 끄면 회의를 남기지 않음
-st = B._staff_read(); st["duty"].update(done="", limit=5); st["meetings"][0]["day"] = KEY; B._staff_write(st)
+st = B._staff_read(); st["duty"].update(done=""); st["meetings"] = st["meetings"][-1:]; st["meetings"][0]["day"] = KEY; B._staff_write(st)
 B.ai_ask = lambda *a: boom(RuntimeError("한도"))(0)
 duty = B.Duty()
 waits = [duty.step(D0) for _ in range(12)]

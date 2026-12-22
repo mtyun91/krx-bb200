@@ -27,7 +27,7 @@
 
 ## app/app.js
 
-598줄
+599줄
 
 - `now`: 10
 - `notify`: 12
@@ -121,40 +121,40 @@
 - `aiLoadNews`: 406
 - `aiRun`: 407
 - `staffFacts`: 417
-- `aiPick`: 432
-- `aiHide`: 438
-- `askSave`: 439
-- `sideTab`: 440
-- `askSetup`: 441
-- `askShow`: 442
-- `askClear`: 446
-- `askFacts`: 447
-- `chartShot`: 453
-- `askSplit`: 455
-- `askRun`: 458
-- `askUndoRun`: 470
-- `askSend`: 471
-- `voiceToggle`: 495
-- `sigFresh`: 501
-- `sigStat`: 502
-- `signalSection`: 504
-- `sigTicket`: 513
-- `sigFacts`: 516
-- `runSignalReport`: 519
-- `renderSigReport`: 526
-- `sigParamsFill`: 536
-- `sigParamsDialog`: 537
-- `sigFormValues`: 538
-- `sigPreview`: 539
-- `brokerSync`: 542
-- `tradeLines`: 547
-- `updateTrade`: 552
-- `clockTick`: 554
-- `init`: 557
-- `showVersion`: 563
-- `checkUpdate`: 564
-- `checkRemote`: 570
-- `runUpdate`: 571
+- `aiPick`: 433
+- `aiHide`: 439
+- `askSave`: 440
+- `sideTab`: 441
+- `askSetup`: 442
+- `askShow`: 443
+- `askClear`: 447
+- `askFacts`: 448
+- `chartShot`: 454
+- `askSplit`: 456
+- `askRun`: 459
+- `askUndoRun`: 471
+- `askSend`: 472
+- `voiceToggle`: 496
+- `sigFresh`: 502
+- `sigStat`: 503
+- `signalSection`: 505
+- `sigTicket`: 514
+- `sigFacts`: 517
+- `runSignalReport`: 520
+- `renderSigReport`: 527
+- `sigParamsFill`: 537
+- `sigParamsDialog`: 538
+- `sigFormValues`: 539
+- `sigPreview`: 540
+- `brokerSync`: 543
+- `tradeLines`: 548
+- `updateTrade`: 553
+- `clockTick`: 555
+- `init`: 558
+- `showVersion`: 564
+- `checkUpdate`: 565
+- `checkRemote`: 571
+- `runUpdate`: 572
 
 ## app/chart.js
 
@@ -178,52 +178,73 @@
 
 ## app/livescan.js
 
-74줄
+76줄
 
 - `session`: 9
 - `gap`: 11
-- `LiveScan`: 19
+- `LiveScan`: 21
 
 ## app/staff.js
 
-112줄
+184줄
 
-- `pixels`: 16
-- `parse`: 21
-- `score`: 25
-- `lessons`: 30
-- `create`: 31
-- `targets`: 42
-- `openCard`: 45
-- `paintOffice`: 46
-- `paintDuty`: 48
-- `dutySet`: 50
-- `dutyPoll`: 51
-- `scanned`: 54
-- `render`: 55
-- `card`: 67
-- `found`: 70
-- `note`: 72
-- `review`: 73
-- `settle`: 77
-- `load`: 78
-- `run`: 79
+- `pixels`: 18
+- `parse`: 23
+- `score`: 27
+- `lessons`: 32
+- `advise`: 34
+- `planRun`: 42
+- `create`: 52
+- `post`: 60
+- `report`: 61
+- `nextBubble`: 62
+- `place`: 63
+- `paintFeed`: 64
+- `say`: 68
+- `savePlans`: 91
+- `secretary`: 93
+- `remind`: 97
+- `targets`: 109
+- `openCard`: 112
+- `paintOffice`: 113
+- `paintDuty`: 115
+- `dutySet`: 117
+- `dutyPoll`: 118
+- `news`: 120
+- `scanned`: 123
+- `render`: 124
+- `card`: 137
+- `found`: 142
+- `note`: 144
+- `review`: 145
+- `settle`: 149
+- `load`: 150
+- `run`: 151
 
 ## app/office.js
 
-62줄
+65줄
 
 - `layout`: 7
-- `plan`: 13
-- `create`: 23
-- `size`: 27
-- `route`: 31
-- `step`: 32
-- `person`: 39
-- `deskAt`: 41
-- `bubble`: 43
-- `draw`: 45
-- `loop`: 53
+- `plan`: 14
+- `create`: 25
+- `size`: 29
+- `route`: 33
+- `step`: 34
+- `person`: 41
+- `deskAt`: 43
+- `bubble`: 45
+- `draw`: 47
+- `loop`: 56
+
+## app/stafftalk.js
+
+36줄
+
+- `far`: 6
+- `who`: 8
+- `stock`: 20
+- `intent`: 25
 
 ## app/sync.js
 
@@ -319,12 +340,12 @@
 
 ## app/style.css
 
-182줄
+185줄
 
 
 ## nh_bridge_core.py
 
-3,312줄
+3,318줄
 
 - `_load_token`: 41
 - `origin_allowed`: 74
@@ -370,125 +391,125 @@
 - `_ask`: 971
 - `ai_brief`: 980
 - `ai_test`: 993
-- `settings_sync`: 1187
-- `_staff_text`: 1233
-- `_staff_read`: 1237
-- `_staff_write`: 1252
-- `staff_list`: 1262
-- `staff_add`: 1269
-- `staff_grade`: 1289
-- `staff_settle`: 1303
-- `staff_note`: 1335
-- `ai_ask`: 1368
-- `demo_daily`: 1397
-- `_hash01`: 1429
-- `demo_chart`: 1437
-- `px`: 1462
-- `Hub`: 1492
-- `__init__`: 1495
-- `add`: 1500
-- `remove`: 1507
-- `publish`: 1512
-- `_tick_size`: 1531
-- `_tick_msg`: 1538
-- `_book_msg`: 1548
-- `_notice_msg`: 1561
-- `Targets`: 1570
-- `__init__`: 1575
-- `put`: 1579
-- `Realtime`: 1598
-- `__init__`: 1602
-- `_fixed`: 1612
-- `set_targets`: 1616
-- `_connect`: 1624
-- `_send_frame`: 1643
-- `_fill`: 1657
-- `_read_frame`: 1674
-- `_reg`: 1699
-- `_sync`: 1704
-- `_on_message`: 1714
-- `run`: 1735
-- `DemoRealtime`: 1788
-- `__init__`: 1792
-- `set_targets`: 1797
-- `run`: 1802
-- `_state_path`: 1841
-- `state_read`: 1855
-- `state_write`: 1864
-- `state_backup`: 1885
-- `trade_available`: 1918
-- `acct_mask`: 1922
-- `_day_used`: 1926
-- `_day_add`: 1935
-- `nh_trade_post`: 1952
-- `_msg`: 1972
-- `_block`: 1979
-- `trade_check_acct`: 1984
-- `trade_status`: 2006
-- `trade_log`: 2015
-- `_updater`: 2021
-- `update_check`: 2029
-- `update_apply`: 2033
-- `OrderUnknown`: 2048
-- `_once`: 2055
-- `_order_failed`: 2067
-- `trade_order`: 2076
-- `trade_cancel`: 2141
-- `trade_modify`: 2157
-- `_inquiry`: 2203
-- `trade_capacity`: 2213
-- `quote_book`: 2256
-- `quote_info`: 2284
-- `_rows`: 2319
-- `quote_flow`: 2324
-- `quote_trades`: 2343
-- `trade_pnl`: 2359
-- `trade_history`: 2388
-- `trade_balance`: 2417
-- `lot`: 2438
-- `trade_orders`: 2453
-- `_orders_of`: 2463
-- `Handler`: 2481
-- `_cors`: 2482
-- `_json`: 2491
-- `_guard`: 2500
-- `do_OPTIONS`: 2509
-- `do_GET`: 2514
-- `_stream`: 2525
-- `_ask_stream`: 2546
-- `send`: 2554
-- `do_POST`: 2573
-- `log_message`: 2757
-- `ExclusiveServer`: 2761
-- `server_bind`: 2766
-- `hidden_input`: 2773
-- `_avg`: 2798
-- `eng_indicators`: 2805
-- `eng_context`: 2857
-- `eng_recovery`: 2891
-- `eng_analyze`: 2923
-- `sig_check`: 2962
-- `staff_parse`: 2994
-- `staff_score`: 3001
-- `duty_session`: 3018
-- `duty_universe`: 3032
-- `duty_ai`: 3038
-- `DutyStop`: 3042
-- `Duty`: 3046
-- `__init__`: 3047
-- `begin`: 3053
-- `run`: 3058
-- `finish`: 3068
-- `step`: 3075
-- `_step`: 3082
-- `load`: 3111
-- `scan`: 3123
-- `meet`: 3152
-- `staff_meet`: 3180
-- `get`: 3188
-- `ask`: 3212
-- `staff_duty`: 3239
-- `main`: 3267
+- `settings_sync`: 1193
+- `_staff_text`: 1239
+- `_staff_read`: 1243
+- `_staff_write`: 1258
+- `staff_list`: 1268
+- `staff_add`: 1275
+- `staff_grade`: 1295
+- `staff_settle`: 1309
+- `staff_note`: 1341
+- `ai_ask`: 1374
+- `demo_daily`: 1403
+- `_hash01`: 1435
+- `demo_chart`: 1443
+- `px`: 1468
+- `Hub`: 1498
+- `__init__`: 1501
+- `add`: 1506
+- `remove`: 1513
+- `publish`: 1518
+- `_tick_size`: 1537
+- `_tick_msg`: 1544
+- `_book_msg`: 1554
+- `_notice_msg`: 1567
+- `Targets`: 1576
+- `__init__`: 1581
+- `put`: 1585
+- `Realtime`: 1604
+- `__init__`: 1608
+- `_fixed`: 1618
+- `set_targets`: 1622
+- `_connect`: 1630
+- `_send_frame`: 1649
+- `_fill`: 1663
+- `_read_frame`: 1680
+- `_reg`: 1705
+- `_sync`: 1710
+- `_on_message`: 1720
+- `run`: 1741
+- `DemoRealtime`: 1794
+- `__init__`: 1798
+- `set_targets`: 1803
+- `run`: 1808
+- `_state_path`: 1847
+- `state_read`: 1861
+- `state_write`: 1870
+- `state_backup`: 1891
+- `trade_available`: 1924
+- `acct_mask`: 1928
+- `_day_used`: 1932
+- `_day_add`: 1941
+- `nh_trade_post`: 1958
+- `_msg`: 1978
+- `_block`: 1985
+- `trade_check_acct`: 1990
+- `trade_status`: 2012
+- `trade_log`: 2021
+- `_updater`: 2027
+- `update_check`: 2035
+- `update_apply`: 2039
+- `OrderUnknown`: 2054
+- `_once`: 2061
+- `_order_failed`: 2073
+- `trade_order`: 2082
+- `trade_cancel`: 2147
+- `trade_modify`: 2163
+- `_inquiry`: 2209
+- `trade_capacity`: 2219
+- `quote_book`: 2262
+- `quote_info`: 2290
+- `_rows`: 2325
+- `quote_flow`: 2330
+- `quote_trades`: 2349
+- `trade_pnl`: 2365
+- `trade_history`: 2394
+- `trade_balance`: 2423
+- `lot`: 2444
+- `trade_orders`: 2459
+- `_orders_of`: 2469
+- `Handler`: 2487
+- `_cors`: 2488
+- `_json`: 2497
+- `_guard`: 2506
+- `do_OPTIONS`: 2515
+- `do_GET`: 2520
+- `_stream`: 2531
+- `_ask_stream`: 2552
+- `send`: 2560
+- `do_POST`: 2579
+- `log_message`: 2763
+- `ExclusiveServer`: 2767
+- `server_bind`: 2772
+- `hidden_input`: 2779
+- `_avg`: 2804
+- `eng_indicators`: 2811
+- `eng_context`: 2863
+- `eng_recovery`: 2897
+- `eng_analyze`: 2929
+- `sig_check`: 2968
+- `staff_parse`: 3000
+- `staff_score`: 3007
+- `duty_session`: 3024
+- `duty_universe`: 3038
+- `duty_ai`: 3044
+- `DutyStop`: 3048
+- `Duty`: 3052
+- `__init__`: 3053
+- `begin`: 3059
+- `run`: 3064
+- `finish`: 3074
+- `step`: 3081
+- `_step`: 3088
+- `load`: 3117
+- `scan`: 3129
+- `meet`: 3158
+- `staff_meet`: 3186
+- `get`: 3194
+- `ask`: 3218
+- `staff_duty`: 3245
+- `main`: 3273
 
 ## 이전 버전
 

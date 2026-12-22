@@ -16,6 +16,8 @@ function gap(E,rows,settings,target){
   const o=Math.min(now.o,c*.999),bars=E.indicators([...past,{t:target,o,h:Math.max(now.h,c),l:Math.min(now.l,o),c,v:vol}]);if(E.analyze(bars,bars.length-1,settings).signal)return s;}
  return null;
 }
+// 일봉에 오늘 봉이 아직 없으면 현재가 자료로 붙임. 실시간과 전체 종목 검색이 같은 봉으로 판정하도록 같이 씀
+const withToday=(bars,q,day)=>q?.date===day&&q.price>0&&q.open>0&&bars.at(-1)?.t<day?[...bars,{t:day,o:q.open,h:q.high,l:q.low,c:q.price,v:q.vol}]:bars;
 class LiveScan{
  // h: {E,S,request,items,settings,now():{day,min,dow,text},open(),ready(),mode(),changed(),on}
  constructor(h){this.h=h;this.on=h.on;this.busy=false;this.turn=0;this.hot={};this.error='';this.clear();}
@@ -30,7 +32,7 @@ class LiveScan{
   return `${this.h.open()?`감시 ${Object.keys(this.pool).length.toLocaleString()}종목`:'장 마감'}${this.last?' · '+this.last:''}`;}
  judge(item,bars,quote){
   const k=this.h.now(),s=this.h.settings(),{E,S}=this.h,hot=this.hot[item.code];
-  if(quote?.date===k.day&&quote.price>0&&quote.open>0&&bars.at(-1)?.t<k.day)bars=[...bars,{t:k.day,o:quote.open,h:quote.high,l:quote.low,c:quote.price,v:quote.vol}];
+  bars=withToday(bars,quote,k.day);
   const row=S.inspect(E,item,{bars},s,k.day,k.min),old=this.rows.findIndex(r=>r.code===item.code),at=k.text.slice(11,16);
   if(row){row.at=old>=0?this.rows[old].at:this.h.open()&&this.checked[item.code]?at:'';if(old>=0)this.rows[old]=row;else this.rows.unshift(row);}else if(old>=0)this.rows.splice(old,1);
   const g=row?0:gap(E,bars,s,this.key);
@@ -70,5 +72,5 @@ class LiveScan{
  }
  start(){const loop=async()=>{let more=false;try{more=await this.step();}catch(_){}setTimeout(loop,more?40:this.error?5000:400);};loop();}
 }
-return {LiveScan,gap,session};
+return {LiveScan,gap,session,withToday};
 });

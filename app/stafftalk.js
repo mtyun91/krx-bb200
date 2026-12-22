@@ -1,0 +1,36 @@
+/* 직원에게 말로 시키기 — 누구에게 한 말인지, 무엇을 시켰는지, 어느 종목인지 읽음. 주문은 하지 않음 */
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanStaffTalk=api;})(globalThis,function(){
+'use strict';
+const CALL='(?:씨|님|아|야|이|대리|과장|팀장|본부장)',TITLE={본부장:'lead',운용본부장:'lead',팀장:'risk',리스크팀장:'risk',리스크관리팀장:'risk',과장:'chart',비서:'sec'};
+const jamo=s=>[...s.normalize('NFD')];
+function far(a,b){a=jamo(a);b=jamo(b);let row=b.map((_,i)=>i+1);row.unshift(0);for(let i=1;i<=a.length;i++){let prev=row[0];row[0]=i;for(let j=1;j<=b.length;j++){const t=row[j];row[j]=Math.min(row[j]+1,row[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=t;}}return row[b.length];}
+// 부른 직원. 받아쓰기가 비슷한 소리로 적은 이름(태오 → 태호)은 부르는 말이 붙었을 때만 알아들음. team:[{id,name}]
+function who(text,team){
+ const words=String(text).trim().split(/\s+/);
+ for(let i=0;i<Math.min(3,words.length);i++){const w=words[i].replace(/[,.!?~]+$/,''),next=(words[i+1]||'').replace(/[,.!?~]+$/,''),spaced=new RegExp(`^${CALL}님?$`).test(next)&&next!=='이';
+  const rest=n=>[...words.slice(0,i),...words.slice(i+1+(n?1:0))].join(' ').replace(/^[,\s]+/,'');
+  const own=team.find(m=>w===m.name||w.startsWith(m.name)&&new RegExp(`^${CALL}{1,2}님?$`).test(w.slice(m.name.length)));if(own)return {id:own.id,rest:rest(spaced)};
+  const near=team.map(m=>{const head=w.slice(0,m.name.length),tail=w.slice(m.name.length);return {id:m.id,ok:m.name.length>1&&head.length===m.name.length&&(tail?new RegExp(`^${CALL}{1,2}님?$`).test(tail):spaced),d:far(head,m.name)};}).filter(x=>x.ok&&x.d===1);if(near.length===1)return {id:near[0].id,rest:rest(spaced)};
+  const t=TITLE[w.replace(/(님|야|씨)$/,'')];if(t)return {id:t,rest:rest(false)};}
+ return {id:'',rest:String(text).trim()};}
+const LETTER=[['엘지','lg'],['에스케이','sk'],['케이티','kt'],['씨제이','cj'],['지에스','gs'],['네이버','naver'],['포스코','posco'],['에이치디','hd']];
+const flat=s=>{s=String(s).toLowerCase().replace(/[\s&·.,!?]/g,'');for(const [a,b] of LETTER)s=s.replaceAll(a,b);return s;};
+const JOSA=/^(은|는|이|가|을|를|의|도|에|로|으로|이랑|랑|하고|와|과|만|에서|부터|요|야|이야|차트|회의|주가|종목|뉴스)*$/;
+// 말 속의 종목. 짧은 이름은 낱말이 맞을 때만, 긴 이름이 먼저
+function stock(text,items){const code=String(text).match(/(?:^|\s)(\d{6})(?=\D|$)/)?.[1];if(code&&items.some(x=>x.code===code))return code;
+ const all=flat(text),words=String(text).split(/\s+/).map(flat);let best=null,len=1;
+ for(const x of items){const n=flat(x.name);if(n.length<=len)continue;if(words.some(w=>w.startsWith(n)&&JOSA.test(w.slice(n.length)))||n.length>=4&&all.includes(n)){best=x.code;len=n.length;}}
+ return best;}
+// 바로 할 수 있는 일. 나머지는 ask(직원이 답함)
+function intent(text,has=false){const t=String(text).replace(/\s+/g,' ').trim(),off=/(멈|중단|그만|꺼|끄|끝내)/.test(t),asks=/(결과|기록|어땠|어떻게|어때|왜|언제|했어|했나|할까|될까|\?)/.test(t);
+ if(/((매수|매도|주문|정정|취소)\s*(해|넣어|걸어)|(^|\s)(사|팔아))\s*(줘|주세요|라|줘요)?[.!]?$/.test(t))return 'order';
+ if(/^(앞으로|다음부터|이제부터|항상|매번|꼭)/.test(t)&&!asks)return 'note';
+ if(/상시\s*근무/.test(t)&&!asks)return off?'dutyOff':/(켜|시작|해)/.test(t)?'dutyOn':'ask';
+ if(/회의/.test(t)&&!asks){if(off)return 'stop';if(/(해|열|시작|하자|소집|돌려|진행)/.test(t)&&!/(알려|보고|요약|정리)/.test(t))return 'meet';}
+ if(/차트/.test(t)&&/(보여|열어|띄워|틀어)/.test(t))return 'chart';
+ if(!has&&/(검색|스캔|발굴)/.test(t)&&!asks){if(off)return 'scanOff';if(/(시작|켜|해|돌려)/.test(t))return 'scanOn';}
+ if(!has&&/(찾은|포착|새로 찾|종목.{0,4}찾|찾아)/.test(t))return 'found';
+ if(!has&&/(보고해|보고 좀|보고 해|현황|지금 뭐|뭐 ?하고|뭐 ?해)/.test(t))return 'report';
+ return 'ask';}
+return {who,stock,intent};
+});

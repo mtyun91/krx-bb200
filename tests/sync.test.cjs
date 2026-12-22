@@ -31,7 +31,7 @@ for line in sys.stdin:
   switch(q.url){case '/health':return json({ok:true,demo:false,gemini:true});case '/update/check':return json({state:'latest',version:'t'});case '/rt/stream':return json({},404);case '/rt/subscribe':return json({ok:true});
   case '/krx/master':return json({items:[['111111','가상 알파','코스피'],['222222','가상 베타','코스닥']]});case '/trade/status':return json({available:false});
   case '/settings/sync':sent.push(raw);{const x=await core(b);return json(x,x.error?502:200);}
-  case '/staff/list':return json({items:[],notes:[]});case '/staff/duty':return json({duty:{on:false,limit:5,provider:'gemini',minValue:10,last:'',status:'',phase:'',work:null,progress:0,count:0}});
+  case '/staff/list':return json({items:[],notes:[]});case '/staff/duty':return json({duty:{on:false,provider:'gemini',minValue:10,last:'',status:'',phase:'',work:null,progress:0,count:0}});
   case '/krx/daily':case '/krx/book':case '/krx/info':case '/krx/flow':case '/krx/trades':case '/news':case '/krx/chart':return json({error:'없음'},502);default:odd.push(q.url);return json({error:'x'},404);}});
  await Promise.all([web,mock].map(s=>new Promise(r=>s.listen(0,'127.0.0.1',r))));const browser=await chromium.launch(),errors=[];
  const url=`http://127.0.0.1:${web.address().port}/partisan_investment.html`,bridge=`http://127.0.0.1:${mock.address().port}`;
@@ -41,7 +41,7 @@ for line in sys.stdin:
   const pc=await device({width:1600,height:1000});await pc.goto(url);await text(pc,'#connectionStatus','시세 연결됨');await pc.evaluate(()=>localStorage.setItem('krx.bb200.ai',JSON.stringify({provider:'gemini',key:'SECRET-AI'})));
   // 로고 한 번: 사무실. 메뉴에 직원 없음
   assert.equal(await pc.locator('nav [data-page=staff]').count(),0);await pc.locator('#brandBtn').click();await text(pc,'#staffPage h1','사무실');assert(await pc.locator('#textBar').isHidden());assert(await pc.locator('#staffRun').isVisible());
-  assert.deepEqual(await pc.locator('.staff-card span').allInnerTexts(),['종목발굴팀 대리','리서치팀 과장 · 차트','리서치팀 대리 · 수급·뉴스','리스크관리팀장','운용본부장']);
+  assert.deepEqual(await pc.locator('.staff-card span').allInnerTexts(),['기술분석팀 대리 · 종목 발굴','기술분석팀 과장 · 차트 분석','리서치팀 대리 · 수급·뉴스','리스크관리팀장','운용본부장','비서실 · 일정과 업무']);
   // 다섯 번: 글자 편집
   await pc.waitForTimeout(950);for(let i=0;i<5;i++)await pc.locator('#brandBtn').click();await pc.waitForFunction(()=>!document.querySelector('#textBar').hidden);
   const edit=async(sel,v)=>{await pc.locator(sel).click();await pc.locator('#textValue').fill(v);await pc.locator('#textForm .primary').click();};
