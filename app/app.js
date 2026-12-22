@@ -31,12 +31,13 @@ const withCompany=b=>/^staff_(?!news)/.test(b?.purpose||'')&&b.facts&&!/^t-/.tes
 async function bridge(path,body){if(path==='/ai/ask')body=withCompany(body);if(!ALLOWED.has(path))throw Error('허용되지 않은 중계기 요청입니다');const c=state.connection;if(!c.token)throw Error('중계기를 먼저 연결하세요');const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),path==='/health'?8000:path==='/yt/watch'?250000:90000),counted=/^\/(krx|trade)\//.test(path);if(counted)calls++;
  try{const r=await fetch(c.url+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','X-Bridge-Token':c.token},body:body?JSON.stringify(body):undefined,signal:ctrl.signal});const d=await r.json();if(!r.ok){const er=Error(d.error||`시세 오류 ${r.status}`);er.rejected=d.rejected===true;throw er;}return d;}catch(e){if(e.name==='AbortError')throw Error('중계기 응답 지연 — 다시 시도하세요');throw e;}finally{clearTimeout(timer);if(counted)calls--;}}
 function installData(code,r,source='cache'){
- const raw=E.normalize(r.bars),q=r.quote;
+ // 장 시작 전과 휴장일에 오는 오늘 날짜 값은 예상 가격이거나 전날 값이라 봉으로 쓰지 않음
+ const k=now(),early=state.mode!=='demo'&&(k.min<540||!marketDay()),raw=E.normalize(r.bars).filter(b=>!early||b.t<k.day),q=early?null:r.quote;
  if(source==='bridge'&&q&&/^\d{8}$/.test(q.date)&&q.price>0&&raw.length&&q.date>=raw.at(-1).t){
   const live={t:q.date,o:q.open,h:q.high,l:q.low,c:q.price,v:q.vol};
   if(E.normalize([live]).length){if(raw.at(-1).t===q.date)raw[raw.length-1]=live;else raw.push(live);}
  }
- const bars=E.indicators(raw);state.data[code]={bars,analysis:E.timeline(bars,state.settings),name:r.name||name(code),quote:r.quote||null,received:source==='bridge'?Date.now():0,source};}
+ const bars=E.indicators(raw);state.data[code]={bars,analysis:E.timeline(bars,state.settings),name:r.name||name(code),quote:q||null,received:source==='bridge'?Date.now():0,source};}
 const FRESH_MS=5*60*1000;async function loadCode(code,force=false){if(!code)return null;const mode=state.mode;
  if(!force&&state.data[code]&&Date.now()-state.data[code].received<60000)return state.data[code];   // 실시간으로 갱신 중인 자료를 저장본으로 덮지 않음
  if(!force){const saved=await cached(code,mode);if(saved&&mode===state.mode)installData(code,saved);const fresh=saved&&saved.saved&&Date.now()-saved.saved<FRESH_MS;if(state.data[code]&&(fresh||!state.connection.ok))return state.data[code];}
@@ -339,7 +340,7 @@ const desk=PartisanDesk({request:bridge,escape:esc,money,date,name,price,notify,
 // ── 실시간 시세 — 중계기 체결 스트림을 일봉·분봉·현재가·관심 종목·잔고 평가에 반영. 체결이 안 오면 3초마다 현재가를 조회해 채움
 const live={at:{},time:{},dirty:new Set(),stale:new Set(),reload:{},how:'',slow:0,poll:false,turn:0,sync:0};let pressed=false;
 addEventListener('pointerdown',()=>pressed=true,true);for(const t of ['pointerup','pointercancel','blur'])addEventListener(t,()=>setTimeout(()=>pressed=false,0),true);
-const marketOpen=k=>state.mode==='demo'||k.min>=540&&k.min<=931&&![0,6].includes(new Date(Date.now()+9*36e5).getUTCDay());
+const marketDay=()=>![0,6].includes(new Date(Date.now()+9*36e5).getUTCDay()),marketOpen=k=>state.mode==='demo'||k.min>=540&&k.min<=931&&marketDay();
 const feed=new LiveFeed({connection:()=>state.connection,subscribe:b=>bridge('/rt/subscribe',b),status:()=>liveStatus(),tick:m=>{liveTick(m);scan.tick(m);},book:m=>terminal.liveBook(m),notice:()=>desk.notice(),
  wanted:()=>{const t=terminal.code(),onDesk=state.page==='terminal'&&/^[0-9A-Z]{6}$/.test(t)?t:'';return {codes:[...new Set([onDesk,state.selected,...holdings().map(q=>q.code),...desk.alerts().map(a=>a.code),...(account().orders||[]).filter(o=>+o.open>0).map(o=>o.code),...state.watch,...scan.codes()])].filter(c=>/^[0-9A-Z]{6}$/.test(c||'')).slice(0,30),book:onDesk};}});
 const digits=t=>String(t||'').replace(/\D/g,'').slice(0,6);
@@ -424,7 +425,7 @@ async function staffFacts(code){await loadCode(code,true);refreshBars(code);cons
  const BR=PartisanBriefing;all.계산=BR.figures(d.bars);all.손절계산=BR.stopFacts(price(code),a.support,a.resistance,all.계산);if(flow?.items?.length)all.수급계산=BR.flowSum(flow.items);
  const own=study?.facts(d.bars);if(own)all.연구기준=own;const {뉴스,투자자순매수,수급계산,손절계산,...chartOnly}=all,hit=scan.rows.find(r=>r.code===code),near=scan.near().find(r=>r.code===code),b=d.bars.at(-1),sup=a.support>0?`구조 지지 ${money(a.support)}원 (${pct((a.support/b.c-1)*100)})`:'';
  const lines=[a.signal?`조건검색에 맞음 · ${a.recovery?'회복 · 재진입':'준비된 돌파'}${hit?.at?' · '+hit.at+' 포착':''}`:near?`조건에 가까움 · 약 ${near.gap}% 위에서 맞음`:'지금은 조건검색에 맞지 않음',`단계 ${E.PHASES[a.phase]?.name||'—'}${a.context?` · 준비 점수 ${Math.round(a.context.quality)}`:''}`,sup,b.value20?`20일 평균 거래대금 ${b.value20.toFixed(1)}억`:''].filter(Boolean);
- return {price:price(code),news:news.error?null:news.items.slice(0,15).map(({title,source,at,link,key})=>({title,source,at,link,...(key?{key}:{})})),flow20:(flow?.items||[]).slice(0,20).map(r=>[r.date,r.foreign,r.inst]),info:info?.cap?[['업종',info.sector],['시가총액',money(info.cap/1e8)+'억원'],['PER',info.per||'—'],['PBR',info.pbr||'—'],['외국인 보유',info.foreign+'%'],['신용잔고율',info.creditRate+'%'],['52주',`${money(info.low52)} ~ ${money(info.high52)}`]].map(x=>x.map(String)):null,scout:{stance:a.signal?'찬성':'중립',conf:null,text:lines.join('\n')},chart:chartOnly,all,
+ return {base:marketOpen(now())?'':`${b.t}|${b.c}`,price:price(code),news:news.error?null:news.items.slice(0,15).map(({title,source,at,link,key})=>({title,source,at,link,...(key?{key}:{})})),flow20:(flow?.items||[]).slice(0,20).map(r=>[r.date,r.foreign,r.inst]),info:info?.cap?[['업종',info.sector],['시가총액',money(info.cap/1e8)+'억원'],['PER',info.per||'—'],['PBR',info.pbr||'—'],['외국인 보유',info.foreign+'%'],['신용잔고율',info.creditRate+'%'],['52주',`${money(info.low52)} ~ ${money(info.high52)}`]].map(x=>x.map(String)):null,scout:{stance:a.signal?'찬성':'중립',conf:null,text:lines.join('\n')},chart:chartOnly,all,
   flow:{종목:all.종목,코드:code,현재가:all.현재가,기준일:all.기준일,당일거래량배수:all.당일거래량배수,종목상태:all.종목상태,종목정보:all.종목정보,투자자순매수,수급계산,뉴스,내관점:all.내관점}};}
 const staffScan=()=>{const kind=r=>`${r.kind==='recovery'?'회복 · 재진입':'준비된 돌파'}${r.at?' · '+r.at:''} · 준비 점수 ${Math.round(r.quality)}`,n=scan.total,left=n-scan.done.size;return {on:scan.on,busy:scan.on&&state.connection.ok&&!scan.error&&n>0&&(left>0||marketOpen(now())),progress:n?scan.done.size/n:0,status:scan.status(),hits:S.filter(scan.rows,{market:'all',kind:'all',sort:'quality'}).map(r=>({code:r.code,date:r.date,name:r.name,why:kind(r)})),near:scan.near().map(r=>({code:r.code,name:r.name,why:`약 ${r.gap}% 위에서 조건`}))};};
 // 직원 보고 (app/patrol.js)
@@ -470,7 +471,7 @@ kpi=PartisanKpi.create({store:localStorage,request:bridge,escape:esc,now,weekday
  async load(code,done){const d=await loadCode(code,true);if(!d?.bars.length)return null;const bars=d.bars.filter(b=>b.t<=done);return {bars,support:i=>d.analysis[i]?.support||0,signal:i=>(SG?.check(bars,i,state.settings)?.items||[]).filter(x=>x.id!=='EXIT'&&x.hit).map(x=>x.name)};},
  meetings:()=>staff.records(),loaded:()=>staff.ready(),fetch:()=>staff.fetch(),plans:()=>staff.plans(),feed:()=>staff.feed(),classify:PartisanStaff.classify,name,label:id=>staff.label(id),report:(id,t)=>staff.report(id,t),notify,changed:()=>{},visible:()=>!$('labPage').hidden});
 $('kpiRun').addEventListener('click',()=>kpi.run(true));
-depts=PartisanDepts.create({trend,staff:staff.inside,pixels:looks.pixels,lookOpen:looks.open,esc,notify,request:bridge,ai:()=>aiPick(),need:AI_NEED,connected:()=>state.connection.ok,goto:page,rows:deptRows,refresh:c=>loadCode(c),codes:()=>[...new Set(patrol.h.codes())],name,money,fund(){const f=PartisanPatrol.fund(patrol.h.fund());return f?PartisanPatrol.fundText(f):'';},flowSum:PartisanBriefing.flowSum,now});
+depts=PartisanDepts.create({trend,staff:staff.inside,pixels:looks.pixels,lookOpen:looks.open,esc,notify,request:bridge,askStream,ai:()=>aiPick(),need:AI_NEED,connected:()=>state.connection.ok,goto:page,rows:deptRows,refresh:c=>loadCode(c),codes:()=>[...new Set(patrol.h.codes())],name,money,fund(){const f=PartisanPatrol.fund(patrol.h.fund());return f?PartisanPatrol.fundText(f):'';},flowSum:PartisanBriefing.flowSum,now});
 // ── AI 대화 — 차트 옆 대화창(글·음성). 종목마다 이어 가고, 지금 보는 차트 화면·봉·지표를 같이 보냄. 차트 설정은 바꿀 수 있지만 주문은 하지 않음
 const ASK_KEY='partisan.v2.ask',ASKCFG_KEY='partisan.v2.askcfg';let askCtrl=null,askLive=null;
 const askCfg=(()=>{let d={};try{d=JSON.parse(localStorage.getItem(ASKCFG_KEY)||'{}')||{};}catch(_){}return {provider:['gemini','claude'].includes(d.provider)?d.provider:'',voice:d.voice==='gemini'?'gemini':'browser',screen:d.screen!==false,account:d.account!==false};})();

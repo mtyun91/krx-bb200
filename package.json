@@ -19,6 +19,7 @@
     "test:compare": "node tests/compare.test.cjs",
     "test:kpi": "node tests/kpi.test.cjs",
     "test:patrol": "node tests/patrol.test.cjs",
+    "test:proxy": "node tests/proxy.test.cjs",
     "test:sync": "node tests/sync.test.cjs",
     "test:livescan": "node tests/livescan.test.cjs",
     "test:bridge": "python3 tests/bridge.test.py",
