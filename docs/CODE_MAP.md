@@ -244,7 +244,7 @@
 
 ## app/style.css
 
-158줄
+160줄
 
 
 ## nh_bridge_core.py

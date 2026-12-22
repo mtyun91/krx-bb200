@@ -24,6 +24,7 @@ import py_compile
 import socket
 import subprocess
 import sys
+import threading
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -158,13 +159,14 @@ def install_autostart():
     return lnk
 
 
-def install_desktop_icon():
-    """바탕화면 '파르티잔' 아이콘 — 꺼져 있으면 켜고, 켜져 있으면 화면만 엶"""
+def install_desktop_icon(only_existing=False):
+    """바탕화면 '파르티잔' 아이콘 — 꺼져 있으면 켜고, 켜져 있으면 화면만 엶. only_existing: 이미 있는 아이콘의 그림·폴더만 맞춤"""
     bat = os.path.join(HERE, "윈도우_뒤에서_켜기.bat")
-    script = ("$d=[Environment]::GetFolderPath('Desktop');$s=(New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $d '파르티잔.lnk'));"
-              "$s.TargetPath=" + _ps_quote(bat) + ";$s.WorkingDirectory=" + _ps_quote(HERE) + ";$s.WindowStyle=7;$s.Save()")
+    script = ("$d=[Environment]::GetFolderPath('Desktop');$p=Join-Path $d '파르티잔.lnk';" + ("if(-not(Test-Path $p)){exit 3};" if only_existing else "") +
+              "$s=(New-Object -ComObject WScript.Shell).CreateShortcut($p);"
+              "$s.TargetPath=" + _ps_quote(bat) + ";$s.WorkingDirectory=" + _ps_quote(HERE) + ";$s.IconLocation=" + _ps_quote(os.path.join(HERE, "app", "img", "partisan.ico")) + ";$s.WindowStyle=7;$s.Save()")
     try:
-        return subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script], capture_output=True).returncode == 0
+        return subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script], capture_output=True, creationflags=0x08000000).returncode == 0
     except OSError:
         return False
 
@@ -452,6 +454,8 @@ def main():
 
     me, page = times(os.path.abspath(__file__)), times(PAGE)
     pull_on_start()
+    if os.name == "nt":   # 새 로고 등이 이미 만든 바탕화면 아이콘에도 반영되게
+        threading.Thread(target=install_desktop_icon, args=(True,), daemon=True).start()
     mtime = times(CORE, UPDATER)
     started = start()
     broken_mtime = None   # 시작하자마자 죽은 버전 — 파일이 다시 바뀔 때까지 재시작하지 않음

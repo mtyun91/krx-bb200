@@ -382,7 +382,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/style.css
 
-158줄
+160줄
 
 
 ## nh_bridge_core.py
