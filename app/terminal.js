@@ -168,6 +168,7 @@ root.PartisanTerminal=function(h){
  }catch(e){h.notify(e.message);}finally{busy=false;render();updateConfirm();}}
  async function submit(e){
   e.preventDefault();if(busy||!draft||Date.now()<readyAt||!$('brokerRead').checked||!$('brokerReason').value.trim())return;
+  if($('claudeDesk')?.open){h.notify('크롬 Claude 회의 중에는 주문을 보내지 않습니다.');return;}
   const d=draft;busy=true;updateConfirm();render();let sent=false,key='';const had=new Set();
   try{
    if(d.identity!==h.identity()||d.epoch!==epoch)throw Error('연결이 변경되었습니다. 처음부터 확인하세요.');

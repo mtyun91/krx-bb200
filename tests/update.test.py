@@ -63,6 +63,20 @@ alive = up() and p.poll() is None
 subprocess.run(["pkill", "-f", w + "/"])
 assert alive, "창 없이 켜지지 않음"
 assert "실행기" in open(w + "/logs/bridge.log", encoding="utf-8").read()
+# 창 없이 켜기: 켜져 있으면 화면만, 꺼져 있으면 뒤에서 켜고 화면을 엶. 키가 없으면 켜지 않음
+sys.path.insert(0, src)
+import nh_bridge as L, webbrowser
+ran, opened, on, said = [], [], {8792}, []
+webbrowser.open = opened.append; L.serve_page = lambda: None; L.tell = said.append; L.port_open = lambda p: p in on; L.time.sleep = lambda s: None
+class Fake:
+    DEVNULL = subprocess.DEVNULL
+    @staticmethod
+    def call(cmd, **k): ran.append(cmd); on.add(8766); return code
+L.subprocess, code = Fake, 0
+L.load_keys = lambda: None; assert L.open_app() == 1 and said and not opened
+L.load_keys = lambda: {"NH_APPKEY": "x"}; assert L.open_app() == 0 and ran[0][-2:] == ["--auto", "--background"] and len(opened) == 1
+assert L.open_app() == 0 and len(ran) == 1 and len(opened) == 2, "켜져 있으면 다시 켜지 않음"
+on.discard(8766); code = 1; said.clear(); assert L.open_app() == 1 and "bridge.log" in said[0]
 # git 없음 → 안내
 U.find_git = lambda: ""; fails("GitHub Desktop")
 shutil.rmtree(T); print("UPDATE PASS")

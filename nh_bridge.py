@@ -57,7 +57,7 @@ def hidden_input(prompt):
 
 
 # ── 키 저장 (사용자가 고른 경우에만) ─────────────────────────────────────────
-KEY_FIELDS = ("NH_APPKEY", "NH_APPSECRET", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "NH_ACCT_NO", "NH_TRADE_ENV", "NH_MAX_ORDER", "NH_MAX_DAY")
+KEY_FIELDS = ("NH_APPKEY", "NH_APPSECRET", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "NOTION_TOKEN", "NH_ACCT_NO", "NH_TRADE_ENV", "NH_MAX_ORDER", "NH_MAX_DAY")
 KEY_FILE = os.path.join(os.path.expanduser("~"), ".partisan_keys")
 MAC_SERVICE, MAC_ACCOUNT = "partisan-bridge", "keys"
 
@@ -161,10 +161,11 @@ def install_autostart():
 
 def install_desktop_icon(only_existing=False):
     """바탕화면 '파르티잔' 아이콘 — 꺼져 있으면 켜고, 켜져 있으면 화면만 엶. only_existing: 이미 있는 아이콘의 그림·폴더만 맞춤"""
-    bat = os.path.join(HERE, "윈도우_뒤에서_켜기.bat")
+    pyw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
+    target, opts = (pyw, '"' + os.path.abspath(__file__) + '" --open') if os.path.exists(pyw) else (os.path.join(HERE, "윈도우_뒤에서_켜기.bat"), "")
     script = ("$d=[Environment]::GetFolderPath('Desktop');$p=Join-Path $d '파르티잔.lnk';" + ("if(-not(Test-Path $p)){exit 3};" if only_existing else "") +
               "$s=(New-Object -ComObject WScript.Shell).CreateShortcut($p);"
-              "$s.TargetPath=" + _ps_quote(bat) + ";$s.WorkingDirectory=" + _ps_quote(HERE) + ";$s.IconLocation=" + _ps_quote(os.path.join(HERE, "app", "img", "partisan.ico")) + ";$s.WindowStyle=7;$s.Save()")
+              "$s.TargetPath=" + _ps_quote(target) + ";$s.Arguments=" + _ps_quote(opts) + ";$s.WorkingDirectory=" + _ps_quote(HERE) + ";$s.IconLocation=" + _ps_quote(os.path.join(HERE, "app", "img", "partisan.ico")) + ";$s.WindowStyle=7;$s.Save()")
     try:
         return subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script], capture_output=True, stdin=subprocess.DEVNULL, creationflags=0x08000000).returncode == 0
     except OSError:
@@ -301,8 +302,60 @@ def gemini_key_ok(key):
         return True
 
 
+def notion_check(token):
+    """토큰이 맞는지와 회의록 데이터베이스가 보이는지. (토큰 정상, 데이터베이스 보임)"""
+    import urllib.error
+    import urllib.request
+    req = urllib.request.Request("https://api.notion.com/v1/search", method="POST",
+                                 data=json.dumps({"query": "파르티잔 회의록", "filter": {"property": "object", "value": "data_source"}}).encode("utf-8"),
+                                 headers={"Authorization": "Bearer " + token, "Notion-Version": "2025-09-03", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            got = json.loads(r.read()).get("results") or []
+        return True, any("".join(t.get("plain_text", "") for t in x.get("title") or []) == "파르티잔 회의록" for x in got)
+    except urllib.error.HTTPError as err:
+        return err.code not in (400, 401, 403), False
+    except (OSError, ValueError):
+        return True, False
+
+
+def tell(text):
+    """창 없이 켤 때 알릴 일이 생기면 작은 알림 창으로"""
+    if os.name == "nt":
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(None, text, "파르티잔", 0x40)
+    else:
+        print(text, flush=True)
+
+
+def open_app():
+    """검은 창 없이 켜기 (바탕화면 아이콘 · 윈도우에서_실행.bat). 이미 켜져 있으면 화면만 엶"""
+    import webbrowser
+    hide = {"creationflags": 0x08000000} if os.name == "nt" else {}
+    ready = port_open(8766)
+    if not ready and not load_keys():   # 키를 넣어야 할 때만 창을 보임
+        if os.name == "nt":
+            subprocess.Popen(["cmd", "/c", os.path.join(HERE, "윈도우_뒤에서_켜기.bat"), "--keys"], cwd=HERE, creationflags=0x00000010)
+            return 0
+        tell("저장된 키가 없습니다.")
+        return 1
+    serve_page()
+    code = 0 if ready else subprocess.call([sys.executable, os.path.abspath(__file__), "--auto", "--background"], cwd=HERE, stdin=subprocess.DEVNULL,
+                                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **hide)
+    for _ in range(20):
+        if port_open(8792) and (code or port_open(8766)):
+            break
+        time.sleep(0.5)
+    webbrowser.open(f"http://127.0.0.1:8792/partisan_investment.html?open={int(time.time())}")
+    if code:
+        tell("중계기를 켜지 못했습니다.\n기록: " + os.path.join(LOG_DIR, "bridge.log"))
+    return code
+
+
 def main():
-    flags = ("--ask", "--trade", "--background", "--auto", "--serve", "--forget", "--setup-autostart", "--remove-autostart", "--new-keys", "--link-account", "--link-claude", "--link-gemini")
+    if "--open" in sys.argv:
+        sys.exit(open_app())
+    flags = ("--ask", "--trade", "--background", "--auto", "--serve", "--forget", "--setup-autostart", "--remove-autostart", "--new-keys", "--link-account", "--link-claude", "--link-gemini", "--link-notion", "--open", "--keys")
     args = [a for a in sys.argv[1:] if a not in flags]
     env = os.environ.copy()
     env["PYTHONIOENCODING"] = "utf-8"
@@ -356,6 +409,25 @@ def main():
         saved["GEMINI_API_KEY"] = k
         save_keys(saved)
         print(f"  → Gemini 키를 이 PC에 암호화해서 저장했어요 ({len(k)}자).", flush=True)
+        return
+    if "--link-notion" in sys.argv:   # 저장된 키에 노션 연결 키만 추가 (윈도우_노션_연결.bat)
+        saved = load_keys() or {}
+        if not (saved.get("NH_APPKEY") and saved.get("NH_APPSECRET")):
+            print("저장된 앱키가 없어요. 먼저 윈도우_자동시작_켜기.bat 으로 키를 저장하세요.", flush=True)
+            sys.exit(1)
+        k = hidden_input("노션 연결 키 붙여넣고 Enter (화면에 안 보임 · ntn_ 또는 secret_ 로 시작): ").strip()
+        if not k.startswith(("ntn_", "secret_")) or not k.isascii() or any(c.isspace() for c in k):
+            print("  → 노션 연결 키가 아닌 것 같아요. 저장하지 않았어요.", flush=True)
+            sys.exit(1)
+        ok, seen = notion_check(k)
+        if not ok:
+            print("  → 노션이 이 키를 받아 주지 않아요. 키 전체를 복사했는지 확인하세요. 저장하지 않았어요.", flush=True)
+            sys.exit(1)
+        saved["NOTION_TOKEN"] = k
+        save_keys(saved)
+        print(f"  → 노션 키를 이 PC에 암호화해서 저장했어요 ({len(k)}자).", flush=True)
+        print("  → '파르티잔 회의록'을 찾았어요. 회의가 끝날 때마다 올라가요." if seen else
+              "  → 아직 '파르티잔 회의록'이 보이지 않아요. 노션에서 그 페이지를 열고 오른쪽 위 ··· → 연결에서 방금 만든 이름을 추가하세요. 추가하면 저절로 올라가요.", flush=True)
         return
     setup = "--setup-autostart" in sys.argv
     if setup and os.name != "nt":
@@ -438,6 +510,8 @@ def main():
         logf = open(os.path.join(LOG_DIR, "bridge.log"), "a", encoding="utf-8", buffering=1)
         sys.stdout = sys.stderr = logf
         out = dict(stdout=logf, stderr=subprocess.STDOUT)
+        if os.name == "nt":
+            out["creationflags"] = 0x08000000   # pythonw 가 없어도 검은 창이 뜨지 않게
 
     def start():
         nonlocal child

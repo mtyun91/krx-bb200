@@ -13,6 +13,14 @@ if not defined PY set "PY=python"
 %PY% -c "import sys" >nul 2>nul
 if errorlevel 1 goto nopy
 
+rem 그냥 더블클릭하면 검은 창 없이 켜고 이 창은 바로 닫힘. 키를 넣어야 할 때만 창이 뜸
+for /f "delims=" %%P in ('%PY% -c "import sys,os;print(os.path.join(os.path.dirname(sys.executable),'pythonw.exe'))"') do set "PYW=%%P"
+if not "%~1"=="" goto window
+if not exist "%PYW%" goto window
+start "" "%PYW%" nh_bridge.py --open
+exit /b 0
+
+:window
 rem 화면 서버 — 작은 창으로 따로 뜸, 닫으면 화면 주소가 안 열림. 예전 폴더의 화면이 켜져 있으면 이 폴더로 바꿈
 start "화면 서버 8792 - 닫지 마세요" /min %PY% tools\page_server.py
 timeout /t 4 /nobreak >nul

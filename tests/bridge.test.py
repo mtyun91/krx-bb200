@@ -327,4 +327,45 @@ B._ask = lambda provider, system, prompt, *a, **k: (seen.append(system), ("의�
 for who in ("chart", "flow", "risk", "lead"):
     assert B.ai_ask("staff_" + who, {"종목": "가상"}, "", "gemini", "", "")["text"].startswith("의견: 중립")
 assert len(set(seen)) == 4 and all("의견: 찬성 · 확신 3" in x for x in seen)
+n = len(seen)
+assert "의견: 찬성" in B.ai_ask("staff_chart", {"종목": "크롬"}, "", "chrome", "", "")["prompt"] and len(seen) == n, "크롬 요청은 AI를 부르지 않음"
+# 노션 회의록: 제목 · 분류 · 한 번만 올리기 · 결정과 복기 이어 적기 (가짜 노션)
+def M(id, code, name, st, **k):
+    return {"id": id, "at": k.pop("at", "2026-11-05 09:40:00"), "day": "20261105", "code": code, "name": name, "price": 100, "items": [{"who": w, "stance": s, "conf": 4, "text": t, "model": "", "error": "", "notes": []} for w, s, t in zip(("chart", "flow", "risk", "lead"), st, ("가", "나\n뉴스: 1 | 호재 | 4", "다", "결론\n선택: 매수 | 100 | 90 | 120 | 눌림"))], **k}
+assert [B.staff_kind(M("x", "1", "", st)) for st in (("찬성", "중립", "중립", "찬성"), ("찬성", "찬성", "반대", "찬성"), ("찬성", "중립", "중립", "중립"), ("반대", "반대", "중립", "찬성"), ("찬성", "찬성", "찬성", "반대"))] == ["괜찮음", "지켜보기", "지켜보기", "제외", "제외"], "app/staff.js classify 와 같은 결과"
+sent, pages, fail = [], {}, []
+def nt(method, path, body=None):
+    sent.append((method, path, body))
+    if fail:
+        raise fail.pop()
+    if path == "search":
+        return {"results": [{"id": "ds", "title": [{"plain_text": "파르티잔 회의록"}]}]}
+    if path.endswith("/query"):
+        k = body["filter"]["rich_text"]["equals"]
+        return {"results": [{"id": pages[k]}] if k in pages else []}
+    if path == "pages":
+        k = body["properties"]["회의번호"]["rich_text"][0]["text"]["content"]
+        pages[k] = "p-" + k
+        return {"id": pages[k]}
+    return {}
+B.notion_call, B.time.sleep = nt, lambda s: None
+B.NOTE_BOOK.call = lambda *a: nt(*a)
+os.environ["NOTION_TOKEN"] = "ntn_FAKE"
+with B._staff_lock:
+    d = {"version": 2, "notes": []}; d["meetings"] = [M("b", "222222", "코스,B", ("중립",) * 4, at="2026-11-05 10:10:00"), M("a", "028050", "삼성E&A", ("찬성", "찬성", "중립", "찬성"), sec=True, brief="요약", news=[{"title": "대형 수주", "source": "신문", "at": 1, "link": "https://e.com", "key": "수주"}, {"title": "x", "source": "y", "at": 1, "link": "javascript:1"}])]; B._staff_write(d)
+fail.append(B.NotionError(0, "끊김")); assert B.NOTE_BOOK.step() == 60 and B.NOTE_BOOK.status()["error"] == "끊김" and not pages
+sent.clear(); B.NOTE_BOOK.step()
+made = [b["properties"]["제목"]["title"][0]["text"]["content"] for m, p, b in sent if p == "pages"]
+assert made == ["2026-11-05 · 삼성E&A · 수주 · 괜찮음", "2026-11-05 · 삼성E&A(수주)", "2026-11-05 · 코스,B · 지켜보기"], made
+last = [b for m, p, b in sent if p == "pages/p-day-20261105"][-1]["properties"]
+assert last["제목"]["title"][0]["text"]["content"] == "2026-11-05 · 삼성E&A(수주), 코스,B" and [x["name"] for x in last["종목"]["multi_select"]] == ["삼성E&A", "코스 B"]
+text = json.dumps([b for m, p, b in sent if p == "pages"][0], ensure_ascii=False)
+assert "매수 · 가격 100 · 손절 90" in text and "뉴스: 1" not in text and "javascript" not in text and "https://e.com" in text
+sent.clear(); B.NOTE_BOOK.step(); assert sent == [], "올린 회의는 다시 보내지 않음"
+with B._staff_lock:
+    d = B._staff_read(); d["meetings"][1].update(decision={"side": "매수"}, grade={"ret": -3.0, "mkt": 1.0, "ex": -4.0}, review={"miss": "늦게 샀다", "next": "눌림"}); B._staff_write(d)
+B.NOTE_BOOK.step(); assert [(m, p) for m, p, b in sent] == [("PATCH", "pages/p-a"), ("PATCH", "blocks/p-a/children")] and sent[0][2]["properties"]["결과"]["select"]["name"] == "코스피보다 내림" and "늦게 샀다" in json.dumps(sent[1][2], ensure_ascii=False)
+sent.clear(); os.remove(B.NOTION_FILE); B.NOTE_BOOK.step(); assert not [1 for m, p, b in sent if p == "pages"], "기록 파일이 없어도 두 장을 만들지 않음"
+assert "ntn_FAKE" not in open(B.NOTION_FILE).read()
+del os.environ["NOTION_TOKEN"]; assert B.NOTE_BOOK.step() == 3600 and B.staff_duty({})["notion"]["on"] is False
 print("BRIDGE PASS")

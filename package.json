@@ -13,6 +13,7 @@
     "test:live": "node tests/live.test.cjs",
     "test:desk": "node tests/desk.test.cjs",
     "test:staff": "node tests/staff.test.cjs",
+    "test:claude": "node tests/claude.test.cjs",
     "test:duty": "node tests/duty.test.cjs",
     "test:patrol": "node tests/patrol.test.cjs",
     "test:sync": "node tests/sync.test.cjs",

@@ -1406,6 +1406,8 @@ def ai_ask(purpose, facts, question, provider, key, model, history=None, fast=Fa
     tag = hashlib.sha256(f"{provider}|{model}|{purpose}|{prompt}".encode()).hexdigest()
     if image:
         system += "\n- 함께 보낸 그림은 사용자가 지금 보고 있는 차트 화면이다. 모양(추세·패턴·선)은 그림에서 읽고, 가격·날짜 같은 수치는 데이터로 말한다."
+    if provider == "chrome":   # 크롬 확장 Claude 가 화면에서 읽고 답할 글만 만듦. AI 를 부르지 않음
+        return {"prompt": system + "\n\n" + prompt}
     hit = None if history or image or purpose == "lens_ask" else ASK_CACHE.get(tag)
     if hit and time.time() - hit["at"] < 1800:
         return {**hit, "cached": True}
@@ -2633,7 +2635,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, fn())
             if self.path in ("/ai/brief", "/ai/test", "/ai/ask", "/ai/stt", "/ai/tts"):
                 # 화면 설정에서 보낸 키는 이 요청에만 쓰고 저장·출력하지 않음
-                provider = "gemini" if req.get("provider") == "gemini" else "claude"
+                provider = "gemini" if req.get("provider") == "gemini" else "chrome" if req.get("provider") == "chrome" and self.path == "/ai/ask" and not req.get("stream") else "claude"
                 key, model = str(req.get("key") or "").strip(), str(req.get("model") or "").strip()[:80]
                 if self.path == "/ai/tts":
                     if provider != "gemini":
@@ -2696,6 +2698,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, staff_note(req))
             if self.path == "/staff/add":
                 staff_add(req.get("meeting"))
+                NOTE_BOOK.wake.set()
                 return self._json(200, {"ok": True})
             if self.path in ("/update/check", "/update/apply"):
                 if self.path == "/update/check":
@@ -3292,7 +3295,294 @@ def staff_duty(req):
         DUTY.status = "시작"
         DUTY.wake.set()
     return {"duty": {**{k: duty[k] for k in ("on", "provider", "minValue", "last")}, "status": DUTY.status if on else "", "phase": DUTY.phase if on else "", "work": DUTY.work if on else None,
-                     "progress": round(1 - left / DUTY.total, 3) if DUTY.total else 0, "count": n}}
+                     "progress": round(1 - left / DUTY.total, 3) if DUTY.total else 0, "count": n}, "notion": NOTE_BOOK.status()}
+
+
+# ---------------------------------------------------------------------------
+# 노션 회의록 — 저장된 회의를 '파르티잔 회의록' 데이터베이스에 하루 요약과 종목 회의로 올림
+# 토큰은 실행기가 NOTION_TOKEN 으로만 넘김. 그 토큰에 연결된 데이터베이스만 보이고, 계좌번호·잔고 자료는 올리지 않음
+# ---------------------------------------------------------------------------
+NOTION_TITLE = "파르티잔 회의록"
+NOTION_FILE = os.environ.get("NH_NOTION_FILE") or os.path.join(os.path.expanduser("~"), ".partisan_notion.json")
+
+
+class NotionError(RuntimeError):
+    def __init__(self, code, msg, wait=60):
+        super().__init__(msg)
+        self.code, self.wait = code, wait
+
+
+def notion_call(method, path, body=None):
+    req = urllib.request.Request("https://api.notion.com/v1/" + path, method=method, data=None if body is None else json.dumps(body).encode("utf-8"),
+                                 headers={"Authorization": "Bearer " + os.environ.get("NOTION_TOKEN", ""), "Notion-Version": "2025-09-03", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.loads(r.read())
+    except urllib.error.HTTPError as err:
+        try:
+            msg = str(json.loads(err.read()).get("message") or "")[:200]
+        except ValueError:
+            msg = ""
+        try:
+            wait = min(600, max(5, int(err.headers.get("Retry-After") or 60)))
+        except ValueError:
+            wait = 60
+        raise NotionError(err.code, msg or f"노션 오류 {err.code}", wait)
+    except (OSError, ValueError) as err:
+        raise NotionError(0, f"노션에 닿지 못했습니다 ({type(err).__name__})")
+
+
+def staff_kind(m):
+    """app/staff.js 의 classify 와 같은 기준"""
+    ai = {o["who"]: o for o in reversed(m["items"]) if o["who"] != "scout" and not o.get("error")}
+    n = lambda s: sum(1 for o in ai.values() if o["stance"] == s)
+    lead, risk = (ai.get("lead") or {}).get("stance"), ai.get("risk")
+    if not lead:
+        return ""
+    if lead == "반대" or n("반대") >= 2:
+        return "제외"
+    hard = risk and risk["stance"] == "반대" and (3 if risk.get("conf") is None else risk["conf"]) >= 4
+    return "괜찮음" if lead == "찬성" and n("찬성") >= 2 and risk and not hard else "지켜보기"
+
+
+def notion_issues(m):
+    """그날 무엇이 이슈였는지 — 핵심 재료, 실적 뉴스, 외국인·기관 동반, 조건검색 포착"""
+    news = m.get("news") or []
+    out = [n["key"] for n in news if n.get("key")]
+    if any(re.search("실적|영업이익", n["title"]) for n in news):
+        out.append("실적")
+    flow = (m.get("flow") or [])[:3]
+    if len(flow) == 3 and (all((f[1] or 0) > 0 and (f[2] or 0) > 0 for f in flow) or all((f[1] or 0) < 0 and (f[2] or 0) < 0 for f in flow)):
+        out.append("수급")
+    if m.get("found") or m.get("auto"):
+        out.append("차트 신호")
+    return list(dict.fromkeys(x.replace(",", " ").strip() for x in out if x.strip()))[:4]
+
+
+def _nt(text, link=""):
+    """긴 글은 2000자 제한에 맞춰 나눔"""
+    text = str(text)
+    ok = str(link).startswith(("https://", "http://"))
+    return [{"type": "text", "text": {"content": text[i:i + 1900], **({"link": {"url": link}} if ok else {})}} for i in range(0, max(1, len(text)), 1900)]
+
+
+def _nb(kind, text, link=""):
+    return {"object": "block", "type": kind, kind: {"rich_text": _nt(text, link)}}
+
+
+def _notion_day(day):
+    return f"{day[:4]}-{day[4:6]}-{day[6:]}"
+
+
+def notion_props(m):
+    name, kind, issue = m["name"] or m["code"], staff_kind(m), notion_issues(m)
+    pick = lambda v: {"select": {"name": v} if v else None}
+    text = lambda v: {"rich_text": _nt(v)}
+    g = m.get("grade") or {}
+    ex = g.get("ex")
+    return {"제목": {"title": _nt(" · ".join(x for x in (_notion_day(m["day"]), name, ", ".join(issue), kind) if x))},
+            "날짜": {"date": {"start": _notion_day(m["day"])}}, "구분": pick("종목 회의"),
+            "종목": {"multi_select": [{"name": name.replace(",", " ")[:100]}]}, "이슈": {"multi_select": [{"name": x[:100]} for x in issue]},
+            "분류": pick(kind), "결정": pick((m.get("decision") or {}).get("side")),
+            "결과": pick("채점 전" if ex is None else "코스피보다 오름" if ex > 0 else "코스피보다 내림"),
+            "5일 수익률": {"number": g.get("ret")}, "코스피 대비": {"number": ex}, "회의 가격": {"number": m.get("price")},
+            "참석": pick("대표" if m.get("boss") else "비서 대리" if m.get("sec") else "직원만"), "종목코드": text(m["code"]), "회의번호": text(m["id"])}
+
+
+def _notion_body(text):
+    """의견에서 화면용 뉴스 줄은 빼고 선택지 줄은 읽는 말로"""
+    body, picks = [], []
+    for line in str(text).split("\n"):
+        if re.match(r"^[\s\-*•]*\**뉴스\**\s*[:：]\s*\d+\s*\|", line):
+            continue
+        k = re.match(r"^[\s\-*•]*\**선택\**\s*[:：]\s*(.+)$", line)
+        if not k:
+            body.append(line)
+            continue
+        c = [x.replace("**", "").strip() for x in k[1].split("|")]
+        picks.append(" · ".join([c[0]] + [f"{a} {v}" for a, v in zip(("가격", "손절", "목표"), c[1:4]) if v and v != "-"] + [x for x in c[4:5] if x]))
+    return "\n".join(body).strip(), picks
+
+
+def notion_blocks(m):
+    out, items = [], {o["who"]: o for o in m["items"]}
+    lead, picks = _notion_body((items.get("lead") or {}).get("text", ""))
+    if m.get("brief"):
+        out += [_nb("heading_2", "비서 요약"), _nb("paragraph", m["brief"])]
+    if lead:
+        out += [_nb("heading_2", "본부장 결론"), _nb("paragraph", lead)]
+    if picks:
+        out += [_nb("heading_3", "선택지")] + [_nb("bulleted_list_item", x) for x in picks[:6]]
+    qs = [q for q in m.get("qs") or [] if q["q"]]
+    if qs:
+        out += [_nb("heading_2", "대표 답변")] + [_nb("bulleted_list_item", f"{q['q']} → {q['a'] or '답하지 않음'}") for q in qs]
+    out.append(_nb("heading_2", "직원 의견"))
+    for who in ("scout", "chart", "flow", "risk"):
+        o = items.get(who)
+        if o:
+            out += [_nb("heading_3", " · ".join(x for x in (STAFF_ROLE[who], o["stance"] or "의견 없음", f"확신 {o['conf']}/5" if o.get("conf") else "") if x)),
+                    _nb("paragraph", o.get("error") or _notion_body(o["text"])[0])]
+    if m.get("news"):
+        out += [_nb("heading_2", "뉴스")] + [_nb("bulleted_list_item", f"{n['title']} · {n['source']}", n.get("link", "")) for n in m["news"][:8]]
+    if m.get("review"):
+        out += notion_review(m)
+    return out
+
+
+def notion_review(m):
+    r, g = m["review"], m.get("grade") or {}
+    out = [_nb("heading_2", "복기")]
+    if g.get("ex") is not None:
+        out.append(_nb("paragraph", f"5거래일 뒤 {g['ret']:+.1f}% · 코스피보다 {g['ex']:+.1f}%p"))
+    return out + [_nb("bulleted_list_item", f"{k}: {r[v]}") for k, v in (("패착", "miss"), ("다음", "next")) if r.get(v)]
+
+
+def notion_day_props(day, meetings):
+    """하루 요약 제목 — 날짜와 그날 이슈 종목. 괜찮음, 이슈가 있는 종목 순"""
+    last = {}
+    for m in meetings:
+        last[m["code"]] = m
+    rank = sorted(last.values(), key=lambda m: ({"괜찮음": 0, "지켜보기": 1}.get(staff_kind(m), 2), not notion_issues(m)))
+    label = lambda m: (m["name"] or m["code"]) + (f"({notion_issues(m)[0]})" if notion_issues(m) else "")
+    title = f"{_notion_day(day)} · " + ", ".join(label(m) for m in rank[:4]) + (f" 외 {len(rank) - 4}" if len(rank) > 4 else "")
+    issue = list(dict.fromkeys(x for m in rank for x in notion_issues(m)))
+    return {"제목": {"title": _nt(title)}, "날짜": {"date": {"start": _notion_day(day)}}, "구분": {"select": {"name": "하루 요약"}},
+            "종목": {"multi_select": [{"name": (m["name"] or m["code"]).replace(",", " ")[:100]} for m in rank[:100]]}, "이슈": {"multi_select": [{"name": x[:100]} for x in issue[:20]]},
+            "회의번호": {"rich_text": _nt("day-" + day)}}
+
+
+def notion_line(m, page):
+    lead = _notion_body(next((o["text"] for o in m["items"] if o["who"] == "lead" and not o.get("error")), ""))[0].split("\n")[0]
+    return _nb("bulleted_list_item", " · ".join(x for x in (m["at"][11:16], m["name"] or m["code"], staff_kind(m), ", ".join(notion_issues(m)), (m.get("brief") or "").split("\n")[0] or lead) if x)[:1800],
+               "https://www.notion.so/" + page.replace("-", ""))
+
+
+class Notion(threading.Thread):
+    def __init__(self):
+        super().__init__(daemon=True)
+        self.wake = threading.Event()
+        self.error, self.left, self.ds = "", 0, ""
+
+    def status(self):
+        return {"on": bool(os.environ.get("NOTION_TOKEN")) and not DEMO, "left": self.left, "error": self.error}
+
+    def read(self):
+        try:
+            with open(NOTION_FILE, encoding="utf-8") as f:
+                d = json.load(f)
+            return {"m": dict(d["m"]), "d": dict(d["d"])}
+        except FileNotFoundError:
+            return {"m": {}, "d": {}}
+
+    def write(self, st):
+        with open(NOTION_FILE + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(st, f, ensure_ascii=False)
+        os.replace(NOTION_FILE + ".tmp", NOTION_FILE)
+
+    def call(self, method, path, body=None):
+        time.sleep(0.4)   # 노션 한도: 1초에 평균 3번
+        return notion_call(method, path, body)
+
+    def find(self):
+        got = self.call("POST", "search", {"query": NOTION_TITLE, "filter": {"property": "object", "value": "data_source"}, "page_size": 20})["results"]
+        hit = next((x for x in got if "".join(t.get("plain_text", "") for t in x.get("title") or []) == NOTION_TITLE), None)
+        if not hit:
+            raise NotionError(404, f"노션의 '{NOTION_TITLE}' 페이지에 이 연결을 추가해 주세요", 60)
+        self.ds = hit["id"]
+
+    def make(self, key, props, blocks):
+        """답을 못 받고 끊긴 뒤 다시 올려도 두 장이 되지 않게 회의번호로 먼저 찾음"""
+        got = self.call("POST", f"data_sources/{self.ds}/query", {"filter": {"property": "회의번호", "rich_text": {"equals": key}}, "page_size": 1})["results"]
+        if got:
+            return got[0]["id"], False
+        return self.call("POST", "pages", {"parent": {"type": "data_source_id", "data_source_id": self.ds}, "properties": props, "children": blocks[:100]})["id"], True
+
+    def patch(self, page, props):
+        """사용자가 노션에서 지운 페이지는 다시 만들지 않음"""
+        try:
+            self.call("PATCH", "pages/" + page, {"properties": props})
+            return True
+        except NotionError as err:
+            if err.code == 404 or err.code == 400 and re.search("archived|trash", str(err)):
+                return False
+            raise
+
+    def push(self, st, m, same_day):
+        old, props = st["m"].get(m["id"]), notion_props(m)
+        if not old:
+            page, new = self.make(m["id"], props, notion_blocks(m))
+            old = st["m"][m["id"]] = {"p": page, "sig": self.sig(m) if new else "", "rev": bool(m.get("review")) if new else False}
+            self.write(st)
+        elif old.get("sig") != self.sig(m):
+            if self.patch(old["p"], props) and m.get("review") and not old["rev"]:
+                self.call("PATCH", f"blocks/{old['p']}/children", {"children": notion_review(m)})
+                old["rev"] = True
+            old["sig"] = self.sig(m)
+            self.write(st)
+        if old.get("line"):
+            return
+        day, props, line = st["d"].get(m["day"]), notion_day_props(m["day"], same_day), notion_line(m, old["p"])
+        if not day:
+            page, new = self.make("day-" + m["day"], props, [_nb("heading_2", "검토한 종목"), line])
+            st["d"][m["day"]] = page
+            if not new:
+                self.call("PATCH", f"blocks/{page}/children", {"children": [line]})
+        elif self.patch(day, props):
+            self.call("PATCH", f"blocks/{day}/children", {"children": [line]})
+        old["line"] = True
+        self.write(st)
+
+    @staticmethod
+    def sig(m):
+        return hashlib.sha256(json.dumps([m.get("decision"), m.get("grade"), m.get("review")], sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
+
+    def step(self):
+        """올릴 것을 오래된 회의부터 모두 올리고 다음에 볼 때까지 쉴 시간(초)을 돌려줌"""
+        if not self.status()["on"]:
+            return 3600
+        st = self.read()
+        with _staff_lock:
+            all_ = list(_staff_read()["meetings"])
+        rows = [m for m in reversed(all_) if (lambda o: not o or not o.get("bad") and (o["sig"] != self.sig(m) or not o.get("line")))(st["m"].get(m["id"]))]
+        self.left = len(rows)
+        if not rows:
+            self.error = ""
+            return 60
+        try:
+            if not self.ds:
+                self.find()
+            for m in rows:
+                upto = [x for x in reversed(all_) if x["day"] == m["day"] and (x["at"] <= m["at"] or (st["m"].get(x["id"]) or {}).get("line"))]
+                try:
+                    self.push(st, m, upto)
+                except NotionError as err:
+                    if err.code != 400:
+                        raise
+                    # 형식 때문에 거절된 회의 하나가 나머지를 막지 않게 건너뜀
+                    st["m"][m["id"]] = {**(st["m"].get(m["id"]) or {"p": "", "sig": "", "rev": False}), "bad": True}
+                    self.write(st)
+                    print(f"[{time.strftime('%H:%M:%S')}] 노션이 회의 하나를 받지 않았습니다: {err}")
+                self.left -= 1
+            self.error = ""
+            return 60
+        except NotionError as err:
+            self.error = "노션 키를 다시 연결하세요" if err.code == 401 else str(err)
+            if err.code in (401, 403, 404):
+                self.ds = ""
+            return 600 if err.code == 401 else err.wait
+
+    def run(self):
+        while True:
+            try:
+                wait = self.step()
+            except Exception as err:   # 회의록이 막혀도 중계기는 계속 돌아야 함
+                self.error, wait = "노션 기록 오류", 600
+                print(f"[{time.strftime('%H:%M:%S')}] 노션 기록 오류: {type(err).__name__}: {err}")
+            self.wake.wait(wait)
+            self.wake.clear()
+
+
+NOTE_BOOK = Notion()
 
 
 def main():
@@ -3322,6 +3612,7 @@ def main():
     RT = DemoRealtime() if DEMO else Realtime()
     RT.start()
     DUTY.start()
+    NOTE_BOOK.start()
     print(f"나무 PLUG 중계기 실행 중: http://{HOST}:{PORT}  {'[데모 모드 — 가짜 시세]' if DEMO else '[실제 시세]'}  · 실시간 체결·호가 포함")
     if os.environ.get("NH_BG"):   # 뒤에서 돌 때는 기록 파일(logs/bridge.log)에 토큰을 남기지 않음
         print(f"중계기 토큰: 끝 4자리 …{TOKEN[-4:]} (전체는 {TOKEN_FILE if not os.environ.get('BRIDGE_TOKEN') else '환경변수'})")
