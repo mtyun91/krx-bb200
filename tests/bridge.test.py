@@ -163,7 +163,7 @@ try:
 except RuntimeError:
     assert len(tries) == 2
 # 직원 회의 기록: 저장·중복 방지·형식 검사, 깨진 파일은 덮어쓰지 않음
-assert B.STAFF_FILE.startswith(os.environ["HOME"]) and B.staff_list() == {"items": [], "notes": []}
+assert B.STAFF_FILE.startswith(os.environ["HOME"]) and B.staff_list() == {"items": [], "notes": [], "briefs": []}
 meet = {"id": "m1", "at": "2026-11-05 09:40:00", "day": "20261105", "code": "111111", "name": "가상", "price": 100, "items": [{"who": "risk", "stance": "매수!", "conf": 9, "text": "x" * 9000}]}
 B.staff_add(meet); B.staff_add(meet); B.staff_add({**meet, "id": "m2"})
 got = B.staff_list()["items"]
@@ -367,5 +367,29 @@ with B._staff_lock:
 B.NOTE_BOOK.step(); assert [(m, p) for m, p, b in sent] == [("PATCH", "pages/p-a"), ("PATCH", "blocks/p-a/children")] and sent[0][2]["properties"]["결과"]["select"]["name"] == "코스피보다 내림" and "늦게 샀다" in json.dumps(sent[1][2], ensure_ascii=False)
 sent.clear(); os.remove(B.NOTION_FILE); B.NOTE_BOOK.step(); assert not [1 for m, p, b in sent if p == "pages"], "기록 파일이 없어도 두 장을 만들지 않음"
 assert "ntn_FAKE" not in open(B.NOTION_FILE).read()
+# 전체 회의: 자동은 하루 하나 · 회사 자금과 일정은 노션에 올리지 않음
+BR = {"id": "brief-1", "kind": "pre", "day": "20261105", "at": "2026-11-05 08:10:00", "auto": True, "usDay": "20261104", "items": [{"who": "lead", "stance": "긍정", "text": "미국 증시 한 줄\n- 반도체 강세"}, {"who": "risk", "stance": "이상함", "text": "x"}, {"who": "hacker", "text": "x"}],
+      "focus": [{"name": "삼성E&A", "issue": "수주", "why": "이유"}], "market": [["미국 지수", "S&P500", 5000, 1.2], ["깨짐"]], "news": [{"title": "뉴욕증시", "source": "신문", "link": "https://e.com/n"}], "own": [{"who": "risk", "text": "순자산 비밀금액"}]}
+assert B.staff_brief_add(BR) and not B.staff_brief_add({**BR, "id": "brief-2"}) and B.staff_brief_add({**BR, "id": "brief-3", "auto": False}) and not B.staff_brief_add({**BR, "id": "brief-3", "auto": False})
+kept = B.staff_list()["briefs"]; assert [b["id"] for b in kept] == ["brief-3", "brief-1"] and [o["who"] for o in kept[0]["items"]] == ["lead", "risk"] and kept[0]["items"][1]["stance"] == "" and len(kept[0]["market"]) == 1 and kept[0]["own"]
+sent.clear(); B.NOTE_BOOK.step(); up = [b for m, p, b in sent if p == "pages"]; raw = json.dumps(up, ensure_ascii=False)
+assert len(up) == 2 and up[0]["properties"]["제목"]["title"][0]["text"]["content"] == "2026-11-05 · 장 전 회의 · 삼성E&A(수주)" and up[0]["properties"]["구분"]["select"]["name"] == "장 전 회의" and "비밀금액" not in raw and "반도체 강세" in raw and "S&P500 +1.20%" in raw
+sent.clear(); B.NOTE_BOOK.step(); assert sent == [] and B.NOTE_BOOK.left == 0
+try: B.staff_brief_add({**BR, "kind": "x"}); assert 0
+except RuntimeError: pass
+# 화면과 중계기의 계산값이 같음
+import subprocess
+bars = B.demo_daily("005930", 300)["bars"]; fl = [{"foreign": f, "inst": i, "vol": 1000} for f, i in ((10, -5), (20, -7), (5, 0), (-3, 8), (1, 1), (9, 9))]
+js = json.loads(subprocess.run(["node", "-e", "const B=require('./app/briefing.js');let s='';process.stdin.on('data',x=>s+=x).on('end',()=>{const d=JSON.parse(s),f=B.figures(d.bars),c=d.bars.at(-1).c;console.log(JSON.stringify([f,B.flowSum(d.fl),B.stopFacts(c,c*.93,c*1.2,f),B.stopFacts(c,c*1.1,0,f)]))})"], input=json.dumps({"bars": bars, "fl": fl}), capture_output=True, text=True, check=True, cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).stdout)
+c, f = bars[-1]["c"], B.staff_figures(bars); py = [f, B.staff_flow_sum(fl), B.staff_stop(c, c * .93, c * 1.2, f), B.staff_stop(c, c * 1.1, 0, f)]
+assert js == py, (js, py)
+assert js[1]["외국인연속일"] == 3 and js[1]["기관연속일"] == -2 and js[1]["외국인5일합"] == 33
+# 미국 자료: 일부가 막혀도 나머지는 줌
+def yahoo(sym, rng, iv):
+    if sym == "XLK": raise OSError("막힘")
+    t0 = 1761917400; return {"meta": {"gmtoffset": -18000}, "timestamp": [t0 + i * 86400 for i in range(30)], "indicators": {"quote": [{k: [100 + i for i in range(30)] for k in ("open", "high", "low", "close", "volume")}]}}
+old_demo, old_y, B.DEMO, B._yahoo_chart = B.DEMO, B._yahoo_chart, False, yahoo
+us = B.market_us(); B.DEMO, B._yahoo_chart = old_demo, old_y
+assert len(us["items"]) == 35 and sum("error" in x for x in us["items"]) == 1 and us["items"][0]["chg"] == 0.78 and us["items"][0]["diff"] == 1 and us["items"][0]["fig"]["연속상승하락일"] == 29 and us["day"] and us["live"] is False
 del os.environ["NOTION_TOKEN"]; assert B.NOTE_BOOK.step() == 3600 and B.staff_duty({})["notion"]["on"] is False
 print("BRIDGE PASS")

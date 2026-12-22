@@ -29,6 +29,7 @@ function intent(text,has=false){const t=String(text).replace(/\s+/g,' ').trim(),
  if(!has&&/(괜찮은|쓸\s*만한|좋은)\s*(거|것|게|종목)|검토\s*(결과|한\s*(거|것|종목))/.test(t))return 'good';
  if(/(장중|직원)\s*보고/.test(t)&&!asks&&(off||/(켜|시작|해)/.test(t)))return off?'patrolOff':'patrolOn';
  if(/상시\s*근무/.test(t)&&!asks)return off?'dutyOff':/(켜|시작|해)/.test(t)?'dutyOn':'ask';
+ if(!has&&!asks&&!off&&(/(브리핑|전체\s*회의|미국\s*(증시|시장|장).{0,8}(정리|분석|회의|보고))/.test(t)||/장\s*(시작\s*)?(전|마감|끝)[^.]{0,8}(회의|정리)/.test(t)))return 'brief';
  if(/회의/.test(t)&&!asks){if(off)return 'stop';if(/(해|열|시작|하자|소집|돌려|진행)/.test(t)&&!/(알려|보고|요약|정리)/.test(t))return 'meet';}
  if(/차트/.test(t)&&/(보여|열어|띄워|틀어)/.test(t))return 'chart';
  if(!has&&/(검색|스캔|발굴)/.test(t)&&!asks){if(off)return 'scanOff';if(/(시작|켜|해|돌려)/.test(t))return 'scanOn';}
