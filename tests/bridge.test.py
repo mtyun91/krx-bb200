@@ -162,4 +162,26 @@ try:
     B.nh_post("/x", {}); raise SystemExit("오류가 나야 함")
 except RuntimeError:
     assert len(tries) == 2
+# 직원 회의 기록: 저장·중복 방지·형식 검사, 깨진 파일은 덮어쓰지 않음
+assert B.STAFF_FILE.startswith(os.environ["HOME"]) and B.staff_list() == []
+meet = {"id": "m1", "at": "2026-11-05 09:40:00", "day": "20261105", "code": "111111", "name": "가상", "price": 100, "items": [{"who": "risk", "stance": "매수!", "conf": 9, "text": "x" * 9000}]}
+B.staff_add(meet); B.staff_add(meet); B.staff_add({**meet, "id": "m2"})
+got = B.staff_list()
+assert [m["id"] for m in got] == ["m2", "m1"] and got[0]["items"][0]["stance"] == "" and got[0]["items"][0]["conf"] is None and len(got[0]["items"][0]["text"]) == 4000
+for bad in (None, {}, {**meet, "id": "m3", "code": "../x"}, {**meet, "id": "m3", "day": "x"}):
+    try:
+        B.staff_add(bad); raise SystemExit("형식 오류가 나야 함")
+    except RuntimeError:
+        pass
+open(B.STAFF_FILE, "w").write("{broken")
+try:
+    B.staff_add({**meet, "id": "m4"}); raise SystemExit("깨진 파일 오류가 나야 함")
+except RuntimeError:
+    assert open(B.STAFF_FILE).read() == "{broken"
+# 직원별 지시가 모두 있고 실제로 전달됨
+seen = []
+B._ask = lambda provider, system, prompt, *a, **k: (seen.append(system), ("의견: 중립 · 확신 2\n가", "m", ""))[1]
+for who in ("chart", "flow", "risk", "lead"):
+    assert B.ai_ask("staff_" + who, {"종목": "가상"}, "", "gemini", "", "")["text"].startswith("의견: 중립")
+assert len(set(seen)) == 4 and all("의견: 찬성 · 확신 3" in x for x in seen)
 print("BRIDGE PASS")

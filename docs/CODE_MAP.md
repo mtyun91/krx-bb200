@@ -4,7 +4,7 @@
 
 ## partisan_investment.html
 
-58줄
+61줄
 
 
 ## app/engine.js
@@ -27,7 +27,7 @@
 
 ## app/app.js
 
-569줄
+581줄
 
 - `now`: 10
 - `notify`: 12
@@ -99,59 +99,60 @@
 - `autoConnect`: 204
 - `reconnect`: 206
 - `connectDialog`: 207
-- `loadScreener`: 274
-- `saveScreener`: 275
-- `renderScreener`: 277
-- `cachedUniverse`: 287
-- `scanMarket`: 288
-- `renderScan`: 321
-- `liveTick`: 337
-- `refreshBars`: 350
-- `liveStatus`: 351
-- `liveFlush`: 354
-- `livePoll`: 361
-- `watchLink`: 369
-- `aiCfg`: 378
-- `aiView`: 379
-- `aiFacts`: 380
-- `aiOpen`: 392
-- `aiShow`: 393
-- `aiLoadNews`: 398
-- `aiRun`: 399
-- `aiPick`: 413
-- `aiHide`: 419
-- `askSave`: 420
-- `sideTab`: 421
-- `askSetup`: 422
-- `askShow`: 423
-- `askClear`: 427
-- `askFacts`: 428
-- `chartShot`: 434
-- `askSplit`: 436
-- `askRun`: 439
-- `askUndoRun`: 451
-- `askSend`: 452
-- `voiceToggle`: 476
-- `sigFresh`: 482
-- `sigStat`: 483
-- `signalSection`: 485
-- `sigTicket`: 494
-- `sigFacts`: 497
-- `runSignalReport`: 500
-- `renderSigReport`: 507
-- `sigParamsFill`: 517
-- `sigParamsDialog`: 518
-- `sigFormValues`: 519
-- `sigPreview`: 520
-- `brokerSync`: 523
-- `tradeLines`: 528
-- `updateTrade`: 533
-- `clockTick`: 535
-- `init`: 538
-- `showVersion`: 544
-- `checkUpdate`: 545
-- `checkRemote`: 551
-- `runUpdate`: 552
+- `loadScreener`: 275
+- `saveScreener`: 276
+- `renderScreener`: 278
+- `cachedUniverse`: 288
+- `scanMarket`: 289
+- `renderScan`: 322
+- `liveTick`: 338
+- `refreshBars`: 351
+- `liveStatus`: 352
+- `liveFlush`: 355
+- `livePoll`: 362
+- `watchLink`: 370
+- `aiCfg`: 380
+- `aiView`: 381
+- `aiFacts`: 382
+- `aiOpen`: 394
+- `aiShow`: 395
+- `aiLoadNews`: 400
+- `aiRun`: 401
+- `staffFacts`: 411
+- `aiPick`: 425
+- `aiHide`: 431
+- `askSave`: 432
+- `sideTab`: 433
+- `askSetup`: 434
+- `askShow`: 435
+- `askClear`: 439
+- `askFacts`: 440
+- `chartShot`: 446
+- `askSplit`: 448
+- `askRun`: 451
+- `askUndoRun`: 463
+- `askSend`: 464
+- `voiceToggle`: 488
+- `sigFresh`: 494
+- `sigStat`: 495
+- `signalSection`: 497
+- `sigTicket`: 506
+- `sigFacts`: 509
+- `runSignalReport`: 512
+- `renderSigReport`: 519
+- `sigParamsFill`: 529
+- `sigParamsDialog`: 530
+- `sigFormValues`: 531
+- `sigPreview`: 532
+- `brokerSync`: 535
+- `tradeLines`: 540
+- `updateTrade`: 545
+- `clockTick`: 547
+- `init`: 550
+- `showVersion`: 556
+- `checkUpdate`: 557
+- `checkRemote`: 563
+- `runUpdate`: 564
 
 ## app/chart.js
 
@@ -180,6 +181,18 @@
 - `session`: 9
 - `gap`: 11
 - `LiveScan`: 19
+
+## app/staff.js
+
+70줄
+
+- `sprite`: 16
+- `parse`: 21
+- `create`: 22
+- `targets`: 29
+- `render`: 30
+- `load`: 41
+- `run`: 42
 
 ## app/terminal.js
 
@@ -253,12 +266,12 @@
 
 ## app/style.css
 
-166줄
+175줄
 
 
 ## nh_bridge_core.py
 
-2,619줄
+2,683줄
 
 - `_load_token`: 40
 - `origin_allowed`: 73
@@ -304,90 +317,94 @@
 - `_ask`: 970
 - `ai_brief`: 979
 - `ai_test`: 992
-- `ai_ask`: 1162
-- `demo_daily`: 1191
-- `_hash01`: 1223
-- `demo_chart`: 1231
-- `px`: 1256
-- `Hub`: 1286
-- `__init__`: 1289
-- `add`: 1294
-- `remove`: 1301
-- `publish`: 1306
-- `_tick_size`: 1325
-- `_tick_msg`: 1332
-- `_book_msg`: 1342
-- `_notice_msg`: 1355
-- `Targets`: 1364
-- `__init__`: 1369
-- `put`: 1373
-- `Realtime`: 1392
-- `__init__`: 1396
-- `_fixed`: 1406
-- `set_targets`: 1410
-- `_connect`: 1418
-- `_send_frame`: 1437
-- `_fill`: 1451
-- `_read_frame`: 1468
-- `_reg`: 1493
-- `_sync`: 1498
-- `_on_message`: 1508
-- `run`: 1529
-- `DemoRealtime`: 1582
-- `__init__`: 1586
-- `set_targets`: 1591
-- `run`: 1596
-- `_state_path`: 1635
-- `state_read`: 1649
-- `state_write`: 1658
-- `state_backup`: 1679
-- `trade_available`: 1712
-- `acct_mask`: 1716
-- `_day_used`: 1720
-- `_day_add`: 1729
-- `nh_trade_post`: 1746
-- `_msg`: 1766
-- `_block`: 1773
-- `trade_check_acct`: 1778
-- `trade_status`: 1800
-- `trade_log`: 1809
-- `_updater`: 1815
-- `update_check`: 1823
-- `update_apply`: 1827
-- `OrderUnknown`: 1842
-- `_once`: 1849
-- `_order_failed`: 1861
-- `trade_order`: 1870
-- `trade_cancel`: 1935
-- `trade_modify`: 1951
-- `_inquiry`: 1997
-- `trade_capacity`: 2007
-- `quote_book`: 2050
-- `quote_info`: 2078
-- `_rows`: 2113
-- `quote_flow`: 2118
-- `quote_trades`: 2137
-- `trade_pnl`: 2153
-- `trade_history`: 2182
-- `trade_balance`: 2211
-- `lot`: 2232
-- `trade_orders`: 2247
-- `_orders_of`: 2257
-- `Handler`: 2275
-- `_cors`: 2276
-- `_json`: 2285
-- `_guard`: 2294
-- `do_OPTIONS`: 2303
-- `do_GET`: 2308
-- `_stream`: 2319
-- `_ask_stream`: 2340
-- `send`: 2348
-- `do_POST`: 2367
-- `log_message`: 2538
-- `ExclusiveServer`: 2542
-- `server_bind`: 2547
-- `hidden_input`: 2554
-- `main`: 2575
+- `_staff_read`: 1176
+- `staff_list`: 1191
+- `staff_add`: 1197
+- `text`: 1198
+- `ai_ask`: 1221
+- `demo_daily`: 1250
+- `_hash01`: 1282
+- `demo_chart`: 1290
+- `px`: 1315
+- `Hub`: 1345
+- `__init__`: 1348
+- `add`: 1353
+- `remove`: 1360
+- `publish`: 1365
+- `_tick_size`: 1384
+- `_tick_msg`: 1391
+- `_book_msg`: 1401
+- `_notice_msg`: 1414
+- `Targets`: 1423
+- `__init__`: 1428
+- `put`: 1432
+- `Realtime`: 1451
+- `__init__`: 1455
+- `_fixed`: 1465
+- `set_targets`: 1469
+- `_connect`: 1477
+- `_send_frame`: 1496
+- `_fill`: 1510
+- `_read_frame`: 1527
+- `_reg`: 1552
+- `_sync`: 1557
+- `_on_message`: 1567
+- `run`: 1588
+- `DemoRealtime`: 1641
+- `__init__`: 1645
+- `set_targets`: 1650
+- `run`: 1655
+- `_state_path`: 1694
+- `state_read`: 1708
+- `state_write`: 1717
+- `state_backup`: 1738
+- `trade_available`: 1771
+- `acct_mask`: 1775
+- `_day_used`: 1779
+- `_day_add`: 1788
+- `nh_trade_post`: 1805
+- `_msg`: 1825
+- `_block`: 1832
+- `trade_check_acct`: 1837
+- `trade_status`: 1859
+- `trade_log`: 1868
+- `_updater`: 1874
+- `update_check`: 1882
+- `update_apply`: 1886
+- `OrderUnknown`: 1901
+- `_once`: 1908
+- `_order_failed`: 1920
+- `trade_order`: 1929
+- `trade_cancel`: 1994
+- `trade_modify`: 2010
+- `_inquiry`: 2056
+- `trade_capacity`: 2066
+- `quote_book`: 2109
+- `quote_info`: 2137
+- `_rows`: 2172
+- `quote_flow`: 2177
+- `quote_trades`: 2196
+- `trade_pnl`: 2212
+- `trade_history`: 2241
+- `trade_balance`: 2270
+- `lot`: 2291
+- `trade_orders`: 2306
+- `_orders_of`: 2316
+- `Handler`: 2334
+- `_cors`: 2335
+- `_json`: 2344
+- `_guard`: 2353
+- `do_OPTIONS`: 2362
+- `do_GET`: 2367
+- `_stream`: 2378
+- `_ask_stream`: 2399
+- `send`: 2407
+- `do_POST`: 2426
+- `log_message`: 2602
+- `ExclusiveServer`: 2606
+- `server_bind`: 2611
+- `hidden_input`: 2618
+- `main`: 2639
 
 ## 이전 버전
 
