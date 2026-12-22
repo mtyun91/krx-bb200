@@ -56,7 +56,7 @@ console.log('INDICATORS PASS');
   const send=m=>{for(const s of streams)s.write('data: '+JSON.stringify(m)+'\n\n');},tick=(price,x={})=>send({type:'tick',code:'111111',time:'094100',price,open:11275,high:Math.max(11360,price),low:11235,qty:7,vol:3000100,mkt:'1',...x});
   const text=(sel,t)=>page.waitForFunction(([s,t])=>document.querySelector(s)?.textContent.includes(t),[sel,t],{timeout:9000});
   await page.goto(`http://127.0.0.1:${page0.address().port}/partisan_investment.html`);await text('#connectionStatus','시세 연결됨');await page.locator('[data-page=workspace]').click();await page.locator('.watch-item[data-code="111111"]').click();await text('#stockPrice','11,300');
-  // 체결 → 현재가 · 관찰 목록 · 연결 표시
+  // 체결 → 현재가 · 관심 종목 · 연결 표시
   await page.waitForFunction(()=>true);for(let i=0;i<40&&!subs.length;i++)await page.waitForTimeout(100);assert(subs.at(-1).codes.includes('111111'));assert(subs.at(-1).client,'device id sent');
   tick(11420);await text('#stockPrice','11,420');await text('.watch-item[data-code="111111"] [data-live-price]','11,420');await text('#liveStat','실시간 09:41:00');
   tick(99999,{mkt:'2'});await page.waitForTimeout(700);assert((await page.locator('#stockPrice').innerText()).includes('11,420'),'other-market trades ignored');

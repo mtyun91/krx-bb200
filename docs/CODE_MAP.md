@@ -4,7 +4,7 @@
 
 ## partisan_investment.html
 
-56줄
+58줄
 
 
 ## app/engine.js
@@ -27,7 +27,7 @@
 
 ## app/app.js
 
-551줄
+569줄
 
 - `now`: 10
 - `notify`: 12
@@ -38,119 +38,120 @@
 - `db`: 24
 - `cached`: 25
 - `cache`: 26
-- `bridge`: 28
-- `installData`: 30
-- `loadCode`: 37
-- `loadMinutes`: 42
-- `minuteEvidence`: 43
-- `price`: 44
-- `account`: 46
-- `holdings`: 48
-- `holding`: 52
-- `brokerCash`: 53
-- `equity`: 54
-- `holdPos`: 56
-- `heldPositions`: 59
-- `activeAnalysis`: 60
-- `currentAnalysis`: 61
-- `entryCandidate`: 62
-- `phaseBadge`: 67
-- `renderWatch`: 68
-- `saveTf`: 82
-- `renderTf`: 83
-- `view`: 86
-- `loadTf`: 88
-- `syncMinutes`: 93
-- `changeTf`: 95
-- `customTf`: 98
-- `setEngine`: 99
-- `chartOpts`: 100
-- `renderPrice`: 101
-- `renderChart`: 102
-- `applyCfg`: 108
-- `renderInd`: 109
-- `indPanel`: 111
-- `indOpen`: 113
-- `indMenu`: 115
-- `indStyle`: 116
-- `indAction`: 122
-- `renderFlow`: 131
-- `renderDecision`: 132
-- `select`: 147
-- `page`: 148
-- `getFreshQuote`: 149
-- `inspect`: 151
-- `addAgenda`: 152
-- `evaluateCode`: 153
-- `evaluateAll`: 168
-- `renderPortfolio`: 169
-- `toTicket`: 176
-- `ticket`: 178
-- `openAnnotation`: 179
-- `renderLab`: 180
-- `settingsDialog`: 184
-- `refreshWatch`: 186
-- `setMaster`: 187
-- `runResearch`: 188
-- `download`: 195
-- `sanitizeNote`: 196
-- `importFile`: 197
-- `remembered`: 202
-- `autoConnect`: 203
-- `reconnect`: 205
-- `connectDialog`: 206
-- `loadScreener`: 270
-- `saveScreener`: 271
-- `renderScreener`: 272
-- `cachedUniverse`: 282
-- `scanMarket`: 283
-- `liveTick`: 320
-- `refreshBars`: 333
-- `liveStatus`: 334
-- `liveFlush`: 337
-- `livePoll`: 344
-- `watchLink`: 352
-- `aiCfg`: 361
-- `aiView`: 362
-- `aiFacts`: 363
-- `aiOpen`: 375
-- `aiShow`: 376
-- `aiLoadNews`: 381
-- `aiRun`: 382
-- `aiPick`: 396
-- `aiHide`: 402
-- `askSave`: 403
-- `sideTab`: 404
-- `askSetup`: 405
-- `askShow`: 406
-- `askClear`: 410
-- `askFacts`: 411
-- `chartShot`: 417
-- `askSplit`: 419
-- `askRun`: 422
-- `askUndoRun`: 434
-- `askSend`: 435
-- `voiceToggle`: 459
-- `sigFresh`: 465
-- `sigStat`: 466
-- `signalSection`: 468
-- `sigTicket`: 477
-- `sigFacts`: 480
-- `runSignalReport`: 483
-- `renderSigReport`: 490
-- `sigParamsFill`: 500
-- `sigParamsDialog`: 501
-- `sigFormValues`: 502
-- `sigPreview`: 503
-- `brokerSync`: 506
-- `tradeLines`: 511
-- `updateTrade`: 516
-- `clockTick`: 518
-- `init`: 521
-- `showVersion`: 527
-- `checkUpdate`: 528
-- `checkRemote`: 534
-- `runUpdate`: 535
+- `bridge`: 29
+- `installData`: 31
+- `loadCode`: 38
+- `loadMinutes`: 43
+- `minuteEvidence`: 44
+- `price`: 45
+- `account`: 47
+- `holdings`: 49
+- `holding`: 53
+- `brokerCash`: 54
+- `equity`: 55
+- `holdPos`: 57
+- `heldPositions`: 60
+- `activeAnalysis`: 61
+- `currentAnalysis`: 62
+- `entryCandidate`: 63
+- `phaseBadge`: 68
+- `renderWatch`: 69
+- `saveTf`: 83
+- `renderTf`: 84
+- `view`: 87
+- `loadTf`: 89
+- `syncMinutes`: 94
+- `changeTf`: 96
+- `customTf`: 99
+- `setEngine`: 100
+- `chartOpts`: 101
+- `renderPrice`: 102
+- `renderChart`: 103
+- `applyCfg`: 109
+- `renderInd`: 110
+- `indPanel`: 112
+- `indOpen`: 114
+- `indMenu`: 116
+- `indStyle`: 117
+- `indAction`: 123
+- `renderFlow`: 132
+- `renderDecision`: 133
+- `select`: 148
+- `page`: 149
+- `getFreshQuote`: 150
+- `inspect`: 152
+- `addAgenda`: 153
+- `evaluateCode`: 154
+- `evaluateAll`: 169
+- `renderPortfolio`: 170
+- `toTicket`: 177
+- `ticket`: 179
+- `openAnnotation`: 180
+- `renderLab`: 181
+- `settingsDialog`: 185
+- `refreshWatch`: 187
+- `setMaster`: 188
+- `runResearch`: 189
+- `download`: 196
+- `sanitizeNote`: 197
+- `importFile`: 198
+- `remembered`: 203
+- `autoConnect`: 204
+- `reconnect`: 206
+- `connectDialog`: 207
+- `loadScreener`: 274
+- `saveScreener`: 275
+- `renderScreener`: 277
+- `cachedUniverse`: 287
+- `scanMarket`: 288
+- `renderScan`: 321
+- `liveTick`: 337
+- `refreshBars`: 350
+- `liveStatus`: 351
+- `liveFlush`: 354
+- `livePoll`: 361
+- `watchLink`: 369
+- `aiCfg`: 378
+- `aiView`: 379
+- `aiFacts`: 380
+- `aiOpen`: 392
+- `aiShow`: 393
+- `aiLoadNews`: 398
+- `aiRun`: 399
+- `aiPick`: 413
+- `aiHide`: 419
+- `askSave`: 420
+- `sideTab`: 421
+- `askSetup`: 422
+- `askShow`: 423
+- `askClear`: 427
+- `askFacts`: 428
+- `chartShot`: 434
+- `askSplit`: 436
+- `askRun`: 439
+- `askUndoRun`: 451
+- `askSend`: 452
+- `voiceToggle`: 476
+- `sigFresh`: 482
+- `sigStat`: 483
+- `signalSection`: 485
+- `sigTicket`: 494
+- `sigFacts`: 497
+- `runSignalReport`: 500
+- `renderSigReport`: 507
+- `sigParamsFill`: 517
+- `sigParamsDialog`: 518
+- `sigFormValues`: 519
+- `sigPreview`: 520
+- `brokerSync`: 523
+- `tradeLines`: 528
+- `updateTrade`: 533
+- `clockTick`: 535
+- `init`: 538
+- `showVersion`: 544
+- `checkUpdate`: 545
+- `checkRemote`: 551
+- `runUpdate`: 552
 
 ## app/chart.js
 
@@ -171,6 +172,14 @@
 - `universe`: 5
 - `inspect`: 8
 - `filter`: 19
+
+## app/livescan.js
+
+74줄
+
+- `session`: 9
+- `gap`: 11
+- `LiveScan`: 19
 
 ## app/terminal.js
 
@@ -244,7 +253,7 @@
 
 ## app/style.css
 
-160줄
+166줄
 
 
 ## nh_bridge_core.py

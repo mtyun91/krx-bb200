@@ -25,8 +25,9 @@ function db(){if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{const r=ind
 async function cached(code,mode=state.mode){try{const d=await db();return await new Promise(resolve=>{const r=d.transaction('bars').objectStore('bars').get(`${mode}:${code}`);r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>resolve(null);});}catch(_){return null;}}
 async function cache(code,data,mode){try{const d=await db();await new Promise((resolve,reject)=>{const tx=d.transaction('bars','readwrite');tx.objectStore('bars').put({bars:E.normalize(data.bars),name:data.name,saved:Date.now(),count:data.bars.length},`${mode}:${code}`);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}catch(_){notify('시세 캐시 저장 실패 — 현재 화면에서는 계속 볼 수 있습니다.');}}
 const ALLOWED=new Set(['/health','/krx/master','/krx/daily','/krx/chart','/krx/book','/trade/status','/trade/balance','/trade/orders','/trade/capacity','/trade/arm','/trade/order','/trade/modify','/trade/cancel','/ai/ask','/news','/rt/subscribe','/ai/stt','/ai/tts','/krx/info','/krx/flow','/krx/trades','/trade/pnl','/trade/history','/update/check','/update/apply']);
-async function bridge(path,body){if(!ALLOWED.has(path))throw Error('허용되지 않은 중계기 요청입니다');const c=state.connection;if(!c.token)throw Error('중계기를 먼저 연결하세요');const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),path==='/health'?8000:90000);
- try{const r=await fetch(c.url+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','X-Bridge-Token':c.token},body:body?JSON.stringify(body):undefined,signal:ctrl.signal});const d=await r.json();if(!r.ok){const er=Error(d.error||`시세 오류 ${r.status}`);er.rejected=d.rejected===true;throw er;}return d;}catch(e){if(e.name==='AbortError')throw Error('중계기 응답 지연 — 다시 시도하세요');throw e;}finally{clearTimeout(timer);}}
+let calls=0;   // 화면이 쓰는 시세·계좌 조회 수 — 실시간 조건검색은 이것이 비었을 때만 조회
+async function bridge(path,body){if(!ALLOWED.has(path))throw Error('허용되지 않은 중계기 요청입니다');const c=state.connection;if(!c.token)throw Error('중계기를 먼저 연결하세요');const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),path==='/health'?8000:90000),counted=/^\/(krx|trade)\//.test(path);if(counted)calls++;
+ try{const r=await fetch(c.url+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','X-Bridge-Token':c.token},body:body?JSON.stringify(body):undefined,signal:ctrl.signal});const d=await r.json();if(!r.ok){const er=Error(d.error||`시세 오류 ${r.status}`);er.rejected=d.rejected===true;throw er;}return d;}catch(e){if(e.name==='AbortError')throw Error('중계기 응답 지연 — 다시 시도하세요');throw e;}finally{clearTimeout(timer);if(counted)calls--;}}
 function installData(code,r,source='cache'){
  const raw=E.normalize(r.bars),q=r.quote;
  if(source==='bridge'&&q&&/^\d{8}$/.test(q.date)&&q.price>0&&raw.length&&q.date>=raw.at(-1).t){
@@ -144,7 +145,7 @@ function renderDecision(){const v=activeAnalysis();if(!v){$('analysisDate').text
  <section class="decision-section"><h3>다음 행동</h3><p class="small-note">${esc(management?.reason||a.action)}</p>${!historical?`<div class="metric-row"><span>계획 수량</span><strong>${money(sizing?.qty||0)}주</strong></div><div class="metric-row"><span>비용 포함 계획 손실</span><strong>${money(sizing?.risk||0)}원</strong></div><button class="button full" id="inspectMinutes">5분봉 흐름 확인</button><p class="small-note" style="margin-top:9px">${esc(minuteEvidence(state.selected,price(state.selected)).reason)}</p><button class="button full" style="margin-top:12px" id="prepareBroker">${holding(state.selected)?'매도 주문창으로':'매수 주문창으로'}</button><button class="button primary full" style="margin-top:8px" id="createAgenda">${pos?'보유 대응 점검':'전략 점검 · 안건 만들기'}</button>${account().balance?'':'<p class="fineprint" style="margin-top:8px">계획 수량은 실계좌 잔고를 조회한 뒤 계산됩니다.</p>'}`:'<p class="fineprint">실행 판단은 최신 화면으로 돌아가 확인하세요.</p>'}</section>
  ${peers.length?`<section class="decision-section"><h3>내가 남긴 유사 흐름</h3>${peers.map(n=>`<p class="small-note">${roles[n.role]||'참고'} · ${esc(name(n.code))}<br>${esc(n.note)}</p>`).join('')}<p class="fineprint">선호·회피 기록과의 형태 비교입니다. 승률이나 자동 매수 정답이 아닙니다.</p></section>`:''}`;
 }
-async function select(code,focus){if(!/^[0-9A-Z]{6}$/.test(code))return;const revision=++selectionRevision;state.selected=code;state.index=null;if(focus)state.tf='D';if(!state.watch.includes(code))state.watch.push(code);save();renderWatch();renderChart();desk.select();try{await loadCode(code);if(revision!==selectionRevision)return;refreshBars(code);renderWatch();renderChart();if(focus)chart.focus(focus.from,focus.to);else if(IN.isMinute(state.tf))await changeTf(state.tf);}catch(e){notify(e.message);}}
+async function select(code,focus,keep=true){if(!/^[0-9A-Z]{6}$/.test(code))return;const revision=++selectionRevision;state.selected=code;state.index=null;if(focus)state.tf='D';if(keep&&!state.watch.includes(code))state.watch.push(code);save();renderWatch();renderScan();renderChart();desk.select();try{await loadCode(code);if(revision!==selectionRevision)return;refreshBars(code);renderWatch();renderChart();if(focus)chart.focus(focus.from,focus.to);else if(IN.isMinute(state.tf))await changeTf(state.tf);}catch(e){notify(e.message);}}
 function page(which){state.page=which;if(which!=='workspace'&&voice.on)voice.stop();for(const k of ['screener','workspace','terminal','portfolio','lab'])$(k+'Page').hidden=k!==which;document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===which));if(which==='screener')renderScreener();if(which==='terminal'){terminal.refresh();terminal.book();desk.loadPnl();}if(which==='portfolio')renderPortfolio();if(which==='lab')renderLab();if(which==='workspace')chart.schedule();feed.subscribe();}
 function getFreshQuote(code){const d=state.data[code],q=d?.quote,k=now();const t=String(q?.time||'').padStart(6,'0'),min=+t.slice(0,2)*60+(+t.slice(2,4));
  if(!state.connection.ok||!q||q.date!==k.day||Date.now()-d.received>90000||Math.abs(k.min-min)>2||k.min<540||k.min>=930||!(q.price>0))return null;return q;}
@@ -183,7 +184,7 @@ function renderLab(){renderSigReport();
 }
 function settingsDialog(){const fields=[['riskPct','종목 계획 손실 (%)',.1,5,.1],['totalRiskPct','전체 계획 손실 (%)',.1,20,.1],['maxPositionPct','종목 최대 비중 (%)',1,50,1],['maxPositions','최대 보유 종목',1,20,1],['minValue','평균 거래대금 (억원)',0,10000,1],['feePct','편도 수수료 (%)',0,1,.001],['taxPct','매도 세금 (%)',0,1,.01],['slipPct','편도 체결 손실 (%)',0,2,.01],['confirmation','회복 실패 확인 봉',2,5,1]];
  $('settingsFields').innerHTML=fields.map(([key,label,min,max,step])=>`<label>${label}<input name="${key}" type="number" value="${state.settings[key]}" min="${min}" max="${max}" step="${step}" required></label>`).join('');$('minuteRequired').checked=state.settings.minuteRequired;$('settingsDialog').showModal();}
-async function refreshWatch(){if(!state.connection.ok){notify('먼저 시세를 연결하세요. 저장 자료 분석은 계속 사용할 수 있습니다.');return;}if(state.scan)return;state.scan=true;const revision=++scanRevision,failed=[];$('stopScanBtn').hidden=false;try{for(let i=0;i<state.watch.length&&revision===scanRevision;i++){$('scanProgress').textContent=`관찰 시세 갱신 ${i+1}/${state.watch.length}`;try{await loadCode(state.watch[i],true);}catch(e){failed.push(name(state.watch[i]));if(failed.length>4&&failed.length===i+1)throw e;}renderWatch();}renderChart();renderLab();if(failed.length)notify(`시세를 받지 못한 종목 ${failed.length}개 · ${failed.slice(0,3).join(', ')}`);}catch(e){notify(e.message);}finally{state.scan=false;$('stopScanBtn').hidden=true;$('scanProgress').textContent='';}}
+async function refreshWatch(){if(!state.connection.ok){notify('먼저 시세를 연결하세요. 저장 자료 분석은 계속 사용할 수 있습니다.');return;}if(state.scan)return;state.scan=true;const revision=++scanRevision,failed=[];$('stopScanBtn').hidden=false;try{for(let i=0;i<state.watch.length&&revision===scanRevision;i++){$('scanProgress').textContent=`관심 종목 갱신 ${i+1}/${state.watch.length}`;try{await loadCode(state.watch[i],true);}catch(e){failed.push(name(state.watch[i]));if(failed.length>4&&failed.length===i+1)throw e;}renderWatch();}renderChart();renderLab();if(failed.length)notify(`시세를 받지 못한 종목 ${failed.length}개 · ${failed.slice(0,3).join(', ')}`);}catch(e){notify(e.message);}finally{state.scan=false;$('stopScanBtn').hidden=true;$('scanProgress').textContent='';}}
 function setMaster(r){const input=Array.isArray(r.items)?r.items:[];const mapped=input.map(x=>Array.isArray(x)?{code:String(x[0]),name:String(x[1]),market:String(x[2]||'')}:x).filter(x=>/^[0-9A-Z]{6}$/.test(x.code)&&typeof x.name==='string');state.master=[...new Map(mapped.map(x=>[x.code,x])).values()];}
 async function runResearch(series,type){
  if(location.protocol==='file:')return type==='signals'?SG.report(series.map(x=>({code:x.code,bars:E.indicators(x.bars)})),state.settings):E.backtest(series,state.settings);
@@ -206,7 +207,7 @@ let retryTimer=0;function reconnect(){clearTimeout(retryTimer);retryTimer=setTim
 function connectDialog(){$('connectionError').textContent='';$('bridgeUrl').value=state.connection.url;$('rememberBridge').checked=!!remembered()||!state.connection.ok;$('connectDialog').showModal();}
 $('connectForm').addEventListener('submit',async e=>{e.preventDefault();const button=e.submitter;if(terminal.isBusy()){notify('주문 확인 작업이 끝난 뒤 연결을 변경하세요.');return;}button.disabled=true;try{scanRevision++;terminal.reset();desk.reset();link.lost=false;clearTimeout(retryTimer);const url=new URL($('bridgeUrl').value.trim());if(!['http:','https:'].includes(url.protocol)||url.username||url.password||url.search||url.hash)throw Error('올바른 중계기 주소를 입력하세요');state.connection.url=url.origin;state.connection.token=$('bridgeToken').value.trim();const health=await bridge('/health');state.connection.ai=!!health.ai;state.connection.gemini=!!health.gemini;const mode=health.demo?'demo':'real';state.connection.ok=true;try{if($('rememberBridge').checked)localStorage.setItem(REMEMBER_KEY,JSON.stringify({url:state.connection.url,token:state.connection.token}));else localStorage.removeItem(REMEMBER_KEY);}catch(_){}
  if(state.mode!==mode){save();state.mode=mode;state.data={};state.minutes={};state.extra={};state.notes=[];state.positions={};state.agendas=[];state.log=[];state.settings={...E.DEFAULTS};state.cash=E.DEFAULTS.capital;state.watch=[];state.selected=null;state.monitor=false;load();}
- $('bridgeToken').value='';$('connectDialog').close();$('connectionStatus').textContent=health.demo?'● 가상 시세 연결':'● 시세 연결됨';$('connectionStatus').className='connection live';try{setMaster(await bridge('/krx/master',{}));}catch(_){notify('종목 목록을 받지 못했습니다. 코드로 검색할 수 있습니다.');}checkRemote();loadScreener();renderScreener();await terminal.refresh();feed.start();desk.select();await refreshWatch();if(IN.isMinute(state.tf))await changeTf(state.tf,true);renderPortfolio();notify(health.demo?'가상 시세 모드입니다. 실제 종목 성과로 해석하지 마세요.':'시세 연결 완료 · 조건검색을 실행하거나 주문 · 잔고에서 계좌를 확인하세요.');
+ $('bridgeToken').value='';$('connectDialog').close();$('connectionStatus').textContent=health.demo?'● 가상 시세 연결':'● 시세 연결됨';$('connectionStatus').className='connection live';try{setMaster(await bridge('/krx/master',{}));}catch(_){notify('종목 목록을 받지 못했습니다. 코드로 검색할 수 있습니다.');}checkRemote();loadScreener();scan.load();renderScreener();await terminal.refresh();feed.start();desk.select();await refreshWatch();if(IN.isMinute(state.tf))await changeTf(state.tf,true);renderPortfolio();notify(health.demo?'가상 시세 모드입니다. 실제 종목 성과로 해석하지 마세요.':'시세 연결 완료 · 조건검색을 실행하거나 주문 · 잔고에서 계좌를 확인하세요.');
  }catch(err){state.connection.ok=false;state.connection.token='';feed.stop();state.monitor=false;$('monitorBtn').textContent='자동 관찰 시작';$('connectionStatus').textContent='● 연결 안 됨';$('connectionStatus').className='connection';$('connectionError').textContent=err.message;if(e.autoConnect){const wait=err instanceof TypeError||/응답 지연/.test(err.message);$('connectionStatus').textContent=wait?'● PC 연결 대기 · 다시 시도 중':'● 자동 연결 실패 · 연결을 누르세요';if(wait)reconnect();}}finally{button.disabled=false;}});
 $('signalForm').addEventListener('input',()=>{clearTimeout(sigPreview.t);sigPreview.t=setTimeout(sigPreview,250);});
 $('signalForm').addEventListener('submit',e=>{e.preventDefault();if(!$('signalForm').reportValidity())return;state.settings.signal=SG.clean(sigFormValues());save();$('signalDialog').close();log('신호 조건 변경','',JSON.stringify(state.settings.signal));renderChart();renderSigReport();notify(sigFresh()?'신호 조건 저장':'신호 조건 저장 · 성적표 다시 계산 필요');});
@@ -224,7 +225,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(b.dataset.sigParams){sigParamsDialog();return;}
  if(b.hasAttribute('data-close')){b.closest('dialog').close();return;}
  if(b.dataset.screenOpen){page('workspace');await select(b.dataset.screenOpen);return;}
- if(b.dataset.screenWatch){const code=b.dataset.screenWatch;if(!state.watch.includes(code))state.watch.push(code);save();renderWatch();renderScreener();return;}
+ if(b.dataset.screenWatch){const code=b.dataset.screenWatch;if(!state.watch.includes(code)){state.watch.push(code);loadCode(code).then(renderWatch).catch(()=>{});}save();renderWatch();renderScan();renderScreener();return;}
+ if(b.dataset.screenView){screenView=b.dataset.screenView;screen.page=0;renderScreener();return;}
+ if(b.dataset.liveTab){scanTab=b.dataset.liveTab;renderScan();return;}
+ if(b.dataset.scanCode){await select(b.dataset.scanCode,null,false);return;}
  if(b.dataset.page){page(b.dataset.page);return;}
  if(b.dataset.filter){state.filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));renderWatch();return;}
  if(b.dataset.searchCode){$('searchResults').hidden=true;$('search').value='';await select(b.dataset.searchCode);return;}
@@ -240,8 +244,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  case 'connectBtn':case 'emptyConnect':connectDialog();break;
  case 'settingsBtn':settingsDialog();break;
  case 'refreshBtn':await refreshWatch();break;
- case 'scanBtn':for(const d of Object.values(state.data))d.analysis=E.timeline(d.bars,state.settings);renderWatch();renderChart();notify('저장 시세로 흐름 분석을 갱신했습니다.');break;
- case 'marketScanBtn':page('screener');break;
+ case 'liveScanBtn':scan.toggle(!scan.on);try{localStorage.setItem('partisan.livescan.on',scan.on?'1':'0');}catch(_){}break;
+ case 'marketScanBtn':screenView='live';page('screener');break;
  case 'screenRun':await scanMarket(false);break;
  case 'screenCached':await scanMarket(true);break;
  case 'screenStop':case 'stopScanBtn':scanRevision++;break;
@@ -269,20 +273,21 @@ const screen={rows:[],done:0,total:0,errors:0,page:0,at:'',source:'',running:fal
 const screenKey=()=>`partisan.screener.${state.mode}`;
 function loadScreener(){Object.assign(screen,{rows:[],done:0,total:0,errors:0,page:0,at:'',source:'',running:false,canceled:false,settings:''});try{const d=JSON.parse(localStorage.getItem(screenKey())||'null');if(d?.version===1&&Array.isArray(d.rows))Object.assign(screen,{...d,running:false,page:0});}catch(_){} }
 function saveScreener(){try{localStorage.setItem(screenKey(),JSON.stringify({...screen,version:1,running:false}));}catch(_){notify('검색 결과 저장 공간이 부족합니다. 현재 화면에서는 계속 볼 수 있습니다.');}}
-function renderScreener(){
- const rows=S.filter(screen.rows,{query:$('screenQuery').value,market:$('screenMarket').value,kind:$('screenKind').value,sort:$('screenSort').value}),pages=Math.max(1,Math.ceil(rows.length/50));screen.page=Math.min(screen.page,pages-1);
- $('screenCoverage').textContent=`${screen.done.toLocaleString()} / ${screen.total.toLocaleString()}`;$('screenMatches').textContent=screen.rows.length;$('screenErrors').textContent=screen.errors;
- $('screenBar').max=Math.max(1,screen.total);$('screenBar').value=screen.done;$('screenStop').hidden=!screen.running;$('screenRun').disabled=state.scan;$('screenCached').disabled=state.scan;
+let screenView='live';
+function renderScreener(){const on=screenView==='live',found=on?scan.rows:screen.rows;for(const b of document.querySelectorAll('[data-screen-view]'))b.classList.toggle('active',b.dataset.screenView===screenView);
+ const rows=S.filter(found,{query:$('screenQuery').value,market:$('screenMarket').value,kind:$('screenKind').value,sort:$('screenSort').value}),pages=Math.max(1,Math.ceil(rows.length/50));screen.page=Math.min(screen.page,pages-1);
+ $('screenCoverageName').textContent=on?'준비한 종목':'검색 진행';$('screenErrorsName').textContent=on?'근접':'조회 실패';$('screenCoverage').textContent=on?`${scan.done.size.toLocaleString()} / ${scan.total.toLocaleString()}`:`${screen.done.toLocaleString()} / ${screen.total.toLocaleString()}`;$('screenMatches').textContent=found.length;$('screenErrors').textContent=on?scan.near().length:screen.errors;
+ $('screenBar').max=Math.max(1,on?scan.total:screen.total);$('screenBar').value=on?scan.done.size:screen.done;$('screenStop').hidden=!screen.running;$('screenRun').disabled=state.scan;$('screenCached').disabled=state.scan;
  const changed=screen.settings&&screen.settings!==JSON.stringify(state.settings);
- $('screenStatus').textContent=screen.running?`전체 시장 분석 중 · ${screen.done}/${screen.total} · ${screen.current||''}`:screen.at?`${screen.source} · ${screen.canceled?'중단된 검색 — 일부 결과':screen.errors?'조회 실패 종목을 제외한 결과':'검색 완료'} · ${screen.at}${changed?' · 설정 변경됨: 다시 검색하세요':''}`:'시세를 연결한 후 전체 종목 검색을 실행하세요.';
+ $('screenStatus').textContent=on?(state.connection.ok?`실시간 · ${scan.status()}`:'연결 안 됨'):screen.running?`전체 시장 분석 중 · ${screen.done}/${screen.total} · ${screen.current||''}`:screen.at?`${screen.source} · ${screen.canceled?'중단된 검색 — 일부 결과':screen.errors?'조회 실패 종목을 제외한 결과':'검색 완료'} · ${screen.at}${changed?' · 설정 변경됨: 다시 검색하세요':''}`:'시세를 연결한 후 전체 종목 검색을 실행하세요.';
  $('screenRows').innerHTML=rows.slice(screen.page*50,(screen.page+1)*50).map(r=>`<tr><td><button class="symbol-link" data-screen-open="${esc(r.code)}"><b>${esc(r.name)}</b><small>${esc(r.code)} · ${esc(r.market)}</small></button></td><td><span class="signal-pill ${r.kind==='recovery'?'recovery':''}">${r.kind==='recovery'?'회복 · 재진입':'준비된 돌파'}</span></td><td><b>${money(r.price)}</b><small class="${r.change>=0?'up':'down'}">${pct(r.change)}</small></td><td><div class="score-cell"><b>${Math.round(r.quality)}</b><span><i style="width:${Math.max(0,Math.min(100,r.quality))}%"></i></span></div></td><td>${r.risk==null?'—':r.risk.toFixed(2)+'%'}<small>지지 ${money(r.support)}</small></td><td>${Number(r.value).toFixed(1)}억</td><td>${date(r.date)}<small>${r.provisional?'장중 미확정':r.date<now().day?'과거 기준 · 최신 확인 필요':'일봉 기준'}</small></td><td><div class="result-actions"><button class="button" data-screen-open="${esc(r.code)}">차트 분석</button><button class="icon-button" data-screen-watch="${esc(r.code)}" aria-label="${esc(r.name)} 관심종목 추가" ${state.watch.includes(r.code)?'disabled':''}>${state.watch.includes(r.code)?'✓':'＋'}</button></div></td></tr>`).join('');
- $('screenEmpty').hidden=!!rows.length;if(!rows.length){$('screenEmpty').querySelector('h2').textContent=screen.running?'시장을 살펴보고 있습니다.':screen.at?'일치하는 진입 검토 종목이 없습니다.':'아직 검색하지 않았습니다.';$('screenEmpty').querySelector('p').textContent=screen.at?'검색 조건을 바꾸거나 최신 시세로 다시 검색하세요. 조건이 없으면 임의로 종목을 추천하지 않습니다.':'전체 종목 검색 결과가 여기에 표시됩니다. 참고용 종목은 자동으로 추가되지 않습니다.';}
- $('screenCount').textContent=`일치 ${rows.length}종목 · 전체 후보 ${screen.rows.length}종목`;$('screenPageNo').textContent=`${screen.page+1} / ${pages}`;$('screenPrev').disabled=screen.page===0;$('screenNext').disabled=screen.page>=pages-1;
+ $('screenEmpty').hidden=!!rows.length;if(!rows.length){$('screenEmpty').querySelector('h2').textContent=on?(!state.connection.ok?'시세를 연결하세요.':scan.on?'조건에 맞는 종목이 없습니다.':'실시간 조건검색이 꺼져 있습니다.'):screen.running?'검색 중':screen.at?'일치하는 종목이 없습니다.':'아직 검색하지 않았습니다.';}
+ $('screenCount').textContent=`일치 ${rows.length}종목 · 전체 ${found.length}종목`;$('screenPageNo').textContent=`${screen.page+1} / ${pages}`;$('screenPrev').disabled=screen.page===0;$('screenNext').disabled=screen.page>=pages-1;
 }
 async function cachedUniverse(){const database=await db();return new Promise((resolve,reject)=>{const request=database.transaction('bars').objectStore('bars').getAllKeys();request.onsuccess=()=>resolve(request.result.filter(k=>String(k).startsWith(state.mode+':')).map(k=>String(k).split(':')[1]).filter(c=>/^[0-9A-Z]{6}$/.test(c)));request.onerror=()=>reject(request.error);});}
 async function scanMarket(useCache=false){
  if(state.scan)return;if(!useCache&&!state.connection.ok){connectDialog();return;}
- state.scan=true;const revision=++scanRevision,mode=state.mode,settings={...state.settings},k=now();
+ screenView='run';state.scan=true;const revision=++scanRevision,mode=state.mode,settings={...state.settings},k=now();
  Object.assign(screen,{rows:[],done:0,total:0,errors:0,page:0,at:'',source:useCache?'저장 시세':'전체 시장',running:true,canceled:false,settings:JSON.stringify(settings)});renderScreener();
  try{
   let universe;
@@ -306,16 +311,28 @@ async function scanMarket(useCache=false){
 }
 for(const id of ['screenQuery','screenMarket','screenKind','screenSort'])$(id).addEventListener(id==='screenQuery'?'input':'change',()=>{screen.page=0;renderScreener();});
 let syncTimer=0;
+// 관심 종목 아래 실시간 조건검색 (app/livescan.js)
+let scanTab='hit',scanPaint=0;
+const scan=new PartisanLiveScan.LiveScan({E,S,request:bridge,items:()=>state.master,settings:()=>state.settings,mode:()=>state.mode,open:()=>marketOpen(now()),
+ now:()=>({...now(),dow:new Date(Date.now()+9*36e5).getUTCDay()}),
+ ready:()=>state.connection.ok&&!link.lost&&!updating&&state.master.length>0&&!state.scan&&calls===0&&!terminal.isBusy(),
+ on:(()=>{try{const v=localStorage.getItem('partisan.livescan.on');return v?v==='1':!matchMedia('(max-width:680px)').matches;}catch(_){return true;}})(),
+ changed:()=>{if(!scanPaint)scanPaint=setTimeout(()=>{scanPaint=0;if(!pressed){renderScan();if(state.page==='screener'&&screenView==='live')renderScreener();}},300);}});
+function renderScan(){const near=scan.near(),b=$('liveScanBtn');b.textContent=scan.on?'실시간 켜짐':'실시간 꺼짐';b.setAttribute('aria-pressed',scan.on);b.classList.toggle('on',scan.on);
+ for(const t of document.querySelectorAll('[data-live-tab]')){t.classList.toggle('active',t.dataset.liveTab===scanTab);t.textContent=t.dataset.liveTab==='hit'?`포착 ${scan.rows.length}`:`근접 ${near.length}`;}
+ const hit=scanTab==='hit',rows=hit?scan.rows:near;
+ const html=rows.slice(0,100).map(r=>{const px=state.data[r.code]&&live.at[r.code]?price(r.code):r.price;return `<div class="scan-item ${r.code===state.selected?'active':''}"><button class="scan-open" data-scan-code="${esc(r.code)}"><span class="watch-top"><strong>${esc(r.name)}</strong><span class="price">${money(px)}</span></span><span class="watch-bottomline"><span>${hit?`${r.kind==='recovery'?'회복':'돌파'}${r.at?' · '+esc(r.at):''}`:`약 ${r.gap}% 위에서 조건`}</span><span class="${r.change>=0?'up':'down'}">${pct(r.change)}</span></span></button><button class="scan-add" data-screen-watch="${esc(r.code)}" aria-label="${esc(r.name)} 관심 종목 추가" ${state.watch.includes(r.code)?'disabled':''}>${state.watch.includes(r.code)?'✓':'＋'}</button></div>`;}).join('')||`<div class="empty-note">${scan.on?hit?'조건에 맞는 종목이 없습니다.':'조건에 가까운 종목이 없습니다.':'꺼져 있습니다.'}</div>`;
+ const el=$('liveScanList');if(el.dataset.html!==html){const y=el.scrollTop;el.innerHTML=html;el.dataset.html=html;el.scrollTop=y;}$('liveScanStat').textContent=state.connection.ok?scan.status():'연결 안 됨';}
 const terminal=PartisanTerminal({pressed:()=>pressed,active:()=>state.page==='terminal',price:code=>price(code),changed:()=>{clearTimeout(syncTimer);syncTimer=setTimeout(brokerSync,50);},request:bridge,escape:esc,money,notify,name,time:()=>now().text,identity:()=>state.connection.url,connected:()=>state.connection.ok,quote:code=>loadCode(code,true),fresh:getFreshQuote,status:code=>desk.status(code),stopObserver:()=>{state.monitor=false;scanRevision++;$('monitorBtn').textContent='자동 관찰 시작';clockTick();}});
 
 const desk=PartisanDesk({request:bridge,escape:esc,money,date,name,price,notify,log,now,pressed:()=>pressed,connected:()=>state.connection.ok,open:()=>marketOpen(now()),selected:()=>state.selected,page:()=>state.page,account,refresh:()=>terminal.refresh(),busy:()=>terminal.isBusy(),changed:()=>updateTrade()});
 
-// ── 실시간 시세 — 중계기 체결 스트림을 일봉·분봉·현재가·관찰 목록·잔고 평가에 반영. 체결이 안 오면 3초마다 현재가를 조회해 채움
+// ── 실시간 시세 — 중계기 체결 스트림을 일봉·분봉·현재가·관심 종목·잔고 평가에 반영. 체결이 안 오면 3초마다 현재가를 조회해 채움
 const live={at:{},time:{},dirty:new Set(),stale:new Set(),reload:{},how:'',slow:0,poll:false,turn:0,sync:0};let pressed=false;
 addEventListener('pointerdown',()=>pressed=true,true);for(const t of ['pointerup','pointercancel','blur'])addEventListener(t,()=>setTimeout(()=>pressed=false,0),true);
 const marketOpen=k=>state.mode==='demo'||k.min>=540&&k.min<=931&&![0,6].includes(new Date(Date.now()+9*36e5).getUTCDay());
-const feed=new LiveFeed({connection:()=>state.connection,subscribe:b=>bridge('/rt/subscribe',b),status:()=>liveStatus(),tick:m=>liveTick(m),book:m=>terminal.liveBook(m),notice:()=>desk.notice(),
- wanted:()=>{const t=terminal.code(),onDesk=state.page==='terminal'&&/^[0-9A-Z]{6}$/.test(t)?t:'';return {codes:[...new Set([onDesk,state.selected,...holdings().map(q=>q.code),...desk.alerts().map(a=>a.code),...(account().orders||[]).filter(o=>+o.open>0).map(o=>o.code),...state.watch])].filter(c=>/^[0-9A-Z]{6}$/.test(c||'')).slice(0,30),book:onDesk};}});
+const feed=new LiveFeed({connection:()=>state.connection,subscribe:b=>bridge('/rt/subscribe',b),status:()=>liveStatus(),tick:m=>{liveTick(m);scan.tick(m);},book:m=>terminal.liveBook(m),notice:()=>desk.notice(),
+ wanted:()=>{const t=terminal.code(),onDesk=state.page==='terminal'&&/^[0-9A-Z]{6}$/.test(t)?t:'';return {codes:[...new Set([onDesk,state.selected,...holdings().map(q=>q.code),...desk.alerts().map(a=>a.code),...(account().orders||[]).filter(o=>+o.open>0).map(o=>o.code),...state.watch,...scan.codes()])].filter(c=>/^[0-9A-Z]{6}$/.test(c||'')).slice(0,30),book:onDesk};}});
 const digits=t=>String(t||'').replace(/\D/g,'').slice(0,6);
 function liveTick(m,polled=false){const code=m.code,k=now(),d=state.data[code];if(!marketOpen(k))return;
  const t=digits(m.time).length===6?digits(m.time):k.text.slice(11).replaceAll(':',''),min=+t.slice(0,2)*60+(+t.slice(2,4)),p=+m.price;
@@ -353,7 +370,7 @@ async function watchLink(){const c=state.connection,el=$('connectionStatus');if(
  try{await bridge('/health');if(link.lost&&c.ok&&c.url===url){link.lost=false;el.textContent=link.label;el.className='connection live';await terminal.refresh();desk.select();const code=state.selected;if(code){await loadCode(code,true);if(IN.isMinute(state.tf))await loadTf(code,state.tf,true);if(code===state.selected)renderChart();}}}
  catch(e){if(c.ok&&c.url===url){if(!link.lost)link.label=el.textContent;link.lost=true;el.textContent=/토큰/.test(e.message)?'● 토큰이 바뀜 · 연결을 누르세요':'● 연결 끊김 · 다시 붙는 중';el.className='connection';}}finally{link.busy=false;}}
 setInterval(watchLink,5000);setInterval(liveFlush,500);setInterval(livePoll,3000);setInterval(()=>feed.subscribe(),2000);
-// 실계좌 잔고 → 관찰 종목·차트·전략 화면 연동
+// 실계좌 잔고 → 관심 종목·차트·전략 화면 연동
 // 종목 AI 분석 창 — 탭별(종합 선택지·차트·뉴스·위험)로 따로 분석. 주문은 하지 않음
 const AI_CFG='krx.bb200.ai',AI_MODEL={claude:'claude-opus-5-5',gemini:'gemini-3.5-flash-lite'},AI_VIEW='partisan.v2.aiview';
 const AI_TABS={lens_plan:'종합 · 선택지',lens_chart:'차트',lens_news:'뉴스',lens_risk:'위험'};
@@ -519,7 +536,7 @@ function clockTick(){$('observerStatus').textContent=state.monitor?'전략 감�
 let ticks=0;setInterval(()=>{ticks++;if(!document.hidden&&state.connection.ok&&!terminal.isBusy()&&(state.page==='terminal'||ticks%2===0))terminal.refresh();},30000);   // 잔고·미체결은 조회만 (주문 화면 30초, 그 밖 60초)
 setInterval(clockTick,1000);setInterval(()=>{const k=now();if(state.monitor&&k.min>=540&&k.min<930)evaluateAll();},60000);
 async function init(){load();try{const m=JSON.parse(localStorage.getItem('krx.bb200.master')||'null');if(m)setMaster(m);}catch(_){}
- loadScreener();renderScreener();page('screener');clockTick();renderWatch();renderChart();renderPortfolio();renderLab();
+ loadScreener();scan.load();renderScreener();page('screener');clockTick();renderWatch();renderChart();renderPortfolio();renderLab();
  for(const code of state.watch){const r=await cached(code);if(r)installData(code,r);}renderWatch();renderChart();renderLab();}
 $('tfForm').addEventListener('submit',e=>{e.preventDefault();customTf($('tfInput').value);$('tfInput').value='';$('tfInput').blur();});
 // 버전 표시와 자동 업데이트 — 중계기가 GitHub 최신 코드를 받으면 version.json 이 바뀌고, 화면이 스스로 새로고침함
@@ -545,6 +562,7 @@ async function runUpdate(){if(updating)return;
   location.reload();
  }catch(e){notify(/not found/.test(e.message)?'중계기를 한 번 껐다 켜야 업데이트 버튼을 쓸 수 있습니다.':e.message,true);}finally{updating=false;b.disabled=false;b.textContent='업데이트';}}
 setInterval(checkRemote,300000);
+scan.start();
 showVersion();setInterval(checkUpdate,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});
 init().then(()=>{try{const m=sessionStorage.getItem('partisan.updated');if(m){sessionStorage.removeItem('partisan.updated');notify(m,true);}}catch(_){}autoConnect();}).catch(e=>notify(e.message));
 // Strategy monitoring never calls the broker order endpoint. Terminal confirmation owns execution.

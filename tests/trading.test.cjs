@@ -1,6 +1,6 @@
 const fs=require('node:fs'),http=require('node:http'),path=require('node:path'),assert=require('node:assert/strict');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');const root=path.resolve(__dirname,'..');const artifacts=path.join(root,'work','test-output');fs.mkdirSync(artifacts,{recursive:true});const {fixtures}=require(root+'/tests/engine.test.cjs');
-// 실계좌 연동 흐름을 가상 응답으로만 검증: 잔고 → 관찰 종목·차트, 전략 안건 → 주문창 (주문 전송 없음)
+// 실계좌 연동 흐름을 가상 응답으로만 검증: 잔고 → 관심 종목·차트, 전략 안건 → 주문창 (주문 전송 없음)
 (async()=>{const server=http.createServer((req,res)=>{const p=path.join(root,new URL(req.url,'http://localhost').pathname);try{res.setHeader('Content-Type',p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':'text/html;charset=utf-8');res.end(fs.readFileSync(p));}catch(_){res.writeHead(404);res.end();}});await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch();try{
  const page=await browser.newPage({viewport:{width:1500,height:1100}});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.clock.install({time:new Date('2026-11-05T00:40:00Z')});
  const bars=fixtures(701);let day=new Date('2026-11-05T00:00:00Z');for(let i=700;i>=0;i--){while([0,6].includes(day.getUTCDay()))day.setUTCDate(day.getUTCDate()-1);bars[i].t=day.toISOString().slice(0,10).replaceAll('-','');day.setUTCDate(day.getUTCDate()-1);}
@@ -24,7 +24,7 @@ case '/ai/ask':{const q=JSON.parse(route.request().postData());aiCalls.push(q);d
  case '/trade/capacity':data={sell:{qty:30}};break;case '/krx/book':data={code:'028050',price:11300,prev:11000,upper:14300,lower:7700,asks:[[11310,10]],bids:[[11300,12]],totalAsk:10,totalBid:12};break;
  default:writes.push(url.pathname);return route.abort();}await route.fulfill({json:data});});
  await page.goto(`http://127.0.0.1:${server.address().port}/partisan_investment.html`);await page.locator('#connectBtn').click();await page.locator('#bridgeToken').fill('MOCK-ONLY');await page.locator('#connectForm button[type=submit]').click();await page.waitForFunction(()=>document.querySelector('#connectionStatus').textContent.includes('가상 시세'));{const r=await page.evaluate(()=>JSON.parse(localStorage.getItem('partisan.v2.bridge')));assert.equal(r.token,'MOCK-ONLY','remembered on this device');await page.reload();await page.waitForFunction(()=>document.querySelector('#connectionStatus').textContent.includes('가상 시세'));}
- // 보유 종목이 관찰 목록·차트에 연동
+ // 보유 종목이 관심 종목·차트에 연동
  await page.locator('[data-page=workspace]').click();await page.waitForFunction(()=>document.querySelector('#watchList').textContent.includes('보유'));
  await page.locator('.watch-item[data-code="028050"]').click();await page.waitForFunction(()=>!document.querySelector('#holdingChip').hidden);assert((await page.locator('#holdingChip').innerText()).includes('보유 39주 (신용 9)'));
  assert.equal(await page.locator('#chartSell').isDisabled(),false);

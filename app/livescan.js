@@ -1,0 +1,74 @@
+/* 실시간 조건검색 — 조건검색과 같은 판정(PartisanScreener.inspect)을 장중에 계속 돌림. 조회만 하며 주문과 무관.
+   시장 전체 시세를 한 번에 받는 API가 없으므로:
+   1) 준비: 전 종목을 한 번씩 받아, 오늘 상한가까지 올라도 조건에 맞을 수 없는 종목을 뺌
+   2) 감시: 남은 종목만 계속 다시 확인. 조건에 가까운 종목일수록 자주, 맨 앞 몇 종목은 체결 스트림으로 */
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanLiveScan=api;})(globalThis,function(){
+'use strict';
+const BARS=500,STEPS=[.3,1,2,3,5,8,12,18,25,29.5],NEAR=3,HOT_MS=15000,SLOTS=8;
+// 다음에 신호가 날 수 있는 거래일: 평일 15:31 전이면 오늘, 아니면 다음 평일
+function session(day,min,dow){const d=new Date(`${day.slice(0,4)}-${day.slice(4,6)}-${day.slice(6)}T00:00:00Z`);let add=dow===0||dow===6||min>931?1:0;d.setUTCDate(d.getUTCDate()+add);while([0,6].includes(d.getUTCDay()))d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10).replaceAll('-','');}
+// 지금 값에서 몇 % 오르면 조건에 맞는지(근사). 상한가까지 올라도 안 되면 null
+function gap(E,rows,settings,target){
+ const raw=rows.filter(b=>b.t<=target),last=raw.at(-1);if(raw.length<201)return null;
+ const live=last.t===target,past=live?raw.slice(0,-1):raw,prev=past.at(-1),now=live?last:{t:target,o:prev.c,h:prev.c,l:prev.c,c:prev.c,v:0};
+ const vol=Math.max(now.v,past.slice(-20).reduce((s,b)=>s+b.v,0)/20*3);
+ for(const s of STEPS){const c=now.c*(1+s/100);if(c>prev.c*1.3)break;
+  const o=Math.min(now.o,c*.999),bars=E.indicators([...past,{t:target,o,h:Math.max(now.h,c),l:Math.min(now.l,o),c,v:vol}]);if(E.analyze(bars,bars.length-1,settings).signal)return s;}
+ return null;
+}
+class LiveScan{
+ // h: {E,S,request,items,settings,now():{day,min,dow,text},open(),ready(),mode(),changed(),on}
+ constructor(h){this.h=h;this.on=h.on;this.busy=false;this.turn=0;this.hot={};this.error='';this.clear();}
+ clear(){this.key='';this.done=new Set();this.pool={};this.rows=[];this.checked={};this.fails={};this.total=0;this.last='';this.hot={};}
+ store(){return `partisan.livescan.${this.h.mode()}`;}
+ load(){this.clear();this.set=JSON.stringify(this.h.settings());try{const d=JSON.parse(localStorage.getItem(this.store())||'null');if(d?.v===1&&d.set===this.set&&Array.isArray(d.rows)){this.key=d.key;this.done=new Set(d.done);this.pool=d.pool||{};this.rows=d.rows;this.last=d.last||'';}}catch(_){}this.h.changed();}
+ save(){try{localStorage.setItem(this.store(),JSON.stringify({v:1,key:this.key,set:this.set,done:[...this.done],pool:this.pool,rows:this.rows,last:this.last}));}catch(_){}}
+ near(){const hit=new Set(this.rows.map(r=>r.code));return Object.entries(this.pool).filter(([c,x])=>x.gap<=NEAR&&!hit.has(c)).map(([code,x])=>({code,...x})).sort((a,b)=>a.gap-b.gap);}
+ codes(){return this.on&&this.h.open()?[...this.rows.map(r=>r.code),...this.near().map(x=>x.code)].slice(0,SLOTS):[];}
+ toggle(on){this.on=on;this.save();this.h.changed();}
+ status(){const n=this.total,left=n-this.done.size;if(this.error)return this.error;if(!this.on)return this.last?`꺼짐 · ${this.last}`:'꺼짐';if(n&&left>0)return `준비 ${this.done.size.toLocaleString()} / ${n.toLocaleString()}`;
+  return `${this.h.open()?`감시 ${Object.keys(this.pool).length.toLocaleString()}종목`:'장 마감'}${this.last?' · '+this.last:''}`;}
+ judge(item,bars,quote){
+  const k=this.h.now(),s=this.h.settings(),{E,S}=this.h,hot=this.hot[item.code];
+  if(quote?.date===k.day&&quote.price>0&&quote.open>0&&bars.at(-1)?.t<k.day)bars=[...bars,{t:k.day,o:quote.open,h:quote.high,l:quote.low,c:quote.price,v:quote.vol}];
+  const row=S.inspect(E,item,{bars},s,k.day,k.min),old=this.rows.findIndex(r=>r.code===item.code),at=k.text.slice(11,16);
+  if(row){row.at=old>=0?this.rows[old].at:this.h.open()&&this.checked[item.code]?at:'';if(old>=0)this.rows[old]=row;else this.rows.unshift(row);}else if(old>=0)this.rows.splice(old,1);
+  const g=row?0:gap(E,bars,s,this.key);
+  if(g==null){delete this.pool[item.code];delete this.hot[item.code];}
+  else{const b=bars.at(-1),p=bars.at(-2);this.pool[item.code]={gap:g,name:item.name,price:b.c,change:p?(b.c/p.c-1)*100:0};if(g<=NEAR)this.hot[item.code]={item,bars,at:hot?.at||0};else delete this.hot[item.code];}
+  this.last=k.text.slice(11,19);
+ }
+ // 체결 스트림: 받아 둔 일봉의 오늘 봉만 바꿔 다시 판정 (종목마다 1초에 한 번)
+ tick(m){const x=this.hot[m.code],k=this.h.now();if(!this.on||!x||!(m.price>0)||Date.now()-x.at<1000)return;x.at=Date.now();
+  const bars=x.bars.slice(),b=bars.at(-1),t=this.h.mode()==='demo'?b.t:k.day,p=+m.price;
+  if(b.t===t)bars[bars.length-1]={...b,c:p,h:Math.max(b.h,p,+m.high||0),l:Math.min(b.l,p,+m.low||p),v:+m.vol||b.v};else if(b.t<t)bars.push({t,o:+m.open||p,h:Math.max(p,+m.high||p),l:Math.min(p,+m.low||p),c:p,v:+m.vol||0});else return;
+  const had=this.rows.some(r=>r.code===m.code);this.judge(x.item,bars);this.checked[m.code]=Date.now();if(had!==this.rows.some(r=>r.code===m.code))this.save();this.h.changed();}
+ pick(items){
+  const open=this.h.open(),age=c=>Date.now()-(this.checked[c]||0),map=this.map,old=l=>l.sort((a,b)=>(this.checked[a]||0)-(this.checked[b]||0))[0];
+  const hot=open?old([...this.rows.map(r=>r.code),...this.near().map(x=>x.code)].filter(c=>map.has(c)&&age(c)>HOT_MS)):null,fresh=items.find(x=>!this.done.has(x.code));
+  this.turn++;if(hot&&(!fresh||this.turn%2))return map.get(hot);if(fresh)return fresh;
+  return open?map.get(old(Object.keys(this.pool).filter(c=>map.has(c)&&age(c)>HOT_MS))):null;
+ }
+ async step(){   // 한 종목 확인. 바로 이어서 할 일이 있으면 true
+  if(this.busy||!this.on||!this.h.ready())return false;this.busy=true;
+  try{
+   const k=this.h.now(),key=session(k.day,k.min,k.dow),set=JSON.stringify(this.h.settings()),mode=this.h.mode();
+   if(set!==this.set){this.clear();this.set=set;}
+   if(key!==this.key){this.key=key;this.done=new Set();this.checked={};this.fails={};}
+   const src=this.h.items();if(src!==this.src){this.src=src;this.items=this.h.S.universe(src);this.map=new Map(this.items.map(x=>[x.code,x]));}
+   this.total=this.items.length;for(const c of this.done)if(!this.map.has(c))this.done.delete(c);
+   const item=this.pick(this.items);if(!item)return false;
+   let r;try{r=await this.h.request('/krx/daily',{code:item.code,count:BARS});this.error='';}
+   catch(e){if(mode!==this.h.mode())return false;if(e instanceof TypeError||/응답 지연/.test(e.message)){this.error='연결 대기';this.h.changed();return false;}
+    this.checked[item.code]=Date.now();if((this.fails[item.code]=(this.fails[item.code]||0)+1)>1)this.done.add(item.code);return true;}
+   if(mode!==this.h.mode()||key!==this.key||!this.on)return false;
+   const had=this.rows.length;if(r?.bars?.length)this.judge(item,this.h.E.normalize(r.bars),r.quote);
+   this.checked[item.code]=Date.now();this.done.add(item.code);
+   if(this.done.size%25===0||had!==this.rows.length||this.done.size===this.total&&this.turn%25===0)this.save();
+   this.h.changed();return true;
+  }finally{this.busy=false;}
+ }
+ start(){const loop=async()=>{let more=false;try{more=await this.step();}catch(_){}setTimeout(loop,more?40:this.error?5000:400);};loop();}
+}
+return {LiveScan,gap,session};
+});
