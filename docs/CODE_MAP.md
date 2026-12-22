@@ -13,6 +13,12 @@
 - 화면 연결: app.js `signalSection`·`sigTicket`·`sigFacts`(AI 근거)·`runSignalReport`·`renderSigReport`, tvchart.js 표시, worker.js `type:'signals'`
 - 시험: tests/signals.test.cjs
 
+## app/indicators.js · app/realtime.js (차트 공용 지표 · 실시간)
+- `DEFS` 지표 목록(기간·색·칸·계산) · `load/save/make` 설정 · `parseTf`·`baseOf`·`groupMinutes`·`groupDays`·`toStart` 봉 주기 · `applyMinute` 체결→분봉
+- `LiveFeed` 스트림 수신·구독·재접속. app.js `liveTick`(반영)·`liveFlush`(0.5초마다 그리기)·`livePoll`(3초 조회)·`syncMinutes`(30초 보정)
+- 중계기: `Targets`(기기별 구독 합치기), `_ask_stream`(/ai/ask 조각 답변), 목적 `lens_ask`. 화면: app.js `askSend`
+- 시험: tests/live.test.cjs
+
 ## app/engine.js
 
 202줄

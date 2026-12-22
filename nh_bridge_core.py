@@ -676,22 +676,30 @@ def ai_available():
     return bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
 
 
-def _ask_claude(system, prompt, key, model, max_tokens, history=None):
+def _ask_claude(system, prompt, key, model, max_tokens, history=None, on_text=None):
+    """on_text 를 주면 답이 만들어지는 대로 조각을 넘김 (화면에 바로 보여 주기)"""
     try:
         import anthropic
     except ImportError:
-        raise RuntimeError("anthropic 패키지가 없습니다 — pip install anthropic")
+        raise RuntimeError("anthropic 패키지가 없습니다 — 윈도우_클로드_연결.bat 을 실행하세요")
     client = anthropic.Anthropic(api_key=key) if key else anthropic.Anthropic()
+    ask = dict(
+        model=model or AI_MODEL,
+        max_tokens=max_tokens,
+        betas=["server-side-fallback-2026-07-01"],
+        fallbacks="default",
+        output_config={"effort": "medium"},
+        system=system,
+        messages=_claude_msgs(history, prompt),
+    )
     try:
-        resp = client.beta.messages.create(
-            model=model or AI_MODEL,
-            max_tokens=max_tokens,
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
-            output_config={"effort": "medium"},
-            system=system,
-            messages=_claude_msgs(history, prompt),
-        )
+        if on_text:
+            with client.beta.messages.stream(**ask) as stream:
+                for piece in stream.text_stream:
+                    on_text(piece)
+                resp = stream.get_final_message()
+        else:
+            resp = client.beta.messages.create(**ask)
     except anthropic.AuthenticationError:
         raise RuntimeError("Claude API 키가 맞지 않습니다")
     except anthropic.PermissionDeniedError:
@@ -707,6 +715,8 @@ def _ask_claude(system, prompt, key, model, max_tokens, history=None):
     if resp.stop_reason == "refusal":
         raise RuntimeError("AI 가 이 요청에 답하지 않았습니다")
     text = "".join(b.text for b in resp.content if b.type == "text").strip()
+    if resp.stop_reason == "max_tokens":
+        text += "\n(답이 길어서 여기서 잘렸습니다)"
     return text, resp.model, f"입력 {resp.usage.input_tokens} · 출력 {resp.usage.output_tokens} 토큰"
 
 
@@ -878,12 +888,12 @@ def _claude_msgs(history, prompt):
     return [{"role": h["role"], "content": h["text"]} for h in _clean_history(history)] + [{"role": "user", "content": prompt}]
 
 
-def _ask(provider, system, prompt, key, model, max_tokens, history=None, fast=False):
+def _ask(provider, system, prompt, key, model, max_tokens, history=None, fast=False, on_text=None):
     if provider == "gemini":
         return _ask_gemini(system, prompt, key, model, max_tokens, history, None, fast)
     if not key and not ai_available():
-        raise RuntimeError("Claude API 키가 필요합니다 — 설정 탭의 AI 분석에서 넣으세요")
-    return _ask_claude(system, prompt, key, model, max_tokens, history)
+        raise RuntimeError("Claude 가 아직 연결되지 않았습니다 — 윈도우_클로드_연결.bat 을 한 번 실행하세요")
+    return _ask_claude(system, prompt, key, model, max_tokens, history, on_text)
 
 
 def ai_brief(facts, force=False, provider="claude", key="", model=""):
@@ -956,6 +966,12 @@ ASK_PURPOSE = {
     "lens_plan": "실시간 상황 가이드다. 정해진 규칙 하나를 고르지 말고, 데이터(차트·뉴스·보유·신용·내관점)를 보고 사용자가 지금 고를 수 있는 선택지 2~3개를 제시한다. "
                  "각 선택지: [A] 이름(예: 눌림 매수·보유 유지·일부 상환 매도·관망) — 진입/매도 가격, 손절 가격, 목표 가격(모두 데이터의 실제 가격, 손익비 포함), 이걸 고를 근거 한 줄, 이게 틀리는 조건 한 줄. "
                  "내관점에 가장 맞는 선택지에 ★ 표시. 마지막 줄: 다음에 다시 볼 가격이나 시점. 보장 표현 없이, 결정과 주문은 사용자가 주문창에서 한다. 14줄 이내.",
+    # 차트 옆 대화창 (새 화면) — 자유 질문. 이전 대화를 이어서 답함
+    "lens_ask": "사용자가 차트를 보면서 바로 묻는 말에 답한다. 묻는 것에 먼저 답하고, 근거가 되는 데이터의 실제 수치(가격·날짜·배수)를 붙인다. "
+                "데이터의 보는차트는 지금 화면에 띄운 봉 주기와 그 봉들, 켜 둔 지표다. '지금 이 봉', '여기' 같은 말은 보는차트를 뜻한다. "
+                "보유·신용·정밀신호·내관점·뉴스 제목도 질문과 관련 있을 때만 쓴다. 매매를 물으면 정답 하나를 강요하지 말고 고를 수 있는 선택지와 각각 틀리는 조건을 가격으로 말한다. "
+                "'N선'은 N일(분봉이면 N개 봉) 이동평균선이다. 데이터에 없으면 없다고 말하고 어디서 확인할지 알려준다. "
+                "차트·투자 일반 지식 질문은 데이터 없이 답해도 된다. 주문은 대신 넣을 수 없다. 짧은 질문엔 짧게, 보통 3~8줄.",
     "chat": CHAT_STYLE,
     "range": "사용자가 차트에서 매수~매도 구간을 직접 드래그해 표시했다. 전략 신호가 잘 안 잡히는 자리를 알려 주는 학습용 예시다. "
              "5문장 이내, 해요체: ① 매수 시점 수치 특징(그날 상승률·BB 상단 대비·5일선 이격·거래량·국면) 중 눈에 띄는 것 "
@@ -1051,7 +1067,7 @@ CHAT_ACTIONS = (
 ASK_CACHE = {}
 
 
-def ai_ask(purpose, facts, question, provider, key, model, history=None, fast=False):
+def ai_ask(purpose, facts, question, provider, key, model, history=None, fast=False, on_text=None):
     if purpose not in ASK_PURPOSE:
         raise RuntimeError("알 수 없는 요청 종류")
     system = ASK_COMMON + "\n" + ASK_PURPOSE[purpose] + (CHAT_ACTIONS if purpose == "chat" else "")
@@ -1065,7 +1081,7 @@ def ai_ask(purpose, facts, question, provider, key, model, history=None, fast=Fa
     if fast:   # 음성 대화 모드 — 생각 단계 최소, 더 짧게
         system += "\n- 지금은 음성으로 바로 주고받는 중이다. 2~3문장, 한 문장은 짧게. 인사·맺음말 없이 바로 답한다."
     t0 = time.time()
-    text, used, usage = _ask(provider, system, prompt, key, model, (8000 if fast else 16000) if purpose == "chat" else (1500 if fast else 4000), history, fast)
+    text, used, usage = _ask(provider, system, prompt, key, model, (8000 if fast else 16000) if purpose == "chat" or purpose.startswith("lens_") else (1500 if fast else 4000), history, fast, on_text)
     usage += f" · {time.time() - t0:.1f}초"
     if not text:
         raise RuntimeError("AI 응답이 비어 있습니다")
@@ -1237,6 +1253,33 @@ def _book_msg(code, b):
             "totalAsk": n(b.get("T_offerrem")), "totalBid": n(b.get("T_bidrem"))}
 
 
+class Targets:
+    """화면(기기)마다 보고 싶은 종목을 따로 받아 합침 — 집 PC와 밖의 기기를 같이 켜도 서로 구독을 지우지 않음.
+    화면은 목록을 60초마다 다시 보내고, 3분 동안 소식이 없으면 그 화면 것은 뺌 (client 를 안 보내는 예전 화면은 계속 유지)"""
+    TTL, MAX = 180, 30   # 나무 상한: 체결 등록 30종목
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.by = {}
+
+    def put(self, client, codes, book):
+        with self.lock:
+            now = time.time()
+            self.by[client] = (now, list(codes), book)
+            for k in [k for k, v in self.by.items() if k and now - v[0] > self.TTL]:
+                del self.by[k]
+            lists = [v[1] for v in sorted(self.by.values(), key=lambda v: -v[0])]
+            out = []
+            for i in range(max((len(x) for x in lists), default=0)):   # 화면마다 앞 순서(지금 보는 종목)부터 번갈아
+                for x in lists:
+                    if i < len(x) and x[i] not in out:
+                        out.append(x[i])
+            return out[:self.MAX], sorted({v[2] for v in self.by.values() if v[2]})
+
+
+TARGETS = Targets()
+
+
 class Realtime(threading.Thread):
     """원하는 구독 목록(want)을 유지하면서 웹소켓이 끊기면 다시 접속해 전부 재등록"""
     daemon = True
@@ -1251,10 +1294,8 @@ class Realtime(threading.Thread):
         self.wake = threading.Event()
 
     # ---- 화면 → 구독 목록 ----
-    def set_targets(self, codes, book):
-        want = {("oc", c) for c in codes}
-        if book:
-            want.add(("ob", book))
+    def set_targets(self, codes, books):
+        want = {("oc", c) for c in codes} | {("ob", b) for b in books}
         with self.lock:
             self.want = want
         self.wake.set()
@@ -1425,12 +1466,12 @@ class DemoRealtime(threading.Thread):
     def __init__(self):
         super().__init__()
         self.lock = threading.Lock()
-        self.codes, self.book, self.px, self.vol = set(), None, {}, {}
+        self.codes, self.books, self.px, self.vol = set(), [], {}, {}
 
-    def set_targets(self, codes, book):
+    def set_targets(self, codes, books):
         with self.lock:
-            self.codes, self.book = set(codes), book
-        return len(codes) + (1 if book else 0)
+            self.codes, self.books = set(codes), list(books)
+        return len(codes) + len(books)
 
     def run(self):
         HUB.publish({"type": "status", "connected": True, "msg": "데모 실시간 (가짜 체결)"})
@@ -1438,7 +1479,7 @@ class DemoRealtime(threading.Thread):
         while True:
             time.sleep(rnd.uniform(0.15, 0.4))
             with self.lock:
-                codes, book = list(self.codes), self.book
+                codes, book = list(self.codes), rnd.choice(self.books) if self.books else None
             if not codes:
                 continue
             code = book if book and rnd.random() < 0.5 else rnd.choice(codes)
@@ -1954,7 +1995,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/rt/stream":
             return self._stream()
         now = datetime.now(KST)
-        self._json(200, {"ok": True, "demo": DEMO, "keys": bool(APPKEY and APPSECRET), "chart": True, "rt": True, "sync": (not DEMO) or "--state" in sys.argv, "master": True, "research": True, "market": True, "topnews": True, "notify": True, "tgcmd": True, "caps": True, "ai": ai_available(), "stateFile": STATE_FILE, "backupDir": "" if DEMO else BACKUP_DIR, "trade": trade_available(),
+        self._json(200, {"ok": True, "demo": DEMO, "keys": bool(APPKEY and APPSECRET), "chart": True, "rt": True, "sync": (not DEMO) or "--state" in sys.argv, "master": True, "research": True, "market": True, "topnews": True, "notify": True, "tgcmd": True, "caps": True, "ai": ai_available(), "stateFile": STATE_FILE, "backupDir": "" if DEMO else BACKUP_DIR, "trade": trade_available(), "askStream": True,
                          "kst": now.strftime("%Y-%m-%d %H:%M:%S")})
 
     def _stream(self):
@@ -1977,6 +2018,33 @@ class Handler(BaseHTTPRequestHandler):
             pass
         finally:
             HUB.remove(q)
+
+    def _ask_stream(self, args):
+        """AI 답을 조각({"d"})으로 내려보내고 마지막에 전체({"done"}) 또는 오류({"error"})"""
+        self.send_response(200)
+        self._cors()
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache")
+        self.end_headers()
+
+        def send(obj):
+            self.wfile.write(("data: " + json.dumps(obj, ensure_ascii=False) + "\n\n").encode())
+            self.wfile.flush()
+
+        try:
+            try:
+                out = ai_ask(*args, on_text=lambda piece: send({"d": piece}))
+                send({"done": True, **out})
+            except RuntimeError as err:
+                send({"error": str(err)})
+        except OSError:   # 화면을 닫음 → 생성도 여기서 멈춤
+            pass
+        except Exception as err:
+            print(f"[{time.strftime('%H:%M:%S')}] AI 답변 오류: {err}")
+            try:
+                send({"error": "AI 답변을 받지 못했습니다"})
+            except OSError:
+                pass
 
     def do_POST(self):
         if self.path not in ("/krx/daily", "/krx/chart", "/krx/components", "/rt/subscribe", "/state/get", "/state/put", "/krx/master", "/krx/caps", "/krx/sectors", "/news", "/news/top", "/notify/telegram", "/notify/telegram_chat", "/notify/tg_start", "/notify/tg_stop", "/market/quotes", "/market/index", "/ai/brief", "/ai/test", "/ai/ask", "/ai/stt", "/ai/tts",
@@ -2047,7 +2115,11 @@ class Handler(BaseHTTPRequestHandler):
                     if not isinstance(facts, dict):
                         return self._json(400, {"error": "facts 가 필요합니다"})
                     hist = req.get("history") if isinstance(req.get("history"), list) else None
-                    return self._json(200, ai_ask(str(req.get("purpose") or ""), facts, str(req.get("question") or "")[:500], provider, key, model, hist, bool(req.get("fast"))))
+                    purpose = str(req.get("purpose") or "")
+                    args = (purpose, facts, str(req.get("question") or "")[:2000 if purpose == "lens_ask" else 500], provider, key, model, hist, bool(req.get("fast")))
+                    if req.get("stream"):
+                        return self._ask_stream(args)
+                    return self._json(200, ai_ask(*args))
                 if self.path == "/ai/test":
                     if req.get("list"):
                         return self._json(200, {"models": gemini_models(key) if provider == "gemini" else []})
@@ -2104,7 +2176,7 @@ class Handler(BaseHTTPRequestHandler):
                 codes = [str(c) for c in req.get("codes", []) if len(str(c)) == 6 and str(c).isalnum()][:30]   # 나무 상한: 체결 등록 30종목
                 book = str(req.get("book") or "")
                 book = book if len(book) == 6 and book.isalnum() else None
-                return self._json(200, {"ok": True, "subscribed": RT.set_targets(codes, book)})
+                return self._json(200, {"ok": True, "subscribed": RT.set_targets(*TARGETS.put(str(req.get("client") or "")[:40], codes, book))})
             if self.path == "/krx/daily":
                 code = str(req.get("code", "")).strip()
                 count = max(1, min(20000, int(req.get("count", 600))))

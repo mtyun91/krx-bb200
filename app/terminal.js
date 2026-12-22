@@ -21,7 +21,25 @@ root.PartisanTerminal=function(h){
    w('신용 대출금',b?won(b.loanAmt):'—'),w('담보비율',m,b&&b.loanAmt>0&&b.margin>0&&b.margin<150?'warn':''),w('미수금',b?won(b.unpaid):'—',b&&b.unpaid>0?'warn':''),
    w('일 한도 잔여',av?money(Math.max(0,status.maxDay-status.usedToday))+'원':'—')].join('');
  }
+ function accountView(){
+  $('brokerStats').innerHTML=stats();$('brokerUpdated').textContent=updated||'조회 전';
+  const rows=balance?.holdings||[];
+  $('brokerHoldings').innerHTML=rows.length?`<table class="hts-table"><thead><tr><th>종목</th><th>구분</th><th>수량</th><th>평균가</th><th>현재가</th><th>평가손익</th><th>수익률</th><th>대출일 / 만기</th><th>대출금</th><th></th></tr></thead><tbody>${rows.map((q,i)=>`<tr><td><button class="symbol-link" data-open="${esc(q.code)}"><b>${esc(q.name)}</b><small>${esc(q.code)}</small></button></td><td>${q.credit?`<span class="credit-tag">${esc(q.type||'신용')}</span>`:'<span class="cash-tag">현금</span>'}</td><td>${money(q.qty)}</td><td>${money(q.avg)}</td><td>${money(q.price)}</td><td class="${q.pnl>=0?'up':'down'}">${money(q.pnl)}</td><td class="${q.rate>=0?'up':'down'}">${Number.isFinite(+q.rate)?(+q.rate).toFixed(2)+'%':'—'}</td><td class="${q.credit&&dueSoon(q.due)?'warn':''}">${q.credit?`${day(q.loanDate)}<small>만기 ${day(q.due)}</small>`:'—'}</td><td>${q.credit?money(q.loan):'—'}</td><td><button class="button sell small" data-broker-sell="${i}">${q.credit?'상환 매도':'매도'}</button></td></tr>`).join('')}</tbody></table>`:`<div class="empty-note">${balance?'보유 잔고가 없습니다.':'증권사 잔고를 조회하면 표시됩니다.'}</div>`;
+ }
+ // 실시간 체결 → 잔고 평가 (증권사 값에 가격 변화분만 더함. 다음 계좌 조회 때 증권사 값으로 다시 맞춤)
+ let viewTimer=0,bookPaint=0;
+ function live(c,p){
+  if(book?.code===c&&book.price!==p){book.price=p;paintBook();}
+  let sum=0;for(const q of balance?.holdings||[]){if(q.code!==c||!(q.price>0)||q.price===p)continue;const d=(p-q.price)*q.qty;q.price=p;q.pnl=(+q.pnl||0)+d;q.eval=(+q.eval||0)+d;if(q.avg>0)q.rate=q.pnl/(q.avg*q.qty)*100;sum+=d;}
+  if(!sum)return false;balance.pnl=(+balance.pnl||0)+sum;balance.total=(+balance.total||0)+sum;
+  paintAccount();return true;
+ }
+ // 버튼을 누르는 중에 다시 그리면 클릭이 사라지므로 손을 뗄 때까지 미룸
+ function paintAccount(){if(!viewTimer&&h.active())viewTimer=setTimeout(()=>{viewTimer=0;if(h.pressed())paintAccount();else accountView();},700);}
+ function liveBook(m){if(book?.code!==m.code||!m.asks?.length)return;Object.assign(book,{asks:m.asks,bids:m.bids,totalAsk:m.totalAsk,totalBid:m.totalBid});paintBook();}
+ function paintBook(){if(!bookPaint&&h.active())bookPaint=setTimeout(()=>{bookPaint=0;if(h.pressed())paintBook();else renderBook();},200);}
  function render(){
+  accountView();
   const available=status?.available,valid=available&&status.acctOk===true;
   const mode=available?`${status.envName} · ${status.armed?'주문 허용':'주문 정지'}`:'주문 서버 미확인';
   $('executionStatus').textContent=mode;
@@ -29,10 +47,6 @@ root.PartisanTerminal=function(h){
   $('brokerArm').disabled=!valid||busy||status?.armed||locked;
   $('brokerReview').disabled=!valid||!status?.armed||busy||locked||!balance;
   $('brokerReconcile').hidden=!locked;
-  $('brokerStats').innerHTML=stats();
-  $('brokerUpdated').textContent=updated||'조회 전';
-  const rows=balance?.holdings||[];
-  $('brokerHoldings').innerHTML=rows.length?`<table class="hts-table"><thead><tr><th>종목</th><th>구분</th><th>수량</th><th>평균가</th><th>현재가</th><th>평가손익</th><th>수익률</th><th>대출일 / 만기</th><th>대출금</th><th></th></tr></thead><tbody>${rows.map((q,i)=>`<tr><td><button class="symbol-link" data-open="${esc(q.code)}"><b>${esc(q.name)}</b><small>${esc(q.code)}</small></button></td><td>${q.credit?`<span class="credit-tag">${esc(q.type||'신용')}</span>`:'<span class="cash-tag">현금</span>'}</td><td>${money(q.qty)}</td><td>${money(q.avg)}</td><td>${money(q.price)}</td><td class="${q.pnl>=0?'up':'down'}">${money(q.pnl)}</td><td class="${q.rate>=0?'up':'down'}">${Number.isFinite(+q.rate)?(+q.rate).toFixed(2)+'%':'—'}</td><td class="${q.credit&&dueSoon(q.due)?'warn':''}">${q.credit?`${day(q.loanDate)}<small>만기 ${day(q.due)}</small>`:'—'}</td><td>${q.credit?money(q.loan):'—'}</td><td><button class="button sell small" data-broker-sell="${i}">${q.credit?'상환 매도':'매도'}</button></td></tr>`).join('')}</tbody></table>`:`<div class="empty-note">${balance?'보유 잔고가 없습니다.':'증권사 잔고를 조회하면 표시됩니다.'}</div>`;
   $('brokerOrders').innerHTML=orders.length?`<table class="hts-table"><thead><tr><th>주문번호 / 종목</th><th>구분</th><th>주문가</th><th>주문 / 체결</th><th>미체결</th><th>상태</th><th></th></tr></thead><tbody>${orders.map(o=>`<tr><td>#${esc(o.no)} · ${esc(o.name||o.code)}</td><td class="${isSell(o)?'down':'up'}">${o.credit?'신용 ':''}${esc(o.side)}${o.loanDate&&o.credit?`<small>대출 ${day(o.loanDate)}</small>`:''}</td><td>${money(o.price)}</td><td>${money(o.qty)} / ${money(o.filled)}</td><td>${money(o.open)}</td><td>${esc(o.reject||(+o.open>0?'미체결':+o.canceled>0?'취소':+o.filled>0?'체결':'접수'))}</td><td>${+o.open>0?`<button class="button small" data-broker-modify="${esc(o.no)}" ${busy?'disabled':''}>정정</button> <button class="button small" data-broker-cancel="${esc(o.no)}" ${busy?'disabled':''}>취소</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty-note">조회된 당일 주문이 없습니다. 접수 후 반드시 체결 여부를 확인하세요.</div>';
   ticketView();h.changed?.();
  }
@@ -87,7 +101,7 @@ root.PartisanTerminal=function(h){
  async function loadBook(){
   clearTimeout(bookTimer);const c=code();
   if(h.active()&&!document.hidden&&h.connected()&&/^[0-9A-Z]{6}$/.test(c)&&!bookBusy){bookBusy=true;
-   try{const r=await h.request('/krx/book',{code:c});if(r.code===code())book=r;}catch(_){if(book?.code!==c)book=null;}finally{bookBusy=false;}renderBook();}
+   try{const r=await h.request('/krx/book',{code:c});if(r.code===code())book=r;}catch(_){if(book?.code!==c)book=null;}finally{bookBusy=false;}if(h.pressed())paintBook();else renderBook();}
   else if(book?.code!==c){book=null;renderBook();}
   bookTimer=setTimeout(loadBook,3000);
  }
@@ -229,6 +243,6 @@ root.PartisanTerminal=function(h){
   if(b.id==='brokerReconcile'&&await refresh())confirm('reconcile','응답 미확인 주문 대조',`${localStorage.getItem(pendingKey())||''}\n\n위 주문과 증권사 당일 주문내역을 대조했는지 확인하세요. 아직 확인되지 않으면 닫고 기다리세요. 잠금 해제는 기존 주문을 취소하지 않습니다.`);
  }catch(e){h.notify(e.message);}});
  render();loadBook();
- return {refresh,prepare,reset,isBusy:()=>busy,snapshot:()=>({status,balance,orders,updated,locked}),book:()=>loadBook()};
+ return {live,liveBook,code:()=>code(),refresh,prepare,reset,isBusy:()=>busy,snapshot:()=>({status,balance,orders,updated,locked}),book:()=>loadBook()};
 };
 })(globalThis);

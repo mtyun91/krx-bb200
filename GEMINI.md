@@ -9,13 +9,15 @@
 - `app/chart.js`: 분석 차트(Canvas). 인과적인 구간 설명, 봉 선택, 드래그 구간 기록.
 - `app/tvchart.js` + `app/vendor/lightweight-charts.standalone.production.js`: 기본 차트. TradingView Lightweight Charts(Apache-2.0, 라이선스 파일 동봉)에 우리 시세·신호를 그림. 차트 위 "TradingView에서 열기"는 tradingview.com의 KRX 종목을 엶.
 - `tradingview/파르티잔_BB200.pine`: 엔진 진입 규칙의 Pine Script 판(쌍바닥 생략). 엔진 규칙을 바꾸면 이 파일도 맞춘다. 안내는 `tradingview/안내.md`.
+- `app/indicators.js`: 두 차트가 같이 쓰는 봉 주기 묶기(N분·주·월)와 보조지표(이평·지수이평·그물망·볼린저·엔벨로프·일목·VWAP·거래량·RSI·MACD·스토캐스틱·CCI·OBV·ATR·이격도) 계산·설정(`partisan.v2.chartind`). 화면 표시용이며 전략 판단은 engine.js 만 쓴다.
+- `app/realtime.js`: `/rt/stream` 수신과 `/rt/subscribe` 구독(기기별 목록은 중계기가 합침, 최대 30종목). 반영은 app.js `liveTick`·`liveFlush`, 체결이 없을 때 3초 조회는 `livePoll`.
 - `app/app.js`: 시세 조회, 전체 시장 검색 제어, 실계좌 잔고 연동(관찰 종목·차트 선·전략 안건), 안건→주문창, IndexedDB, UI 이벤트.
 - `app/screener.js`: 엄격한 진입 신호 후보 추출, 시장·이름·유형 필터와 정렬.
 - `app/terminal.js`: 기존 중계기를 통한 계좌·주문 조회, 매번 확인하는 지정가 주문/취소, 주문 허용/정지. 실계좌 자동 주문은 아직 연결하지 않았다.
 - `app/cases.js`: 보존된 여섯 참고 설명. 현재 UI에서 로드하지 않는다. 기본 관심종목은 비어 있다.
 - `app/worker.js`: 백테스트 전용 Worker.
 - `app/style.css`: 반응형 화면. 빌드·CDN 없음.
-- `nh_bridge.py`, `nh_bridge_core.py`: 기존 중계기. 이번 재작성에서 변경하지 않았다.
+- `nh_bridge.py`, `nh_bridge_core.py`: 중계기(시세·주문·실시간 스트림·AI 질문).
 
 ## 2. 실행·검증
 
@@ -27,6 +29,7 @@
 - 가상 중계기 결재 흐름: `npm run test:trading`
 - 브라우저 테스트는 모든 중계기 응답을 가로채 가짜 응답으로 시험한다. 실제 중계기·계좌를 시험에 쓰지 않는다.
 - 테스트 스크린샷은 `work/test-output/`에 저장한다. `PLAYWRIGHT_MODULE`, `PLAYWRIGHT_BROWSERS_PATH` 환경변수로 기존 설치를 사용할 수 있다.
+- 실시간·봉 주기·지표·Claude 대화: `npm run test:live`
 - 조건검색: `npm run test:screener`
 - HTS 통합: `npm run test:hts` (모든 증권사 응답을 가로채며 실제 요청 없음)
 - 함수 지도: `python tools/make_handoff.py`
@@ -55,6 +58,7 @@
 13. 신용거래(2026-12-21 사용자 요청): 사용자는 주로 신용으로 거래한다. 주문창은 HTS처럼 호가(10단계) · 매수/매도/정정·취소 탭 · 현금/신용 구분 · 상환할 대출 건 · 지정가/시장가 · 가능 수량을 둔다. 신용 매수는 `creditBuy`(cfd_lon_cd `AA`), 신용 상환 매도는 `creditSell`(+대출일 `lon_dt`), 정정은 `modify`. 잔고는 대출 건별(대출일·만기·대출금), 계좌는 담보비율·대출금·미수금을 보여준다. 필드 이름의 정본은 https://www.nhplug.com/openapi-docs/krstock/llms-full.txt 이다. 추측한 필드로 주문을 만들지 않는다.
 14. AI 운영 방향(2026-12-21 사용자 결정): 이 프로그램의 핵심은 사람이 정한 규칙 하나를 기계적으로 따르는 시스템 트레이딩이 아니라, AI가 실시간 상황을 분석해 사용자가 고를 수 있는 선택지(가격·손절·목표·근거·무효 조건)를 제시하는 것이다. 종목 화면의 "AI 분석" 창은 종합·선택지/차트/뉴스/위험 탭으로 나눠 분석하고, 사용자가 적은 "내 관점"을 기준으로 한다(중계기 `ASK_PURPOSE`의 `lens_*`). 엔진의 수치 신호(`app/signals.js` 정밀 신호와 신호 성적표, 정의는 docs/STRATEGY.md)는 AI에 근거로 주는 재료다. AI 결과로 주문을 내지 않는다.
 15. 화면(2026-12-21 사용자 요청): 전체 검정 배경(남색 금지), 글꼴은 타자기 느낌 고정폭(나눔고딕코딩, `app/vendor/fonts`, OFL). 매매에 쓰지 않는 안내 문구·카드는 넣지 않는다.
+16. 차트·실시간·Claude 대화(2026-12-22 사용자 요청): 시세는 체결이 오는 대로 현재가·차트·관찰 목록·호가·잔고 평가에 반영한다. 분석 차트와 TradingView 차트는 봉 주기(직접 입력 1~390분 포함)와 지표 설정을 같이 쓴다. 지표는 차트 위 목록에서 바로 바꾼다. 차트 옆 `Claude에게 묻기`는 `lens_ask`로 묻고 답만 받는다. 주문은 만들거나 보내지 않는다. Claude 키는 `윈도우_클로드_연결.bat`에서만 입력한다.
 
 ## 5. 구현 원칙
 

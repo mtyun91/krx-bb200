@@ -12,6 +12,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');const root
  case '/health':data={ok:true,demo:true,ai:true};break;
 case '/news':data={items:[{title:'삼성E&A, 중동 수주 기대',source:'가상일보',link:'https://example.com/a',at:1793000000}]};break;
 case '/ai/ask':{const q=JSON.parse(route.request().postData());aiCalls.push(q);data={text:q.purpose==='lens_plan'?'[A] 눌림 매수 ★\n[B] 관망':'차트 분석 결과',model:'mock',at:1793000000};break;}
+ case '/rt/stream':return route.abort();case '/rt/subscribe':data={ok:true,subscribed:1};break;
  case '/krx/master':data={items:[['067310','하나마이크론','KOSDAQ'],['028050','삼성E&A','KOSPI']]};break;
  case '/krx/daily':data={name:'가상 검증 종목',bars,quote:{date:'20261105',time:'094000',price,open:11275,high:Math.max(11360,price+50),low:Math.min(11235,price-50),vol:3000000}};break;
  case '/krx/chart':data={bars:Array.from({length:8},(_,i)=>({t:'2026110509'+String(i*5).padStart(2,'0'),o:11180+i*12,h:11192+i*12,l:11170+i*12,c:11189+i*12,v:10000})).map((b,i)=>i===7?{...b,h:11310,c:11300}:b)};break;
