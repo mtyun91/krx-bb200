@@ -200,3 +200,9 @@ function similarity(features,examples){
 }
 return {VERSION,DEFAULTS,PHASES,normalize,indicators,context,recovery,analyze,timeline,segments,createPosition,manage,minuteAnalysis,sizeOrder,backtest,similarity};
 });
+// 브라우저가 보관한 예전 화면에 새 프로그램이 섞이면 버튼이 멈춤 → 버전이 다르면 전부 새로 받아 한 번 다시 엶
+if(typeof document!=='undefined'&&/^http/.test(location.protocol))(async()=>{try{
+ const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).version,mine=typeof APP_VERSION!=='undefined'?APP_VERSION:'';
+ if(!v||v===mine||sessionStorage.getItem('partisan.refreshed')===v)return;sessionStorage.setItem('partisan.refreshed',v);
+ await Promise.all([location.href.split('#')[0],...[...document.querySelectorAll('script[src],link[rel=stylesheet]')].map(e=>e.src||e.href)].map(u=>fetch(u,{cache:'reload'}).catch(()=>{})));location.reload();
+}catch(_){}})();

@@ -9,7 +9,7 @@
 
 ## app/engine.js
 
-202줄
+208줄
 
 - `normalize`: 11
 - `indicators`: 19

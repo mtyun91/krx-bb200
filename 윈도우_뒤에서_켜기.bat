@@ -12,18 +12,16 @@ if not defined PY set "PY=python"
 %PY% -c "import sys" >nul 2>nul
 if errorlevel 1 goto nopy
 
-rem 화면 서버 — 창 없이 (pythonw). 이미 켜져 있으면 그대로
-netstat -ano | findstr /r /c:"127.0.0.1:8792 .*LISTENING" >nul
-if errorlevel 1 (
-  for /f "delims=" %%P in ('%PY% -c "import sys,os;print(os.path.join(os.path.dirname(sys.executable),'pythonw.exe'))"') do set "PYW=%%P"
-  if exist "!PYW!" (start "" "!PYW!" -m http.server 8792 --bind 127.0.0.1) else (start "화면 서버 8792" /min %PY% -m http.server 8792 --bind 127.0.0.1)
-)
+rem 화면 서버 — 창 없이 (pythonw). 예전 폴더의 화면이 켜져 있으면 이 폴더로 바꿈
+for /f "delims=" %%P in ('%PY% -c "import sys,os;print(os.path.join(os.path.dirname(sys.executable),'pythonw.exe'))"') do set "PYW=%%P"
+if exist "!PYW!" (start "" "!PYW!" tools\page_server.py) else (start "화면 서버 8792" /min %PY% tools\page_server.py)
+timeout /t 4 /nobreak >nul
 
 rem 중계기가 이미 켜져 있으면 화면만 엶
 netstat -ano | findstr /r /c:"127.0.0.1:8766 .*LISTENING" >nul
 if not errorlevel 1 (
   echo 중계기가 이미 켜져 있어요. 화면만 열게요.
-  start "" "http://127.0.0.1:8792/partisan_investment.html"
+  start "" "http://127.0.0.1:8792/partisan_investment.html?open=%RANDOM%"
   timeout /t 3 >nul
   exit /b 0
 )
@@ -35,7 +33,7 @@ set "MODE=--ask"
 echo %* | findstr /c:"--demo" >nul && set "MODE="
 %PY% nh_bridge.py %MODE% --background %*
 if errorlevel 1 (pause & exit /b 1)
-start "" "http://127.0.0.1:8792/partisan_investment.html"
+start "" "http://127.0.0.1:8792/partisan_investment.html?open=%RANDOM%"
 timeout /t 8
 exit /b 0
 

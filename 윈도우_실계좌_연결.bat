@@ -19,7 +19,7 @@ echo 중계기를 다시 켭니다.
 call "%~dp0윈도우_중계기_끄기.bat"
 %PY% nh_bridge.py --auto --background --serve
 if errorlevel 1 (pause & exit /b 1)
-start "" "http://127.0.0.1:8792/partisan_investment.html"
+start "" "http://127.0.0.1:8792/partisan_investment.html?open=%RANDOM%"
 echo 화면의 주문 · 잔고에서 보유 종목이 보이는지 확인하세요.
 timeout /t 8
 exit /b 0

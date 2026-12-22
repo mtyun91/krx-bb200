@@ -169,15 +169,13 @@ def port_open(port):
 
 
 def serve_page():
-    """화면 서버(8792)가 꺼져 있으면 창 없이 켬"""
-    if port_open(8792):
-        return
+    """화면 서버(8792)를 창 없이 켬. 이 폴더의 서버가 이미 켜져 있으면 스스로 끝남"""
     kw = dict(cwd=HERE, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True)
     if os.name == "nt":
         kw["creationflags"] = 0x00000008 | 0x00000200 | 0x08000000
     else:
         kw["start_new_session"] = True
-    subprocess.Popen([sys.executable, "-m", "http.server", "8792", "--bind", "127.0.0.1"], **kw)
+    subprocess.Popen([sys.executable, os.path.join(HERE, "tools", "page_server.py")], **kw)
 
 
 # ── GitHub 최신 코드 자동 받기 (이 폴더가 git 으로 연결돼 있을 때만) ──────────

@@ -8,14 +8,12 @@ if ! command -v python3 >/dev/null 2>&1 || ! python3 -c "import sys" >/dev/null 
   read -r -p "Enter 를 누르면 닫혀요" _
   exit 1
 fi
-# 화면 서버 — 이미 켜져 있으면 그대로 씀
-if ! lsof -nP -iTCP:8792 -sTCP:LISTEN >/dev/null 2>&1; then
-  python3 -m http.server 8792 --bind 127.0.0.1 >/dev/null 2>&1 &
-  WEB=$!
-  trap 'kill $WEB 2>/dev/null' EXIT
-  sleep 1
-fi
-open "http://127.0.0.1:8792/partisan_investment.html"
+# 화면 서버 — 예전 폴더의 화면이 켜져 있으면 이 폴더로 바꿈. 이 폴더 것이 이미 켜져 있으면 그대로 씀
+python3 tools/page_server.py >/dev/null 2>&1 &
+WEB=$!
+trap 'kill $WEB 2>/dev/null' EXIT
+sleep 2
+open "http://127.0.0.1:8792/partisan_investment.html?open=$RANDOM"
 echo
 echo "화면을 브라우저에 열었어요: http://127.0.0.1:8792/partisan_investment.html"
 echo "아래에서 중계기를 켭니다. 다 켜지면 나오는 '중계기 토큰'을 화면의 연결 창에 넣으세요."

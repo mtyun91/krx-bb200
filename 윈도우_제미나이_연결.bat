@@ -20,7 +20,7 @@ echo 중계기를 다시 켭니다.
 call "%~dp0윈도우_중계기_끄기.bat"
 %PY% nh_bridge.py --auto --background --serve
 if errorlevel 1 (pause & exit /b 1)
-start "" "http://127.0.0.1:8792/partisan_investment.html"
+start "" "http://127.0.0.1:8792/partisan_investment.html?open=%RANDOM%"
 echo 차트 화면의 음성 대화 버튼을 누르고 말해 보세요.
 timeout /t 8
 exit /b 0

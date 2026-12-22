@@ -15,7 +15,7 @@ echo 키는 이 윈도우 사용자 계정에서만 풀리게 암호화해서 �
 echo.
 %PY% nh_bridge.py --setup-autostart
 if errorlevel 1 (pause & exit /b 1)
-start "" "http://127.0.0.1:8792/partisan_investment.html"
+start "" "http://127.0.0.1:8792/partisan_investment.html?open=%RANDOM%"
 echo.
 echo 화면에서 연결할 때 "이 기기에서 주소와 토큰 기억"을 켜 두면 다음부터 자동으로 연결돼요.
 pause

@@ -13,11 +13,10 @@ if not defined PY set "PY=python"
 %PY% -c "import sys" >nul 2>nul
 if errorlevel 1 goto nopy
 
-rem 화면 서버 — 이미 켜져 있으면 그대로 씀 (작은 창으로 따로 뜸, 닫으면 화면 주소가 안 열림)
-netstat -ano | findstr /r /c:"127.0.0.1:8792 .*LISTENING" >nul
-if errorlevel 1 start "화면 서버 8792 - 닫지 마세요" /min %PY% -m http.server 8792 --bind 127.0.0.1
-timeout /t 1 /nobreak >nul
-start "" "http://127.0.0.1:8792/partisan_investment.html"
+rem 화면 서버 — 작은 창으로 따로 뜸, 닫으면 화면 주소가 안 열림. 예전 폴더의 화면이 켜져 있으면 이 폴더로 바꿈
+start "화면 서버 8792 - 닫지 마세요" /min %PY% tools\page_server.py
+timeout /t 4 /nobreak >nul
+start "" "http://127.0.0.1:8792/partisan_investment.html?open=%RANDOM%"
 
 echo.
 echo 화면을 브라우저에 열었어요: http://127.0.0.1:8792/partisan_investment.html
