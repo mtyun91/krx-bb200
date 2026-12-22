@@ -1225,6 +1225,8 @@ def staff_add(m):
               "notes": [text(x, 60) for x in o.get("notes") or []][:20] if isinstance(o.get("notes"), list) else []} for o in m["items"][:10] if isinstance(o, dict)]
     rec = {"id": text(m["id"], 60), "at": text(m.get("at"), 19), "day": m["day"], "code": m["code"], "name": text(m.get("name"), 60),
            "price": _num(m.get("price")), "stopped": m.get("stopped") is True, "items": items}
+    if re.fullmatch(r"\d{8}", str(m.get("auto"))):   # 상시 근무가 연 회의 — 대상 거래일
+        rec["auto"] = m["auto"]
     with _staff_lock:
         d = _staff_read()
         if any(x.get("id") == rec["id"] for x in d["meetings"]):
@@ -2520,7 +2522,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path not in ("/krx/daily", "/krx/chart", "/krx/components", "/rt/subscribe", "/state/get", "/state/put", "/krx/master", "/krx/caps", "/krx/sectors", "/news", "/news/top", "/notify/telegram", "/notify/telegram_chat", "/notify/tg_start", "/notify/tg_stop", "/market/quotes", "/market/index", "/ai/brief", "/ai/test", "/ai/ask", "/ai/stt", "/ai/tts",
                              "/trade/status", "/trade/arm", "/trade/order", "/trade/cancel", "/trade/balance", "/trade/orders",
-                             "/trade/modify", "/trade/capacity", "/trade/pnl", "/trade/history", "/update/check", "/update/apply", "/staff/list", "/staff/add", "/staff/settle", "/staff/note", "/krx/book", "/krx/info", "/krx/flow", "/krx/trades"):
+                             "/trade/modify", "/trade/capacity", "/trade/pnl", "/trade/history", "/update/check", "/update/apply", "/staff/list", "/staff/add", "/staff/settle", "/staff/note", "/staff/duty", "/krx/book", "/krx/info", "/krx/flow", "/krx/trades"):
             return self._json(404, {"error": "not found"})
         if not self._guard():
             return
@@ -2602,6 +2604,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, ai_brief(facts, bool(req.get("force")), provider, key, model))
             if self.path == "/staff/list":
                 return self._json(200, staff_list())
+            if self.path == "/staff/duty":
+                return self._json(200, staff_duty(req))
             if self.path == "/staff/settle":
                 return self._json(200, staff_settle())
             if self.path == "/staff/note":
@@ -2734,6 +2738,466 @@ def hidden_input(prompt):
     return getpass.getpass("").strip()
 
 
+# ---------------------------------------------------------------------------
+# 상시 근무 — 화면을 닫아도 장 마감 뒤 조건검색 → 직원 회의 → 채점. 조회와 AI 질문만 하며 주문 기능을 부르지 않음
+#  판정은 app/engine.js · app/signals.js 와 같은 식 (tests/duty.test.cjs 가 두 결과를 대조). 한쪽을 고치면 같이 고칠 것
+# ---------------------------------------------------------------------------
+def _avg(a):
+    t = 0
+    for x in a:   # 내장 sum 은 파이썬 버전에 따라 반올림이 달라 화면과 어긋날 수 있음
+        t += x
+    return t / len(a)
+
+
+def eng_indicators(rows):
+    by = {}
+    for r in rows:
+        try:
+            t, o, h, l, c, v = str(r["t"]), float(r["o"]), float(r["h"]), float(r["l"]), float(r["c"]), float(r["v"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if not all(map(math.isfinite, (o, h, l, c, v))) or min(o, h, l, c) <= 0 or v < 0 or h < max(o, c) or l > min(o, c):
+            continue
+        by[t] = {"t": t, "o": o, "h": h, "l": l, "c": c, "v": v}
+    bars = [by[t] for t in sorted(by)]
+    total = sq = obv = volume = money = mf = tr = 0.0
+    sums = {5: 0.0, 20: 0.0, 60: 0.0}
+    for i, b in enumerate(bars):
+        p, c = bars[i - 1] if i else None, b["c"]
+        total += c
+        sq += c * c
+        if i >= 200:
+            x = bars[i - 200]["c"]
+            total -= x
+            sq -= x * x
+        n = min(i + 1, 200)
+        mid = total / n
+        sd = math.sqrt(max(0, sq / n - mid * mid))
+        b.update(mid=mid, upper=mid + 2 * sd, ready=i >= 199, width=4 * sd / mid)
+        for k in sums:
+            sums[k] += c
+            if i >= k:
+                sums[k] -= bars[i - k]["c"]
+            b[f"ma{k}"] = sums[k] / k if i >= k - 1 else None
+        b["tr"] = max(b["h"] - b["l"], abs(b["h"] - p["c"]), abs(b["l"] - p["c"])) if p else b["h"] - b["l"]
+        tr += b["tr"]
+        if i >= 20:
+            tr -= bars[i - 20]["tr"]
+        b["atr"] = tr / 20 if i >= 19 else None
+        if p:
+            obv += b["v"] if c > p["c"] else -b["v"] if c < p["c"] else 0
+        b["obv"] = obv
+        b["mf"] = (2 * c - b["h"] - b["l"]) / (b["h"] - b["l"]) * b["v"] if b["h"] > b["l"] else 0
+        volume += b["v"]
+        money += b["v"] * c
+        mf += b["mf"]
+        if i >= 20:
+            q = bars[i - 20]
+            volume -= q["v"]
+            money -= q["v"] * q["c"]
+            mf -= q["mf"]
+        m = min(i + 1, 20)
+        b.update(vol20=volume / m, value20=money / m / 1e8, cmf=mf / volume if volume > 0 else None, brk=bool(p) and abs(c / p["c"] - 1) > .31)
+    return bars
+
+
+def eng_context(bars, i):
+    if i < 200 or not bars[i]["ready"]:
+        return None
+    p, prior, base, recent = bars[i - 1], bars[max(199, i - 120):i], bars[i - 15:i], bars[i - 10:i]
+    peak = None
+    volume_try = False
+    for k in range(max(199, i - 120) + 2, i - 3):
+        x = bars[k]
+        if x["h"] >= bars[k - 1]["h"] and x["h"] > bars[k - 2]["h"] and x["h"] >= bars[k + 1]["h"] and x["h"] > bars[k + 2]["h"] and x["h"] >= x["upper"] * .90:
+            if peak is None or x["h"] >= bars[peak]["h"]:
+                peak = k
+            volume_try = volume_try or x["v"] >= bars[k - 1]["vol20"] * 1.5
+    resistance = max(x["h"] for x in prior) if peak is None else bars[peak]["h"]
+    since = [] if peak is None else bars[peak + 1:i]
+    hold = min(x["c"] for x in since) / resistance if since else None
+    atr = p["atr"] or p["c"] * .02
+    small = sorted(abs(x["c"] - x["o"]) for x in recent)[len(recent) // 2] <= atr * .65
+    before = bars[i - 45:i - 15]
+    base_range = (max(x["h"] for x in base) - min(x["l"] for x in base)) / p["c"]
+    old_range = (max(x["h"] for x in before) - min(x["l"] for x in before)) / p["c"]
+    compact = base_range <= max(.08, old_range * .65)
+    keep = None
+    if peak is not None:
+        a, z = bars[max(0, peak - 20)]["obv"], max(x["obv"] for x in bars[max(0, peak - 5):peak + 1])
+        keep = (p["obv"] - a) / (z - a) if z > a else None
+    flow = keep >= .5 if keep is not None else p["cmf"] is not None and p["cmf"] > .05 and p["obv"] >= bars[i - 20]["obv"]
+    widths = [x["width"] for x in bars[max(199, i - 250):i]]
+    compressed = sum(1 for w in widths if w < p["width"]) / len(widths) <= .35 or p["width"] <= bars[max(199, i - 60)]["width"] * .8
+    held = hold is not None and hold >= .86 and p["c"] >= resistance * .90
+    return {"resistance": resistance, "peak": peak, "small": small, "compact": compact, "compressed": compressed, "flow": flow, "volume_try": volume_try, "held": held,
+            "matured": peak is not None and i - peak >= 5 and held and (small or compact) and flow, "support": min(x["l"] for x in base) - .25 * atr,
+            "quality": held * 25 + small * 15 + compact * 10 + flow * 25 + compressed * 15 + volume_try * 10}
+
+
+def eng_recovery(bars, i):
+    if i < 220:
+        return ""
+    b, p = bars[i], bars[i - 1]
+    if not (b["c"] > b["ma5"] and p["c"] <= p["ma5"] and b["c"] > p["h"] and b["c"] > b["o"]):
+        return ""
+    origin = anchor = None
+    for k in range(i - 2, max(200, i - 40) - 1, -1):
+        if bars[k]["c"] > bars[k]["upper"] and bars[k - 1]["c"] <= bars[k - 1]["upper"]:
+            anchor = eng_context(bars, k)
+            if anchor and anchor["matured"]:
+                origin = k
+                break
+    if origin is None or any(z["c"] < anchor["support"] for z in bars[origin:i + 1]):
+        return ""
+    lows = [k for k in range(origin + 1, i - 1) if bars[k]["l"] < bars[k - 1]["l"] and bars[k]["l"] <= bars[k + 1]["l"]]
+    atr = p["atr"] or p["c"] * .02
+    double = any(3 <= z - a <= 15 and i - z <= 5 and abs(bars[a]["l"] - bars[z]["l"]) <= atr * .8 and max(x["h"] for x in bars[a + 1:z]) - bars[a]["l"] >= atr
+                 for n, a in enumerate(lows) for z in lows[n + 1:])
+    below, k = 0, i - 1
+    while k >= origin and bars[k]["c"] < bars[k]["ma5"]:
+        below, k = below + 1, k - 1
+    calm = _avg([x["v"] for x in bars[max(origin, i - 3):i]]) <= bars[max(origin, i - 4)]["vol20"] * 1.1
+    flow = b["obv"] >= min(x["obv"] for x in bars[max(origin, i - 10):i]) and b["cmf"] is not None and b["cmf"] >= -.05
+    if not ((double or 1 <= below <= 3) and calm and flow):
+        return ""
+    return "작은 조정 뒤 쌍바닥·5일선 회복" if double else "1~3일 조정 뒤 5일선·직전 고가 회복"
+
+
+ENG_PHASE = {"DATA": "자료 부족", "BASE": "기반 형성", "WAIT": "첫 시도 · 대기", "READY": "준비된 돌파", "HOLD": "추세 유지", "PULLBACK": "정상 눌림 후보", "WEAK": "힘 약화", "FAIL": "구조 훼손"}
+
+
+def eng_analyze(bars, i, min_value=10):
+    x = eng_context(bars, i)
+    if not x or any(z["brk"] for z in bars[max(1, i - 200):i + 1]):
+        return {"phase": "DATA", "signal": False}
+    b, p = bars[i], bars[i - 1]
+    above = b["c"] > b["upper"]
+    trigger = above and b["c"] > b["o"] and (p["c"] <= p["upper"] or (b["c"] > x["resistance"] and p["c"] <= x["resistance"]))
+    crossed = any(bars[k]["c"] > bars[k]["upper"] and bars[k - 1]["c"] <= bars[k - 1]["upper"] for k in range(max(200, i - 20), i))
+    rebound = eng_recovery(bars, i)
+    liquid = b["value20"] >= min_value
+    signal = bool((trigger and x["matured"] and (x["compressed"] or x["compact"]) or rebound) and liquid)
+    selling = b["v"] > p["vol20"] * 1.2 and b["c"] < p["c"] and b["cmf"] is not None and b["cmf"] < 0
+    lower = b["h"] < p["h"] and b["l"] < p["l"]
+    phase = "BASE"
+    if b["c"] < x["support"] and selling:
+        phase = "FAIL"
+    elif signal:
+        phase = "READY"
+    elif crossed and b["c"] < b["ma5"] and lower and selling:
+        phase = "WEAK"
+    elif crossed and b["c"] < b["ma5"] and b["c"] >= x["support"] and b["v"] < p["vol20"] and not selling:
+        phase = "PULLBACK"
+    elif above and x["flow"] and b["c"] >= b["ma20"]:
+        phase = "HOLD"
+    elif above or b["h"] >= b["upper"] * .97:
+        phase = "WAIT"
+    reasons = ([rebound + " — 신규 회복 신호"] if rebound else []) + [
+        "앞선 상단 부근 상승 시도가 뚜렷하지 않음" if x["peak"] is None else f"이전 상승 시도 후 {i - x['peak']}거래일 경과",
+        "이전 상승 이후 가격대 유지" if x["held"] else "이전 상승 이후 가격 유지가 충분하지 않음",
+        "최근 봉 몸통이 변동폭 대비 작음" if x["small"] else "최근 봉의 변동폭이 아직 큼",
+        "거래량 누적·자금 흐름 유지 근거 있음" if x["flow"] else "거래량 누적 유지 근거 부족",
+        "과거 상승 시도에 거래량 증가 흔적" if x["volume_try"] else "과거 거래량 급증 흔적 부족 — 조용한 상승은 별도 관찰",
+        "장기 밴드 폭이 상대적으로 좁음" if x["compressed"] else "밴드 수축 확인 부족"] + ([] if liquid else ["평균 거래대금이 검색 기준 미달"])
+    return {"phase": phase, "signal": signal, "recovery": rebound, "quality": x["quality"], "support": x["support"], "resistance": x["resistance"], "reasons": reasons}
+
+
+SIG_DEFAULT = {"brkLook": 20, "brkVol": 1.5, "brkClv": .6, "brkExt": 3, "stopAtr": 2.5, "pbLook": 5, "pbTouch": .5, "pbStopAtr": .3, "exitLook": 10, "exitVol": 1.2, "targetR": 2}
+
+
+def sig_check(bars, i, sig=None, min_value=10):
+    """정밀 신호 (app/signals.js check). [이름, 충족, [(조건, 맞음, 값)], 진입, 손절, 목표]"""
+    P = {**SIG_DEFAULT, **(sig or {})}
+    if i < 70 or not (bars[i]["ma60"] and bars[i]["atr"] and bars[i - 1]["vol20"] > 0 and bars[i - 10]["ma60"]):
+        return []
+    b, p, atr = bars[i], bars[i - 1], bars[i]["atr"]
+    won, look = (lambda v: f"{math.floor(v + .5):,}"), (lambda k: bars[max(0, i - int(P[k])):i])
+    hi, volx = max(x["h"] for x in look("brkLook")), b["v"] / p["vol20"]
+    clv = (b["c"] - b["l"]) / (b["h"] - b["l"]) if b["h"] > b["l"] else 1
+    ext, low = (b["c"] - b["ma20"]) / atr, min(x["l"] for x in look("pbLook"))
+    pbv, exlow = (bars[i - 1]["v"] + bars[i - 2]["v"] + bars[i - 3]["v"]) / 3 / p["vol20"], min(x["l"] for x in look("exitLook"))
+    money = (f"평균 거래대금 {min_value:g}억 이상", b["value20"] >= min_value, f"{b['value20']:.0f}억")
+    trend = f"{won(b['ma20'])} / {won(b['ma60'])}"
+    out = []
+    for name, conds, stop in (
+        ("거래량 돌파", [(f"종가가 {P['brkLook']:g}일 고가 위", b["c"] > hi, f"{won(b['c'])} / {won(hi)}"), (f"거래량 20일 평균 {P['brkVol']:g}배 이상", volx >= P["brkVol"], f"{volx:.2f}배"),
+                      (f"종가가 당일 범위 상단 {P['brkClv'] * 100:g}% 이상", clv >= P["brkClv"], f"{clv * 100:.0f}%"), ("20일선 > 60일선, 20일선 상승", b["ma20"] > b["ma60"] and b["ma20"] > bars[i - 5]["ma20"], trend),
+                      (f"20일선과 거리 {P['brkExt']:g} ATR 이하", ext <= P["brkExt"], f"{ext:.1f} ATR"), money], b["c"] - P["stopAtr"] * atr),
+        ("추세 눌림 재개", [("20일선 > 60일선, 60일선 상승", b["ma20"] > b["ma60"] and b["ma60"] > bars[i - 10]["ma60"], trend),
+                       (f"최근 {P['pbLook']:g}일 저가가 20일선 {P['pbTouch']:g} ATR 안까지 눌림", low <= p["ma20"] + P["pbTouch"] * atr, f"저가 {won(low)} / 20일선 {won(p['ma20'])}"),
+                       ("눌림 중 60일선 위 유지", low > p["ma60"], f"{won(low)} / {won(p['ma60'])}"), ("눌림 3일 거래량이 20일 평균 이하", pbv <= 1, f"{pbv:.2f}배"),
+                       ("양봉으로 전일 고가 회복", b["c"] > p["h"] and b["c"] > b["o"], f"{won(b['c'])} / {won(p['h'])}"), money], min(low, b["l"]) - P["pbStopAtr"] * atr)):
+        out.append((name, all(c[1] for c in conds) and stop < b["c"], conds, b["c"], stop, b["c"] + P["targetR"] * (b["c"] - stop)))
+    conds = [(f"종가가 {P['exitLook']:g}일 저가 아래", b["c"] < exlow, f"{won(b['c'])} / {won(exlow)}"),
+             (f"20일선 아래 음봉 + 거래량 {P['exitVol']:g}배 이상", b["c"] < b["ma20"] and volx >= P["exitVol"] and b["c"] < b["o"], f"{volx:.2f}배")]
+    return out + [("추세 이탈", any(c[1] for c in conds), conds, None, None, None)]
+
+
+STAFF_ROLE = {"scout": "탐색", "chart": "차트", "flow": "수급 · 뉴스", "risk": "위험", "lead": "팀장"}
+DUTY_DEFAULT = {"on": False, "limit": 5, "provider": "gemini", "minValue": 10, "view": "", "signal": {}, "done": "", "last": ""}
+
+
+def staff_parse(text):
+    """첫 줄 의견 읽기 — app/staff.js parse 와 같음"""
+    s = str(text or "").strip()
+    m = re.match(r"[\s*#]*의견\s*[:：]\s*\**\s*(찬성|중립|반대)\**(?:[^\n]*?확신\s*[:：]?\s*([1-5])(?!\d))?[^\n]*\n?", s)
+    return {"stance": m[1], "conf": int(m[2]) if m[2] else None, "text": s[m.end():].strip()} if m else {"stance": "", "conf": None, "text": s}
+
+
+def staff_score(meetings, who):
+    """성적 — app/staff.js score 와 같음. 20건 전에는 '표본 부족'"""
+    seen, yes, no = set(), [], []
+    for m in reversed(meetings):
+        o, g = next((x for x in m["items"] if x["who"] == who), None), m.get("grade") or {}
+        if not o or not o["stance"] or g.get("ex") is None or (m["code"], g["from"]) in seen:
+            continue
+        seen.add((m["code"], g["from"]))
+        if o["stance"] != "중립":
+            (yes if o["stance"] == "찬성" else no).append(g["ex"])
+    n = len(yes) + len(no)
+    if n < 20:
+        return "표본 부족"
+    return {"채점": n, "적중률%": round((sum(x > 0 for x in yes) + sum(x < 0 for x in no)) / n * 100),
+            "찬성평균차이%p": round(_avg(yes), 2) if yes else None, "반대평균차이%p": round(_avg(no), 2) if no else None}
+
+
+def duty_session(now):
+    """지금 볼 마감된 거래일. 평일 08:50~15:40 은 장중이라 쉼(None)"""
+    hm, d = now.strftime("%H:%M"), now
+    if now.weekday() < 5:
+        if hm >= "15:40":
+            return now.strftime("%Y%m%d")
+        if hm >= "08:50":
+            return None
+    d -= timedelta(days=1)
+    while d.weekday() > 4:
+        d -= timedelta(days=1)
+    return d.strftime("%Y%m%d")
+
+
+def duty_universe(items):
+    """app/screener.js universe 와 같음"""
+    return [(c, n) for c, n, m in items if re.fullmatch(r"[0-9A-Z]{6}", c) and not re.search(r"ETF|ETN", m or "", re.I)
+            and not re.search(r"(ETF|ETN|스팩|리츠|우B?$|KODEX|TIGER|ACE |SOL |PLUS |RISE |HANARO|KOSEF)", n, re.I)]
+
+
+def duty_ai(provider):
+    return bool(gemini_key()) if provider == "gemini" else ai_available()
+
+
+class DutyStop(Exception):
+    """회의 도중 상시 근무를 끔"""
+
+
+class Duty(threading.Thread):
+    def __init__(self):
+        super().__init__(daemon=True)
+        self.wake = threading.Event()
+        self.status, self.key = "", ""
+
+    def begin(self, key, cfg):
+        self.key, self.set = key, (cfg["minValue"], cfg["provider"])
+        self.todo, self.total, self.hits, self.tried = None, 0, [], set()
+        self.fresh = self.seen = self.fails = self.ai_fails = self.missed = 0
+
+    def run(self):
+        while True:
+            try:
+                wait = self.step(datetime.now(KST))
+            except Exception as err:   # 근무가 멈춰도 중계기는 계속 돌아야 함
+                self.status, wait = f"멈춤 · {err}", 300
+                print(f"[{time.strftime('%H:%M:%S')}] 상시 근무 오류: {type(err).__name__}: {err}")
+            self.wake.wait(wait)
+            self.wake.clear()
+
+    def finish(self, text):
+        with _staff_lock:
+            d = _staff_read()
+            d["duty"] = {**DUTY_DEFAULT, **(d.get("duty") or {}), "done": self.key, "last": f"{self.key[4:6]}.{self.key[6:]} {text}"}
+            _staff_write(d)
+        self.status = ""
+
+    def step(self, now):
+        """한 가지 일만 하고, 다음 일까지 쉴 시간(초)을 돌려줌"""
+        with _staff_lock:
+            d = _staff_read()
+            cfg, meetings = {**DUTY_DEFAULT, **(d.get("duty") or {})}, list(d["meetings"])
+        key = duty_session(now)
+        if not cfg["on"] or key is None:
+            self.key, self.status = "", "장 마감 뒤 시작" if cfg["on"] else ""
+            return 30
+        if cfg["done"] == key:
+            self.status = ""
+            return 60
+        if not duty_ai(cfg["provider"]):
+            self.status = "AI 연결 필요"
+            return 60
+        if key != self.key or self.set != (cfg["minValue"], cfg["provider"]):
+            self.begin(key, cfg)
+        if self.todo is None:
+            self.status = "채점"
+            try:
+                staff_settle()
+            except Exception as err:   # 채점은 직원 메뉴를 열 때도 다시 함
+                print(f"[{time.strftime('%H:%M:%S')}] 상시 근무 채점 실패: {err}")
+            items = [[c, n, ""] for c, n in DEMO_NAMES.items()] if DEMO else krx_master()["items"]
+            self.todo = duty_universe(items)
+            self.total = len(self.todo)
+        if self.todo:
+            return self.scan(cfg)
+        return self.meet(cfg, meetings, now)
+
+    def load(self, code):
+        """마감된 거래일까지의 일봉. 화면의 요청이 이어지면 잠깐 양보"""
+        until = time.time() + 3
+        while not DEMO and time.time() < until and time.time() - _last_call < .5:
+            time.sleep(.1)
+        r = (demo_daily if DEMO else nh_daily)(code, 500)
+        rows, q = [b for b in r["bars"] if b["t"] <= self.key], r.get("quote") or {}
+        if q.get("date") == self.key and (q.get("price") or 0) > 0 and (q.get("open") or 0) > 0 and rows and rows[-1]["t"] < self.key:
+            rows.append({"t": self.key, "o": q["open"], "h": q["high"], "l": q["low"], "c": q["price"], "v": q["vol"]})
+        bars = eng_indicators(rows)
+        return bars if bars and bars[-1]["t"] == self.key else None   # 거래정지·휴장
+
+    def scan(self, cfg):
+        code, name = self.todo[0]
+        self.status = f"조건검색 {self.total - len(self.todo):,} / {self.total:,}"
+        try:
+            bars = self.load(code)
+            self.fails = 0
+        except Exception as err:
+            self.fails += 1
+            if self.fails < 5:
+                self.todo.append(self.todo.pop(0)) if code not in self.tried else self.todo.pop(0)
+                self.missed += code in self.tried
+                self.tried.add(code)
+                return 1
+            self.status, self.fails = f"시세 연결 대기 · {err}", 0
+            self.tried.clear()
+            return 300
+        self.todo.pop(0)
+        self.seen += 1
+        if bars:
+            self.fresh += 1
+            a = eng_analyze(bars, len(bars) - 1, cfg["minValue"]) if len(bars) > 200 else {"signal": False}
+            if a["signal"]:
+                self.hits.append((a["quality"], code, name))
+        elif self.seen >= 30 and not self.fresh:
+            self.finish("휴장")
+            return 60
+        return .05
+
+    def meet(self, cfg, meetings, now):
+        week = (now - timedelta(days=7)).strftime("%Y%m%d")
+        used, met = sum(m.get("auto") == self.key for m in meetings), {m["code"] for m in meetings if m["day"] > week}
+        left = [h for h in sorted(self.hits, key=lambda h: (-h[0], h[1])) if h[1] not in met]
+        if used >= cfg["limit"] or not left:
+            self.finish(f"포착 {len(self.hits)} · 회의 {used}" + (f" · 조회 실패 {self.missed}" if self.missed else ""))
+            return 60
+        _, code, name = left[0]
+        self.status = f"회의 중 · {name}"
+        try:
+            rec = staff_meet(self, cfg, meetings, code, name)
+        except DutyStop:
+            return 1
+        except Exception as err:
+            self.ai_fails += 1
+            print(f"[{time.strftime('%H:%M:%S')}] 상시 근무 회의 실패: {err}")
+            if self.ai_fails >= 3:
+                self.finish(f"포착 {len(self.hits)} · 회의 {used} · 중단: {_staff_text(err, 80)}")
+                return 60
+            self.status = f"다시 시도 대기 · {_staff_text(err, 80)}"
+            return 600
+        self.ai_fails = 0
+        staff_add(rec)
+        return 5
+
+
+def staff_meet(duty, cfg, meetings, code, name):
+    """화면 없이 여는 회의. 순서와 자료는 app/staff.js run · app/app.js staffFacts 와 같고, 보유·잔고는 보지 않음"""
+    bars = duty.load(code)
+    i = len(bars) - 1
+    b, a, won = bars[i], eng_analyze(bars, i, cfg["minValue"]), lambda v: f"{math.floor(v + .5):,}"
+    ma = lambda n: round(_avg([x["c"] for x in bars[-n:]])) if len(bars) >= n else None
+    vol20, year = _avg([x["v"] for x in bars[-21:-1]]), bars[-250:]
+
+    def get(fn, *args):
+        try:
+            return fn(*args)
+        except Exception:
+            return None
+    news, info, flow = get(news_search, name, 15), get(quote_info, code), (get(quote_flow, code) or {}).get("items")
+    facts = {"종목": name, "코드": code, "현재가": round(b["c"]), "실시간시세": False, "기준일": b["t"],
+             "엔진판단": {"단계": ENG_PHASE[a["phase"]], "근거": a["reasons"], "구조지지": a["support"], "이전저항": a["resistance"], "5일선거리%": round((b["c"] - b["ma5"]) / b["c"] * 100, 2)},
+             "이동평균": {f"ma{n}": ma(n) for n in (5, 20, 60, 120, 200)}, "20일평균거래량": round(vol20), "당일거래량배수": round(b["v"] / vol20, 2) if vol20 else None,
+             "52주": {"고가": max(x["h"] for x in year), "저가": min(x["l"] for x in year)},
+             "최근30봉": {"열": "일자,시가,고가,저가,종가,거래량", "값": [[x["t"], *(round(x[k]) for k in "ohlcv")] for x in bars[-30:]]},
+             "보유": "보지 않음(사용자가 자리에 없는 회의)", "계좌": "보지 않음",
+             "정밀신호": {n: {"충족": hit, "조건": [f"{'O' if ok else 'X'} {label}: {v}" for label, ok, v in conds], **({"진입": round(e), "손절": round(s), "목표": round(t)} if e and s < e else {})}
+                       for n, hit, conds, e, s, t in sig_check(bars, i, cfg["signal"], cfg["minValue"])} or "계산 불가",
+             "종목상태": "조회 못 함" if not info else ", ".join(f["text"] for f in info["flags"]) or "시장경보·VI 없음", "내관점": cfg["view"] or "(입력 없음)"}
+    if info and info.get("cap"):
+        facts["종목정보"] = {"업종": info["sector"], "시가총액억원": round(info["cap"] / 1e8), "PER": info["per"], "PBR": info["pbr"], "신용잔고율%": info["creditRate"]}
+    chart = dict(facts)
+    facts["뉴스"] = "받지 못함" if news is None else [f"{datetime.fromtimestamp(x['at'] / 1000, KST):%Y-%m-%d} {x['title']} ({x['source']})" for x in news]
+    facts["투자자순매수"] = {"열": "일자,외국인,기관,개인,프로그램 (주)", "값": [[r["date"], r["foreign"], r["inst"], r["person"], r["program"]] for r in flow[:10]]} if flow else "받지 못함"
+    items = [{"who": "scout", "stance": "찬성", "conf": None, "text": "\n".join([f"조건검색에 맞음 · {'회복 · 재진입' if a['recovery'] else '준비된 돌파'} · 종가 기준", f"단계 {ENG_PHASE[a['phase']]} · 준비 점수 {a['quality']}",
+              f"구조 지지 {won(a['support'])}원 ({(a['support'] / b['c'] - 1) * 100:+.2f}%)", f"20일 평균 거래대금 {b['value20']:.1f}억"])}]
+    said = lambda: [{"직원": STAFF_ROLE[o["who"]], "의견": o["stance"] or "없음", "확신": o["conf"], "내용": o["text"]} for o in items if not o.get("error")]
+
+    def ask(who, data):
+        with _staff_lock:
+            d = _staff_read()
+        if not (d.get("duty") or {}).get("on"):
+            raise DutyStop
+        notes = [n for n in d["notes"] if n["on"] and n["who"] == who][:12]
+        if notes:
+            data = {**data, "업무수첩": {"대표지시": [n["text"] for n in notes if n["kind"] == "boss"], "교훈": [n["text"] for n in notes if n["kind"] != "boss"]}}
+        try:
+            r = ai_ask("staff_" + who, data, "", cfg["provider"], "", "")
+            items.append({"who": who, **staff_parse(r["text"]), "model": r["model"], "notes": [n["id"] for n in notes]})
+        except Exception as err:
+            items.append({"who": who, "stance": "", "conf": None, "text": "", "error": str(err)})
+    ask("chart", chart)
+    ask("flow", {k: facts[k] for k in ("종목", "코드", "현재가", "기준일", "당일거래량배수", "종목상태", "종목정보", "투자자순매수", "뉴스", "내관점") if k in facts})
+    if all(o.get("error") for o in items[1:]):
+        raise RuntimeError(items[1]["error"])
+    ask("risk", {**facts, "앞선의견": said()})
+    ask("lead", {**facts, "직원의견": said(), "직원성적": {STAFF_ROLE[w]: staff_score(meetings, w) for w in STAFF_WHO[:4]}})
+    now = datetime.now(KST)
+    return {"id": secrets.token_hex(8), "at": now.strftime("%Y-%m-%d %H:%M:%S"), "day": now.strftime("%Y%m%d"), "code": code, "name": name, "price": b["c"], "auto": duty.key, "items": items}
+
+
+DUTY = Duty()
+
+
+def staff_duty(req):
+    """상시 근무 상태와 켜기·끄기. 화면에서 켤 때의 조건 수치와 관점을 같이 받아 둠"""
+    with _staff_lock:
+        d = _staff_read()
+        duty = {**DUTY_DEFAULT, **(d.get("duty") or {})}
+        if "on" in req:
+            on = req["on"] is True
+            if on:
+                provider = "claude" if req.get("provider") == "claude" else "gemini"
+                if not duty_ai(provider):
+                    raise RuntimeError("PC 중계기에 저장된 AI 키가 없습니다. 연결 파일로 키를 먼저 저장하세요")
+                sig = req.get("signal") if isinstance(req.get("signal"), dict) else {}
+                value = _num(req["minValue"]) if "minValue" in req else None
+                duty.update(limit=req.get("limit") if req.get("limit") in (3, 5, 10, 20) else 5, provider=provider, view=_staff_text(req.get("view"), 600),
+                            minValue=10 if value is None or not 0 <= value <= 100000 else value,
+                            signal={k: float(sig[k]) for k in SIG_DEFAULT if isinstance(sig.get(k), (int, float)) and 0 <= sig[k] <= 120})
+            duty["on"] = on
+            d["duty"] = duty
+            _staff_write(d)
+        n = len(d["meetings"])
+    if "on" in req:
+        DUTY.status = "시작"
+        DUTY.wake.set()
+    return {"duty": {**{k: duty[k] for k in ("on", "limit", "provider", "minValue", "last")}, "status": DUTY.status if duty["on"] else "", "count": n}}
+
+
 def main():
     global APPKEY, APPSECRET
     if not DEMO and not (APPKEY and APPSECRET) and "--ask" in sys.argv:
@@ -2760,6 +3224,7 @@ def main():
     global RT
     RT = DemoRealtime() if DEMO else Realtime()
     RT.start()
+    DUTY.start()
     print(f"나무 PLUG 중계기 실행 중: http://{HOST}:{PORT}  {'[데모 모드 — 가짜 시세]' if DEMO else '[실제 시세]'}  · 실시간 체결·호가 포함")
     if os.environ.get("NH_BG"):   # 뒤에서 돌 때는 기록 파일(logs/bridge.log)에 토큰을 남기지 않음
         print(f"중계기 토큰: 끝 4자리 …{TOKEN[-4:]} (전체는 {TOKEN_FILE if not os.environ.get('BRIDGE_TOKEN') else '환경변수'})")

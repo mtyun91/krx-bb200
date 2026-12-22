@@ -24,7 +24,7 @@ function log(kind,code,reason,extra={}){state.log.unshift({id:crypto.randomUUID(
 function db(){if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{const r=indexedDB.open('krx-bars',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('bars'))r.result.createObjectStore('bars');};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});return dbPromise;}
 async function cached(code,mode=state.mode){try{const d=await db();return await new Promise(resolve=>{const r=d.transaction('bars').objectStore('bars').get(`${mode}:${code}`);r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>resolve(null);});}catch(_){return null;}}
 async function cache(code,data,mode){try{const d=await db();await new Promise((resolve,reject)=>{const tx=d.transaction('bars','readwrite');tx.objectStore('bars').put({bars:E.normalize(data.bars),name:data.name,saved:Date.now(),count:data.bars.length},`${mode}:${code}`);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}catch(_){notify('시세 캐시 저장 실패 — 현재 화면에서는 계속 볼 수 있습니다.');}}
-const ALLOWED=new Set(['/health','/krx/master','/krx/daily','/krx/chart','/krx/book','/trade/status','/trade/balance','/trade/orders','/trade/capacity','/trade/arm','/trade/order','/trade/modify','/trade/cancel','/ai/ask','/news','/rt/subscribe','/ai/stt','/ai/tts','/krx/info','/krx/flow','/krx/trades','/trade/pnl','/trade/history','/update/check','/update/apply','/staff/list','/staff/add','/staff/settle','/staff/note']);
+const ALLOWED=new Set(['/health','/krx/master','/krx/daily','/krx/chart','/krx/book','/trade/status','/trade/balance','/trade/orders','/trade/capacity','/trade/arm','/trade/order','/trade/modify','/trade/cancel','/ai/ask','/news','/rt/subscribe','/ai/stt','/ai/tts','/krx/info','/krx/flow','/krx/trades','/trade/pnl','/trade/history','/update/check','/update/apply','/staff/list','/staff/add','/staff/settle','/staff/note','/staff/duty']);
 let calls=0;   // 화면이 쓰는 시세·계좌 조회 수 — 실시간 조건검색은 이것이 비었을 때만 조회
 async function bridge(path,body){if(!ALLOWED.has(path))throw Error('허용되지 않은 중계기 요청입니다');const c=state.connection;if(!c.token)throw Error('중계기를 먼저 연결하세요');const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),path==='/health'?8000:90000),counted=/^\/(krx|trade)\//.test(path);if(counted)calls++;
  try{const r=await fetch(c.url+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','X-Bridge-Token':c.token},body:body?JSON.stringify(body):undefined,signal:ctrl.signal});const d=await r.json();if(!r.ok){const er=Error(d.error||`시세 오류 ${r.status}`);er.rejected=d.rejected===true;throw er;}return d;}catch(e){if(e.name==='AbortError')throw Error('중계기 응답 지연 — 다시 시도하세요');throw e;}finally{clearTimeout(timer);if(counted)calls--;}}
@@ -396,7 +396,7 @@ function aiShow(){const code=state.selected,k=code+'|'+aiLens,o=aiOut[k];$('aiTi
  document.querySelectorAll('[data-lens]').forEach(b=>b.classList.toggle('active',b.dataset.lens===aiLens));
  $('aiOut').innerHTML=aiBusy.has(k)?'<div class="ai-wait">분석 중…</div>':o?.error?`<div class="error">${esc(o.error)}</div>`:o?`<div class="ai-text">${esc(o.text)}</div>`:'<div class="ai-wait">분석을 누르세요</div>';
  $('aiMeta').textContent=o?.model?`${o.model}${o.cached?' · 저장된 결과':''} · ${new Date((o.at||0)*1000).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}`:'';
- const n=aiNews[code];$('aiNews').innerHTML=`<h3>뉴스</h3>${!n?'<p class="muted">불러오는 중…</p>':n.error?`<p class="error">${esc(n.error)}</p>`:n.items.length?n.items.map(x=>`<a href="${esc(/^https?:/.test(x.link)?x.link:'#')}" target="_blank" rel="noopener noreferrer"><b>${esc(x.title)}</b><small>${esc(x.source||'')} ${x.at?new Date(x.at*1000).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'}):''}</small></a>`).join(''):'<p class="muted">최근 7일 뉴스 없음</p>'}`;}
+ const n=aiNews[code];$('aiNews').innerHTML=`<h3>뉴스</h3>${!n?'<p class="muted">불러오는 중…</p>':n.error?`<p class="error">${esc(n.error)}</p>`:n.items.length?n.items.map(x=>`<a href="${esc(/^https?:/.test(x.link)?x.link:'#')}" target="_blank" rel="noopener noreferrer"><b>${esc(x.title)}</b><small>${esc(x.source||'')} ${x.at?new Date(x.at).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'}):''}</small></a>`).join(''):'<p class="muted">최근 7일 뉴스 없음</p>'}`;}
 async function aiLoadNews(code){if(aiNews[code]&&!aiNews[code].error)return aiNews[code];try{const r=await bridge('/news',{q:name(code),n:15});aiNews[code]={items:(r.items||[]).slice(0,15)};}catch(e){aiNews[code]={items:[],error:e.message};}if(state.selected===code)aiShow();return aiNews[code];}
 async function aiRun(force){const code=state.selected,lens=aiLens,k=code+'|'+lens;if(!code||aiBusy.has(k))return;if(aiOut[k]&&!force&&!aiOut[k].error){aiShow();return;}
  try{localStorage.setItem(AI_VIEW,$('aiView').value.trim().slice(0,600));}catch(_){}
@@ -404,19 +404,19 @@ async function aiRun(force){const code=state.selected,lens=aiLens,k=code+'|'+len
  if(!cfg.ready){aiOut[k]={error:AI_NEED};aiShow();return;}
  const facts=aiHide(aiFacts(code));if(!facts){aiOut[k]={error:'시세를 먼저 불러오세요'};aiShow();return;}
  aiBusy.add(k);aiShow();
- try{const n=await aiLoadNews(code);if(lens!=='lens_chart')facts.뉴스=(n.items||[]).map(x=>`${x.at?new Date(x.at*1000).toISOString().slice(0,10):''} ${x.title} (${x.source||''})`);
+ try{const n=await aiLoadNews(code);if(lens!=='lens_chart')facts.뉴스=(n.items||[]).map(x=>`${x.at?new Date(x.at).toISOString().slice(0,10):''} ${x.title} (${x.source||''})`);
   const r=await bridge('/ai/ask',{purpose:lens,facts,provider:cfg.provider,key:cfg.key,model:cfg.model});aiOut[k]=r;log('AI 분석',code,AI_TABS[lens]);}
  catch(e){aiOut[k]={error:e.message};}finally{aiBusy.delete(k);if(state.selected===code&&$('aiDialog').open)aiShow();}}
 // ── 직원 회의 (app/staff.js) — 직원마다 맡은 자료만 보냄. 읽기 전용
 async function staffFacts(code){await loadCode(code,true);refreshBars(code);const all=aiHide(aiFacts(code)),d=state.data[code],a=d?.analysis.at(-1);if(!all||!a)throw Error('시세를 불러오지 못했습니다');
  const [news,flow]=await Promise.all([aiLoadNews(code),bridge('/krx/flow',{code}).catch(()=>null)]);
- all.뉴스=news.error?'받지 못함':news.items.map(x=>`${x.at?new Date(x.at*1000).toISOString().slice(0,10):''} ${x.title} (${x.source||''})`);
+ all.뉴스=news.error?'받지 못함':news.items.map(x=>`${x.at?new Date(x.at).toISOString().slice(0,10):''} ${x.title} (${x.source||''})`);
  all.투자자순매수=flow?.items?.length?{열:'일자,외국인,기관,개인,프로그램 (주)',값:flow.items.slice(0,10).map(r=>[r.date,r.foreign,r.inst,r.person,r.program])}:'받지 못함';
  const {뉴스,투자자순매수,...chartOnly}=all,hit=scan.rows.find(r=>r.code===code),near=scan.near().find(r=>r.code===code),b=d.bars.at(-1),sup=a.support>0?`구조 지지 ${money(a.support)}원 (${pct((a.support/b.c-1)*100)})`:'';
  const lines=[a.signal?`조건검색에 맞음 · ${a.recovery?'회복 · 재진입':'준비된 돌파'}${hit?.at?' · '+hit.at+' 포착':''}`:near?`조건에 가까움 · 약 ${near.gap}% 위에서 맞음`:'지금은 조건검색에 맞지 않음',`단계 ${E.PHASES[a.phase]?.name||'—'}${a.context?` · 준비 점수 ${Math.round(a.context.quality)}`:''}`,sup,b.value20?`20일 평균 거래대금 ${b.value20.toFixed(1)}억`:''].filter(Boolean);
  return {price:price(code),scout:{stance:a.signal?'찬성':'중립',conf:null,text:lines.join('\n')},chart:chartOnly,all,
   flow:{종목:all.종목,코드:code,현재가:all.현재가,기준일:all.기준일,당일거래량배수:all.당일거래량배수,종목상태:all.종목상태,종목정보:all.종목정보,투자자순매수,뉴스,내관점:all.내관점}};}
-const staff=PartisanStaff.create({request:bridge,escape:esc,money,name,notify,now,mode:()=>state.mode,connected:()=>state.connection.ok,ai:()=>aiPick(),need:AI_NEED,facts:staffFacts,
+const staff=PartisanStaff.create({request:bridge,escape:esc,money,name,notify,now,mode:()=>state.mode,connected:()=>state.connection.ok,ai:()=>aiPick(),need:AI_NEED,facts:staffFacts,setup:async()=>({provider:(await aiPick()).provider,minValue:state.settings.minValue,signal:SG?SG.params(state.settings):{},view:aiView()}),
  targets:()=>[['차트 종목',[state.selected]],['조건검색 포착',scan.rows.map(r=>r.code)],['보유',holdings().map(q=>q.code)],['관심 종목',state.watch]]});
 // ── AI 대화 — 차트 옆 대화창(글·음성). 종목마다 이어 가고, 지금 보는 차트 화면·봉·지표를 같이 보냄. 차트 설정은 바꿀 수 있지만 주문은 하지 않음
 const ASK_KEY='partisan.v2.ask',ASKCFG_KEY='partisan.v2.askcfg';let askCtrl=null,askLive=null;
@@ -469,7 +469,7 @@ async function askSend(text,opt={}){const code=state.selected,q=String(text??$('
   if(r.next){await select(r.next.code);askShow();if(r.next.ask&&!opt.again&&state.selected===r.next.code&&(!talk||voice.on)){askSend(r.next.ask,{again:true});return;}}
   if(talk)voice.feed(t||'바꿨습니다.',true);};
  try{if(!state.connection.ok)throw Error('시세 연결 후 물어볼 수 있습니다');const c=await aiPick();if(!c.ready)throw Error(AI_NEED);
-  const facts=askFacts(code),image=chartShot();try{facts.뉴스=((await aiLoadNews(code)).items||[]).map(x=>`${x.at?new Date(x.at*1000).toISOString().slice(0,10):''} ${x.title}`);}catch(_){}
+  const facts=askFacts(code),image=chartShot();try{facts.뉴스=((await aiLoadNews(code)).items||[]).map(x=>`${x.at?new Date(x.at).toISOString().slice(0,10):''} ${x.title}`);}catch(_){}
   const n=state.connection,r=await fetch(n.url+'/ai/ask',{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json','X-Bridge-Token':n.token},body:JSON.stringify({purpose:'lens_ask',question:q,facts,history:past,stream:true,fast:talk,provider:c.provider,key:c.key,model:c.model,...(image?{image}:{})})});
   if(!r.headers.get('content-type')?.includes('event-stream')){const d=await r.json();if(!r.ok||!d.text)throw Error(d.error||'답을 받지 못했습니다');await finish(d.text);return;}
   const reader=r.body.getReader(),dec=new TextDecoder();let buf='',end=null,raw='';

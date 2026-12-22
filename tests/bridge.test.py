@@ -210,6 +210,92 @@ for bad in ({"op": "boss", "who": "x", "text": "a"}, {"op": "boss", "who": "lead
 # 1.67 기록(수첩 없음)도 그대로 읽음
 old = json.load(open(B.STAFF_FILE)); old.pop("notes"); json.dump({**old, "version": 1}, open(B.STAFF_FILE, "w"))
 assert B.staff_list()["notes"] == [] and len(B.staff_list()["items"]) == 4
+# 상시 근무: 장 마감 뒤 조건검색 → 품질 높은 순으로 하루 한도까지 회의. 주문 함수는 부르지 않음
+from datetime import datetime
+import subprocess
+os.remove(B.STAFF_FILE)
+at = lambda s: datetime.strptime(s, "%Y%m%d %H:%M").replace(tzinfo=B.KST)
+assert [B.duty_session(at(x)) for x in ("20261105 08:49", "20261105 08:50", "20261105 15:39", "20261105 15:40", "20261107 12:00", "20261109 07:00")] == ["20261104", None, None, "20261105", "20261106", "20261106"]
+rows = json.loads(subprocess.check_output(["node", "-e", "process.argv=['node','x'];const l=console.log;console.log=()=>{};const {fixtures}=require('./tests/engine.test.cjs');l(JSON.stringify(fixtures(701)))"], cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).decode().strip().splitlines()[-1])
+KEY = rows[-1]["t"]
+D0 = at(KEY + " 16:00") if at(KEY + " 16:00").weekday() < 5 else None
+assert D0
+B._last_call = 0
+names = [["000001", "가", "코스피"], ["000002", "나", "코스닥"], ["000003", "정지", "코스피"], ["000004", "무신호", "코스피"], ["000005", "KODEX 200", "ETF"], ["000006", "오류", "코스피"], ["000007", "다", "코스피"]]
+B.krx_master = lambda: {"items": names}
+flat = [{**b, "o": 100, "h": 101, "l": 99, "c": 100} for b in rows]
+loads, asks, orders, real_ask = [], [], [], B.ai_ask
+
+
+def daily(code, n):
+    loads.append(code)
+    if code == "000006":
+        raise RuntimeError("없음")
+    return {"bars": rows[:-1] if code == "000003" else flat if code == "000004" else rows, "quote": {}}
+
+
+B.nh_daily = daily
+B.news_search = lambda q, n: [{"title": "가상 뉴스", "source": "가상", "at": 1793000000000}]
+B.quote_info = lambda c: {"flags": [], "cap": 1e12, "sector": "가상", "per": 1, "pbr": 1, "creditRate": 1}
+B.quote_flow = lambda c: boom(RuntimeError("x"))(0)
+for k in [k for k in dir(B) if k.startswith("trade_") and callable(getattr(B, k))]:
+    setattr(B, k, lambda *a, _k=k, **kw: orders.append(_k))
+B.ai_ask = lambda purpose, facts, q, provider, key, model: (asks.append((purpose, facts)), {"text": "의견: 찬성 · 확신 4\n글", "model": "m"})[1]
+duty = B.Duty()
+assert duty.step(D0) == 30 and not loads, "켜기 전에는 아무것도 하지 않음"
+B.duty_ai = lambda p: False
+try:
+    B.staff_duty({"on": True}); raise SystemExit("AI 키 없이 켜지면 안 됨")
+except RuntimeError as err:
+    assert "AI 키" in str(err)
+B.duty_ai = lambda p: True
+r = B.staff_duty({"on": True, "limit": 3, "minValue": 0, "view": "지지 우선", "signal": {"brkLook": 30, "x": 1}})["duty"]
+assert r["on"] and r["limit"] == 3 and r["minValue"] == 0 and r["provider"] == "gemini"
+assert B._staff_read()["duty"]["signal"] == {"brkLook": 30.0}
+B.staff_note({"op": "boss", "who": "chart", "text": "지시"})
+assert duty.step(at(KEY + " 10:00")) == 30 and not loads and duty.status == "장 마감 뒤 시작", "장중에는 조회하지 않음"
+B._staff_write({**B._staff_read(), "duty": {**B._staff_read()["duty"], "limit": 1}})
+for _ in range(20):
+    duty.step(D0)
+got = B.staff_list()["items"]
+assert loads.count("000006") == 2 and "000005" not in loads and loads.count("000003") == 1
+assert len(got) == 1 and got[0]["auto"] == KEY and got[0]["code"] == "000001" and [o["stance"] for o in got[0]["items"]] == ["찬성"] * 5
+assert [a[0] for a in asks] == ["staff_chart", "staff_flow", "staff_risk", "staff_lead"]
+chart, flow, risk, lead = [a[1] for a in asks]
+assert chart["업무수첩"]["대표지시"] == ["지시"] and "뉴스" not in chart and "거래량 돌파" in chart["정밀신호"] and chart["내관점"] == "지지 우선"
+assert flow["투자자순매수"] == "받지 못함" and flow["뉴스"][0].startswith("2026-10-2") and "최근30봉" not in flow
+assert len(risk["앞선의견"]) == 3 and len(lead["직원의견"]) == 4 and lead["직원성적"]["차트"] == "표본 부족" and "보지 않음" in lead["보유"]
+json.dumps(lead)
+d = B.staff_duty({})["duty"]
+assert d["last"] == f"{KEY[4:6]}.{KEY[6:]} 포착 3 · 회의 1 · 조회 실패 1" and d["count"] == 1
+n = len(loads)
+assert B.Duty().step(D0) == 60 and len(loads) == n, "끝난 거래일은 중계기를 다시 켜도 반복하지 않음"
+# 최근 7일 안에 회의한 종목은 건너뜀 · AI가 계속 막히면 세 번 뒤 그날은 그만 · 근무를 끄면 회의를 남기지 않음
+st = B._staff_read(); st["duty"].update(done="", limit=5); st["meetings"][0]["day"] = KEY; B._staff_write(st)
+B.ai_ask = lambda *a: boom(RuntimeError("한도"))(0)
+duty = B.Duty()
+waits = [duty.step(D0) for _ in range(12)]
+assert waits.count(600) == 2 and "중단: 한도" in B.staff_duty({})["duty"]["last"] and len(B.staff_list()["items"]) == 1
+st = B._staff_read(); st["duty"]["done"] = ""; B._staff_write(st)
+B.ai_ask = lambda *a: (B.staff_duty({"on": False}), {"text": "의견: 찬성", "model": "m"})[1]
+duty = B.Duty()
+for _ in range(12):
+    duty.step(D0)
+assert len(B.staff_list()["items"]) == 1 and not B.staff_duty({})["duty"]["on"]
+# 휴장이면 회의 없이 끝 · 시세가 끊기면 기다렸다가 이어서
+B.staff_duty({"on": True, "minValue": 0})
+B.krx_master = lambda: {"items": [[f"{k:06d}", "가", "코스피"] for k in range(40)]}
+B.nh_daily = lambda c, n: {"bars": rows[:-1], "quote": {}}
+duty = B.Duty()
+for _ in range(31):
+    duty.step(D0)
+assert B.staff_duty({})["duty"]["last"].endswith("휴장")
+st = B._staff_read(); st["duty"]["done"] = ""; B._staff_write(st)
+B.nh_daily = lambda c, n: boom(RuntimeError("끊김"))(0)
+duty = B.Duty()
+assert [duty.step(D0) for _ in range(5)][-1] == 300 and "시세 연결 대기" in duty.status and len(duty.todo) == 40
+assert orders == [], "상시 근무는 주문·계좌 함수를 부르지 않음"
+B.ai_ask = real_ask
 open(B.STAFF_FILE, "w").write("{broken")
 try:
     B.staff_add({**meet, "id": "m4"}); raise SystemExit("깨진 파일 오류가 나야 함")
