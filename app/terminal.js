@@ -2,7 +2,7 @@
 (function(root){'use strict';
 root.PartisanTerminal=function(h){
  const $=id=>document.getElementById(id),esc=h.escape,money=h.money;
- let status=null,balance=null,orders=[],updated='',draft=null,readyAt=0,busy=false,refreshing=false,epoch=0,locked=false;
+ let status=null,balance=null,orders=[],updated='',draft=null,readyAt=0,busy=false,refreshing=null,epoch=0,locked=false;
  let side='BUY',modOrder=null,capacity=null,capKey='',capTimer=0,book=null,bookTimer=0,bookBusy=false;
  const pendingKey=()=>`partisan.execution.pending:${h.identity()}:${status?.env||''}:${status?.acct||''}`;
  const notice=text=>$('brokerNotice').textContent=text;
@@ -105,8 +105,10 @@ root.PartisanTerminal=function(h){
   else if(book?.code!==c){book=null;renderBook();}
   bookTimer=setTimeout(loadBook,3000);
  }
- async function refresh(){
-  if(refreshing||!h.connected())return false;refreshing=true;const version=epoch;
+ // 조회가 겹치면 앞 조회가 끝난 뒤 새로 조회 (체결 통보로 조회가 잦아져도 주문 확인이 실패하지 않게)
+ async function refresh(){while(refreshing)await refreshing;if(!h.connected())return false;const run=refreshOnce();refreshing=run;try{return await run;}finally{if(refreshing===run)refreshing=null;}}
+ async function refreshOnce(){
+  const version=epoch;
   try{
    const s=await h.request('/trade/status',{});if(version!==epoch)return false;status=s;
    locked=!!localStorage.getItem(pendingKey());
@@ -119,7 +121,6 @@ root.PartisanTerminal=function(h){
    }else{balance=null;orders=[];notice(s.acctMsg||'실계좌 미연결 · 윈도우: 윈도우_실계좌_연결.bat 을 한 번 실행하세요 · 맥: 맥에서_실행.command --trade');}
    render();return true;
   }catch(e){if(version===epoch){status=null;balance=null;orders=[];notice('계좌 조회 실패 · '+e.message);render();}return false;}
-  finally{refreshing=false;}
  }
  function confirm(kind,title,details,payload={}){
   draft={kind,payload,identity:h.identity(),epoch,env:status?.env,acct:status?.acct};readyAt=Date.now()+1500;
@@ -162,8 +163,8 @@ root.PartisanTerminal=function(h){
    if(!status?.armed)throw Error('주문 허용 상태에서 정정할 수 있습니다.');
    confirm('modify','주문 가격 정정',`${status.envName} · 계좌 ${status.acct}\n주문 #${o.no} · ${o.name||o.code}\n미체결 ${money(o.open)}주 · ${money(o.price)}원 → ${money(price)}원\n\n정정은 새 주문번호로 접수됩니다. 결과를 주문내역에서 확인하세요.`,{code:o.code,orderNo:o.no,price});return;
   }
-  const p=payload();validate(p);await h.quote(p.code);if(!h.fresh(p.code))throw Error('정규장 최신 시세가 없습니다.');
-  confirm('order',status.env==='live'?`실제 자금 ${p.credit?'신용 ':''}주문 확인`:`${status.envName} 주문 확인`,describe(p),p);
+  const p=payload();validate(p);await h.quote(p.code);if(!h.fresh(p.code))throw Error('정규장 최신 시세가 없습니다.');const warn=await h.status(p.code);
+  confirm('order',status.env==='live'?`실제 자금 ${p.credit?'신용 ':''}주문 확인`:`${status.envName} 주문 확인`,describe(p)+(warn?`\n\n${warn}`:''),p);
  }catch(e){h.notify(e.message);}finally{busy=false;render();updateConfirm();}}
  async function submit(e){
   e.preventDefault();if(busy||!draft||Date.now()<readyAt||!$('brokerRead').checked||!$('brokerReason').value.trim())return;

@@ -1,7 +1,7 @@
 (function(root){'use strict';
 // 중계기 실시간 스트림(/rt/stream) 수신 · 구독(/rt/subscribe). 끊기면 3초 뒤 다시 붙고, 40초 동안 아무 신호가 없으면 끊긴 것으로 보고 다시 붙음.
 class LiveFeed{
- // h: {connection():{ok,url,token}, wanted():{codes,book}, subscribe(body):Promise, tick(m), book(m), status()}
+ // h: {connection():{ok,url,token}, wanted():{codes,book}, subscribe(body):Promise, tick(m), book(m), notice(m), status()}
  constructor(h){this.h=h;this.gen=0;this.stream=false;this.connected=false;this.msg='';this.key='';this.sent=0;this.last=0;this.client='w'+Math.random().toString(36).slice(2,12);
   setInterval(()=>{if(this.ctrl&&this.last&&Date.now()-this.last>40000)this.ctrl.abort();if(this.stream&&Date.now()-this.sent>60000)this.subscribe(true);},5000);}
  start(){this.stop();const gen=++this.gen;this.loop(gen);}
@@ -20,6 +20,7 @@ class LiveFeed{
  }
  message(m){if(m.type==='status'){this.connected=!!m.connected;this.msg=m.msg||'';this.h.status();}
   else if(m.type==='book')this.h.book(m);
+  else if(m.type==='fill'||m.type==='order')this.h.notice?.(m);   // 내 계좌 체결·주문 통보
   else if(m.type==='tick'&&m.price>0&&(!m.mkt||m.mkt==='1'))this.h.tick(m);}   // 정규장 체결만
  subscribe(force){if(!this.stream)return;clearTimeout(this.timer);this.timer=setTimeout(async()=>{const w=this.h.wanted(),key=JSON.stringify(w);if(!force&&key===this.key)return;this.key=key;this.sent=Date.now();try{await this.h.subscribe({...w,client:this.client});}catch(_){this.key='';}},300);}
 }

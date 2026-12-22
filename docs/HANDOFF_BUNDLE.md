@@ -6,14 +6,20 @@
 
 - `partisan_investment.html`: 새 화면 뼈대, 외부 의존성 없는 클래식 스크립트 로딩.
 - `app/engine.js`: 순수 함수 기반 지표·구조 분석·회복/재진입·보유 관리·위험 수량·백테스트. 브라우저/Node 공용.
-- `app/chart.js`: Canvas 차트, 인과적인 구간 설명, 봉 선택, 드래그 구간 기록.
-- `app/app.js`: 시세 조회, 전체 시장 검색 제어, 독립 모의 장부, 결재, IndexedDB, UI 이벤트.
+- `app/chart.js`: 분석 차트(Canvas). 인과적인 구간 설명, 봉 선택, 드래그 구간 기록.
+- `app/tvchart.js` + `app/vendor/lightweight-charts.standalone.production.js`: 기본 차트. TradingView Lightweight Charts(Apache-2.0, 라이선스 파일 동봉)에 우리 시세·신호를 그림. 차트 위 "TradingView에서 열기"는 tradingview.com의 KRX 종목을 엶.
+- `tradingview/파르티잔_BB200.pine`: 엔진 진입 규칙의 Pine Script 판(쌍바닥 생략). 엔진 규칙을 바꾸면 이 파일도 맞춘다. 안내는 `tradingview/안내.md`.
+- `app/indicators.js`: 두 차트가 같이 쓰는 봉 주기 묶기(N분·주·월)와 보조지표(이평·지수이평·그물망·볼린저·엔벨로프·일목·VWAP·거래량·RSI·MACD·스토캐스틱·CCI·OBV·ATR·이격도) 계산·설정(`partisan.v2.chartind`). 화면 표시용이며 전략 판단은 engine.js 만 쓴다.
+- `app/voice.js`: 음성 대화(듣기 → 묻기 → 읽기 → 다시 듣기, 끊고 말하기).
+- `app/realtime.js`: `/rt/stream` 수신과 `/rt/subscribe` 구독(기기별 목록은 중계기가 합침, 최대 30종목). 반영은 app.js `liveTick`·`liveFlush`, 체결이 없을 때 3초 조회는 `livePoll`.
+- `app/app.js`: 시세 조회, 전체 시장 검색 제어, 실계좌 잔고 연동(관찰 종목·차트 선·전략 안건), 안건→주문창, IndexedDB, UI 이벤트.
 - `app/screener.js`: 엄격한 진입 신호 후보 추출, 시장·이름·유형 필터와 정렬.
 - `app/terminal.js`: 기존 중계기를 통한 계좌·주문 조회, 매번 확인하는 지정가 주문/취소, 주문 허용/정지. 실계좌 자동 주문은 아직 연결하지 않았다.
+- `app/desk.js`: 종목 상태(시장경보·VI)·수급·체결 목록, 당일 실현손익·기간 체결 내역, 체결 알림(주문별 누적 체결 비교), 가격 알림. 조회와 알림만 하며 주문 경로가 없다.
 - `app/cases.js`: 보존된 여섯 참고 설명. 현재 UI에서 로드하지 않는다. 기본 관심종목은 비어 있다.
 - `app/worker.js`: 백테스트 전용 Worker.
 - `app/style.css`: 반응형 화면. 빌드·CDN 없음.
-- `nh_bridge.py`, `nh_bridge_core.py`: 기존 중계기. 이번 재작성에서 변경하지 않았다.
+- `nh_bridge.py`, `nh_bridge_core.py`: 중계기(시세·주문·실시간 스트림·AI 질문).
 
 ## 2. 실행·검증
 
@@ -25,6 +31,8 @@
 - 가상 중계기 결재 흐름: `npm run test:trading`
 - 브라우저 테스트는 모든 중계기 응답을 가로채 가짜 응답으로 시험한다. 실제 중계기·계좌를 시험에 쓰지 않는다.
 - 테스트 스크린샷은 `work/test-output/`에 저장한다. `PLAYWRIGHT_MODULE`, `PLAYWRIGHT_BROWSERS_PATH` 환경변수로 기존 설치를 사용할 수 있다.
+- 실시간·봉 주기·지표·Claude 대화: `npm run test:live`
+- 체결 알림·종목 정보·손익·가격 알림: `npm run test:desk`, 중계기 조회·통보: `npm run test:bridge`
 - 조건검색: `npm run test:screener`
 - HTS 통합: `npm run test:hts` (모든 증권사 응답을 가로채며 실제 요청 없음)
 - 함수 지도: `python tools/make_handoff.py`
@@ -37,20 +45,29 @@
 
 ## 4. 지켜야 할 규칙
 
-1. 증권 앱키·시크릿·계좌번호는 사용자가 기존 실행기에만 입력한다. AI가 읽거나 기록하지 않는다.
-2. AI가 실제 주문을 넣지 않는다. 새 주문 화면은 사용자가 직접 사용할 기능이며 개발 검증은 가상 응답만 사용한다. 실주문은 `app/terminal.js`의 확인·지연·최신 시세·한도·비상정지 흐름을 유지한다. 응답 미확인은 자동 재전송하지 않고 재접속 후에도 잠금을 유지한다. 실계좌 무인 자동 주문은 아직 구현되지 않았다.
-3. 새 모의매매도 매수·매도 모두 매번 사용자 결재를 거친다. 읽음 확인·이유·1.5초 지연·최신 시세 재검사를 생략하지 않는다. 자동 관찰은 자동 체결이 아니다.
-4. 토큰은 새 화면 메모리에만 둔다. 저장·내보내기·로그·git에 토큰이나 키를 넣지 않는다.
+1. 증권 앱키·시크릿·계좌번호는 사용자가 기존 실행기에만 입력한다. AI가 읽거나 기록하지 않는다. 사용자가 저장을 고르면 실행기가 OS 암호화(윈도우 DPAPI → 사용자 폴더 `.partisan_keys`, 맥 키체인)로만 저장한다(2026-12-21 사용자 결정). 저장소 안·로그·화면에 값을 남기지 않는다.
+2. AI가 실제 주문을 넣지 않는다. 새 주문 화면은 사용자가 직접 사용할 기능이며 개발 검증은 가상 응답만 사용한다. 실주문은 `app/terminal.js`의 확인·지연·최신 시세·한도·비상정지 흐름을 유지한다. 응답 미확인은 자동 재전송하지 않고 재접속 후에도 잠금을 유지한다. 자동 매매는 최종 목표이며 기능 자리(전략 · 보유 화면의 스위치)는 두되 꺼진 상태로 개발한다. 사용자가 켜라고 하기 전에는 자동 주문 경로를 연결하지 않는다(2026-12-21 사용자 결정).
+3. 모의투자는 없앴다(2026-12-21 사용자 결정). 모의 장부·모의 체결·나무증권 모의투자 서버를 다시 넣지 않는다. 전략 안건은 실계좌 주문창으로 넘기기만 하고, 주문은 주문창의 읽음 확인·이유·1.5초 지연·최신 시세 재검사를 거친다. 자동 관찰은 자동 주문이 아니다. 예전 모의 기록(localStorage)은 지우지 않고 쓰지 않는다.
+4. 중계기 토큰은 사용자가 "이 기기에서 기억"을 켠 경우에만 그 브라우저 localStorage `partisan.v2.bridge`에 두고, 끄면 지운다(2026-12-21 사용자 결정). 내보내기·로그·git에 토큰이나 키를 넣지 않는다.
 5. 기존 `krx_state.json`, 기존 localStorage 계좌·설정, 기존 서버 동기화는 건드리지 않는다. 새 저장소 `partisan.v2.real` / `partisan.v2.demo`를 분리한다. 일봉 캐시 `krx-bars`는 재사용한다.
 6. 켜져 있는 사용자 중계기(8766)를 끄거나 재시작하지 않는다. 시험은 가상 응답 또는 별도 데모 포트로만 한다.
 7. 새 엔진은 인과적으로 계산한다. 확인에 필요한 오른쪽 봉이 아직 없으면 저점을 확정하지 않는다. 분봉 결과를 일봉 백테스트로 검증했다고 하지 않는다.
-8. GitHub 저장소는 비공개 유지. 작성자 이메일은 GitHub noreply. 작업을 마치면 검증 후 한국어 커밋·`git push`(main).
-9. 화면 버전은 pre-commit 훅이 올린다. 손으로 올리지 않는다.
+8. GitHub 저장소는 비공개 유지. 작성자 이메일은 GitHub noreply. 작업을 마치면 검증 후 한국어 커밋·`git push`(main). 사용자 결정(2026-12-21): 모든 작업은 GitHub(main)와 윈도우 PC 내 문서 폴더에 함께 반영한다. 그 폴더에 직접 접근할 수 있으면 거기서도 받고, 없으면 중계기의 5분 자동 받기와 `윈도우_GitHub_연결.bat`로 맞추도록 안내한다.
+9. 화면 버전과 업데이트 시각(한국 시각)은 pre-commit 훅이 `partisan_investment.html`과 `version.json`에 함께 적는다. 손으로 올리지 않는다. 화면은 1분마다 `version.json`을 확인해 버전이 바뀌면 스스로 새로고침한다(주문 확인 중·입력 중이면 미룸). 중계기는 폴더가 git에 연결돼 있으면 5분마다 main을 받는다.
 10. 사용자가 실제 운용 판단을 이해할 수 있도록 한국어로 근거·반대 근거·무효화 가격을 함께 보여준다. 수익이나 특정 패턴의 성공을 보장하지 않는다.
+11. 화면·버튼·안내 문구는 HTS처럼 기능을 그대로 말한다. 광고 문구·슬로건("다음 기회를 찾는 곳.", "가격보다 먼저, 흐름을 보세요."), "A보다, B" 식 대비 문구, 장식용 영어 라벨(MARKET SCREENER 등), 사용자에게 묻는 척하는 제목("지금 어떤 상황인가요?")을 쓰지 않는다. 제목은 메뉴 이름이나 내용 이름("조건검색", "현재 판단"), 빈 화면은 상태와 할 일("불러온 시세가 없습니다.")로 쓴다. 문서·커밋 메시지·답변도 같은 기준이다.
+
+12. 방향(2026-12-21 사용자 결정): 차트 기능은 TradingView(Lightweight Charts)를 따른다. 조건검색은 이 프로그램 안에서 계속 개발하고 차트와 연동한다. 나무증권 실계좌 잔고(보유 종목·평균가·미체결)를 관찰 종목·차트·전략 화면에 연동하고, 실계좌 연결은 `윈도우_실계좌_연결.bat`(실행기 `--link-account`)로 한다. 이체·출금 API는 나무 PLUG 명세(261218)에 없다. 넣지 않는다.
+13. 신용거래(2026-12-21 사용자 요청): 사용자는 주로 신용으로 거래한다. 주문창은 HTS처럼 호가(10단계) · 매수/매도/정정·취소 탭 · 현금/신용 구분 · 상환할 대출 건 · 지정가/시장가 · 가능 수량을 둔다. 신용 매수는 `creditBuy`(cfd_lon_cd `AA`), 신용 상환 매도는 `creditSell`(+대출일 `lon_dt`), 정정은 `modify`. 잔고는 대출 건별(대출일·만기·대출금), 계좌는 담보비율·대출금·미수금을 보여준다. 필드 이름의 정본은 https://www.nhplug.com/openapi-docs/krstock/llms-full.txt 이다. 추측한 필드로 주문을 만들지 않는다.
+14. AI 운영 방향(2026-12-21 사용자 결정): 이 프로그램의 핵심은 사람이 정한 규칙 하나를 기계적으로 따르는 시스템 트레이딩이 아니라, AI가 실시간 상황을 분석해 사용자가 고를 수 있는 선택지(가격·손절·목표·근거·무효 조건)를 제시하는 것이다. 종목 화면의 "AI 분석" 창은 종합·선택지/차트/뉴스/위험 탭으로 나눠 분석하고, 사용자가 적은 "내 관점"을 기준으로 한다(중계기 `ASK_PURPOSE`의 `lens_*`). 엔진의 수치 신호(`app/signals.js` 정밀 신호와 신호 성적표, 정의는 docs/STRATEGY.md)는 AI에 근거로 주는 재료다. AI 결과로 주문을 내지 않는다.
+15. 화면(2026-12-21 사용자 요청): 전체 검정 배경(남색 금지), 글꼴은 타자기 느낌 고정폭(나눔고딕코딩, `app/vendor/fonts`, OFL). 매매에 쓰지 않는 안내 문구·카드는 넣지 않는다.
+16. 차트·실시간·Claude 대화(2026-12-22 사용자 요청): 시세는 체결이 오는 대로 현재가·차트·관찰 목록·호가·잔고 평가에 반영한다. 분석 차트와 TradingView 차트는 봉 주기(직접 입력 1~390분 포함)와 지표 설정을 같이 쓴다. 지표는 차트 위 목록에서 바로 바꾼다. 차트 옆 `AI 대화`는 `lens_ask`로 묻는다.
+17. AI 연결과 음성 대화(2026-12-22 사용자 결정): 기본 AI는 Gemini API 무료 등급이고 Claude는 선택이다. 키는 `윈도우_제미나이_연결.bat`·`윈도우_클로드_연결.bat`에서만 입력한다. AI는 지금 보는 차트 그림을 함께 받고, `askRun`에 있는 차트 보기 설정(봉·지표·모양·가격선·종목)만 바꾼다. 이 목록에 주문·계좌 명령을 넣지 않는다. 음성은 `app/voice.js`(브라우저 인식·읽기 먼저, 안 되면 Gemini). `보유·잔고 보내기`를 끄면 데이터와 그림 모두에서 뺀다.
+18. 계좌 통보와 등록 한도(2026-12-22): 웹소켓은 체결·호가·통보를 합쳐 30건까지다(넘으면 오류 없이 끊김). `d2`·`d3` 통보는 계좌를 다시 조회하라는 신호로만 쓰고, 알림의 수량·가격은 주문내역 조회값으로 만든다. 통보 원문·계좌번호·사용자ID는 화면과 기록 창에 내보내지 않는다. `Realtime`의 이름은 파이썬 `threading.Thread` 내부 이름과 겹치면 안 된다(`_handle`이 겹쳐 3.13에서 실시간이 끊겼음).
 
 ## 5. 구현 원칙
 
-불필요 기능을 다시 얹지 않는다. 새 조건은 공통 엔진·시각화·모의 운용·백테스트의 적용 범위를 명시한다. 기본 규칙을 바꾸기 전에는 가설과 독립 검증을 분리하고 테스트한다. UI는 입력 중인 값을 주기 렌더링으로 지우지 않는다. 실제 시장 데이터가 없는 테스트는 반드시 가상 자료 검증이라고 보고한다.
+불필요 기능을 다시 얹지 않는다. 새 조건은 공통 엔진·시각화·실계좌 안건·백테스트의 적용 범위를 명시한다. 기본 규칙을 바꾸기 전에는 가설과 독립 검증을 분리하고 테스트한다. UI는 입력 중인 값을 주기 렌더링으로 지우지 않는다. 실제 시장 데이터가 없는 테스트는 반드시 가상 자료 검증이라고 보고한다.
 
 현재 HTS 안내: `docs/HTS.md`. 과거 문서의 “새 화면 실주문 없음”은 HTS 개편 이전 설명이다.
 
@@ -122,7 +139,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## partisan_investment.html
 
-36줄
+56줄
 
 
 ## app/engine.js
@@ -145,67 +162,132 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/app.js
 
-240줄
+528줄
 
 - `now`: 10
-- `notify`: 11
-- `name`: 12
-- `save`: 13
-- `load`: 14
-- `log`: 21
-- `db`: 22
-- `cached`: 23
-- `cache`: 24
-- `bridge`: 26
-- `installData`: 28
-- `loadCode`: 35
-- `loadMinutes`: 39
-- `minuteEvidence`: 40
-- `price`: 41
-- `equity`: 42
-- `activeAnalysis`: 43
-- `currentAnalysis`: 44
-- `entryCandidate`: 45
-- `phaseBadge`: 50
-- `renderWatch`: 51
-- `renderChart`: 54
-- `renderFlow`: 56
-- `renderDecision`: 57
-- `showMinuteSelection`: 72
-- `select`: 73
-- `page`: 74
-- `getFreshQuote`: 75
-- `inspect`: 77
-- `addAgenda`: 78
-- `evaluateCode`: 79
-- `evaluateAll`: 94
-- `renderPortfolio`: 95
-- `openApproval`: 101
-- `updateApproval`: 103
-- `executeApproval`: 104
-- `openAnnotation`: 112
-- `renderLab`: 113
-- `settingsDialog`: 117
-- `refreshWatch`: 119
-- `setMaster`: 120
-- `runResearch`: 121
-- `download`: 128
-- `sanitizeNote`: 129
-- `importFile`: 130
-- `connectDialog`: 135
-- `loadScreener`: 192
-- `saveScreener`: 193
-- `renderScreener`: 194
-- `cachedUniverse`: 204
-- `scanMarket`: 205
-- `clockTick`: 232
-- `init`: 235
+- `notify`: 12
+- `name`: 13
+- `save`: 14
+- `load`: 15
+- `log`: 23
+- `db`: 24
+- `cached`: 25
+- `cache`: 26
+- `bridge`: 28
+- `installData`: 30
+- `loadCode`: 37
+- `loadMinutes`: 42
+- `minuteEvidence`: 43
+- `price`: 44
+- `account`: 46
+- `holdings`: 48
+- `holding`: 52
+- `brokerCash`: 53
+- `equity`: 54
+- `holdPos`: 56
+- `heldPositions`: 59
+- `activeAnalysis`: 60
+- `currentAnalysis`: 61
+- `entryCandidate`: 62
+- `phaseBadge`: 67
+- `renderWatch`: 68
+- `saveTf`: 82
+- `renderTf`: 83
+- `view`: 86
+- `loadTf`: 88
+- `syncMinutes`: 93
+- `changeTf`: 95
+- `customTf`: 98
+- `setEngine`: 99
+- `chartOpts`: 100
+- `renderPrice`: 101
+- `renderChart`: 102
+- `applyCfg`: 108
+- `renderInd`: 109
+- `indPanel`: 111
+- `indOpen`: 113
+- `indMenu`: 115
+- `indStyle`: 116
+- `indAction`: 122
+- `renderFlow`: 131
+- `renderDecision`: 132
+- `select`: 147
+- `page`: 148
+- `getFreshQuote`: 149
+- `inspect`: 151
+- `addAgenda`: 152
+- `evaluateCode`: 153
+- `evaluateAll`: 168
+- `renderPortfolio`: 169
+- `toTicket`: 176
+- `ticket`: 178
+- `openAnnotation`: 179
+- `renderLab`: 180
+- `settingsDialog`: 184
+- `refreshWatch`: 186
+- `setMaster`: 187
+- `runResearch`: 188
+- `download`: 195
+- `sanitizeNote`: 196
+- `importFile`: 197
+- `remembered`: 202
+- `autoConnect`: 203
+- `connectDialog`: 204
+- `loadScreener`: 268
+- `saveScreener`: 269
+- `renderScreener`: 270
+- `cachedUniverse`: 280
+- `scanMarket`: 281
+- `liveTick`: 318
+- `refreshBars`: 331
+- `liveStatus`: 332
+- `liveFlush`: 335
+- `livePoll`: 342
+- `aiCfg`: 354
+- `aiView`: 355
+- `aiFacts`: 356
+- `aiOpen`: 368
+- `aiShow`: 369
+- `aiLoadNews`: 374
+- `aiRun`: 375
+- `aiPick`: 389
+- `aiHide`: 395
+- `askSave`: 396
+- `sideTab`: 397
+- `askSetup`: 398
+- `askShow`: 399
+- `askClear`: 403
+- `askFacts`: 404
+- `chartShot`: 410
+- `askSplit`: 412
+- `askRun`: 415
+- `askUndoRun`: 427
+- `askSend`: 428
+- `voiceToggle`: 452
+- `sigFresh`: 458
+- `sigStat`: 459
+- `signalSection`: 461
+- `sigTicket`: 470
+- `sigFacts`: 473
+- `runSignalReport`: 476
+- `renderSigReport`: 483
+- `sigParamsFill`: 493
+- `sigParamsDialog`: 494
+- `sigFormValues`: 495
+- `sigPreview`: 496
+- `brokerSync`: 499
+- `tradeLines`: 504
+- `updateTrade`: 509
+- `clockTick`: 511
+- `init`: 514
+- `showVersion`: 520
+- `checkUpdate`: 521
 
 ## app/chart.js
 
-59줄
+72줄
 
-- `FlowChart`: 2
+- `FlowChart`: 3
 
 ## app/worker.js
 
@@ -223,19 +305,68 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/terminal.js
 
-119줄
+249줄
 
-- `render`: 8
-- `refresh`: 21
-- `confirm`: 36
-- `updateConfirm`: 42
-- `validate`: 43
-- `review`: 57
-- `submit`: 63
-- `stop`: 94
-- `prepare`: 100
-- `amount`: 103
-- `reset`: 104
+- `dueSoon`: 15
+- `stats`: 16
+- `accountView`: 24
+- `live`: 31
+- `paintAccount`: 38
+- `liveBook`: 39
+- `paintBook`: 40
+- `render`: 41
+- `ticketView`: 54
+- `capView`: 72
+- `capQty`: 81
+- `loadCapacity`: 82
+- `renderBook`: 92
+- `loadBook`: 101
+- `refresh`: 109
+- `refreshOnce`: 110
+- `confirm`: 125
+- `updateConfirm`: 131
+- `refPrice`: 132
+- `estimate`: 133
+- `validate`: 134
+- `payload`: 152
+- `describe`: 157
+- `review`: 158
+- `submit`: 169
+- `stop`: 203
+- `setSide`: 209
+- `setCredit`: 210
+- `prepare`: 212
+- `amount`: 223
+- `reset`: 224
+
+## app/desk.js
+
+94줄
+
+- `fillDiff`: 6
+- `cleanAlerts`: 12
+- `PartisanDesk`: 14
+- `load`: 18
+- `paintFlags`: 24
+- `paint`: 25
+- `paintInfo`: 26
+- `select`: 38
+- `show`: 39
+- `tick`: 42
+- `tell`: 48
+- `push`: 50
+- `openAlerts`: 53
+- `paintAlerts`: 54
+- `addAlert`: 57
+- `notice`: 60
+- `orders`: 62
+- `loadPnl`: 69
+- `paintPnl`: 70
+- `paintHist`: 72
+- `loadHist`: 78
+- `reset`: 81
+- `status`: 83
+- `facts`: 85
 
 ## app/cases.js
 
@@ -244,12 +375,12 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/style.css
 
-9줄
+158줄
 
 
 ## nh_bridge_core.py
 
-2,042줄
+2,539줄
 
 - `_load_token`: 40
 - `origin_allowed`: 73
@@ -281,73 +412,98 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `tg_stop`: 642
 - `ai_available`: 670
 - `_ask_claude`: 679
-- `_ask_gemini`: 713
-- `gemini_tts`: 793
-- `gemini_models`: 844
-- `_clean_history`: 860
-- `_claude_msgs`: 877
-- `_ask`: 881
-- `ai_brief`: 889
-- `ai_test`: 902
-- `ai_ask`: 1043
-- `demo_daily`: 1069
-- `_hash01`: 1101
-- `demo_chart`: 1109
-- `px`: 1134
-- `Hub`: 1164
-- `__init__`: 1167
-- `add`: 1172
-- `remove`: 1179
-- `publish`: 1184
-- `_tick_size`: 1203
-- `_tick_msg`: 1210
-- `_book_msg`: 1220
-- `Realtime`: 1229
-- `__init__`: 1233
-- `set_targets`: 1243
-- `_connect`: 1253
-- `_send_frame`: 1272
-- `_fill`: 1286
-- `_read_frame`: 1303
-- `_reg`: 1328
-- `_sync`: 1333
-- `_handle`: 1343
-- `run`: 1357
-- `DemoRealtime`: 1410
-- `__init__`: 1414
-- `set_targets`: 1419
-- `run`: 1424
-- `_state_path`: 1463
-- `state_read`: 1477
-- `state_write`: 1486
-- `state_backup`: 1507
-- `trade_available`: 1539
-- `acct_mask`: 1543
-- `_day_used`: 1547
-- `_day_add`: 1556
-- `nh_trade_post`: 1573
-- `_msg`: 1593
-- `_block`: 1600
-- `trade_check_acct`: 1605
-- `trade_status`: 1627
-- `trade_log`: 1636
-- `trade_order`: 1642
-- `trade_cancel`: 1698
-- `trade_balance`: 1714
-- `trade_orders`: 1735
-- `Handler`: 1754
-- `_cors`: 1755
-- `_json`: 1764
-- `_guard`: 1773
-- `do_OPTIONS`: 1782
-- `do_GET`: 1787
-- `_stream`: 1798
-- `do_POST`: 1819
-- `log_message`: 1969
-- `ExclusiveServer`: 1973
-- `server_bind`: 1977
-- `hidden_input`: 1984
-- `main`: 2005
+- `GeminiBusy`: 728
+- `gemini_key`: 732
+- `_gemini_read`: 736
+- `_ask_gemini_any`: 762
+- `push`: 767
+- `_ask_gemini`: 779
+- `gemini_tts`: 861
+- `gemini_models`: 913
+- `_clean_history`: 930
+- `_claude_msgs`: 947
+- `_clean_image`: 952
+- `_ask`: 962
+- `ai_brief`: 971
+- `ai_test`: 984
+- `ai_ask`: 1154
+- `demo_daily`: 1183
+- `_hash01`: 1215
+- `demo_chart`: 1223
+- `px`: 1248
+- `Hub`: 1278
+- `__init__`: 1281
+- `add`: 1286
+- `remove`: 1293
+- `publish`: 1298
+- `_tick_size`: 1317
+- `_tick_msg`: 1324
+- `_book_msg`: 1334
+- `_notice_msg`: 1347
+- `Targets`: 1356
+- `__init__`: 1361
+- `put`: 1365
+- `Realtime`: 1384
+- `__init__`: 1388
+- `_fixed`: 1398
+- `set_targets`: 1402
+- `_connect`: 1410
+- `_send_frame`: 1429
+- `_fill`: 1443
+- `_read_frame`: 1460
+- `_reg`: 1485
+- `_sync`: 1490
+- `_on_message`: 1500
+- `run`: 1521
+- `DemoRealtime`: 1574
+- `__init__`: 1578
+- `set_targets`: 1583
+- `run`: 1588
+- `_state_path`: 1627
+- `state_read`: 1641
+- `state_write`: 1650
+- `state_backup`: 1671
+- `trade_available`: 1703
+- `acct_mask`: 1707
+- `_day_used`: 1711
+- `_day_add`: 1720
+- `nh_trade_post`: 1737
+- `_msg`: 1757
+- `_block`: 1764
+- `trade_check_acct`: 1769
+- `trade_status`: 1791
+- `trade_log`: 1800
+- `trade_order`: 1806
+- `trade_cancel`: 1874
+- `trade_modify`: 1890
+- `_inquiry`: 1939
+- `trade_capacity`: 1949
+- `quote_book`: 1992
+- `quote_info`: 2020
+- `_rows`: 2055
+- `quote_flow`: 2060
+- `quote_trades`: 2079
+- `trade_pnl`: 2095
+- `trade_history`: 2124
+- `trade_balance`: 2153
+- `lot`: 2171
+- `trade_orders`: 2186
+- `_orders_of`: 2194
+- `Handler`: 2212
+- `_cors`: 2213
+- `_json`: 2222
+- `_guard`: 2231
+- `do_OPTIONS`: 2240
+- `do_GET`: 2245
+- `_stream`: 2256
+- `_ask_stream`: 2277
+- `send`: 2285
+- `do_POST`: 2304
+- `log_message`: 2466
+- `ExclusiveServer`: 2470
+- `server_bind`: 2474
+- `hidden_input`: 2481
+- `main`: 2502
 
 ## 이전 버전
 

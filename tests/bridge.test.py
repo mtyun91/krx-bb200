@@ -1,0 +1,94 @@
+"""중계기 새 조회·통보 — 나무 PLUG 명세의 필드 이름으로 만든 가짜 응답만 사용 (외부 접속 없음)"""
+import os, sys, json, tempfile, io, contextlib
+os.environ.update(HOME=tempfile.mkdtemp(), NH_ACCT_NO="12345678901", NH_TRADE_ENV="live", BRIDGE_PORT="18999")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import nh_bridge_core as B
+
+calls = []
+reply = {}
+
+
+def fake(path, payload, cts="", base=None, retry=True):
+    calls.append((path, payload["Input_0"]))
+    r = reply[path]
+    return (r(payload["Input_0"]) if callable(r) else r), ""
+
+
+B.nh_trade_post = fake
+Q, I = "/krstock/quote/v1/", "/krstock/inquiry/v1/"
+
+# 웹소켓 등록은 체결·호가·통보를 합쳐 30건을 넘지 않음
+T, codes = B.Targets(), [f"{i:06d}" for i in range(40)]
+rt = B.Realtime()
+assert {("d2", ""), ("d3", "")} <= rt.want, "계좌가 있으면 화면이 없어도 통보를 등록"
+assert rt.set_targets(*T.put("a", codes, "000001")) == 30
+for k in range(9):
+    n = rt.set_targets(*T.put(f"c{k}", codes, f"00000{k}"))
+    assert n <= 30, n
+assert ("oc", "000000") in rt.want
+# 파이썬 스레드 내부 이름과 겹치면 체결을 받을 때마다 죽음 (3.13 의 _handle)
+import threading
+base = set(dir(threading.Thread())) | set(vars(threading.Thread()))
+for cls in (B.Realtime, B.DemoRealtime):
+    own = {k for k in vars(cls) if not k.startswith("__")} | {k for k in vars(cls()) if k not in vars(threading.Thread())}
+    assert not (own & base) - {"run", "daemon"}, (cls, own & base)
+rt._on_message(json.dumps({"header": {"tr_cd": "oc", "tr_key": "005930"}, "body": {"price": "70000"}}))
+
+# 통보: 계좌번호·원문이 화면에도 기록 창에도 나가지 않음
+out, log = [], io.StringIO()
+B.HUB.publish = out.append
+with contextlib.redirect_stdout(log):
+    rt._on_message(json.dumps({"header": {"tr_cd": "d2", "tr_type": "1", "rsp_cd": "00000", "rsp_msg": "정상"}, "body": {"tr_key": ["SECRETID"]}}))
+    rt._on_message(json.dumps({"header": {"tr_cd": "d2", "tr_key": "SECRETID"}, "body": {"userid": "SECRETID", "accountno": "12345678901", "issuecd": "A005930", "concgty": "3"}}))
+    rt._on_message(json.dumps({"header": {"tr_cd": "d3", "tr_key": ""}, "body": {"accountno": "12345678901", "issuecd": "005930"}}))
+    rt._on_message(json.dumps({"header": {"tr_cd": "d2", "tr_key": ""}, "body": {"accountno": "99999999999", "issuecd": "005930"}}))
+assert out == [{"type": "fill", "code": "005930"}, {"type": "order", "code": "005930"}], out
+assert "SECRETID" not in log.getvalue() and "12345678901" not in log.getvalue()
+
+# 종목 상태: VI 는 통합(UNT) 조회의 Output_2, 경보 코드는 명세 값
+reply[Q + "currentPrice"] = {"Output_0": {"iem_cd": "005930", "stck_prpr": "70000", "lstn_stcn_unit0": "1000", "mrkt_alrm_code": "2", "short_over_code": "2", "invt_epmd_yn": "N",
+                                         "sltr_yn": "N", "per": "12.5", "vi_antc_mxpr": "77000", "market1": "관리종목"}, "Output_2": {"vi_type_code": "1"}}
+r = B.quote_info("005930")
+assert calls[-1][1]["market_cd"] == "UNT" and [f["text"] for f in r["flags"]] == ["투자경고", "단기과열", "VI 발동"] and r["cap"] == 70_000_000 and r["notice"] == "관리종목"
+reply[Q + "currentPrice"] = {"Output_0": {"mrkt_alrm_code": "0", "stck_prpr": "1"}, "Output_2": {"vi_type_code": "0"}}
+assert B.quote_info("005930")["flags"] == []
+
+reply[Q + "currentInvestor"] = {"Output_0": [{"bsop_date1": "20261221", "invest": "-1,200", "gigwan": "300", "person": "900", "program": "5"}, {"bsop_date1": "20261222", "invest": "10"}]}
+r = B.quote_flow("005930")["items"]
+assert r[0]["date"] == "20261222" and r[1]["foreign"] == -1200 and r[1]["inst"] == 300
+reply[Q + "currentExecution"] = {"Output_0": [{"bsop_hour": "10:01:02", "stck_prpr": "100", "cntg_vol": "7", "askp": "100", "bidp": "99", "cttr": "98.5", "shnu_cntg_smtn": "5"}], "Output_1": [{"cttr": "101.5"}]}
+r = B.quote_trades("005930")
+assert r["power"] == 101.5 and r["items"][0]["qty"] == 7
+
+reply[I + "realizedPnl"] = {"Output_0": {"sby_pls_amt": "-5000", "sdr_xps": "120", "pft_rt2": "-1.2"},
+                            "Output_1": [{"iem_cd": "028050", "tdt_sll_qty": "3", "rzt_pls_amt": "-5000"}, {"iem_cd": "005930", "tdt_sll_qty": "0"}]}
+r = B.trade_pnl()
+assert r["pnl"] == -5000 and len(r["items"]) == 1
+reply[I + "realizedPnl"] = {"rsp_msg": "조회 오류", "rsp_cd": "X"}
+try:
+    B.trade_pnl(); raise SystemExit("빈 응답을 0원으로 보이면 안 됨")
+except RuntimeError as e:
+    assert "조회 오류" in str(e)
+
+# 기간 체결: 평일만, 지난 날은 보관하되 빈 날은 다시 조회
+from datetime import datetime, timedelta
+today = datetime.now(B.KST).date()
+row = lambda q: {"Output_0": [{"itg_orr_no": "11", "iem_cd": "028050", "sby_dit_cd_nm": "매도", "tot_cns_qty": "3", "cns_avg_uit_pr": "27500", "cns_amt": "82500"}]} if q["orr_dt"] in some else {"rsp_msg": "내역 없음"}
+days = [today - timedelta(days=i) for i in range(1, 15)]
+work = [d.strftime("%Y%m%d") for d in days if d.weekday() < 5]
+some = {work[0], work[1]}
+reply[I + "dailyOrderExecution"] = row
+q = {"from": work[-1], "to": work[0]}
+calls.clear()
+r = B.trade_history(q)
+assert len(r["items"]) == 2 and r["items"][0]["date"] == work[0] and r["items"][0]["amount"] == 82500 and r["notes"] == ["내역 없음"], r
+n = len(calls); assert n == len(work) and all(c[1]["ost_cns_dit"] == "1" for c in calls)
+B.trade_history(q); assert len(calls) - n == len(work) - 2, "보관한 날은 다시 묻지 않음"
+for bad in ({"from": "x", "to": "y"}, {"from": "20200101", "to": "20200110"}, {"from": (today - timedelta(days=60)).strftime("%Y%m%d"), "to": today.strftime("%Y%m%d")}):
+    try:
+        B.trade_history(bad); raise SystemExit("기간 확인 실패")
+    except RuntimeError:
+        pass
+assert B.trade_orders()["items"] == []
+assert not any("/order/" in c[0] for c in calls)
+print("BRIDGE PASS")

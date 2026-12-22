@@ -42,6 +42,7 @@ console.log('INDICATORS PASS');
   case '/ai/stt':stt.push(b);return json({text:'받아 적은 질문'});case '/ai/tts':tts.push(b);return json({audio:Buffer.alloc(2400).toString('base64'),mime:'audio/L16;rate=24000',rate:24000});
   case '/ai/ask':asks.push(b);if(replies.length){const t=replies.shift();r.writeHead(200,{'Content-Type':'text/event-stream'});for(let i=0;i<t.length;i+=9){r.write('data: '+JSON.stringify({d:t.slice(i,i+9)})+'\n\n');await new Promise(z=>setTimeout(z,10));}return r.end('data: '+JSON.stringify({done:true,text:t,model:'mock'})+'\n\n');}if(askMode==='error'){r.writeHead(200,{'Content-Type':'text/event-stream'});r.write('data: {"d":"중간"}\n\n');return r.end('data: {"error":"Claude API 키가 맞지 않습니다"}\n\n');}
    r.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8'});r.write('data: {"d":"<b>지금"}\n\n');await new Promise(z=>setTimeout(z,500));return r.end('data: {"d":" 자리"}\n\ndata: {"done":true,"text":"<b>지금 자리는 눌림","model":"mock"}\n\n');
+  case '/krx/info':return json({flags:[],cap:1e12,vi:{}});case '/krx/flow':case '/krx/trades':return json({items:[]});case '/trade/pnl':return json({pnl:0,cost:0,buy:0,sell:0,rate:0,items:[]});
   default:odd.push(q.url);return json({error:'x'},404);}
  });
  await Promise.all([page0,mock].map(s=>new Promise(r=>s.listen(0,'127.0.0.1',r))));const browser=await chromium.launch();

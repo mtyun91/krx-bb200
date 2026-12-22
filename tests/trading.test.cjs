@@ -19,6 +19,7 @@ case '/ai/ask':{const q=JSON.parse(route.request().postData());aiCalls.push(q);d
  case '/trade/status':data={available:true,env:'live',envName:'실전',acct:'*******0000',acctOk:true,armed:false,maxOrder:1000000,maxDay:3000000,usedToday:0};break;
  case '/trade/balance':data={cash:5000000,orderable:5000000,total:5339000,pnl:9000,rate:.5,holdings};break;
  case '/trade/orders':data={items:orders};break;
+ case '/krx/info':data={code:'028050',flags:[],cap:1e12,vi:{}};break;case '/krx/flow':data={items:[]};break;case '/krx/trades':data={items:[]};break;case '/trade/pnl':data={pnl:0,cost:0,buy:0,sell:0,rate:0,items:[]};break;
  case '/trade/capacity':data={sell:{qty:30}};break;case '/krx/book':data={code:'028050',price:11300,prev:11000,upper:14300,lower:7700,asks:[[11310,10]],bids:[[11300,12]],totalAsk:10,totalBid:12};break;
  default:writes.push(url.pathname);return route.abort();}await route.fulfill({json:data});});
  await page.goto(`http://127.0.0.1:${server.address().port}/partisan_investment.html`);await page.locator('#connectBtn').click();await page.locator('#bridgeToken').fill('MOCK-ONLY');await page.locator('#connectForm button[type=submit]').click();await page.waitForFunction(()=>document.querySelector('#connectionStatus').textContent.includes('가상 시세'));{const r=await page.evaluate(()=>JSON.parse(localStorage.getItem('partisan.v2.bridge')));assert.equal(r.token,'MOCK-ONLY','remembered on this device');await page.reload();await page.waitForFunction(()=>document.querySelector('#connectionStatus').textContent.includes('가상 시세'));}

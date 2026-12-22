@@ -10,7 +10,9 @@
     "test:legacy": "node tools/test_strategy.cjs",
     "test:screener": "node tests/screener.test.cjs",
     "test:hts": "node tests/hts.test.cjs",
-    "test:live": "node tests/live.test.cjs"
+    "test:live": "node tests/live.test.cjs",
+    "test:desk": "node tests/desk.test.cjs",
+    "test:bridge": "python3 tests/bridge.test.py"
   },
   "devDependencies": {
     "playwright": "1.62.1"

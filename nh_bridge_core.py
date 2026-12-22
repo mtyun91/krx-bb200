@@ -1340,10 +1340,23 @@ def _book_msg(code, b):
             "totalAsk": n(b.get("T_offerrem")), "totalBid": n(b.get("T_bidrem"))}
 
 
+# 내 계좌 체결(d2)·주문접수(d3) 통보 — tr_key 는 빈 값 (나무 PLUG SDK realtime_channels.md)
+NOTICE_CHANNELS = (("d2", ""), ("d3", ""))
+
+
+def _notice_msg(tr, b):
+    """통보는 '계좌를 다시 조회하라'는 신호로만 씀. 매수·매도·거부 코드값 뜻이 명세에 없으므로 수량·가격은 주문내역 조회값으로 표시.
+    계좌번호·사용자ID 는 화면으로 보내지 않음"""
+    acct = "".join(c for c in str(b.get("accountno") or "") if c.isdigit())
+    if acct and ACCT_NO and acct not in ACCT_NO and ACCT_NO not in acct:
+        return None
+    return {"type": "fill" if tr == "d2" else "order", "code": str(b.get("issuecd") or "").strip()[-6:]}
+
+
 class Targets:
     """화면(기기)마다 보고 싶은 종목을 따로 받아 합침 — 집 PC와 밖의 기기를 같이 켜도 서로 구독을 지우지 않음.
     화면은 목록을 60초마다 다시 보내고, 3분 동안 소식이 없으면 그 화면 것은 뺌 (client 를 안 보내는 예전 화면은 계속 유지)"""
-    TTL, MAX = 180, 30   # 나무 상한: 체결 등록 30종목
+    TTL, MAX = 180, 30   # 나무 상한: 웹소켓 한 개에 체결·호가·통보를 모두 합쳐 30건 (넘으면 오류 없이 끊김)
 
     def __init__(self):
         self.lock = threading.Lock()
@@ -1361,7 +1374,8 @@ class Targets:
                 for x in lists:
                     if i < len(x) and x[i] not in out:
                         out.append(x[i])
-            return out[:self.MAX], sorted({v[2] for v in self.by.values() if v[2]})
+            books = [b for b in dict.fromkeys(v[2] for v in sorted(self.by.values(), key=lambda v: -v[0]) if v[2])][:5]
+            return out[:self.MAX - len(books) - len(NOTICE_CHANNELS)], books
 
 
 TARGETS = Targets()
@@ -1375,14 +1389,18 @@ class Realtime(threading.Thread):
         super().__init__()
         self.lock = threading.Lock()
         self.send_lock = threading.Lock()
-        self.want = set()        # {("oc", code), ("ob", code)}
+        self.want = self._fixed()   # {("oc", code), ("ob", code), ("d2", "")}
         self.active = set()
         self.sock = None
         self.wake = threading.Event()
 
+    @staticmethod
+    def _fixed():
+        return set(NOTICE_CHANNELS) if TRADE_ENV == "live" and trade_available() else set()
+
     # ---- 화면 → 구독 목록 ----
     def set_targets(self, codes, books):
-        want = {("oc", c) for c in codes} | {("ob", b) for b in books}
+        want = {("oc", c) for c in codes} | {("ob", b) for b in books} | self._fixed()
         with self.lock:
             self.want = want
         self.wake.set()
@@ -1479,14 +1497,21 @@ class Realtime(threading.Thread):
             self._reg(item[0], item[1], True)
             self.active.add(item)
 
-    def _handle(self, text):
+    def _on_message(self, text):
         try:
             msg = json.loads(text)
         except ValueError:
             return
         h, b = msg.get("header") or {}, msg.get("body") or {}
         tr, code = h.get("tr_cd"), h.get("tr_key") or b.get("code")
-        if tr == "oc" and b.get("price") is not None:
+        if tr in ("d2", "d3"):   # 내용(계좌번호 포함)은 기록 창에 남기지 않음
+            if "rsp_cd" in h:
+                print(f"[{time.strftime('%H:%M:%S')}] {'체결' if tr == 'd2' else '주문'} 통보 등록: {h.get('rsp_cd')} {h.get('rsp_msg', '')}")
+            else:
+                m = _notice_msg(tr, b)
+                if m:
+                    HUB.publish(m)
+        elif tr == "oc" and b.get("price") is not None:
             HUB.publish(_tick_msg(code, b))
         elif tr == "ob" and b.get("offer") is not None:
             HUB.publish(_book_msg(code, b))
@@ -1532,7 +1557,7 @@ class Realtime(threading.Thread):
                     elif op in (0x1, 0x2, 0x0):
                         frag += data
                         if fin:
-                            self._handle(frag.decode("utf-8", "replace"))
+                            self._on_message(frag.decode("utf-8", "replace"))
                             frag = b""
             except Exception as err:
                 HUB.publish({"type": "status", "connected": False, "msg": f"실시간 끊김 — {backoff}초 후 재접속 ({err})"})
@@ -1988,6 +2013,143 @@ def quote_book(code):
             "notice": " ".join(str(o.get(f"market{i}") or "").strip() for i in range(1, 7)).strip()}
 
 
+MARKET_ALARM = {"1": "투자주의", "2": "투자경고", "3": "투자위험 예고", "4": "투자위험 예고", "5": "투자위험"}
+SHORT_OVER = {"1": "단기과열 예고", "2": "단기과열", "3": "단기과열 연장"}
+
+
+def quote_info(code):
+    """종목 상태(시장경보·VI·정리매매)와 기본 정보 — 통합(UNT) 조회에서만 VI 발동 여부가 나옴"""
+    if not (len(code) == 6 and code.isalnum()):
+        raise RuntimeError("종목코드 6자리가 필요합니다")
+    if DEMO:
+        return {"code": code, "flags": [{"text": "투자주의", "level": 1}], "notice": "", "vi": {"base": 10000, "up": 11000, "down": 9000},
+                "sector": "데모 업종", "market": "코스피", "cap": 1_234_500_000_000, "per": 12.3, "pbr": 1.1, "high52": 15000, "low52": 8000,
+                "foreign": 21.5, "creditRate": 1.23, "keepRate": "140%", "power": None, "at": time.time()}
+    data, _ = nh_trade_post("/krstock/quote/v1/currentPrice", {"Input_0": {"market_cd": "UNT", "iem_cd": code}}, base=NH_REST)
+    o, x = _block(data), _block(data, "Output_2")
+    if not o:
+        msg, cd = _msg(data)
+        raise RuntimeError(f"{msg or '종목 정보 없음'} ({cd})")
+    t = lambda k: str(o.get(k) or "").strip()
+    n = lambda k: _num(o.get(k))
+    flags = []
+    if t("sltr_yn") == "Y":
+        flags.append({"text": "정리매매", "level": 3})
+    a, s = t("mrkt_alrm_code"), t("short_over_code")
+    if a in MARKET_ALARM:
+        flags.append({"text": MARKET_ALARM[a], "level": 1 if a == "1" else 3 if a == "5" else 2})
+    if s in SHORT_OVER:
+        flags.append({"text": SHORT_OVER[s], "level": 1 if s == "1" else 2})
+    if t("invt_epmd_yn") == "Y":
+        flags.append({"text": "투자유의", "level": 2})
+    vi = str(x.get("vi_type_code") or "").strip()
+    if vi in ("1", "2"):
+        flags.append({"text": "VI 발동" + (" (NXT)" if vi == "2" else ""), "level": 3})
+    return {"code": code, "flags": flags, "notice": " ".join(t(f"market{i}") for i in range(1, 7) if t(f"market{i}")),
+            "vi": {"base": n("vi_antc_sdpr"), "up": n("vi_antc_mxpr"), "down": n("vi_antc_llam")},
+            "sector": t("bstp_kor_isnm"), "market": t("mrkt_div_isnm"), "cap": n("lstn_stcn_unit0") * n("stck_prpr"), "per": n("per"), "pbr": n("pbr"),
+            "high52": n("w52_hgpr"), "low52": n("w52_lwpr"), "foreign": n("for_rate"), "creditRate": n("crdt_rmnd_rate"), "keepRate": t("crd_rt_grd_nm"),
+            "at": time.time()}
+
+
+def _rows(data, name="Output_0"):
+    b = data.get(name) or []
+    return [b] if isinstance(b, dict) else b
+
+
+def quote_flow(code):
+    """일자별 외국인·기관·개인·프로그램 순매수 수량 (최신이 앞)"""
+    if not (len(code) == 6 and code.isalnum()):
+        raise RuntimeError("종목코드 6자리가 필요합니다")
+    if DEMO:
+        bars = demo_daily(code, 21)["bars"]
+        sign = lambda t, k: round((_hash01(code, t, k) - .5) * 400_000)
+        return {"code": code, "items": [{"date": b["t"], "close": b["c"], "vol": b["v"], "foreign": sign(b["t"], "f"), "inst": sign(b["t"], "i"),
+                                         "person": sign(b["t"], "p"), "program": sign(b["t"], "g"), "rate": 21.5} for b in reversed(bars[1:])]}
+    data, _ = nh_trade_post("/krstock/quote/v1/currentInvestor", {"Input_0": {"market_cd": "KRX", "iem_cd": code, "array_cnt": "20"}}, base=NH_REST)
+    rows = _rows(data)
+    if not rows:
+        msg, cd = _msg(data)
+        raise RuntimeError(f"{msg or '투자자 자료 없음'} ({cd})")
+    out = [{"date": str(r.get("bsop_date1") or "").strip(), "close": _num(r.get("stck_prpr")), "vol": _num(r.get("acml_vol")), "foreign": _num(r.get("invest")),
+            "inst": _num(r.get("gigwan")), "person": _num(r.get("person")), "program": _num(r.get("program")), "rate": _num(r.get("for_rate"))} for r in rows]
+    return {"code": code, "items": sorted((r for r in out if len(r["date"]) == 8), key=lambda r: r["date"], reverse=True)}
+
+
+def quote_trades(code):
+    """당일 시간대별 체결과 체결강도 (정규장)"""
+    if not (len(code) == 6 and code.isalnum()):
+        raise RuntimeError("종목코드 6자리가 필요합니다")
+    if DEMO:
+        p = int(demo_daily(code, 2)["quote"]["price"]) or 10000
+        return {"code": code, "power": 103.2, "buyVol": 520_000, "sellVol": 504_000, "items": [
+            {"time": f"10:{30 - i:02d}:15", "price": p, "qty": 10 + i, "offer": p, "bid": p - _tick_size(p)} for i in range(30)]}
+    data, _ = nh_trade_post("/krstock/quote/v1/currentExecution", {"Input_0": {"market_cd": "KRX", "iem_cd": code, "array_cnt": "40", "view_main_yn": "Y"}}, base=NH_REST)
+    rows, h = _rows(data), _block(data, "Output_1")
+    first = rows[0] if rows else {}
+    return {"code": code, "power": _num(h.get("cttr") or first.get("cttr")), "buyVol": _num(first.get("shnu_cntg_smtn")), "sellVol": _num(first.get("seln_cntg_smtn")),
+            "items": [{"time": str(r.get("bsop_hour") or "").strip(), "price": _num(r.get("stck_prpr")), "qty": _num(r.get("cntg_vol")),
+                       "offer": _num(r.get("askp")), "bid": _num(r.get("bidp"))} for r in rows]}
+
+
+def trade_pnl():
+    """당일 실현손익 (HTS 8116) — 증권사가 준 값을 그대로 전달"""
+    if not trade_available():
+        raise RuntimeError("실계좌 주문이 설정되지 않았습니다")
+    if TRADE_ENV == "demo":
+        return {"pnl": 12_000, "cost": 830, "buy": 250_000, "sell": 275_000, "rate": 4.8, "items": [
+            {"code": "028050", "name": "데모 보유", "buyQty": 0, "sellQty": 10, "avg": 25000, "sellPrice": 26300, "pnl": 12000, "cost": 830, "rate": 4.8, "kind": "현금"}]}
+    inp = {"act_no": ACCT_NO, "iqr_dit_cd1": "2", "fee_dit_cd": "1", "qut_dit_cd": "UNT", "aly_qut_cd": "1"}
+    head, rows, cts = None, [], ""
+    for _ in range(5):
+        data, cts = nh_trade_post("/krstock/inquiry/v1/realizedPnl", {"Input_0": inp}, cts)
+        head = head or _block(data)
+        rows += _rows(data, "Output_1")
+        if not cts:
+            break
+    if not head and not rows:
+        msg, cd = _msg(data)
+        raise RuntimeError(f"{msg or '실현손익 자료 없음'} ({cd})")
+    h = head or {}
+    return {"pnl": _num(h.get("sby_pls_amt")), "cost": _num(h.get("sdr_xps")), "buy": _num(h.get("tdt_byn_amt")), "sell": _num(h.get("tdt_sll_amt")), "rate": _num(h.get("pft_rt2")),
+            "items": [{"code": str(r.get("iem_cd", ""))[-6:], "name": r.get("iem_nm", ""), "buyQty": _num(r.get("tdt_byn_qty")), "sellQty": _num(r.get("tdt_sll_qty")),
+                       "avg": _num(r.get("avg_phs_uit_pr")), "sellPrice": _num(r.get("sll_uit_pr")), "pnl": _num(r.get("rzt_pls_amt")), "cost": _num(r.get("sdr_xps")),
+                       "rate": _num(r.get("pft_rt7")), "kind": str(r.get("bnc_tp_dit_cd_nm") or "").strip()}
+                      for r in rows if _num(r.get("tdt_byn_qty")) or _num(r.get("tdt_sll_qty"))]}
+
+
+HISTORY = {}   # 지난 날짜의 체결 내역은 바뀌지 않으므로 메모리에 보관 (빈 날은 오류일 수 있어 보관하지 않음)
+
+
+def trade_history(req):
+    """기간 체결 내역 — 증권사가 하루 단위로만 주므로 평일마다 조회 (한 번에 최대 31일, 과거 1년)"""
+    if not trade_available():
+        raise RuntimeError("실계좌 주문이 설정되지 않았습니다")
+    try:
+        a, b = (datetime.strptime(str(req.get(k) or ""), "%Y%m%d").date() for k in ("from", "to"))
+    except ValueError:
+        raise RuntimeError("조회 기간을 확인하세요")
+    today = datetime.now(KST).date()
+    b = min(b, today)
+    if a > b or (b - a).days > 30 or (today - a).days > 365:
+        raise RuntimeError("한 번에 31일까지, 최근 1년 안에서 조회할 수 있습니다")
+    if TRADE_ENV == "demo":
+        return {"items": [{"date": b.strftime("%Y%m%d"), "no": 1, "code": "028050", "name": "데모 보유", "side": "매도", "qty": 10, "avg": 26300, "amount": 263000, "credit": False}]}
+    out, notes, d = [], [], b
+    while d >= a:
+        day = d.strftime("%Y%m%d")
+        if d.weekday() < 5:
+            rows = HISTORY.get(day)
+            if rows is None:
+                rows = [r for r in _orders_of(day, "1", notes) if r["filled"] > 0]
+                if d < today and rows:
+                    HISTORY[day] = rows
+            out += [{"date": day, "no": r["no"], "code": r["code"], "name": r["name"], "side": r["side"], "qty": r["filled"], "avg": r["avg"],
+                     "amount": r["amount"], "credit": r["credit"]} for r in sorted(rows, key=lambda r: -r["no"])]
+        d -= timedelta(days=1)
+    return {"items": out, "notes": sorted({n for n in notes if n})[:3]}
+
+
 def trade_balance():
     if not trade_available():
         raise RuntimeError("실계좌 주문이 설정되지 않았습니다")
@@ -2026,7 +2188,11 @@ def trade_orders():
         raise RuntimeError("실계좌 주문이 설정되지 않았습니다")
     if TRADE_ENV == "demo":
         return {"items": []}
-    inp = {"orr_dt": datetime.now(KST).strftime("%Y%m%d"), "act_no": ACCT_NO, "orr_mkt_cd": "00", "ost_cns_dit": "0"}
+    return {"items": _orders_of(datetime.now(KST).strftime("%Y%m%d"), "0")}
+
+
+def _orders_of(day, kind, notes=None):
+    inp = {"orr_dt": day, "act_no": ACCT_NO, "orr_mkt_cd": "00", "ost_cns_dit": kind}
     rows, cts = [], ""
     for _ in range(5):
         data, cts = nh_trade_post("/krstock/inquiry/v1/dailyOrderExecution", {"Input_0": inp}, cts)
@@ -2034,11 +2200,13 @@ def trade_orders():
         rows += [b] if isinstance(b, dict) else b
         if not cts:
             break
-    return {"items": [{"no": int(_num(r.get("itg_orr_no"))), "code": str(r.get("iem_cd", ""))[-6:], "name": r.get("iem_nm", ""), "side": r.get("sby_dit_cd_nm", ""),
-                       "type": r.get("nmn_pr_tp_cd_nm", ""), "qty": _num(r.get("orr_qty")), "price": _num(r.get("orr_pr")), "filled": _num(r.get("tot_cns_qty")),
-                       "avg": _num(r.get("cns_avg_uit_pr")), "open": _num(r.get("ny_cns_qty")), "canceled": _num(r.get("can_qty")), "reject": r.get("orr_rjt_rsn_cd_nm", ""),
-                       "credit": str(r.get("cfd_lon_cd", "")).strip() not in ("", "00"), "loanDate": str(r.get("lon_dt") or "").strip(), "market": str(r.get("rmt_mkt_cd") or "KRX").strip() or "KRX"}
-                      for r in rows]}
+    if not rows and notes is not None:   # 내역 없음인지 오류인지 코드로는 알 수 없어 증권사 메시지를 그대로 전달
+        notes.append(_msg(data)[0])
+    return [{"no": int(_num(r.get("itg_orr_no"))), "code": str(r.get("iem_cd", ""))[-6:], "name": r.get("iem_nm", ""), "side": r.get("sby_dit_cd_nm", ""),
+             "type": r.get("nmn_pr_tp_cd_nm", ""), "qty": _num(r.get("orr_qty")), "price": _num(r.get("orr_pr")), "filled": _num(r.get("tot_cns_qty")),
+             "avg": _num(r.get("cns_avg_uit_pr")), "open": _num(r.get("ny_cns_qty")), "canceled": _num(r.get("can_qty")), "reject": r.get("orr_rjt_rsn_cd_nm", ""),
+             "credit": str(r.get("cfd_lon_cd", "")).strip() not in ("", "00"), "loanDate": str(r.get("lon_dt") or "").strip(), "market": str(r.get("rmt_mkt_cd") or "KRX").strip() or "KRX",
+             "amount": _num(r.get("cns_amt"))} for r in rows]
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -2136,7 +2304,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path not in ("/krx/daily", "/krx/chart", "/krx/components", "/rt/subscribe", "/state/get", "/state/put", "/krx/master", "/krx/caps", "/krx/sectors", "/news", "/news/top", "/notify/telegram", "/notify/telegram_chat", "/notify/tg_start", "/notify/tg_stop", "/market/quotes", "/market/index", "/ai/brief", "/ai/test", "/ai/ask", "/ai/stt", "/ai/tts",
                              "/trade/status", "/trade/arm", "/trade/order", "/trade/cancel", "/trade/balance", "/trade/orders",
-                             "/trade/modify", "/trade/capacity", "/krx/book"):
+                             "/trade/modify", "/trade/capacity", "/trade/pnl", "/trade/history", "/krx/book", "/krx/info", "/krx/flow", "/krx/trades"):
             return self._json(404, {"error": "not found"})
         if not self._guard():
             return
@@ -2160,7 +2328,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(200, trade_status())
                 fn = {"/trade/status": lambda: trade_status(), "/trade/order": lambda: trade_order(req), "/trade/cancel": lambda: trade_cancel(req),
                       "/trade/balance": trade_balance, "/trade/orders": trade_orders,
-                      "/trade/modify": lambda: trade_modify(req), "/trade/capacity": lambda: trade_capacity(req)}[self.path]
+                      "/trade/modify": lambda: trade_modify(req), "/trade/capacity": lambda: trade_capacity(req),
+                      "/trade/pnl": trade_pnl, "/trade/history": lambda: trade_history(req)}[self.path]
                 return self._json(200, fn())
             if self.path in ("/ai/brief", "/ai/test", "/ai/ask", "/ai/stt", "/ai/tts"):
                 # 화면 설정에서 보낸 키는 이 요청에만 쓰고 저장·출력하지 않음
@@ -2215,6 +2384,9 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(facts, dict):
                     return self._json(400, {"error": "facts 가 필요합니다"})
                 return self._json(200, ai_brief(facts, bool(req.get("force")), provider, key, model))
+            if self.path in ("/krx/info", "/krx/flow", "/krx/trades"):
+                fn = {"/krx/info": quote_info, "/krx/flow": quote_flow, "/krx/trades": quote_trades}[self.path]
+                return self._json(200, fn(str(req.get("code", "")).strip()))
             if self.path == "/krx/book":
                 return self._json(200, quote_book(str(req.get("code", "")).strip()))
             if self.path == "/krx/sectors":

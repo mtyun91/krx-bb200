@@ -4,20 +4,8 @@
 
 ## partisan_investment.html
 
-36줄
+56줄
 
-
-## app/signals.js (정밀 신호)
-- `check(bars,i,settings)` 세 신호(BRK·PB·EXIT)의 조건별 충족·수치·진입·손절·목표
-- `scan(bars,settings)` 차트 표시용 발생 목록 · `tradesFor` 신호별 거래 시뮬레이션 · `report(series,settings)` 성적표(앞 70%/뒤 30%)
-- 화면 연결: app.js `signalSection`·`sigTicket`·`sigFacts`(AI 근거)·`runSignalReport`·`renderSigReport`, tvchart.js 표시, worker.js `type:'signals'`
-- 시험: tests/signals.test.cjs
-
-## app/indicators.js · app/realtime.js (차트 공용 지표 · 실시간)
-- `DEFS` 지표 목록(기간·색·칸·계산) · `load/save/make` 설정 · `parseTf`·`baseOf`·`groupMinutes`·`groupDays`·`toStart` 봉 주기 · `applyMinute` 체결→분봉
-- `LiveFeed` 스트림 수신·구독·재접속. app.js `liveTick`(반영)·`liveFlush`(0.5초마다 그리기)·`livePoll`(3초 조회)·`syncMinutes`(30초 보정)
-- 중계기: `Targets`(기기별 구독 합치기), `_ask_stream`(/ai/ask 조각 답변), 목적 `lens_ask`, `LENS_ACTIONS`(차트 명령 형식), `_ask_gemini_any`(한도에 걸리면 다음 모델). 화면: app.js `askSend`·`askRun`(차트 명령)·`chartShot`(차트 그림)·`voiceToggle`, app/voice.js `VoiceTalk`
-- 시험: tests/live.test.cjs
 
 ## app/engine.js
 
@@ -39,67 +27,132 @@
 
 ## app/app.js
 
-240줄
+528줄
 
 - `now`: 10
-- `notify`: 11
-- `name`: 12
-- `save`: 13
-- `load`: 14
-- `log`: 21
-- `db`: 22
-- `cached`: 23
-- `cache`: 24
-- `bridge`: 26
-- `installData`: 28
-- `loadCode`: 35
-- `loadMinutes`: 39
-- `minuteEvidence`: 40
-- `price`: 41
-- `equity`: 42
-- `activeAnalysis`: 43
-- `currentAnalysis`: 44
-- `entryCandidate`: 45
-- `phaseBadge`: 50
-- `renderWatch`: 51
-- `renderChart`: 54
-- `renderFlow`: 56
-- `renderDecision`: 57
-- `showMinuteSelection`: 72
-- `select`: 73
-- `page`: 74
-- `getFreshQuote`: 75
-- `inspect`: 77
-- `addAgenda`: 78
-- `evaluateCode`: 79
-- `evaluateAll`: 94
-- `renderPortfolio`: 95
-- `openApproval`: 101
-- `updateApproval`: 103
-- `executeApproval`: 104
-- `openAnnotation`: 112
-- `renderLab`: 113
-- `settingsDialog`: 117
-- `refreshWatch`: 119
-- `setMaster`: 120
-- `runResearch`: 121
-- `download`: 128
-- `sanitizeNote`: 129
-- `importFile`: 130
-- `connectDialog`: 135
-- `loadScreener`: 192
-- `saveScreener`: 193
-- `renderScreener`: 194
-- `cachedUniverse`: 204
-- `scanMarket`: 205
-- `clockTick`: 232
-- `init`: 235
+- `notify`: 12
+- `name`: 13
+- `save`: 14
+- `load`: 15
+- `log`: 23
+- `db`: 24
+- `cached`: 25
+- `cache`: 26
+- `bridge`: 28
+- `installData`: 30
+- `loadCode`: 37
+- `loadMinutes`: 42
+- `minuteEvidence`: 43
+- `price`: 44
+- `account`: 46
+- `holdings`: 48
+- `holding`: 52
+- `brokerCash`: 53
+- `equity`: 54
+- `holdPos`: 56
+- `heldPositions`: 59
+- `activeAnalysis`: 60
+- `currentAnalysis`: 61
+- `entryCandidate`: 62
+- `phaseBadge`: 67
+- `renderWatch`: 68
+- `saveTf`: 82
+- `renderTf`: 83
+- `view`: 86
+- `loadTf`: 88
+- `syncMinutes`: 93
+- `changeTf`: 95
+- `customTf`: 98
+- `setEngine`: 99
+- `chartOpts`: 100
+- `renderPrice`: 101
+- `renderChart`: 102
+- `applyCfg`: 108
+- `renderInd`: 109
+- `indPanel`: 111
+- `indOpen`: 113
+- `indMenu`: 115
+- `indStyle`: 116
+- `indAction`: 122
+- `renderFlow`: 131
+- `renderDecision`: 132
+- `select`: 147
+- `page`: 148
+- `getFreshQuote`: 149
+- `inspect`: 151
+- `addAgenda`: 152
+- `evaluateCode`: 153
+- `evaluateAll`: 168
+- `renderPortfolio`: 169
+- `toTicket`: 176
+- `ticket`: 178
+- `openAnnotation`: 179
+- `renderLab`: 180
+- `settingsDialog`: 184
+- `refreshWatch`: 186
+- `setMaster`: 187
+- `runResearch`: 188
+- `download`: 195
+- `sanitizeNote`: 196
+- `importFile`: 197
+- `remembered`: 202
+- `autoConnect`: 203
+- `connectDialog`: 204
+- `loadScreener`: 268
+- `saveScreener`: 269
+- `renderScreener`: 270
+- `cachedUniverse`: 280
+- `scanMarket`: 281
+- `liveTick`: 318
+- `refreshBars`: 331
+- `liveStatus`: 332
+- `liveFlush`: 335
+- `livePoll`: 342
+- `aiCfg`: 354
+- `aiView`: 355
+- `aiFacts`: 356
+- `aiOpen`: 368
+- `aiShow`: 369
+- `aiLoadNews`: 374
+- `aiRun`: 375
+- `aiPick`: 389
+- `aiHide`: 395
+- `askSave`: 396
+- `sideTab`: 397
+- `askSetup`: 398
+- `askShow`: 399
+- `askClear`: 403
+- `askFacts`: 404
+- `chartShot`: 410
+- `askSplit`: 412
+- `askRun`: 415
+- `askUndoRun`: 427
+- `askSend`: 428
+- `voiceToggle`: 452
+- `sigFresh`: 458
+- `sigStat`: 459
+- `signalSection`: 461
+- `sigTicket`: 470
+- `sigFacts`: 473
+- `runSignalReport`: 476
+- `renderSigReport`: 483
+- `sigParamsFill`: 493
+- `sigParamsDialog`: 494
+- `sigFormValues`: 495
+- `sigPreview`: 496
+- `brokerSync`: 499
+- `tradeLines`: 504
+- `updateTrade`: 509
+- `clockTick`: 511
+- `init`: 514
+- `showVersion`: 520
+- `checkUpdate`: 521
 
 ## app/chart.js
 
-59줄
+72줄
 
-- `FlowChart`: 2
+- `FlowChart`: 3
 
 ## app/worker.js
 
@@ -117,19 +170,68 @@
 
 ## app/terminal.js
 
-119줄
+249줄
 
-- `render`: 8
-- `refresh`: 21
-- `confirm`: 36
-- `updateConfirm`: 42
-- `validate`: 43
-- `review`: 57
-- `submit`: 63
-- `stop`: 94
-- `prepare`: 100
-- `amount`: 103
-- `reset`: 104
+- `dueSoon`: 15
+- `stats`: 16
+- `accountView`: 24
+- `live`: 31
+- `paintAccount`: 38
+- `liveBook`: 39
+- `paintBook`: 40
+- `render`: 41
+- `ticketView`: 54
+- `capView`: 72
+- `capQty`: 81
+- `loadCapacity`: 82
+- `renderBook`: 92
+- `loadBook`: 101
+- `refresh`: 109
+- `refreshOnce`: 110
+- `confirm`: 125
+- `updateConfirm`: 131
+- `refPrice`: 132
+- `estimate`: 133
+- `validate`: 134
+- `payload`: 152
+- `describe`: 157
+- `review`: 158
+- `submit`: 169
+- `stop`: 203
+- `setSide`: 209
+- `setCredit`: 210
+- `prepare`: 212
+- `amount`: 223
+- `reset`: 224
+
+## app/desk.js
+
+94줄
+
+- `fillDiff`: 6
+- `cleanAlerts`: 12
+- `PartisanDesk`: 14
+- `load`: 18
+- `paintFlags`: 24
+- `paint`: 25
+- `paintInfo`: 26
+- `select`: 38
+- `show`: 39
+- `tick`: 42
+- `tell`: 48
+- `push`: 50
+- `openAlerts`: 53
+- `paintAlerts`: 54
+- `addAlert`: 57
+- `notice`: 60
+- `orders`: 62
+- `loadPnl`: 69
+- `paintPnl`: 70
+- `paintHist`: 72
+- `loadHist`: 78
+- `reset`: 81
+- `status`: 83
+- `facts`: 85
 
 ## app/cases.js
 
@@ -138,12 +240,12 @@
 
 ## app/style.css
 
-9줄
+158줄
 
 
 ## nh_bridge_core.py
 
-2,042줄
+2,539줄
 
 - `_load_token`: 40
 - `origin_allowed`: 73
@@ -175,73 +277,98 @@
 - `tg_stop`: 642
 - `ai_available`: 670
 - `_ask_claude`: 679
-- `_ask_gemini`: 713
-- `gemini_tts`: 793
-- `gemini_models`: 844
-- `_clean_history`: 860
-- `_claude_msgs`: 877
-- `_ask`: 881
-- `ai_brief`: 889
-- `ai_test`: 902
-- `ai_ask`: 1043
-- `demo_daily`: 1069
-- `_hash01`: 1101
-- `demo_chart`: 1109
-- `px`: 1134
-- `Hub`: 1164
-- `__init__`: 1167
-- `add`: 1172
-- `remove`: 1179
-- `publish`: 1184
-- `_tick_size`: 1203
-- `_tick_msg`: 1210
-- `_book_msg`: 1220
-- `Realtime`: 1229
-- `__init__`: 1233
-- `set_targets`: 1243
-- `_connect`: 1253
-- `_send_frame`: 1272
-- `_fill`: 1286
-- `_read_frame`: 1303
-- `_reg`: 1328
-- `_sync`: 1333
-- `_handle`: 1343
-- `run`: 1357
-- `DemoRealtime`: 1410
-- `__init__`: 1414
-- `set_targets`: 1419
-- `run`: 1424
-- `_state_path`: 1463
-- `state_read`: 1477
-- `state_write`: 1486
-- `state_backup`: 1507
-- `trade_available`: 1539
-- `acct_mask`: 1543
-- `_day_used`: 1547
-- `_day_add`: 1556
-- `nh_trade_post`: 1573
-- `_msg`: 1593
-- `_block`: 1600
-- `trade_check_acct`: 1605
-- `trade_status`: 1627
-- `trade_log`: 1636
-- `trade_order`: 1642
-- `trade_cancel`: 1698
-- `trade_balance`: 1714
-- `trade_orders`: 1735
-- `Handler`: 1754
-- `_cors`: 1755
-- `_json`: 1764
-- `_guard`: 1773
-- `do_OPTIONS`: 1782
-- `do_GET`: 1787
-- `_stream`: 1798
-- `do_POST`: 1819
-- `log_message`: 1969
-- `ExclusiveServer`: 1973
-- `server_bind`: 1977
-- `hidden_input`: 1984
-- `main`: 2005
+- `GeminiBusy`: 728
+- `gemini_key`: 732
+- `_gemini_read`: 736
+- `_ask_gemini_any`: 762
+- `push`: 767
+- `_ask_gemini`: 779
+- `gemini_tts`: 861
+- `gemini_models`: 913
+- `_clean_history`: 930
+- `_claude_msgs`: 947
+- `_clean_image`: 952
+- `_ask`: 962
+- `ai_brief`: 971
+- `ai_test`: 984
+- `ai_ask`: 1154
+- `demo_daily`: 1183
+- `_hash01`: 1215
+- `demo_chart`: 1223
+- `px`: 1248
+- `Hub`: 1278
+- `__init__`: 1281
+- `add`: 1286
+- `remove`: 1293
+- `publish`: 1298
+- `_tick_size`: 1317
+- `_tick_msg`: 1324
+- `_book_msg`: 1334
+- `_notice_msg`: 1347
+- `Targets`: 1356
+- `__init__`: 1361
+- `put`: 1365
+- `Realtime`: 1384
+- `__init__`: 1388
+- `_fixed`: 1398
+- `set_targets`: 1402
+- `_connect`: 1410
+- `_send_frame`: 1429
+- `_fill`: 1443
+- `_read_frame`: 1460
+- `_reg`: 1485
+- `_sync`: 1490
+- `_on_message`: 1500
+- `run`: 1521
+- `DemoRealtime`: 1574
+- `__init__`: 1578
+- `set_targets`: 1583
+- `run`: 1588
+- `_state_path`: 1627
+- `state_read`: 1641
+- `state_write`: 1650
+- `state_backup`: 1671
+- `trade_available`: 1703
+- `acct_mask`: 1707
+- `_day_used`: 1711
+- `_day_add`: 1720
+- `nh_trade_post`: 1737
+- `_msg`: 1757
+- `_block`: 1764
+- `trade_check_acct`: 1769
+- `trade_status`: 1791
+- `trade_log`: 1800
+- `trade_order`: 1806
+- `trade_cancel`: 1874
+- `trade_modify`: 1890
+- `_inquiry`: 1939
+- `trade_capacity`: 1949
+- `quote_book`: 1992
+- `quote_info`: 2020
+- `_rows`: 2055
+- `quote_flow`: 2060
+- `quote_trades`: 2079
+- `trade_pnl`: 2095
+- `trade_history`: 2124
+- `trade_balance`: 2153
+- `lot`: 2171
+- `trade_orders`: 2186
+- `_orders_of`: 2194
+- `Handler`: 2212
+- `_cors`: 2213
+- `_json`: 2222
+- `_guard`: 2231
+- `do_OPTIONS`: 2240
+- `do_GET`: 2245
+- `_stream`: 2256
+- `_ask_stream`: 2277
+- `send`: 2285
+- `do_POST`: 2304
+- `log_message`: 2466
+- `ExclusiveServer`: 2470
+- `server_bind`: 2474
+- `hidden_input`: 2481
+- `main`: 2502
 
 ## 이전 버전
 
