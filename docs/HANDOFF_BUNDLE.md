@@ -43,6 +43,7 @@
 - 조건검색: `npm run test:screener`
 - HTS 통합: `npm run test:hts` (모든 증권사 응답을 가로채며 실제 요청 없음)
 - 사옥·AI 비용·유튜브 동향: `node tests/hq.test.cjs`
+- 매매 채점·놓친 매매·팀 KPI: `node tests/kpi.test.cjs`
 - 그림 사옥·빛·직원 성격: `node tests/art.test.cjs` (그림 파일이 없으면 계산만 확인)
 - 함수 지도: `python tools/make_handoff.py`
 
@@ -108,6 +109,7 @@
 51. 빛(1.81): 창밖 하늘, 햇살 자리, 건물 벽의 밝기와 그림자는 `app/art.js`의 `sun()`으로 서울의 지금 해 위치를 계산해 정한다(2026-12-22 사용자 결정). 시각을 꾸미지 않는다. 구름·새·눈은 장식이다.
 52. 걷기(1.81): 정지 그림을 바꿔 끼우지 않는다. 팔·다리·머리를 따로 움직이고, 곡선 길을 따라 서서히 빨라졌다 느려지며, 발은 움직인 거리만큼만 나간다(2026-12-22 사용자 결정). 할 일이 없는 직원이 낮에 라운지·옥상에서 쉬는 것은 장식이며, 그동안 자기 방에는 그리지 않는다.
 53. 직원 창(1.81): 누구를 누르든 성격, 맡은 일과 안 하는 일, 지금 하는 일, 한 일, 할 일을 보여 준다(2026-12-22 사용자 결정). 한 일은 보고 기록, 할 일은 셀 수 있는 자료에서만 만들고 지어내지 않는다. 성격은 `app/persona.js`이고 `nh_bridge_core.py`의 `PERSONA`와 같은 글이어야 한다(`tests/art.test.cjs`가 비교). 성격은 말투와 말하는 순서에만 쓰고 사실·수치·판단 기준·첫 줄 형식은 바꾸지 않는다.
+54. 성과와 KPI(2026-12-22 사용자 결정, `app/kpi.js`, 성과평가부 화면): 대표의 매매는 대표가 적지 않고 직원들이 채점한다. 장이 끝난 뒤(15:40~) 하루 한 번 `/trade/history`를 읽기만 하고 차트=산 자리, 수급=사기 전 5일, 위험=손절, 매매=체결가, 본부장=회의 결론과 비교, 성과평가=판 뒤를 본다. 장중에는 조회하지 않는다. 손절 기준은 회의에서 고른 손절, 없으면 사기 전날의 구조 지지다. 매매 기록(`partisan.kpi`)은 이 기기에만 두고 설정 동기화·내보내기·노션에 넣지 않는다. AI에는 비율만, 대표 매매 비율은 `보유·잔고 보내기`가 켜진 때만 준다. KPI는 사람마다 하나이며 표본이 모자라면 달성·미달을 말하지 않는다. 목표값은 `GOAL`에 있다. 하지 않은 매매는 채점된 회의 중 열흘 안에 사지 않은 종목이다.
 
 ## 5. 구현 원칙
 
@@ -206,7 +208,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/app.js
 
-630줄
+635줄
 
 - `now`: 10
 - `notify`: 12
@@ -302,40 +304,40 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `staffFacts`: 417
 - `themeSet`: 441
 - `themeNews`: 442
-- `aiPick`: 463
-- `aiHide`: 469
-- `askSave`: 470
-- `sideTab`: 471
-- `askSetup`: 472
-- `askShow`: 473
-- `askClear`: 477
-- `askFacts`: 478
-- `chartShot`: 484
-- `askSplit`: 486
-- `askRun`: 489
-- `askUndoRun`: 501
-- `askSend`: 502
-- `voiceToggle`: 526
-- `sigFresh`: 532
-- `sigStat`: 533
-- `signalSection`: 535
-- `sigTicket`: 544
-- `sigFacts`: 547
-- `runSignalReport`: 550
-- `renderSigReport`: 557
-- `sigParamsFill`: 567
-- `sigParamsDialog`: 568
-- `sigFormValues`: 569
-- `sigPreview`: 570
-- `brokerSync`: 573
-- `tradeLines`: 578
-- `updateTrade`: 583
-- `clockTick`: 585
-- `init`: 588
-- `showVersion`: 595
-- `checkUpdate`: 596
-- `checkRemote`: 602
-- `runUpdate`: 603
+- `aiPick`: 468
+- `aiHide`: 474
+- `askSave`: 475
+- `sideTab`: 476
+- `askSetup`: 477
+- `askShow`: 478
+- `askClear`: 482
+- `askFacts`: 483
+- `chartShot`: 489
+- `askSplit`: 491
+- `askRun`: 494
+- `askUndoRun`: 506
+- `askSend`: 507
+- `voiceToggle`: 531
+- `sigFresh`: 537
+- `sigStat`: 538
+- `signalSection`: 540
+- `sigTicket`: 549
+- `sigFacts`: 552
+- `runSignalReport`: 555
+- `renderSigReport`: 562
+- `sigParamsFill`: 572
+- `sigParamsDialog`: 573
+- `sigFormValues`: 574
+- `sigPreview`: 575
+- `brokerSync`: 578
+- `tradeLines`: 583
+- `updateTrade`: 588
+- `clockTick`: 590
+- `init`: 593
+- `showVersion`: 600
+- `checkUpdate`: 601
+- `checkRemote`: 607
+- `runUpdate`: 608
 
 ## app/chart.js
 
@@ -530,6 +532,22 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 19줄
 
 
+## app/kpi.js
+
+90줄
+
+- `trades`: 8
+- `judge`: 15
+- `graded`: 39
+- `skipped`: 41
+- `measure`: 45
+- `summary`: 54
+- `create`: 56
+- `seeTrend`: 62
+- `rows`: 63
+- `run`: 64
+- `paint`: 78
+
 ## app/cost.js
 
 38줄
@@ -714,7 +732,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/style.css
 
-262줄
+266줄
 
 
 ## nh_bridge_core.py
