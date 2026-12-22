@@ -1,7 +1,7 @@
 /* 직원에게 말로 시키기 — 누구에게 한 말인지, 무엇을 시켰는지, 어느 종목인지 읽음. 주문은 하지 않음 */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanStaffTalk=api;})(globalThis,function(){
 'use strict';
-const CALL='(?:씨|님|아|야|이|대리|과장|차장|부장|팀장|본부장)',TITLE={부장:'risk',리스크부장:'risk',차장:'audit',종목발굴부:'scout',기술분석부:'chart',리서치부:'flow',운용부:'lead',리스크관리부:'risk',매매부:'trade',성과평가부:'audit',비서실:'sec',본부장:'lead',운용본부장:'lead',팀장:'risk',리스크팀장:'risk',리스크관리부장:'risk',과장:'chart',비서:'sec'};
+const CALL='(?:씨|님|아|야|이|대리|과장|차장|부장|팀장|본부장)',TITLE={부장:'risk',리스크부장:'risk',차장:'audit',종목발굴부:'scout',기술분석부:'chart',리서치부:'flow',주임:'trend',유튜브담당:'trend',운용부:'lead',리스크관리부:'risk',매매부:'trade',성과평가부:'audit',비서실:'sec',본부장:'lead',운용본부장:'lead',팀장:'risk',리스크팀장:'risk',리스크관리부장:'risk',과장:'chart',비서:'sec'};
 const jamo=s=>[...s.normalize('NFD')];
 function far(a,b){a=jamo(a);b=jamo(b);let row=b.map((_,i)=>i+1);row.unshift(0);for(let i=1;i<=a.length;i++){let prev=row[0];row[0]=i;for(let j=1;j<=b.length;j++){const t=row[j];row[j]=Math.min(row[j]+1,row[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=t;}}return row[b.length];}
 // 부른 직원. 받아쓰기가 비슷한 소리로 적은 이름(태오 → 태호)은 부르는 말이 붙었을 때만 알아들음. team:[{id,name}]

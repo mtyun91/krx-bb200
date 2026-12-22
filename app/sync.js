@@ -3,7 +3,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanSync=api;})(globalThis,function(){
 'use strict';
 const STATE='partisan.v2.real',ALERTS='partisan.v2.alerts',PLANS='partisan.plans',META='partisan.sync';
-const KEYS=[STATE,ALERTS,'partisan.v2.chart','partisan.v2.tf','partisan.v2.chartind','partisan.v2.drawings','partisan.v2.askcfg','partisan.v2.aiview','partisan.v2.sigreport','partisan.staff','partisan.texts','partisan.ui','partisan.plans','partisan.themes','partisan.crew','partisan.looks'];
+const KEYS=[STATE,ALERTS,'partisan.v2.chart','partisan.v2.tf','partisan.v2.chartind','partisan.v2.drawings','partisan.v2.askcfg','partisan.v2.aiview','partisan.v2.sigreport','partisan.staff','partisan.texts','partisan.ui','partisan.plans','partisan.themes','partisan.trend','partisan.crew','partisan.looks'];
 const json=s=>{try{return s==null?undefined:JSON.parse(s);}catch(_){return undefined;}},same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),plain=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const idOf=x=>x&&typeof x==='object'?String(x.id??JSON.stringify(x)):String(x);
 // 목록: 다른 기기의 목록에 여기서 더한 것·고친 것·지운 것을 반영

@@ -392,4 +392,29 @@ old_demo, old_y, B.DEMO, B._yahoo_chart = B.DEMO, B._yahoo_chart, False, yahoo
 us = B.market_us(); B.DEMO, B._yahoo_chart = old_demo, old_y
 assert len(us["items"]) == 35 and sum("error" in x for x in us["items"]) == 1 and us["items"][0]["chg"] == 0.78 and us["items"][0]["diff"] == 1 and us["items"][0]["fig"]["연속상승하락일"] == 29 and us["day"] and us["live"] is False
 del os.environ["NOTION_TOKEN"]; assert B.NOTE_BOOK.step() == 3600 and B.staff_duty({})["notion"]["on"] is False
+# AI 사용량: 회의 하나로 묶임 · 깨진 파일은 옆에 남김 · 기록 실패가 답을 막지 않음 · 질문 글은 남기지 않음
+old_demo, B.DEMO, B.USAGE_FILE = B.DEMO, False, os.path.join(tempfile.mkdtemp(), "u.json"); B.USD.update(at=B.time.time(), rate=1400)
+B.usage_tag("staff_chart", {"id": "m-1", "name": "종목 회의 · 가상\n알파"}); B.usage_note("claude-opus-5-6", 1000, 200); B.usage_note("claude-opus-5-6", 500, None)
+B.usage_tag("chat", {"id": "나쁜 번호"}); B.usage_note("gemini-3.8-flash", 7, 3); u = B.ai_usage(); day = u["days"][u["today"]]
+assert day == {"claude-opus-5-6|staff_chart": [2, 1500, 200], "gemini-3.8-flash|chat": [1, 7, 3]} and u["rate"] == 1400
+assert len(u["runs"]) == 1 and u["runs"][0]["name"] == "종목 회의 · 가상 알파" and u["runs"][0]["use"] == {"claude-opus-5-6": [2, 1500, 200]}
+open(B.USAGE_FILE, "w").write("{깨짐"); B.usage_note("m", 1, 1); assert os.path.exists(B.USAGE_FILE + ".bad") and len(B.ai_usage()["days"]) == 1
+good, B.USAGE_FILE = B.USAGE_FILE, "/없는/폴더/u.json"; B.usage_note("m", 1, 1); B.USAGE_FILE = good
+# 유튜브: 공개 목록만, 막힌 채널은 그 채널만 오류, 일주일 지난 영상은 뺌, 주소는 youtube.com 으로만
+from datetime import datetime, timedelta, timezone
+A, Z = "UC" + "a" * 22, "UC" + "z" * 22; iso = lambda d: (datetime.now(timezone.utc) - timedelta(days=d)).isoformat(timespec="seconds")
+def feed(path):
+    if Z in path: raise OSError("HTTP Error 404")
+    if path.startswith("@"): return f'"externalId":"{A}"'.encode()
+    if path.startswith("results?"): return f'"channelRenderer":{{"channelId":"{A}","title":{{"simpleText":"가상 \\"채널\\""'.encode()
+    e = lambda v, d: f'<entry><yt:videoId>{v}</yt:videoId><title>제목 {v}</title><published>{iso(d)}</published><media:group><media:description>설명</media:description><media:community><media:statistics views="12"/></media:community></media:group></entry>'
+    return f'<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/"><title>가상채널</title>{e("aaaaaaaaaaa", 2)}{e("bbbbbbbbbbb", 1)}{e("ccccccccccc", 30)}{e("bad id", 0)}</feed>'.encode()
+B._yt_get = feed; y = B.yt_list([A, Z, A, "../x", 3]); assert [c["id"] for c in y["channels"]] == [A, Z] and "error" in y["channels"][1] and [v["id"] for v in y["items"]] == ["bbbbbbbbbbb", "aaaaaaaaaaa"] and y["items"][0]["views"] == 12
+assert B.yt_find("https://www.youtube.com/@가상")["items"] == [{"id": A, "name": "가상채널"}] and B.yt_find("가상")["items"][0]["name"] == '가상 "채널"'
+for bad in ("https://evil.com/x", ""):
+    try: B.yt_find(bad); assert 0, bad
+    except RuntimeError: pass
+try: B.yt_watch("../../x"); assert 0
+except RuntimeError: pass
+B.DEMO = old_demo; assert "partisan.trend" in B.SETTINGS_KEYS and {"TECHNOLOGY", "WORLD", "SCIENCE"} <= set(B.TOP_NEWS_URL) and "staff_trend" in B.ASK_PURPOSE
 print("BRIDGE PASS")

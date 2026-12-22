@@ -23,7 +23,7 @@ class TVChart{
  ensure(){
   if(this.chart||!LW)return !!this.chart;
   const c=LW.createChart(this.el,{autoSize:true,
-   layout:{background:{type:'solid',color:'#000000'},textColor:'#8a94a0',fontSize:11,fontFamily:"'Partisan Mono','D2Coding',Consolas,'Malgun Gothic',monospace",panes:{separatorColor:'#2b2b2b',separatorHoverColor:'#383838'}},
+   layout:{background:{type:'solid',color:'#000000'},textColor:'#8a94a0',fontSize:11,fontFamily:"'Noto Sans KR','Malgun Gothic',sans-serif",panes:{separatorColor:'#2b2b2b',separatorHoverColor:'#383838'}},
    grid:{vertLines:{color:'#191919',visible:this.cfg.style.grid},horzLines:{color:'#191919',visible:this.cfg.style.grid}},
    crosshair:{mode:LW.CrosshairMode.Normal,vertLine:{color:'#5b6573',labelBackgroundColor:'#333333'},horzLine:{color:'#5b6573',labelBackgroundColor:'#333333'}},
    rightPriceScale:{borderColor:'#2b2b2b',mode:this.cfg.style.log?LW.PriceScaleMode.Logarithmic:LW.PriceScaleMode.Normal,scaleMargins:{top:.08,bottom:.08}},

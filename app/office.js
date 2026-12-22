@@ -22,7 +22,7 @@ function plan(st){const out={};let k=0;for(const id of ALL){const m=st.meeting;
  return out;}
 const COLOR={찬성:'#e0484f',반대:'#4a86e8',중립:'#8b8b8b',none:'#555'};
 // ── 흰 사무실 그리기. b(x,y,가로,세로,색)는 도트 상자
-const BOARD={find:b=>{b(3,4,24,2,'#3fbf8f');b(3,9,17,1,'#7f8a90');b(3,12,21,1,'#7f8a90');b(3,15,13,1,'#7f8a90');},tech:b=>[[3,11,5],[7,8,6],[11,10,4],[15,6,6],[19,8,4],[23,3,8],[27,4,5]].forEach(([x,y,l],i)=>b(x,y,2,l,i%3===1?'#4a86e8':'#e0484f')),research:b=>{b(3,3,10,8,'#7f8a90');for(let i=0;i<4;i++)b(15,3+i*3,14,1,'#aab4ba');b(3,14,26,1,'#aab4ba');},
+const BOARD={boss:b=>{for(let r=0;r<2;r++)for(let c=0;c<3;c++){b(1+c*10,2+r*9,9,8,'#2b343a');b(2+c*10,4+r*9+(c+r)%3,7,1,['#3fbf8f','#e0b040','#7f8a90'][(c+r)%3]);b(2+c*10,8+r*9,4+c,1,'#5d666d');}},find:b=>{b(3,4,24,2,'#3fbf8f');b(3,9,17,1,'#7f8a90');b(3,12,21,1,'#7f8a90');b(3,15,13,1,'#7f8a90');},tech:b=>[[3,11,5],[7,8,6],[11,10,4],[15,6,6],[19,8,4],[23,3,8],[27,4,5]].forEach(([x,y,l],i)=>b(x,y,2,l,i%3===1?'#4a86e8':'#e0484f')),research:b=>{b(3,3,10,8,'#7f8a90');for(let i=0;i<4;i++)b(15,3+i*3,14,1,'#aab4ba');b(3,14,26,1,'#aab4ba');},
  fund:b=>[[4,6,'#c8a24a'],[10,10,'#c8a24a'],[16,8,'#c8a24a'],[22,14,'#e0484f']].forEach(([x,h,c])=>b(x,18-h,4,h,c)),risk:b=>{for(let i=0;i<6;i++)b(15-i,3+i*2,2+i*2,2,'#e0484f');b(15,7,2,4,'#fff');b(15,12,2,1,'#fff');},trade:b=>{for(let i=0;i<3;i++){b(3,3+i*3,8+i*5,2,'#4a86e8');b(3,12+i*3,20-i*5,2,'#e0484f');}},
  review:b=>{for(let i=0;i<3;i++){b(4,4+i*5,3,3,'#3fbf8f');b(10,5+i*5,[18,13,16][i],1,'#aab4ba');}},sec:b=>{b(3,3,26,3,'#e0484f');for(let r=0;r<3;r++)for(let c=0;c<6;c++)b(4+c*4,8+r*4,2,2,'#aab4ba');}};
 // 방마다 다른 인테리어(2026-12-22 사용자가 고른 사진 8장의 분위기)
@@ -35,10 +35,12 @@ const STYLE={
  risk:{wall:'#a49f95',panel:'#969187',dots:1,ceil:['light','#fff6e2','#33291f'],floor:['#8d8579','#857d71',''],desk:['#6d3a22','#53291a','#2a1a12'],chair:'#33302d',frame:'#1f1c1a',view:'dark',shelf:['#6d3a22','#4a2516'],table:['#6d3a22','#53291a','#3a1f14'],rug:'',sofa:'#33302d',hang:'dome'},
  trade:{wall:'#e9e2d7',panel:'#ddd3c4',ceil:['beam','#efeae2','#d8d0c3'],floor:['#c3b8a9','#b9ad9d',''],desk:['#fbfaf8','#d9d3c9','#efece6'],chair:'#c9743a',frame:'#2c2a28',view:'city',shelf:['#efeae2','#cbc3b6'],table:['#fbfaf8','#d9d3c9','#e4dfd6'],rug:'#b6aa99',sofa:'#c9743a',hang:'pendant',felt:1},
  review:{wall:'#8f8a81',panel:'#847f76',ceil:['light','#fff8e8','#3a2116'],floor:['#a09c94','#96928a','#4d2c1b'],desk:['#5b301c','#2f2522','#2f2522'],chair:'#262322',frame:'#2f2a27',view:'glow',shelf:['#5b301c','#3a1d10'],table:['#5b301c','#2f2522','#2f2522'],rug:'',sofa:'#262322',hang:''},
+ boss:{wall:'#c9a67c',panel:'#b8936a',ceil:['flat','#f1e6d6','#f7e3b8'],floor:['#a89684','#9d8b79',''],desk:['#5b3420','#1c1c1d','#1c1c1d'],chair:'#8a4a2c',frame:'#3b3f42',view:'skyline',shelf:['#7a4a2e','#2a2320'],table:['#e9e5de','#bcb7af','#1f1f20'],rug:'#7d2b30',sofa:'#d8c3a4',hang:'strip',tree:1},
  sec:{wall:'#54452f',ceil:['flat','#3d3a2c','#2d2b20'],floor:['#d2ab78','#c49b67',''],desk:['#c98548','#a9642d','#7a451e'],chair:'#d9622b',frame:'#33352b',view:'forest',shelf:['#a9592a','#7a3c18'],table:['#c98548','#a9642d','#7a451e'],rug:'#8f8a7d',sofa:'#d9622b',hang:'globe',tree:1}};
 STYLE.main={...STYLE.find,floor:['#e6e4de','#d9d6ce',''],rug:'#c9d3da',sofa:'#26292d'};
 const BOOK=['#c8323c','#3f6fb0','#e0b040','#4f7a55','#efe8da','#6b4a3a','#2b2e33'];
 const DECOR={
+ lift:(b,x,y)=>{b(x-13,y-27,26,27,'#8f8b83');b(x-11,y-25,22,25,'#d8d4cb');b(x-1,y-25,1,25,'#8f8b83');b(x-10,y-24,8,23,'#e6e2d9');b(x+1,y-24,8,23,'#e6e2d9');b(x+15,y-13,2,4,'#6b2427');},
  plant:(b,x,y)=>{b(x-3,y-5,6,5,'#f7f5f1');b(x-3,y-1,6,1,'#cfcac0');b(x-1,y-11,2,6,'#5a7a4a');for(const [a,c,w] of [[-5,-13,4],[1,-14,4],[-3,-17,5],[-6,-10,4],[3,-11,4],[0,-19,3]])b(x+a,y+c,w,3,c%2?'#4f9160':'#3f7d52');},
  // 천장까지 닿는 가지 많은 나무
  tree:(b,x,y)=>{b(x-4,y-6,8,6,'#2b2d2f');b(x-1,y-24,1,18,'#6b5238');b(x,y-18,4,1,'#6b5238');b(x+3,y-22,1,4,'#6b5238');b(x-5,y-21,4,1,'#6b5238');for(const [a,c,w] of [[-9,-25,5],[-4,-30,6],[2,-28,5],[5,-23,5],[-7,-20,3],[3,-19,4],[-1,-25,4],[7,-27,3],[-3,-34,4]])b(x+a,y+c,w,2,(a+c)%2?'#6f9a55':'#4f7d45');},
@@ -73,20 +75,20 @@ function pose(px,k){if(!poses.has(px))poses.set(px,{});const all=poses.get(px);i
 const shows=new Set();let timer=0;
 function beat(f){shows.add(f);if(!timer)timer=setInterval(()=>{if(document.hidden||!shows.size){clearInterval(timer);timer=0;return;}for(const g of shows)g();},80);}
 // 방 하나를 움직이는 틀. o: {ids(), layout(W), goal(), px(id), name(id), desks(), board:{kind}, table, max배율, view, state()}
-function engine(cv,o){
+function engine(cv,o){const hid=id=>!!o.hide?.(id,goal[id],who[id]);
  const g=cv.getContext('2d'),still=matchMedia('(prefers-reduced-motion:reduce)'),who={};let L=null,scale=2,dpr=1,goal={},frame=0,seen=false,sized='';
  const spot=id=>{const p=goal[id];return p.at==='seat'?L.seat[id]:p.at==='board'?L.board:p.at==='wait'?L.wait[id](p.slot):L.desk[id];},key=id=>goal[id].at+(goal[id].slot??'');
  const put=id=>{const p=spot(id);who[id]={x:p.x,y:p.y,path:[],walk:false,left:false,to:key(id),idle:60+Math.random()*260};};
- function size(){const w=cv.clientWidth,v=o.view();if(!w)return false;const s=w>=1100?o.max:2,d=devicePixelRatio||1,W=Math.floor(w/s),k=[W,s,d,v[1],o.ids().join()].join('|');if(k===sized)return true;const wide=!L||L.W!==W;
+ function size(){const w=cv.clientWidth,v=o.view();if(!w)return false;const s=w>=1100?o.max:2,d=devicePixelRatio||1,W=Math.floor(w/s),k=[W,s,d,v[1],o.ids().join(),o.state().kind].join('|');if(k===sized)return true;const wide=!L||L.W!==W;
   sized=k;scale=s;dpr=d;L=o.layout(W);cv.style.height=v[1]*s+'px';cv.width=Math.round(w*d);cv.height=Math.round(v[1]*s*d);for(const id of o.ids())if(wide||!who[id])put(id);return true;}
  // 책상과 탁자를 지나지 않도록 통로로 돌아감
  function route(w,p){w.path=Math.abs(w.x-p.x)<2&&Math.abs(w.y-p.y)<2?[p]:[{x:w.x,y:66},{x:p.x,y:66},p];}
- function step(){for(const id of o.ids()){const w=who[id],k=key(id);if(w.to!==k){w.to=k;route(w,spot(id));}
+ function step(){const v=o.speed||1.6;for(const [i,id] of o.ids().entries()){const w=who[id],k=key(id);if(w.to!==k){w.to=k;route(w,spot(id));if(o.speed&&w.x===L.desk[id].x&&w.y===L.desk[id].y)w.path.unshift({...L.desk[id],rest:i*6});}
    if(still.matches){const p=spot(id);w.x=p.x;w.y=p.y;w.path=[];w.walk=false;continue;}
-   if(!w.path.length&&goal[id].at==='desk'&&!goal[id].work&&!o.state().steady&&--w.idle<0){w.idle=250+Math.random()*500;const home=L.desk[id],far=L.stroll||[],x=far.length&&Math.random()<.6?far[Math.floor(Math.random()*far.length)]:Math.max(8,Math.min(L.W-8,home.x+(Math.random()-.5)*50));w.path=[{x:home.x,y:66},{x,y:66},{x,y:66,rest:40},{x:home.x,y:66},{...home}];}
+   if(!w.path.length&&goal[id].at==='desk'&&!goal[id].work&&!hid(id)&&!o.state().steady&&--w.idle<0){w.idle=250+Math.random()*500;const home=L.desk[id],far=L.stroll||[],x=far.length&&Math.random()<.6?far[Math.floor(Math.random()*far.length)]:Math.max(8,Math.min(L.W-8,home.x+(Math.random()-.5)*50));w.path=[{x:home.x,y:66},{x,y:66},{x,y:66,rest:40},{x:home.x,y:66},{...home}];}
    const p=w.path[0];w.walk=false;if(!p)continue;const dx=p.x-w.x,dy=p.y-w.y,d=Math.hypot(dx,dy);
-   if(d<=1.6){w.x=p.x;w.y=p.y;if(p.rest>0)p.rest--;else w.path.shift();continue;}
-   w.x+=dx/d*1.6;w.y+=dy/d*1.6;w.walk=true;if(Math.abs(dx)>.5)w.left=dx<0;}}
+   if(d<=v){w.x=p.x;w.y=p.y;if(p.rest>0)p.rest--;else w.path.shift();continue;}
+   w.x+=dx/d*v;w.y+=dy/d*v;w.walk=true;if(Math.abs(dx)>.5)w.left=dx<0;}}
  const on=q=>(x,y,w,b,c)=>{q.fillStyle=c;q.fillRect(Math.round(x),Math.round(y),w,b);},box=on(g);let back=null,backKey='';
  function person(id){const w=who[id],px=o.px(id),x=Math.round(w.x)-6,y=Math.round(w.y)-14,odd=w.walk&&frame%4<2,bob=!w.walk&&goal[id].work&&frame%6<3?1:0;box(x+1,y+13,10,2,'rgba(60,50,40,.22)');
   g.imageSmoothingEnabled=false;g.drawImage(pose(px,(w.walk?odd?1:2:0)+(w.left?3:0)+(bob?6:0)),x-1,y-1);}
@@ -113,21 +115,21 @@ function engine(cv,o){
   if(S.rug){b(T-s-15,48,s*2+30,31,'rgba(0,0,0,.12)');b(T-s-14,48,s*2+28,30,S.rug);}for(const [n,x,y] of L.decor)DECOR[n](b,x,y,S);hang(b,T,S);if(L.desks.length>2)for(let i=0;i<L.desks.length;i+=S.hang==='spot'?1:2)if(L.desks[i].x>66||!L.logo)hang(b,L.desks[i].x,S);
   if(S.ceil[0]==='light')b(0,0,W,WALL+20,'rgba(255,240,205,.07)');if(st.night)b(0,-TOP,W,H+TOP,'rgba(14,18,34,.16)');}
  function draw(){const st=o.state(),view=o.view(),off=view[0],W=L.W+1,ids=o.ids(),T=L.table,bx=L.sign;g.setTransform(scale*dpr,0,0,scale*dpr,0,-off*scale*dpr);
-  const S=STYLE[st.kind]||STYLE.main,s=L.half,k=[sized,st.night,st.kind,st.phase,st.progress,T,L.desks.length].join('|');if(k!==backKey){backKey=k;back??=document.createElement('canvas');back.width=cv.width;back.height=Math.round((H+TOP)*scale*dpr);const q=back.getContext('2d');q.setTransform(scale*dpr,0,0,scale*dpr,0,TOP*scale*dpr);scene(on(q),st,W,T,bx,s,S);if(L.logo){q.font='bold 7px "Arial Black",Impact,sans-serif';q.textAlign='center';q.fillStyle=['risk','review','sec'].includes(st.kind)?'#f1e6d2':'#b3262f';q.fillText('PARTISANS',L.logo,17);}}
+  const S=STYLE[st.kind]||STYLE.main,s=L.half,k=[sized,st.night,st.kind,st.phase,st.progress,T,L.desks.length].join('|');if(k!==backKey){backKey=k;back??=document.createElement('canvas');back.width=cv.width;back.height=Math.round((H+TOP)*scale*dpr);const q=back.getContext('2d');q.setTransform(scale*dpr,0,0,scale*dpr,0,TOP*scale*dpr);scene(on(q),st,W,T,bx,s,S);if(L.logo){q.font='9px Chewy,Impact,sans-serif';q.textAlign='center';q.fillStyle=['risk','review','sec','boss'].includes(st.kind)?'#f1e6d2':'#b3262f';q.fillText('PARTISANS',L.logo,17);}}
   g.setTransform(1,0,0,1,0,0);g.drawImage(back,0,-Math.round((off+TOP)*scale*dpr));g.setTransform(scale*dpr,0,0,scale*dpr,0,-off*scale*dpr);
-  const order=[...ids.map(id=>({y:who[id].y,f:()=>person(id)})),...L.desks.map((p,i)=>({y:p.y+1,f:()=>{const id=ids.find(k=>L.desk[k]===p);deskAt(p,!!id&&goal[id].work&&goal[id].at==='desk',!!id,i,S);}})),
+  const order=[...ids.filter(id=>!hid(id)).map(id=>({y:who[id].y,f:()=>person(id)})),...L.desks.map((p,i)=>({y:p.y+1,f:()=>{const id=ids.find(k=>L.desk[k]===p);deskAt(p,!!id&&goal[id].work&&goal[id].at==='desk',!!id,i,S);}})),
    {y:50,f:()=>{for(const a of [-s+7,s-7])chairAt(T+a,56,S.chair);}},{y:62,f:()=>{const [t,f,l]=S.table;box(T-s,65,s*2,1,'rgba(0,0,0,.18)');box(T-s,51,s*2,9,t);for(let i=0;i<3;i++)box(T-s+3+i*9,53+i*2,s,1,'rgba(0,0,0,.07)');box(T-s,51,s*2,1,'rgba(255,255,255,.3)');box(T-s,60,s*2,2,f);box(T-s+2,62,2,4,l);box(T+s-4,62,2,4,l);box(T-s+5,54,5,3,'#f4f1ea');box(T+s-10,54,5,3,'#f4f1ea');box(T-1,53,3,3,'#4f9160');}}];
-  order.sort((a,c)=>a.y-c.y).forEach(q=>q.f());ids.forEach(bubble);
+  order.sort((a,c)=>a.y-c.y).forEach(q=>q.f());ids.filter(id=>!hid(id)).forEach(bubble);
   o.moved?.(id=>who[id]?{x:who[id].x*scale,y:(who[id].y-(goal[id].bubble?26:17)-off)*scale}:{x:bx*scale,y:(WALL-off)*scale});
   g.setTransform(dpr,0,0,dpr,0,-off*scale*dpr);g.textAlign='center';
-  g.font='bold 11px "Nanum Gothic Coding",Consolas,monospace';g.lineWidth=3;g.lineJoin='round';g.strokeStyle='rgba(255,255,255,.9)';g.fillStyle='#2a2a2a';
-  for(const id of ids){const w=who[id],t=[...o.name(id)].slice(0,5).join(''),x=Math.round(w.x)*scale,desk=goal[id].at==='desk'&&!w.path.length,y=desk?(L.desk[id].y+7)*scale+9:w.y>70?(Math.round(w.y)+1)*scale+9:(Math.round(w.y)-15)*scale-2;g.strokeText(t,x,y);g.fillText(t,x,y);}}
+  g.font='12px Chewy,Jua,"Noto Sans KR",sans-serif';g.lineWidth=3;g.lineJoin='round';g.strokeStyle='rgba(255,255,255,.9)';g.fillStyle='#2a2a2a';
+  for(const id of ids){if(hid(id))continue;const w=who[id],t=[...o.name(id)].slice(0,5).join(''),x=Math.round(w.x)*scale,desk=goal[id].at==='desk'&&!w.path.length,y=desk?(L.desk[id].y+7)*scale+9:w.y>70?(Math.round(w.y)+1)*scale+9:(Math.round(w.y)-15)*scale-2;g.strokeText(t,x,y);g.fillText(t,x,y);}}
  function show(){if(!seen||document.hidden||!cv.clientWidth)return;frame++;if(size()){step();draw();}}
  const go=()=>{if(!seen||document.hidden)return;if(still.matches)show();else beat(show);};
  new IntersectionObserver(e=>{seen=e.at(-1).isIntersecting;if(seen)go();else shows.delete(show);}).observe(cv);document.addEventListener('visibilitychange',go);addEventListener('resize',go);
  const pos=e=>{const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)/scale,y:(e.clientY-r.top)/scale+o.view()[0]};};
  // 누른 자리의 직원. 글자 편집에서 캐릭터를 바꿀 때도 씀
- cv.who=e=>{if(!L)return null;const {x,y}=pos(e);return o.ids().filter(id=>who[id]).map(id=>({id,d:Math.abs(who[id].x-x)+Math.abs(who[id].y-9-y)/1.5})).filter(q=>q.d<11).sort((a,b)=>a.d-b.d)[0]?.id||null;};
+ cv.who=e=>{if(!L)return null;const {x,y}=pos(e);return o.ids().filter(id=>who[id]&&!hid(id)).map(id=>({id,d:Math.abs(who[id].x-x)+Math.abs(who[id].y-9-y)/1.5})).filter(q=>q.d<11).sort((a,b)=>a.d-b.d)[0]?.id||null;};
  cv.addEventListener('mousemove',e=>{cv.style.cursor=cv.who(e)?'pointer':'';});
  return {pos,L:()=>L,look:()=>L?Object.fromEntries(o.ids().map(id=>[id,{x:who[id].x*scale,y:(who[id].y-7-o.view()[0])*scale,at:goal[id].at,bubble:goal[id].bubble,still:!who[id].path.length&&who[id].to===key(id)}])):null,
   update(n){goal=n;if(L){L=o.layout(L.W);for(const id of o.ids())if(!who[id])put(id);}go();}};}
@@ -136,18 +138,18 @@ function dress(L,end){const T=L.table,W=L.W;L.half=Math.min(26,Math.round(W*.055
  const gap=T-L.half-16-end;if(gap>34){const x=end+Math.min(26,gap/2);L.decor.push(['shelf',x,41]);L.wall.push([x-12,x+12]);L.stroll.push(x);if(gap>75)L.decor.push(['printer',x+24,43],['plant',x+40,44]);}
  let x=T+L.half+30;const room=(L.edge??W)-6;if(room-x>60){L.decor.push(['coffee',x+4,42]);L.stroll.push(x+4);x+=30;if(room-x>10&&(room-x<36||room-x>70)){L.decor.push(['cooler',x,42]);x+=16;}if(room-x>36){L.decor.push(['sofa',x+18,46]);L.stroll.push(x+18);x+=40;}if(room-x>50){L.decor.push(['lamp',x-2,46],['shelf',x+16,41]);L.wall.push([x+4,x+28]);x+=36;}if(room-x>20)L.decor.push(['tree',room-9,46]);}
  else if(room-T-L.half>16&&!L.edge)L.decor.push(['tree',W-11,46]);return L;}
-// 전체 사무실. h: {canvas, team:[{id}], pixels:m=>[[x,y,색]], name:m=>글, open:id=>{}}
+// 1층 로비와 회의실. 직원은 자기 부서에 있다가 회의나 보고가 있을 때만 승강기로 내려옴. h: {canvas, team:[{id}], pixels:m=>[[x,y,색]], name:m=>글, open:id=>{}}
 function create(h){const cv=h.canvas;let st={meeting:null,phase:'',waiting:{},progress:0,night:false,talk:null},px={};const of=Object.fromEntries(h.team.map(m=>[m.id,m]));
  const looks=()=>{px=Object.fromEntries(h.team.map(m=>[m.id,h.pixels(m)]));};looks();
- const e=engine(cv,{ids:()=>ALL,max:3,view:()=>[-TOP,H+TOP],state:()=>st,px:id=>px[id],name:id=>h.name(of[id]),moved:h.moved,layout(W){const L=layout(W);L.desks=ALL.map(id=>L.desk[id]);L.edge=L.desk.sec.x-10;dress(L,L.desk.lead.x+12);return L;}});e.update(plan(st));
- cv.addEventListener('click',v=>{const id=cv.who(v),L=e.L();if(id)h.open(id);else if(L){const {x,y}=e.pos(v);if(Math.abs(x-L.table)<28&&y>50&&y<68)h.table();}});cv.look=e.look;   // 시험에서 자리를 확인
- return {looks(){looks();e.update(plan(st));},set(s){st={...st,...s};e.update(plan(st));}};}
+ const e=engine(cv,{ids:()=>ALL,max:3,view:()=>[-TOP,H+TOP],state:()=>st,px:id=>px[id],name:id=>h.name(of[id]),moved:h.moved,speed:3.2,hide:(id,g,w)=>g?.at==='desk'&&!w?.path.length,layout(W){const L=layout(W),x=W>=300?84:18;L.desks=[];for(const id of ALL)L.desk[id]={x,y:40};dress(L,x+16);L.decor.push(['lift',x,WALL+1]);L.wall.push([x-14,x+18]);return L;}});e.update(plan(st));
+ cv.addEventListener('click',v=>{const id=cv.who(v),L=e.L();if(id)h.open(id);else if(L){const {x,y}=e.pos(v);if(Math.abs(x-L.table)<28&&y>50&&y<68)h.table();}});cv.look=e.look;const down=id=>{const g=plan(st)[id];return !!g&&g.at!=='desk';};   // 시험에서 자리를 확인
+ return {down,looks(){looks();e.update(plan(st));},set(s){st={...st,...s};e.update(plan(st));}};}
 // 부서 방. 자리 네 개 가운데 빈 책상은 직원을 더할 수 있는 자리. 부서 회의 중이면 탁자에 모임
 // h: {canvas, kind, open(id)} · set({people:[{id,px,name,work}], meeting, night, kind, tall})
 function room(h){const cv=h.canvas;let st={people:[],meeting:false,night:false,kind:h.kind,tall:h.tall};const of=id=>st.people.find(p=>p.id===id);
- const e=engine(cv,{ids:()=>st.people.map(p=>p.id),max:3,view:()=>st.tall?[-TOP,H+TOP]:[25,43],state:()=>st,px:id=>of(id).px,name:id=>of(id).name,layout(W){const step=Math.max(21,Math.min(44,W*.13)),x0=Math.max(13,step*.6),n=4,table=Math.round(Math.min(Math.max(x0+step*(n-1)+42,W*.66),x0+step*(n-1)+170)),s=Math.min(17,Math.max(13,W*.04)),L={W,table,desk:{},seat:{},wait:{},desks:Array.from({length:n},(_,i)=>({x:Math.round(x0+step*i),y:54}))};L.board={x:table,y:50};
-   st.people.forEach((p,i)=>{L.desk[p.id]=L.desks[i];L.seat[p.id]=[{x:table-s,y:51},{x:table+s,y:51},{x:table-s*.6,y:76},{x:table+s*.6,y:76}][i];});return dress(L,L.desks[n-1].x+12);}});
- if(h.open)cv.addEventListener('click',v=>{const id=cv.who(v);if(id)h.open(id);});cv.room=()=>({...st,people:st.people.map(p=>({id:p.id,name:p.name,work:p.work})),look:e.look()});   // 시험에서 확인
+ const e=engine(cv,{ids:()=>st.people.map(p=>p.id),max:3,view:()=>st.tall?[-TOP,H+TOP]:[25,43],state:()=>st,px:id=>of(id).px,name:id=>of(id).name,hide:id=>!!of(id)?.away,layout(W){const step=Math.max(21,Math.min(44,W*.13)),x0=Math.max(13,step*.6),n=st.kind==='boss'?1:Math.max(4,st.people.length),table=Math.round(Math.min(Math.max(x0+step*(n-1)+42,W*.66),x0+step*(n-1)+170)),s=Math.min(17,Math.max(13,W*.04)),L={W,table,desk:{},seat:{},wait:{},desks:Array.from({length:n},(_,i)=>({x:Math.round(x0+step*i),y:54}))};L.board={x:table,y:50};
+   st.people.forEach((p,i)=>{L.desk[p.id]=L.desks[i];L.seat[p.id]=[{x:table-s,y:51},{x:table+s,y:51},{x:table-s*.6,y:76},{x:table+s*.6,y:76},{x:table,y:51}][i];});return dress(L,L.desks[n-1].x+12);}});
+ if(h.open)cv.addEventListener('click',v=>{const id=cv.who(v);if(id)h.open(id);});cv.room=()=>({...st,people:st.people.map(p=>({id:p.id,name:p.name,work:p.work,...(p.away?{away:true}:{})})),look:e.look()});   // 시험에서 확인
  return {set(n){st={...st,...n};e.update(Object.fromEntries(st.people.map(p=>[p.id,{at:st.meeting?'seat':'desk',bubble:p.work?'work':'',work:p.work}])));}};}
 return {IDS,ALL,layout,plan,create,room};
 });
