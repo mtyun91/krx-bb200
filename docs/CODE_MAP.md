@@ -188,7 +188,7 @@
 
 ## app/staff.js
 
-302줄
+306줄
 
 - `parse`: 15
 - `score`: 19
@@ -348,7 +348,7 @@
 
 ## app/persona.js
 
-19줄
+57줄
 
 
 ## app/kpi.js
@@ -551,7 +551,7 @@
 
 ## app/style.css
 
-266줄
+268줄
 
 
 ## nh_bridge_core.py
