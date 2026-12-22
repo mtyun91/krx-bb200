@@ -188,7 +188,7 @@
 
 ## app/staff.js
 
-288줄
+302줄
 
 - `parse`: 15
 - `score`: 19
@@ -220,30 +220,79 @@
 - `render`: 141
 - `runBrief`: 154
 - `briefView`: 165
-- `card`: 171
-- `found`: 176
-- `decide`: 179
-- `lab`: 182
-- `note`: 185
-- `review`: 186
-- `settle`: 190
-- `load`: 191
-- `paintAsk`: 193
-- `answer`: 195
-- `autoSet`: 199
-- `tallyBy`: 200
-- `tally`: 201
-- `autoStep`: 202
-- `deskState`: 216
-- `deskShow`: 217
-- `deskAsk`: 218
-- `runClaude`: 223
-- `run`: 227
-- `deptFacts`: 272
+- `whoIs`: 172
+- `did`: 173
+- `tasks`: 175
+- `dayOf`: 184
+- `card`: 185
+- `found`: 190
+- `decide`: 193
+- `lab`: 196
+- `note`: 199
+- `review`: 200
+- `settle`: 204
+- `load`: 205
+- `paintAsk`: 207
+- `answer`: 209
+- `autoSet`: 213
+- `tallyBy`: 214
+- `tally`: 215
+- `autoStep`: 216
+- `deskState`: 230
+- `deskShow`: 231
+- `deskAsk`: 232
+- `runClaude`: 237
+- `run`: 241
+- `deptFacts`: 286
+
+## app/art.js
+
+67줄
+
+- `sun`: 7
+- `light`: 14
+- `dye`: 25
+- `body`: 29
+- `limbs`: 37
+- `bend`: 42
+- `foot`: 44
+- `person`: 47
+- `portrait`: 65
+
+## app/furniture.js
+
+78줄
+
+- `shape`: 11
+- `box`: 15
+- `tube`: 17
+- `cyl`: 18
+- `monitor`: 26
+- `build`: 68
+- `bounds`: 76
+
+## app/rooms.js
+
+147줄
+
+- `grid`: 55
+- `route`: 57
+- `h`: 60
+- `beat`: 69
+- `stage`: 73
+- `size`: 75
+- `move`: 81
+- `draw1`: 92
+- `lights`: 95
+- `screenArt`: 107
+- `draw`: 114
+- `show`: 130
+- `create`: 137
+- `room`: 142
 
 ## app/office.js
 
-155줄
+158줄
 
 - `layout`: 7
 - `plan`: 15
@@ -269,12 +318,12 @@
 
 ## app/looks.js
 
-46줄
+48줄
 
-- `base`: 27
-- `pixels`: 29
-- `create`: 35
-- `paint`: 38
+- `base`: 29
+- `pixels`: 31
+- `create`: 37
+- `paint`: 40
 
 ## app/hq.js
 
@@ -283,6 +332,24 @@
 - `tree`: 13
 - `svg`: 15
 - `mix`: 45
+
+## app/facade.js
+
+58줄
+
+- `hull`: 14
+- `face`: 16
+- `shade`: 17
+- `create`: 18
+- `build`: 21
+- `sign`: 36
+- `draw`: 42
+- `loop`: 54
+
+## app/persona.js
+
+19줄
+
 
 ## app/cost.js
 
@@ -306,24 +373,26 @@
 
 ## app/depts.js
 
-96줄
+103줄
 
 - `clean`: 17
 - `create`: 19
 - `last`: 27
-- `grid`: 36
-- `outside`: 39
-- `facade`: 40
-- `bar`: 46
-- `talk`: 50
-- `paint`: 52
-- `put`: 53
-- `meet`: 55
-- `manage`: 66
-- `research`: 73
-- `readAll`: 77
-- `risk`: 81
-- `check`: 84
+- `raise`: 33
+- `resting`: 37
+- `grid`: 41
+- `outside`: 46
+- `facade`: 47
+- `bar`: 53
+- `talk`: 57
+- `paint`: 59
+- `put`: 60
+- `meet`: 62
+- `manage`: 73
+- `research`: 80
+- `readAll`: 84
+- `risk`: 88
+- `check`: 91
 
 ## app/patrol.js
 
@@ -466,12 +535,12 @@
 
 ## app/style.css
 
-258줄
+262줄
 
 
 ## nh_bridge_core.py
 
-4,034줄
+4,058줄
 
 - `_load_token`: 41
 - `origin_allowed`: 74
@@ -534,155 +603,156 @@
 - `_ask`: 1261
 - `ai_brief`: 1270
 - `ai_test`: 1283
-- `settings_sync`: 1509
-- `_staff_text`: 1555
-- `_staff_read`: 1559
-- `_staff_write`: 1574
-- `staff_list`: 1584
-- `staff_brief_add`: 1594
-- `staff_add`: 1618
-- `staff_grade`: 1652
-- `staff_settle`: 1666
-- `staff_note`: 1698
-- `ai_ask`: 1738
-- `demo_daily`: 1770
-- `_hash01`: 1802
-- `demo_chart`: 1810
-- `px`: 1835
-- `Hub`: 1865
-- `__init__`: 1868
-- `add`: 1873
-- `remove`: 1880
-- `publish`: 1885
-- `_tick_size`: 1904
-- `_tick_msg`: 1911
-- `_book_msg`: 1921
-- `_notice_msg`: 1934
-- `Targets`: 1943
-- `__init__`: 1948
-- `put`: 1952
-- `Realtime`: 1971
-- `__init__`: 1975
-- `_fixed`: 1985
-- `set_targets`: 1989
-- `_connect`: 1997
-- `_send_frame`: 2016
-- `_fill`: 2030
-- `_read_frame`: 2047
-- `_reg`: 2072
-- `_sync`: 2077
-- `_on_message`: 2087
-- `run`: 2108
-- `DemoRealtime`: 2161
-- `__init__`: 2165
-- `set_targets`: 2170
-- `run`: 2175
-- `_state_path`: 2214
-- `state_read`: 2228
-- `state_write`: 2237
-- `state_backup`: 2258
-- `trade_available`: 2291
-- `acct_mask`: 2295
-- `_day_used`: 2299
-- `_day_add`: 2308
-- `nh_trade_post`: 2325
-- `_msg`: 2345
-- `_block`: 2352
-- `trade_check_acct`: 2357
-- `trade_status`: 2379
-- `trade_log`: 2388
-- `_updater`: 2394
-- `update_check`: 2402
-- `update_apply`: 2406
-- `OrderUnknown`: 2421
-- `_once`: 2428
-- `_order_failed`: 2440
-- `trade_order`: 2449
-- `trade_cancel`: 2514
-- `trade_modify`: 2530
-- `_inquiry`: 2576
-- `trade_capacity`: 2586
-- `quote_book`: 2629
-- `quote_info`: 2657
-- `_rows`: 2692
-- `quote_flow`: 2697
-- `quote_trades`: 2716
-- `trade_pnl`: 2732
-- `trade_history`: 2761
-- `trade_balance`: 2790
-- `lot`: 2811
-- `trade_orders`: 2826
-- `_orders_of`: 2836
-- `Handler`: 2854
-- `_cors`: 2855
-- `_json`: 2864
-- `_guard`: 2873
-- `do_OPTIONS`: 2882
-- `do_GET`: 2887
-- `_stream`: 2898
-- `_ask_stream`: 2919
-- `send`: 2927
-- `do_POST`: 2946
-- `log_message`: 3145
-- `ExclusiveServer`: 3149
-- `server_bind`: 3154
-- `hidden_input`: 3161
-- `_avg`: 3186
-- `eng_indicators`: 3193
-- `eng_context`: 3245
-- `eng_recovery`: 3279
-- `eng_analyze`: 3311
-- `sig_check`: 3350
-- `staff_parse`: 3382
-- `staff_score`: 3389
-- `duty_session`: 3406
-- `duty_universe`: 3420
-- `duty_ai`: 3426
-- `DutyStop`: 3430
-- `Duty`: 3434
-- `__init__`: 3435
-- `begin`: 3441
-- `run`: 3446
-- `finish`: 3456
-- `step`: 3463
-- `_step`: 3470
-- `load`: 3499
-- `scan`: 3511
-- `meet`: 3540
-- `staff_meet`: 3568
-- `get`: 3576
-- `ask`: 3605
-- `staff_duty`: 3633
-- `NotionError`: 3669
-- `__init__`: 3670
-- `notion_call`: 3675
-- `staff_kind`: 3695
-- `notion_issues`: 3708
-- `_nt`: 3722
-- `_nb`: 3729
-- `_notion_day`: 3733
-- `notion_props`: 3737
-- `_notion_body`: 3752
-- `notion_blocks`: 3767
-- `notion_review`: 3792
-- `notion_day_props`: 3800
-- `notion_brief_props`: 3814
-- `notion_brief_blocks`: 3823
-- `notion_line`: 3842
-- `Notion`: 3848
-- `__init__`: 3849
-- `status`: 3854
-- `read`: 3857
-- `write`: 3865
-- `call`: 3870
-- `find`: 3874
-- `make`: 3881
-- `patch`: 3888
-- `push`: 3898
-- `sig`: 3924
-- `step`: 3927
-- `run`: 3974
-- `main`: 3988
+- `in_character`: 1342
+- `settings_sync`: 1533
+- `_staff_text`: 1579
+- `_staff_read`: 1583
+- `_staff_write`: 1598
+- `staff_list`: 1608
+- `staff_brief_add`: 1618
+- `staff_add`: 1642
+- `staff_grade`: 1676
+- `staff_settle`: 1690
+- `staff_note`: 1722
+- `ai_ask`: 1762
+- `demo_daily`: 1794
+- `_hash01`: 1826
+- `demo_chart`: 1834
+- `px`: 1859
+- `Hub`: 1889
+- `__init__`: 1892
+- `add`: 1897
+- `remove`: 1904
+- `publish`: 1909
+- `_tick_size`: 1928
+- `_tick_msg`: 1935
+- `_book_msg`: 1945
+- `_notice_msg`: 1958
+- `Targets`: 1967
+- `__init__`: 1972
+- `put`: 1976
+- `Realtime`: 1995
+- `__init__`: 1999
+- `_fixed`: 2009
+- `set_targets`: 2013
+- `_connect`: 2021
+- `_send_frame`: 2040
+- `_fill`: 2054
+- `_read_frame`: 2071
+- `_reg`: 2096
+- `_sync`: 2101
+- `_on_message`: 2111
+- `run`: 2132
+- `DemoRealtime`: 2185
+- `__init__`: 2189
+- `set_targets`: 2194
+- `run`: 2199
+- `_state_path`: 2238
+- `state_read`: 2252
+- `state_write`: 2261
+- `state_backup`: 2282
+- `trade_available`: 2315
+- `acct_mask`: 2319
+- `_day_used`: 2323
+- `_day_add`: 2332
+- `nh_trade_post`: 2349
+- `_msg`: 2369
+- `_block`: 2376
+- `trade_check_acct`: 2381
+- `trade_status`: 2403
+- `trade_log`: 2412
+- `_updater`: 2418
+- `update_check`: 2426
+- `update_apply`: 2430
+- `OrderUnknown`: 2445
+- `_once`: 2452
+- `_order_failed`: 2464
+- `trade_order`: 2473
+- `trade_cancel`: 2538
+- `trade_modify`: 2554
+- `_inquiry`: 2600
+- `trade_capacity`: 2610
+- `quote_book`: 2653
+- `quote_info`: 2681
+- `_rows`: 2716
+- `quote_flow`: 2721
+- `quote_trades`: 2740
+- `trade_pnl`: 2756
+- `trade_history`: 2785
+- `trade_balance`: 2814
+- `lot`: 2835
+- `trade_orders`: 2850
+- `_orders_of`: 2860
+- `Handler`: 2878
+- `_cors`: 2879
+- `_json`: 2888
+- `_guard`: 2897
+- `do_OPTIONS`: 2906
+- `do_GET`: 2911
+- `_stream`: 2922
+- `_ask_stream`: 2943
+- `send`: 2951
+- `do_POST`: 2970
+- `log_message`: 3169
+- `ExclusiveServer`: 3173
+- `server_bind`: 3178
+- `hidden_input`: 3185
+- `_avg`: 3210
+- `eng_indicators`: 3217
+- `eng_context`: 3269
+- `eng_recovery`: 3303
+- `eng_analyze`: 3335
+- `sig_check`: 3374
+- `staff_parse`: 3406
+- `staff_score`: 3413
+- `duty_session`: 3430
+- `duty_universe`: 3444
+- `duty_ai`: 3450
+- `DutyStop`: 3454
+- `Duty`: 3458
+- `__init__`: 3459
+- `begin`: 3465
+- `run`: 3470
+- `finish`: 3480
+- `step`: 3487
+- `_step`: 3494
+- `load`: 3523
+- `scan`: 3535
+- `meet`: 3564
+- `staff_meet`: 3592
+- `get`: 3600
+- `ask`: 3629
+- `staff_duty`: 3657
+- `NotionError`: 3693
+- `__init__`: 3694
+- `notion_call`: 3699
+- `staff_kind`: 3719
+- `notion_issues`: 3732
+- `_nt`: 3746
+- `_nb`: 3753
+- `_notion_day`: 3757
+- `notion_props`: 3761
+- `_notion_body`: 3776
+- `notion_blocks`: 3791
+- `notion_review`: 3816
+- `notion_day_props`: 3824
+- `notion_brief_props`: 3838
+- `notion_brief_blocks`: 3847
+- `notion_line`: 3866
+- `Notion`: 3872
+- `__init__`: 3873
+- `status`: 3878
+- `read`: 3881
+- `write`: 3889
+- `call`: 3894
+- `find`: 3898
+- `make`: 3905
+- `patch`: 3912
+- `push`: 3922
+- `sig`: 3948
+- `step`: 3951
+- `run`: 3998
+- `main`: 4012
 
 ## 이전 버전
 

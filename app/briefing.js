@@ -60,5 +60,5 @@ async function run(kind,rec,h){const pre=kind==='pre',now=h.clock(),day=h.now().
  return rec;}
 // 지금 자동으로 열 회의. 하루에 종류마다 한 번
 function due(k,weekday,done){return weekday?Object.keys(WINDOW).find(x=>k.min>=WINDOW[x][0]&&k.min<=WINDOW[x][1]&&!done(x))||'':'';}
-return {NAME,figures,flowSum,stopFacts,parse,recent,scoutText,run,due};
+return {NAME,WINDOW,figures,flowSum,stopFacts,parse,recent,scoutText,run,due};
 });

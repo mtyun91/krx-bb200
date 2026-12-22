@@ -5,7 +5,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / 'docs'
 def main():
     sections = ['# 코드 지도 (자동 생성)', '', '생성: `python tools/make_handoff.py`. 현재 UI와 보존된 이전 UI를 구분한다.', '']
-    for name in ['partisan_investment.html', 'app/engine.js', 'app/app.js', 'app/chart.js', 'app/worker.js', 'app/screener.js', 'app/livescan.js', 'app/staff.js', 'app/office.js', 'app/looks.js', 'app/hq.js', 'app/cost.js', 'app/trend.js', 'app/depts.js', 'app/patrol.js', 'app/briefing.js', 'app/evidence.js', 'app/stafftalk.js', 'app/sync.js', 'app/texts.js', 'app/terminal.js', 'app/desk.js', 'app/cases.js', 'app/style.css', 'nh_bridge_core.py']:
+    for name in ['partisan_investment.html', 'app/engine.js', 'app/app.js', 'app/chart.js', 'app/worker.js', 'app/screener.js', 'app/livescan.js', 'app/staff.js', 'app/art.js', 'app/furniture.js', 'app/rooms.js', 'app/office.js', 'app/looks.js', 'app/hq.js', 'app/facade.js', 'app/persona.js', 'app/cost.js', 'app/trend.js', 'app/depts.js', 'app/patrol.js', 'app/briefing.js', 'app/evidence.js', 'app/stafftalk.js', 'app/sync.js', 'app/texts.js', 'app/terminal.js', 'app/desk.js', 'app/cases.js', 'app/style.css', 'nh_bridge_core.py']:
         lines = (ROOT / name).read_text(encoding='utf-8').splitlines()
         sections += [f'## {name}', '', f'{len(lines):,}줄', '']
         for number, line in enumerate(lines, 1):
