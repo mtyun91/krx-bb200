@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('n
 const root=path.join(__dirname,'..'),out=path.join(root,'work','test-output'),D=require('../app/depts.js'),L=require('../app/looks.js'),T=require('../app/stafftalk.js');fs.mkdirSync(out,{recursive:true});
 // 목록 정리와 캐릭터 조합
 {const ok={id:'c-abc123',dept:'find',name:'민재',job:'반도체만 골라 보기'};assert.deepEqual(D.clean([ok,null,{...ok},{...ok,id:'c-abc124',dept:'none'},{...ok,id:'<b>'},{...ok,id:'c-abc125',job:''}]),[ok]);
- assert.equal(D.clean(Array.from({length:6},(_,i)=>({...ok,id:'c-aaaa'+i}))).length,D.MAX);assert.equal(new Set(D.DEPTS.map(d=>d.lead)).size,8);
+ assert.equal(D.clean(Array.from({length:6},(_,i)=>({...ok,id:'c-aaaa'+i}))).length,D.MAX);assert.equal(new Set(D.DEPTS.map(d=>d.lead)).size,9);
  assert(L.KITS.length>=24);const seen=new Set();for(const k of L.KITS){assert.deepEqual(L.clean(k.look),k.look,k.name);const p=L.pixels(k.look);assert(p.every(([x,y,c])=>x>=0&&x<12&&y>=0&&y<14&&/^#[0-9a-f]{6}$/.test(c)),k.name);seen.add(JSON.stringify(p));}assert.equal(seen.size,L.KITS.length,'서로 다른 모습');
  for(const [o,k] of [[L.HAIR,'hair'],[L.OUTFIT,'outfit']])for(const v in o)for(const [,r] of o[v])assert.equal(r.length,12,k+v);for(const v in L.ITEM)for(const [,r] of L.ITEM[v][1])assert.equal(r.length,12,v);
  assert.equal(L.clean({...L.KITS[0].look,hair:'constructor'}),null);assert.equal(L.clean({...L.KITS[0].look,hc:99}),null);assert.deepEqual(L.base('c-abc123'),L.base('c-abc123'));
@@ -23,7 +23,7 @@ const bars=Array.from({length:260},(_,i)=>{const c=10000+Math.round(Math.sin(i/9
   await page.addInitScript(u=>{localStorage.setItem('partisan.v2.bridge',JSON.stringify({url:u,token:'MOCK'}));localStorage.setItem('partisan.staff.auto','0');localStorage.setItem('partisan.patrol.on','0');localStorage.setItem('partisan.staff.brief','0');},`http://127.0.0.1:${mock.address().port}`);
   const text=(s,t)=>page.waitForFunction(([s,t])=>document.querySelector(s)?.textContent.includes(t),[s,t],{timeout:12000}),shot=n=>page.screenshot({path:`${out}/${n}.png`}),room=()=>page.evaluate(()=>document.querySelector('#deptRoom').room()),tick=ms=>page.clock.runFor(ms);
   await page.goto(`http://127.0.0.1:${web.address().port}/partisan_investment.html`);await text('#connectionStatus','시세 연결됨');
-  assert.deepEqual(await page.locator('nav .nav b').allInnerTexts(),['종목발굴부','기술분석부','리서치부','운용부','리스크관리부','매매부','성과평가부']);
+  assert.deepEqual(await page.locator('nav .nav b').allInnerTexts(),['종목발굴부','기술분석부','리서치부','운용부','리스크관리부','매매부','성과평가부','IT부']);
   await text('#deptName','종목발굴부');await text('#deptPeople','도윤');await tick(400);await shot('dept-find');
   await page.locator('nav [data-page=workspace]').click();await page.locator('#search').fill('111111');await page.locator('[data-search-code="111111"]').click();await page.waitForFunction(()=>document.querySelector('#stockPrice').textContent.length>3);await text('#deptPeople','서진');assert.equal(await page.locator('#deptFold').innerText(),'방 펼치기','차트 화면은 접힌 채로 시작');await tick(600);await shot('dept-chart');
   // 새 화면 둘
@@ -37,7 +37,7 @@ const bars=Array.from({length:260},(_,i)=>{const c=10000+Math.round(Math.sin(i/9
   // 매매부는 말만 하고 주문하지 않음
   await page.locator('nav [data-page=terminal]').click();await text('#deptPeople','준호');await text('#deptPeople','실계좌 조회 전');await page.locator('#deptMeet').click();await page.locator('#deptSay').fill('가상 알파 10주 매수해');await page.locator('#deptSend').click();await text('#deptLog','주문은 제가 넣을 수 없습니다');assert(!odd.some(u=>/order/.test(u)),odd.join());await tick(400);await shot('dept-trade');
   // 로고: 부서 전체와 의견, 문으로 들어가기
-  await page.locator('#brandBtn').click();assert.equal(await page.locator('.dept-card').count(),8);await text('[data-dept-card=find]','도윤의 답입니다');await text('[data-dept-card=find]','민재');assert(await page.locator('#deptBar').isHidden());await tick(600);await page.screenshot({path:out+'/dept-office.png',fullPage:true});
+  await page.locator('#brandBtn').click();assert.equal(await page.locator('.dept-card').count(),9);await text('[data-dept-card=find]','도윤의 답입니다');await text('[data-dept-card=find]','민재');assert(await page.locator('#deptBar').isHidden());await tick(600);await page.screenshot({path:out+'/dept-office.png',fullPage:true});
   await page.locator('#staffTeam [data-dept=tech] b').click();await text('#deptName','기술분석부');assert(await page.locator('#workspacePage').isVisible());assert.equal(await page.locator('#deptFold').innerText(),'방 접기');await tick(400);await shot('dept-tech-open');
   // 편집에서 캐릭터 바꾸기
   await page.locator('nav [data-page=screener]').click();for(let i=0;i<5;i++)await page.locator('#brandBtn').click();await page.locator('#textMove').click();await page.locator('nav [data-page=screener]').click();await page.locator('#textMove').click();
@@ -46,7 +46,7 @@ const bars=Array.from({length:260},(_,i)=>{const c=10000+Math.round(Math.sin(i/9
   await page.reload();await text('#connectionStatus','시세 연결됨');await text('#deptPeople','민재');assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('partisan.looks')).scout.item),'선글라스');
   await page.locator('#deptAdd').click();await page.locator('[data-crew-del]').click();assert.equal((await room()).people.length,1);await page.locator('#crewDialog [data-close]').click();
   // 폭이 좁아도 넘치지 않음
-  await page.setViewportSize({width:390,height:844});for(const k of ['screener','workspace','research','portfolio','risk','terminal','lab']){await page.locator(`nav [data-page=${k}]`).click();const w=await page.evaluate(()=>document.documentElement.scrollWidth);assert(w<=391,k+' '+w);}await tick(400);await page.locator('#brandBtn').click();await tick(400);await shot('dept-phone');
+  await page.setViewportSize({width:390,height:844});for(const k of ['screener','workspace','research','portfolio','risk','terminal','lab','it']){await page.locator(`nav [data-page=${k}]`).click();const w=await page.evaluate(()=>document.documentElement.scrollWidth);assert(w<=391,k+' '+w);}await tick(400);await page.locator('#brandBtn').click();await tick(400);await shot('dept-phone');
   assert.deepEqual(errors,[]);console.log('PASS departments, rooms, department meetings, crew, characters');
  }finally{await browser.close();web.close();mock.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

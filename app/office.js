@@ -24,7 +24,7 @@ const COLOR={찬성:'#e0484f',반대:'#4a86e8',중립:'#8b8b8b',none:'#555'};
 // ── 흰 사무실 그리기. b(x,y,가로,세로,색)는 도트 상자
 const BOARD={boss:b=>{for(let r=0;r<2;r++)for(let c=0;c<3;c++){b(1+c*10,2+r*9,9,8,'#2b343a');b(2+c*10,4+r*9+(c+r)%3,7,1,['#3fbf8f','#e0b040','#7f8a90'][(c+r)%3]);b(2+c*10,8+r*9,4+c,1,'#5d666d');}},find:b=>{b(3,4,24,2,'#3fbf8f');b(3,9,17,1,'#7f8a90');b(3,12,21,1,'#7f8a90');b(3,15,13,1,'#7f8a90');},tech:b=>[[3,11,5],[7,8,6],[11,10,4],[15,6,6],[19,8,4],[23,3,8],[27,4,5]].forEach(([x,y,l],i)=>b(x,y,2,l,i%3===1?'#4a86e8':'#e0484f')),research:b=>{b(3,3,10,8,'#7f8a90');for(let i=0;i<4;i++)b(15,3+i*3,14,1,'#aab4ba');b(3,14,26,1,'#aab4ba');},
  fund:b=>[[4,6,'#c8a24a'],[10,10,'#c8a24a'],[16,8,'#c8a24a'],[22,14,'#e0484f']].forEach(([x,h,c])=>b(x,18-h,4,h,c)),risk:b=>{for(let i=0;i<6;i++)b(15-i,3+i*2,2+i*2,2,'#e0484f');b(15,7,2,4,'#fff');b(15,12,2,1,'#fff');},trade:b=>{for(let i=0;i<3;i++){b(3,3+i*3,8+i*5,2,'#4a86e8');b(3,12+i*3,20-i*5,2,'#e0484f');}},
- review:b=>{for(let i=0;i<3;i++){b(4,4+i*5,3,3,'#3fbf8f');b(10,5+i*5,[18,13,16][i],1,'#aab4ba');}},sec:b=>{b(3,3,26,3,'#e0484f');for(let r=0;r<3;r++)for(let c=0;c<6;c++)b(4+c*4,8+r*4,2,2,'#aab4ba');}};
+ review:b=>{for(let i=0;i<3;i++){b(4,4+i*5,3,3,'#3fbf8f');b(10,5+i*5,[18,13,16][i],1,'#aab4ba');}},it:b=>{for(const [x,c] of [[4,'#4a86e8'],[18,'#3fbf8f']])for(let i=0;i<4;i++)b(x,4+i*4,[10,7,9,5][x>9?3-i:i],2,c);},sec:b=>{b(3,3,26,3,'#e0484f');for(let r=0;r<3;r++)for(let c=0;c<6;c++)b(4+c*4,8+r*4,2,2,'#aab4ba');}};
 // 방마다 다른 인테리어(2026-12-22 사용자가 고른 사진 8장의 분위기)
 // wall 벽 panel 벽 무늬 ceil 천장 모양 floor 바닥 desk 상판·앞면·다리 chair 의자 frame 창틀 view 창밖 shelf 책장 table 회의 탁자 rug 깔개 hang 조명
 const STYLE={
@@ -37,7 +37,7 @@ const STYLE={
  review:{wall:'#8f8a81',panel:'#847f76',ceil:['light','#fff8e8','#3a2116'],floor:['#a09c94','#96928a','#4d2c1b'],desk:['#5b301c','#2f2522','#2f2522'],chair:'#262322',frame:'#2f2a27',view:'glow',shelf:['#5b301c','#3a1d10'],table:['#5b301c','#2f2522','#2f2522'],rug:'',sofa:'#262322',hang:''},
  boss:{wall:'#c9a67c',panel:'#b8936a',ceil:['flat','#f1e6d6','#f7e3b8'],floor:['#a89684','#9d8b79',''],desk:['#5b3420','#1c1c1d','#1c1c1d'],chair:'#8a4a2c',frame:'#3b3f42',view:'skyline',shelf:['#7a4a2e','#2a2320'],table:['#e9e5de','#bcb7af','#1f1f20'],rug:'#7d2b30',sofa:'#d8c3a4',hang:'strip',tree:1},
  sec:{wall:'#54452f',ceil:['flat','#3d3a2c','#2d2b20'],floor:['#d2ab78','#c49b67',''],desk:['#c98548','#a9642d','#7a451e'],chair:'#d9622b',frame:'#33352b',view:'forest',shelf:['#a9592a','#7a3c18'],table:['#c98548','#a9642d','#7a451e'],rug:'#8f8a7d',sofa:'#d9622b',hang:'globe',tree:1}};
-STYLE.main={...STYLE.find,floor:['#e6e4de','#d9d6ce',''],rug:'#c9d3da',sofa:'#26292d'};
+STYLE.it={...STYLE.tech,wall:'#dfe6e6',rug:'#c9d3da'};STYLE.main={...STYLE.find,floor:['#e6e4de','#d9d6ce',''],rug:'#c9d3da',sofa:'#26292d'};
 const BOOK=['#c8323c','#3f6fb0','#e0b040','#4f7a55','#efe8da','#6b4a3a','#2b2e33'];
 const DECOR={
  lift:(b,x,y)=>{b(x-13,y-27,26,27,'#8f8b83');b(x-11,y-25,22,25,'#d8d4cb');b(x-1,y-25,1,25,'#8f8b83');b(x-10,y-24,8,23,'#e6e2d9');b(x+1,y-24,8,23,'#e6e2d9');b(x+15,y-13,2,4,'#6b2427');},

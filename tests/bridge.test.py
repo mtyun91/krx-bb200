@@ -204,6 +204,20 @@ assert B.staff_settle()["graded"] == 0 and asked == ["111111"], "이미 채점�
 B.staff_add({**meet, "id": "m5", "code": "222222"})
 B.nh_daily = lambda code, n: boom(RuntimeError("시세 오류"))(0)
 assert B.staff_settle()["failed"] == "시세 오류" and not B.staff_list()["items"][0].get("grade")
+# AI 비교 시험: 따로 저장, 회의와 같은 기준으로 채점, 회의 목록에 섞이지 않음
+B.nh_daily = lambda code, n: {"bars": PX} if code == "333333" else boom(RuntimeError("시세 오류"))(0)
+T = {"id": "t1", "at": "2026-11-05 10:00:00", "day": "20261105", "code": "333333", "name": "가상감마", "price": 100, "앱키": "x", "runs": [{"ai": "claude-haiku-5-5", "ms": 900, "use": {"calls": 4, "usd": .01}, "items": [{"who": "lead", "stance": "찬성", "conf": 4, "text": "글", "odd": [99]}, {"who": "risk", "stance": "아무말", "conf": 9}]}]}
+n = len(B.staff_list()["items"])
+r = B.staff_trial(T)["trials"]
+assert len(r) == 1 and "앱키" not in r[0] and [o["stance"] for o in r[0]["runs"][0]["items"]] == ["찬성", ""] and r[0]["runs"][0]["items"][1]["conf"] is None and r[0]["runs"][0]["items"][0]["odd"] == [99]
+assert len(B.staff_trial(T)["trials"]) == 1 and len(B.staff_list()["items"]) == n and "trials" not in B.staff_list()
+B.staff_settle()
+assert B.staff_trial()["trials"][0]["grade"]["to"] == "20261112" and len(B.staff_list()["items"]) == n
+for bad in ("x", {**T, "code": "../"}, {**T, "runs": 1}):
+    try:
+        B.staff_trial(bad); raise SystemExit("형식 오류가 나야 함")
+    except RuntimeError:
+        pass
 # 업무 수첩: 교훈은 승인 전까지 적용 안 됨, 복기는 한 번만
 r = B.staff_note({"op": "review", "meeting": "m1", "lessons": [{"who": "chart", "text": "가"}, {"who": "scout", "text": "나"}, {"who": "risk", "text": ""}]})
 assert [(n["who"], n["on"], n["kind"]) for n in r["notes"]] == [("chart", False, "lesson")]

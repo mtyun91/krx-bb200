@@ -3,7 +3,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanHQ=api;})(globalThis,function(){
 'use strict';
 // 층마다 방 세 개. 1층은 로비와 회의실
-const FLOORS=[['4F',['boss','fund','risk']],['3F',['research','tech','find']],['2F',['trade','review','sec']]],INK='#6b2427',C=25,FH=62,Z0=10;
+const FLOORS=[['4F',['boss','fund','risk']],['3F',['research','tech','find']],['2F',['trade','review','it','sec']]],INK='#6b2427',C=25,FH=62,Z0=10;
 const P=(x,y,z=0)=>[360+(x-y)*C,196+(x+y)*C/2-z],pts=a=>a.map(p=>p.map(v=>v.toFixed(1)).join()).join(' ');
 const poly=(a,f,w=1.6,x='')=>`<polygon points="${pts(a)}" fill="${f}" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" ${x}/>`;
 const box=(x,y,w,d,h,[t,l,r],z=0,sw=1.4)=>poly([P(x,y+d,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x,y+d,z+h)],l,sw)+poly([P(x+w,y,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x+w,y,z+h)],r,sw)+poly([P(x,y,z+h),P(x+w,y,z+h),P(x+w,y+d,z+h),P(x,y+d,z+h)],t,sw);
@@ -23,9 +23,9 @@ function svg(o){const n=o.night,S=season(o.month),leaf=n?LEAF[S].map(c=>mix(c)):
  const X=9,Y=8.6,x0=1.4,y0=1.6,top=Z0+FH*4,w=X-x0,d=Y-y0;
  g+=box(x0-.3,y0-.3,w+.6,d+.6,Z0,[sh('#e8dcc4'),sh('#d9c9ab'),sh('#c4b08e')])+box(x0,y0,w,d,FH*4,[sh('#efe3cb'),sh('#d9795f'),sh('#b95e4b')],Z0,2.2);
  for(let f=1;f<4;f++){const z=Z0+FH*f;g+=poly(fa(Y,x0-.08,X+.08,z-4,7),sh('#f7ebd3'),1.3)+poly(fb(X,y0-.08,Y+.08,z-4,7),sh('#e6d4b3'),1.3);}
- FLOORS.forEach(([,ids],r)=>{const z=Z0+FH*(3-r);ids.forEach((id,i)=>{const a=x0+.28+i*2.48,b=a+2.1;g+=win(fa(Y,a,b,z+12,40),fa(Y,a+.12,b-.12,z+15,34),id);for(const k of [1,2])g+=`<polyline points="${pts([P(a+k*.7,Y,z+13),P(a+k*.7,Y,z+51)])}" stroke="${INK}" fill="none"/>`;g+=`<polyline points="${pts([P(a,Y,z+37),P(b,Y,z+37)])}" stroke="${INK}" fill="none"/>`;
-   if((i+r)%2===0)g+=poly(fa(Y+.25,a,b,z+4,7),sh('#a9764f'),1.2)+[0,.5,1,1.5,2].map(k=>{const [px,py]=P(a+.08+k*.95,Y+.25,z+13);return `<circle cx="${px}" cy="${py}" r="4.4" fill="${leaf[k%1?1:0]}" stroke="${INK}" stroke-width="1"/>`;}).join('');});
-  for(let i=0;i<2;i++){const a=y0+.5+i*3.3,b=a+2.7;g+=win(fb(X,a,b,z+12,40),fb(X,a+.12,b-.12,z+15,34),ids[2-i]);for(const k of [1,2])g+=`<polyline points="${pts([P(X,a+k*.9,z+13),P(X,a+k*.9,z+51)])}" stroke="${INK}" fill="none"/>`;}});
+ FLOORS.forEach(([,ids],r)=>{const z=Z0+FH*(3-r);ids.forEach((id,i)=>{const n4=3/ids.length,a=x0+.28+i*2.48*n4,b=a+2.1*n4;g+=win(fa(Y,a,b,z+12,40),fa(Y,a+.12,b-.12,z+15,34),id);for(const k of [1,2])g+=`<polyline points="${pts([P(a+k*.7*n4,Y,z+13),P(a+k*.7*n4,Y,z+51)])}" stroke="${INK}" fill="none"/>`;g+=`<polyline points="${pts([P(a,Y,z+37),P(b,Y,z+37)])}" stroke="${INK}" fill="none"/>`;
+   if((i+r)%2===0)g+=poly(fa(Y+.25,a,b,z+4,7),sh('#a9764f'),1.2)+[0,.5,1,1.5,2].map(k=>{const [px,py]=P(a+.08+k*.95*n4,Y+.25,z+13);return `<circle cx="${px}" cy="${py}" r="4.4" fill="${leaf[k%1?1:0]}" stroke="${INK}" stroke-width="1"/>`;}).join('');});
+  for(let i=0;i<2;i++){const a=y0+.5+i*3.3,b=a+2.7;g+=win(fb(X,a,b,z+12,40),fb(X,a+.12,b-.12,z+15,34),ids[ids.length-1-i]);for(const k of [1,2])g+=`<polyline points="${pts([P(X,a+k*.9,z+13),P(X,a+k*.9,z+51)])}" stroke="${INK}" fill="none"/>`;}});
  // 1층: 유리문과 차양, 쇼윈도
  const lobby=n?'#ffe9ae':'#cfe3e0';g+=poly(fa(Y,x0+.3,x0+2.6,Z0+4,44),sh('#fffaf0'),1.6)+poly(fa(Y,x0+.45,x0+2.45,Z0+7,38),lobby,1.1)+poly(fa(Y,X-2.7,X-.3,Z0+4,44),sh('#fffaf0'),1.6)+poly(fa(Y,X-2.55,X-.45,Z0+7,38),lobby,1.1)+poly(fa(Y,x0+2.95,X-3.05,Z0,46),sh('#8a5a3c'),1.8)+poly(fa(Y,x0+3.08,X-3.87+.08,Z0+2,40),lobby,1.2)+poly(fa(Y,X-3.87+.2,X-3.18,Z0+2,40),lobby,1.2);
  g+=poly(fb(X,y0+.5,Y-.5,Z0+6,40),sh('#fffaf0'),1.6)+poly(fb(X,y0+.65,Y-.65,Z0+9,34),lobby,1.1);for(const k of [1,2,3,4])g+=`<polyline points="${pts([P(X,y0+.5+k*1.2,Z0+7),P(X,y0+.5+k*1.2,Z0+45)])}" stroke="${INK}" fill="none"/>`;

@@ -82,7 +82,7 @@
 24. 직원 채점과 훈련(1.68): 회의 뒤 첫 종가(장 마감 뒤 회의는 다음 거래일 종가)부터 5거래일 뒤 확정 종가까지의 수익률을 코스피(`^KS11`)와 비교한다(`staff_grade`). 찬성은 차이가 +, 반대는 −이면 맞음이고 중립은 채점하지 않는다. 같은 종목·같은 기준일은 첫 회의만 센다. 20건 전에는 적중률을 보이거나 팀장에게 주지 않는다. 직원에게는 대표 지시와 대표가 승인한 교훈만 `업무수첩`으로 준다. 복기는 채점된 회의에서 대표가 누를 때만 AI를 한 번 부른다. 채점이 끝나지 않은 결과를 미리 보여 주거나 승인 안 된 교훈을 쓰지 않는다.
 25. 직원 상시 근무(1.69): 대표가 켤 때만 중계기의 `Duty` 스레드가 돈다. 평일 15:40 뒤 확정 종가로 전 종목 조건검색 → 준비 점수 높은 순으로 찾은 종목 모두 회의(횟수 한도 없음, 2026-12-22 사용자 결정) → 채점. 장중(08:50~15:40)에는 아무 요청도 하지 않고, 최근 7일 안에 회의한 종목은 건너뛴다. 주문·계좌 함수는 부르지 않으며 직원에게 보유·잔고를 주지 않는다. AI 키는 중계기에 저장된 것만 쓰고 기록 파일에 넣지 않는다. 판정은 `app/engine.js`·`app/signals.js`를 파이썬으로 옮긴 것(`eng_*`, `sig_check`)이므로 한쪽을 고치면 반드시 같이 고치고 `npm run test:duty`로 대조한다.
 26. 직원 사무실(1.70, `app/office.js`): 직원의 실제 상태만 움직임으로 보여 준다. 회의 중이면 회의 탁자, 조건검색 중이면 탐색 직원의 모니터와 벽의 진행 막대, 승인할 교훈이 있으면 화면 오른쪽 앞에 선다. 일하지 않을 때 일하는 척하는 말풍선을 넣지 않는다. 그림은 사용자가 만든 그림(`art/`)을 쓰고, 없으면 직접 그린 도트를 쓴다. 외부 그림을 가져오지 않는다. 화면에 안 보이면 멈추고, 움직임 줄이기 설정을 따른다.
-27. 사옥은 로고(`#brandBtn`)를 한 번 누르면 열린다(2026-12-22 사용자 결정, `직원` 메뉴 없음). 여기에 부서 여덟 곳의 방, 담당, 마지막 의견이 모이고 방을 누르면 그 부서로 들어간다. 직책은 종목발굴부 대리(종목 발굴), 기술분석부 과장(차트 분석), 리서치부 대리(수급·뉴스), 리스크관리부장, 운용본부장, 매매부 대리(주문·체결 확인), 성과평가부 차장(채점·복기)이다. 대표실은 4층에 있고 누르면 상황판(`#staffTeam`)으로 간다. 직원 AI 지시문 앞에는 `STAFF_FIRM`(파르티잔 스튜디오 투자 부문의 조직과 매매 방식)을 붙인다. 종목발굴부 대리의 상태와 찾아온 종목은 실시간 조건검색(`app/livescan.js`)의 실제 결과만 쓴다.
+27. 사옥은 로고(`#brandBtn`)를 한 번 누르면 열린다(2026-12-22 사용자 결정, `직원` 메뉴 없음). 여기에 부서 아홉 곳의 방, 담당, 마지막 의견이 모이고 방을 누르면 그 부서로 들어간다. 직책은 종목발굴부 대리(종목 발굴), 기술분석부 과장(차트 분석), 리서치부 대리(수급·뉴스), 리스크관리부장, 운용본부장, 매매부 대리(주문·체결 확인), 성과평가부 차장(채점·복기)이다. 대표실은 4층에 있고 누르면 상황판(`#staffTeam`)으로 간다. 직원 AI 지시문 앞에는 `STAFF_FIRM`(파르티잔 스튜디오 투자 부문의 조직과 매매 방식)을 붙인다. 종목발굴부 대리의 상태와 찾아온 종목은 실시간 조건검색(`app/livescan.js`)의 실제 결과만 쓴다.
 28. 글자 편집(로고 5번, `app/texts.js`)은 글자와 캐릭터 모습만 바꾸고 기능은 그대로 둔다. 캐릭터는 `app/looks.js`의 정한 목록에서만 고르고 `partisan.looks`에 저장한다. 매수·매도·정정·취소·주문 정지 같은 주문 글자, 숫자, 종목 이름은 바꿀 수 없게 둔다. HTML로 넣지 않는다.
 29. 설정 자동 저장(`app/sync.js` ↔ 중계기 `/settings/sync`, 파일 `~/.partisan_settings.json`): 정한 항목(`KEYS`=`SETTINGS_KEYS`)만 보낸다. 중계기 토큰, AI 키, 주문 잠금(`partisan.execution.pending`)은 넣지 않는다. 새 설정 저장 키를 만들면 두 목록에 같이 넣는다. 여러 기기가 고치면 항목별로 합치고, 깨진 파일은 덮어쓰지 않는다. 데모는 저장하지 않는다. 시험은 `npm run test:sync`.
 30. 직원 보고와 지시(2026-12-22 사용자 결정): 말풍선과 보고 창(`report`)에는 실제로 일어난 일만 올린다. 이름을 불러 글이나 말로 시키면 회의·검색·상시 근무·차트 열기·수첩 적기는 화면이 실행하고, 나머지는 `staff_talk`로 그 직원이 답한다. 지시로 주문하거나 주문을 허용하지 않는다. 받아쓰기가 비슷하게 적은 이름(태오→태호)은 부르는 말이 붙었을 때만 알아듣는다. 같은 종목을 하루에 거듭 회의하거나 회의가 많거나 의견이 뚜렷하지 않으면 `advise`로 알린다(회의를 막지 않는다).
@@ -99,7 +99,7 @@
 41. 켜기(2026-12-22 사용자 결정): 아이콘과 `윈도우에서_실행.bat`은 `nh_bridge.py --open`으로 검은 창 없이 켠다. 키를 넣을 때만 창을 보인다. 새 하위 프로그램을 띄울 때도 창 없음 플래그를 넣는다.
 42. 전체 회의(2026-12-22 사용자 결정, `app/briefing.js`): 평일 08:00~08:59 장 전 회의, 15:50 뒤 장 마감 회의를 화면이 열려 있을 때 하루 한 번씩 자동으로 연다(기기별 켜기·끄기). 부서마다 자기 자료만 받는다. 장 전에는 미국 자료(`/market/us`)도 기술분석부은 지수·업종 추세, 리서치부은 오른 까닭과 국내 영향, 리스크관리부은 VIX·금리·달러·유가, 종목 발굴은 강하고 약한 업종으로 나눈다. 첫 줄 `판단:`과 `주목:` 줄은 화면이 읽는 형식이라 프롬프트와 `parse`를 같이 바꾼다. 회사 자금과 대표 일정(`own`)은 AI와 노션에 보내지 않고, 보유 여부도 자료에 넣지 않는다. 기록은 `~/.partisan_staff.json`의 `briefs`다.
 43. 직원에게 주는 `계산`·`수급계산`·`손절계산`은 화면(`app/briefing.js`)과 중계기(`staff_figures`·`staff_flow_sum`·`staff_stop`)가 같은 식이다. 같이 바꾸고 `tests/bridge.test.py`가 비교한다.
-44. 부서(2026-12-22 사용자 결정, `app/depts.js`): 상단 메뉴는 종목발굴부(조건검색)·기술분석부(차트)·리서치부(뉴스·유튜브)·운용부(전략·보유)·리스크관리부(위험·손절)·매매부(주문·잔고)·성과평가부(검증·기록)이고 비서실은 로고 화면에 있다. 새 업무는 메뉴를 늘리지 말고 맡을 부서에 넣는다. 대표가 더한 직원(`partisan.crew`, 부서마다 3명)은 이름과 업무 글만 가지며 `staff_dept`로 말만 한다. 매매부 직원도 주문하지 못하고 주문 상황은 `보유·잔고 보내기`가 켜져 있을 때만 받는다. 방은 실제 상태만 움직임으로 보이며 인테리어(`STYLE`)는 사용자가 고른 사진 8장의 분위기다. 방 그림만 밝게 두고 나머지 화면은 검정을 유지한다. 차트와 주문·잔고 화면의 방은 접힌 채로 시작한다. 여러 방이 하나의 타이머를 같이 쓴다.
+44. 부서(2026-12-22 사용자 결정, `app/depts.js`): 상단 메뉴는 종목발굴부(조건검색)·기술분석부(차트)·리서치부(뉴스·유튜브)·운용부(전략·보유)·리스크관리부(위험·손절)·매매부(주문·잔고)·성과평가부(검증·기록)·IT부(AI 비교, 2026-12-22 사용자 결정)이고 비서실은 로고 화면에 있다. 새 업무는 메뉴를 늘리지 말고 맡을 부서에 넣는다. 대표가 더한 직원(`partisan.crew`, 부서마다 3명)은 이름과 업무 글만 가지며 `staff_dept`로 말만 한다. 매매부 직원도 주문하지 못하고 주문 상황은 `보유·잔고 보내기`가 켜져 있을 때만 받는다. 방은 실제 상태만 움직임으로 보이며 인테리어(`STYLE`)는 사용자가 고른 사진 8장의 분위기다. 방 그림만 밝게 두고 나머지 화면은 검정을 유지한다. 차트와 주문·잔고 화면의 방은 접힌 채로 시작한다. 여러 방이 하나의 타이머를 같이 쓴다.
 45. 이름(2026-12-22 사용자 결정): 회사 전체는 파르티잔 스튜디오, 이 프로그램은 그 투자 부문인 파르티잔 인베스트먼트다. 로고는 Chewy 글자에 STUDIO / INVESTMENT를 붙인다.
 46. 사옥(`app/hq.js`, `app/depts.js`): 처음 열면 바깥 모습, 들어가면 층마다 방이 잘려 보이고 말풍선은 실제 상태만 적는다. 직원은 자기 방에 있다가 회의·보고가 있을 때만 승강기로 1층에 내려온다(두 곳에 동시에 그리지 않는다). 밤에는 실제로 일하는 부서 창만 켠다. 새로고침하면 보던 화면을 그대로 연다. 그림체는 모락모락 타운(적갈색 잉크 선, 크림·산호색)을 따르고, 새로 그릴 사옥은 르코르뷔지에풍 모던 건축, 가구는 전부 미드센추리·바우하우스다. 부서 방 말고도 라운지·옥상 테라스·빈 방을 두어 여유 있게 한다(2026-12-22 사용자 결정). 사용자가 만들 그림은 `docs/에셋_주문서.md`에 있다. 비공개 저장소 morak-town의 그림과 사용자가 보낸 참고 사진은 이 저장소에 넣지 않는다.
 47. AI 비용(`app/cost.js`, 중계기 `/ai/usage`): 모델이 알려 준 토큰 수만 사용자 폴더 `.partisan_usage.json`에 센다. 질문과 답은 적지 않는다. 무료 등급은 '유료라면'으로 적는다. 단가를 바꾸면 `AS_OF`도 바꾼다. 여러 번 부르는 일은 같은 `run`을 붙여 회의 하나로 묶는다.
@@ -112,6 +112,7 @@
 54. 성과와 KPI(2026-12-22 사용자 결정, `app/kpi.js`, 성과평가부 화면): 대표의 매매는 대표가 적지 않고 직원들이 채점한다. 장이 끝난 뒤(15:40~) 하루 한 번 `/trade/history`를 읽기만 하고 차트=산 자리, 수급=사기 전 5일, 위험=손절, 매매=체결가, 본부장=회의 결론과 비교, 성과평가=판 뒤를 본다. 장중에는 조회하지 않는다. 손절 기준은 회의에서 고른 손절, 없으면 사기 전날의 구조 지지다. 매매 기록(`partisan.kpi`)은 이 기기에만 두고 설정 동기화·내보내기·노션에 넣지 않는다. AI에는 비율만, 대표 매매 비율은 `보유·잔고 보내기`가 켜진 때만 준다. KPI는 사람마다 하나이며 표본이 모자라면 달성·미달을 말하지 않는다. 목표값은 `GOAL`에 있다. 하지 않은 매매는 채점된 회의 중 열흘 안에 사지 않은 종목이다.
 55. 조직도(2026-12-22 사용자 결정, `app/persona.js`의 `FIRM`·`JOBS`): 프로그램이 하는 일마다 실제 증권사의 어느 부서, 어떤 직급이 하는 일인지 적는다. 기존 역할은 없애지 않는다. 새 업무를 만들면 `JOBS`에 담당과 실제 자리를 같이 넣는다. 하는 일이 없는 부서에 직원을 만들지 않고, 없는 까닭을 적는다. 대표가 더한 직원은 성격과 말투를 적을 수 있고 그대로 AI에 전달한다.
 56. 직원과 음성 대화(2026-12-22 사용자 결정, `app/staff.js`의 `dial`·`hangUp`): 직원 창의 `음성 대화`로 걸고, 답은 만들어지는 대로 읽는다. 이름을 부르면 그 직원으로 바뀌고 화면을 옮겨도 이어진다. 사용자는 이 기능에 유료 Claude API를 쓰기로 했고 비용을 가장 적게 들이길 원한다. Claude가 연결되면 Haiku 5.5가 기본이고, 더 비싼 모델은 사용자가 창에서 고를 때만 쓴다. 듣기와 읽기는 브라우저 기능(무료)이 먼저다. 대화 한 번은 같은 `run`으로 묶어 비용을 보여 준다. 주문은 말로도 하지 않는다.
+57. AI 비교 시험(2026-12-22 사용자 결정, `app/compare.js`, IT부 화면, 담당 `tester`): 같은 종목의 자료를 한 번만 받아 고른 AI들이 각자 회의한다(`staff.js`의 `trialFacts`·`trial`, 실제 회의와 자료·순서가 같아야 하므로 회의를 바꾸면 함께 바꾼다). 버튼을 누를 때만 돌고 시작 전에 어림 비용을 보인다. 저장은 `/staff/trial`(`.partisan_staff.json`의 `trials`)로 따로 하며 회의 기록·직원 성적·KPI·노션·주문에 넣지 않는다. 채점은 `staff_grade`를 같이 쓰고 성과평가부가 알린다. AI마다 결론 20건이 채점되기 전에는 우열을 말하지 않는다. 저장된 답을 다시 쓰지 않도록 `fresh`를 보내고, 비용 묶음 이름은 `AI 비교 · `로 시작한다. IT부 방 그림은 따로 그린 것이 올 때까지 리스크관리부 방을 같이 쓴다(`rooms.js`의 `SHELL`).
 
 ## 5. 구현 원칙
 
@@ -187,7 +188,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## partisan_investment.html
 
-70줄
+71줄
 
 
 ## app/engine.js
@@ -210,7 +211,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/app.js
 
-639줄
+641줄
 
 - `now`: 10
 - `notify`: 12
@@ -306,42 +307,42 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `staffFacts`: 417
 - `themeSet`: 441
 - `themeNews`: 442
-- `aiPick`: 468
-- `aiHide`: 474
-- `askSave`: 475
-- `sideTab`: 476
-- `askSetup`: 477
-- `askShow`: 478
-- `askClear`: 482
-- `askFacts`: 483
-- `chartShot`: 489
-- `askSplit`: 491
-- `askRun`: 494
-- `askUndoRun`: 506
-- `askStream`: 508
-- `talkPick`: 514
-- `askSend`: 515
-- `voiceToggle`: 535
-- `sigFresh`: 541
-- `sigStat`: 542
-- `signalSection`: 544
-- `sigTicket`: 553
-- `sigFacts`: 556
-- `runSignalReport`: 559
-- `renderSigReport`: 566
-- `sigParamsFill`: 576
-- `sigParamsDialog`: 577
-- `sigFormValues`: 578
-- `sigPreview`: 579
-- `brokerSync`: 582
-- `tradeLines`: 587
-- `updateTrade`: 592
-- `clockTick`: 594
-- `init`: 597
-- `showVersion`: 604
-- `checkUpdate`: 605
-- `checkRemote`: 611
-- `runUpdate`: 612
+- `aiPick`: 470
+- `aiHide`: 476
+- `askSave`: 477
+- `sideTab`: 478
+- `askSetup`: 479
+- `askShow`: 480
+- `askClear`: 484
+- `askFacts`: 485
+- `chartShot`: 491
+- `askSplit`: 493
+- `askRun`: 496
+- `askUndoRun`: 508
+- `askStream`: 510
+- `talkPick`: 516
+- `askSend`: 517
+- `voiceToggle`: 537
+- `sigFresh`: 543
+- `sigStat`: 544
+- `signalSection`: 546
+- `sigTicket`: 555
+- `sigFacts`: 558
+- `runSignalReport`: 561
+- `renderSigReport`: 568
+- `sigParamsFill`: 578
+- `sigParamsDialog`: 579
+- `sigFormValues`: 580
+- `sigPreview`: 581
+- `brokerSync`: 584
+- `tradeLines`: 589
+- `updateTrade`: 594
+- `clockTick`: 596
+- `init`: 599
+- `showVersion`: 606
+- `checkUpdate`: 607
+- `checkRemote`: 613
+- `runUpdate`: 614
 
 ## app/chart.js
 
@@ -373,7 +374,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/staff.js
 
-322줄
+328줄
 
 - `parse`: 15
 - `score`: 19
@@ -430,8 +431,10 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `deskShow`: 247
 - `deskAsk`: 248
 - `runClaude`: 253
-- `run`: 257
-- `deptFacts`: 302
+- `trialFacts`: 260
+- `trial`: 261
+- `run`: 263
+- `deptFacts`: 308
 
 ## app/art.js
 
@@ -461,22 +464,22 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/rooms.js
 
-147줄
+152줄
 
-- `grid`: 55
-- `route`: 57
-- `h`: 60
-- `beat`: 69
-- `stage`: 73
-- `size`: 75
-- `move`: 81
-- `draw1`: 92
-- `lights`: 95
-- `screenArt`: 107
-- `draw`: 114
-- `show`: 130
-- `create`: 137
-- `room`: 142
+- `grid`: 60
+- `route`: 62
+- `h`: 65
+- `beat`: 74
+- `stage`: 78
+- `size`: 80
+- `move`: 86
+- `draw1`: 97
+- `lights`: 100
+- `screenArt`: 112
+- `draw`: 119
+- `show`: 135
+- `create`: 142
+- `room`: 147
 
 ## app/office.js
 
@@ -536,7 +539,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/persona.js
 
-59줄
+62줄
 
 
 ## app/kpi.js
@@ -554,6 +557,19 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `rows`: 63
 - `run`: 64
 - `paint`: 78
+
+## app/compare.js
+
+53줄
+
+- `strange`: 9
+- `check`: 14
+- `table`: 18
+- `create`: 22
+- `load`: 24
+- `start`: 29
+- `detail`: 40
+- `paint`: 42
 
 ## app/cost.js
 
@@ -577,26 +593,26 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/depts.js
 
-103줄
+104줄
 
-- `clean`: 17
-- `create`: 19
-- `last`: 27
-- `raise`: 33
-- `resting`: 37
-- `grid`: 41
-- `outside`: 46
-- `facade`: 47
-- `bar`: 53
-- `talk`: 57
-- `paint`: 59
-- `put`: 60
-- `meet`: 62
-- `manage`: 73
-- `research`: 80
-- `readAll`: 84
-- `risk`: 88
-- `check`: 91
+- `clean`: 18
+- `create`: 20
+- `last`: 28
+- `raise`: 34
+- `resting`: 38
+- `grid`: 42
+- `outside`: 47
+- `facade`: 48
+- `bar`: 54
+- `talk`: 58
+- `paint`: 60
+- `put`: 61
+- `meet`: 63
+- `manage`: 74
+- `research`: 81
+- `readAll`: 85
+- `risk`: 89
+- `check`: 92
 
 ## app/patrol.js
 
@@ -739,12 +755,12 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/style.css
 
-270줄
+273줄
 
 
 ## nh_bridge_core.py
 
-4,063줄
+4,093줄
 
 - `_load_token`: 41
 - `origin_allowed`: 74
@@ -807,156 +823,157 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `_ask`: 1266
 - `ai_brief`: 1275
 - `ai_test`: 1288
-- `in_character`: 1347
-- `settings_sync`: 1538
-- `_staff_text`: 1584
-- `_staff_read`: 1588
-- `_staff_write`: 1603
-- `staff_list`: 1613
-- `staff_brief_add`: 1623
-- `staff_add`: 1647
-- `staff_grade`: 1681
-- `staff_settle`: 1695
-- `staff_note`: 1727
-- `ai_ask`: 1767
-- `demo_daily`: 1799
-- `_hash01`: 1831
-- `demo_chart`: 1839
-- `px`: 1864
-- `Hub`: 1894
-- `__init__`: 1897
-- `add`: 1902
-- `remove`: 1909
-- `publish`: 1914
-- `_tick_size`: 1933
-- `_tick_msg`: 1940
-- `_book_msg`: 1950
-- `_notice_msg`: 1963
-- `Targets`: 1972
-- `__init__`: 1977
-- `put`: 1981
-- `Realtime`: 2000
-- `__init__`: 2004
-- `_fixed`: 2014
-- `set_targets`: 2018
-- `_connect`: 2026
-- `_send_frame`: 2045
-- `_fill`: 2059
-- `_read_frame`: 2076
-- `_reg`: 2101
-- `_sync`: 2106
-- `_on_message`: 2116
-- `run`: 2137
-- `DemoRealtime`: 2190
-- `__init__`: 2194
-- `set_targets`: 2199
-- `run`: 2204
-- `_state_path`: 2243
-- `state_read`: 2257
-- `state_write`: 2266
-- `state_backup`: 2287
-- `trade_available`: 2320
-- `acct_mask`: 2324
-- `_day_used`: 2328
-- `_day_add`: 2337
-- `nh_trade_post`: 2354
-- `_msg`: 2374
-- `_block`: 2381
-- `trade_check_acct`: 2386
-- `trade_status`: 2408
-- `trade_log`: 2417
-- `_updater`: 2423
-- `update_check`: 2431
-- `update_apply`: 2435
-- `OrderUnknown`: 2450
-- `_once`: 2457
-- `_order_failed`: 2469
-- `trade_order`: 2478
-- `trade_cancel`: 2543
-- `trade_modify`: 2559
-- `_inquiry`: 2605
-- `trade_capacity`: 2615
-- `quote_book`: 2658
-- `quote_info`: 2686
-- `_rows`: 2721
-- `quote_flow`: 2726
-- `quote_trades`: 2745
-- `trade_pnl`: 2761
-- `trade_history`: 2790
-- `trade_balance`: 2819
-- `lot`: 2840
-- `trade_orders`: 2855
-- `_orders_of`: 2865
-- `Handler`: 2883
-- `_cors`: 2884
-- `_json`: 2893
-- `_guard`: 2902
-- `do_OPTIONS`: 2911
-- `do_GET`: 2916
-- `_stream`: 2927
-- `_ask_stream`: 2948
-- `send`: 2956
-- `do_POST`: 2975
-- `log_message`: 3174
-- `ExclusiveServer`: 3178
-- `server_bind`: 3183
-- `hidden_input`: 3190
-- `_avg`: 3215
-- `eng_indicators`: 3222
-- `eng_context`: 3274
-- `eng_recovery`: 3308
-- `eng_analyze`: 3340
-- `sig_check`: 3379
-- `staff_parse`: 3411
-- `staff_score`: 3418
-- `duty_session`: 3435
-- `duty_universe`: 3449
-- `duty_ai`: 3455
-- `DutyStop`: 3459
-- `Duty`: 3463
-- `__init__`: 3464
-- `begin`: 3470
-- `run`: 3475
-- `finish`: 3485
-- `step`: 3492
-- `_step`: 3499
-- `load`: 3528
-- `scan`: 3540
-- `meet`: 3569
-- `staff_meet`: 3597
-- `get`: 3605
-- `ask`: 3634
-- `staff_duty`: 3662
-- `NotionError`: 3698
-- `__init__`: 3699
-- `notion_call`: 3704
-- `staff_kind`: 3724
-- `notion_issues`: 3737
-- `_nt`: 3751
-- `_nb`: 3758
-- `_notion_day`: 3762
-- `notion_props`: 3766
-- `_notion_body`: 3781
-- `notion_blocks`: 3796
-- `notion_review`: 3821
-- `notion_day_props`: 3829
-- `notion_brief_props`: 3843
-- `notion_brief_blocks`: 3852
-- `notion_line`: 3871
-- `Notion`: 3877
-- `__init__`: 3878
-- `status`: 3883
-- `read`: 3886
-- `write`: 3894
-- `call`: 3899
-- `find`: 3903
-- `make`: 3910
-- `patch`: 3917
-- `push`: 3927
-- `sig`: 3953
-- `step`: 3956
-- `run`: 4003
-- `main`: 4017
+- `in_character`: 1348
+- `settings_sync`: 1539
+- `_staff_text`: 1585
+- `_staff_read`: 1589
+- `_staff_write`: 1604
+- `staff_list`: 1614
+- `staff_brief_add`: 1624
+- `staff_add`: 1648
+- `staff_trial`: 1682
+- `staff_grade`: 1707
+- `staff_settle`: 1721
+- `staff_note`: 1755
+- `ai_ask`: 1795
+- `demo_daily`: 1827
+- `_hash01`: 1859
+- `demo_chart`: 1867
+- `px`: 1892
+- `Hub`: 1922
+- `__init__`: 1925
+- `add`: 1930
+- `remove`: 1937
+- `publish`: 1942
+- `_tick_size`: 1961
+- `_tick_msg`: 1968
+- `_book_msg`: 1978
+- `_notice_msg`: 1991
+- `Targets`: 2000
+- `__init__`: 2005
+- `put`: 2009
+- `Realtime`: 2028
+- `__init__`: 2032
+- `_fixed`: 2042
+- `set_targets`: 2046
+- `_connect`: 2054
+- `_send_frame`: 2073
+- `_fill`: 2087
+- `_read_frame`: 2104
+- `_reg`: 2129
+- `_sync`: 2134
+- `_on_message`: 2144
+- `run`: 2165
+- `DemoRealtime`: 2218
+- `__init__`: 2222
+- `set_targets`: 2227
+- `run`: 2232
+- `_state_path`: 2271
+- `state_read`: 2285
+- `state_write`: 2294
+- `state_backup`: 2315
+- `trade_available`: 2348
+- `acct_mask`: 2352
+- `_day_used`: 2356
+- `_day_add`: 2365
+- `nh_trade_post`: 2382
+- `_msg`: 2402
+- `_block`: 2409
+- `trade_check_acct`: 2414
+- `trade_status`: 2436
+- `trade_log`: 2445
+- `_updater`: 2451
+- `update_check`: 2459
+- `update_apply`: 2463
+- `OrderUnknown`: 2478
+- `_once`: 2485
+- `_order_failed`: 2497
+- `trade_order`: 2506
+- `trade_cancel`: 2571
+- `trade_modify`: 2587
+- `_inquiry`: 2633
+- `trade_capacity`: 2643
+- `quote_book`: 2686
+- `quote_info`: 2714
+- `_rows`: 2749
+- `quote_flow`: 2754
+- `quote_trades`: 2773
+- `trade_pnl`: 2789
+- `trade_history`: 2818
+- `trade_balance`: 2847
+- `lot`: 2868
+- `trade_orders`: 2883
+- `_orders_of`: 2893
+- `Handler`: 2911
+- `_cors`: 2912
+- `_json`: 2921
+- `_guard`: 2930
+- `do_OPTIONS`: 2939
+- `do_GET`: 2944
+- `_stream`: 2955
+- `_ask_stream`: 2976
+- `send`: 2984
+- `do_POST`: 3003
+- `log_message`: 3204
+- `ExclusiveServer`: 3208
+- `server_bind`: 3213
+- `hidden_input`: 3220
+- `_avg`: 3245
+- `eng_indicators`: 3252
+- `eng_context`: 3304
+- `eng_recovery`: 3338
+- `eng_analyze`: 3370
+- `sig_check`: 3409
+- `staff_parse`: 3441
+- `staff_score`: 3448
+- `duty_session`: 3465
+- `duty_universe`: 3479
+- `duty_ai`: 3485
+- `DutyStop`: 3489
+- `Duty`: 3493
+- `__init__`: 3494
+- `begin`: 3500
+- `run`: 3505
+- `finish`: 3515
+- `step`: 3522
+- `_step`: 3529
+- `load`: 3558
+- `scan`: 3570
+- `meet`: 3599
+- `staff_meet`: 3627
+- `get`: 3635
+- `ask`: 3664
+- `staff_duty`: 3692
+- `NotionError`: 3728
+- `__init__`: 3729
+- `notion_call`: 3734
+- `staff_kind`: 3754
+- `notion_issues`: 3767
+- `_nt`: 3781
+- `_nb`: 3788
+- `_notion_day`: 3792
+- `notion_props`: 3796
+- `_notion_body`: 3811
+- `notion_blocks`: 3826
+- `notion_review`: 3851
+- `notion_day_props`: 3859
+- `notion_brief_props`: 3873
+- `notion_brief_blocks`: 3882
+- `notion_line`: 3901
+- `Notion`: 3907
+- `__init__`: 3908
+- `status`: 3913
+- `read`: 3916
+- `write`: 3924
+- `call`: 3929
+- `find`: 3933
+- `make`: 3940
+- `patch`: 3947
+- `push`: 3957
+- `sig`: 3983
+- `step`: 3986
+- `run`: 4033
+- `main`: 4047
 
 ## 이전 버전
 

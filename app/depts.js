@@ -10,6 +10,7 @@ const DEPTS=[
  {id:'risk',name:'리스크관리부',page:'risk',sub:'위험 · 손절',lead:'risk',work:'지지 이탈 감시, 회사 자금과 신용 비중 점검'},
  {id:'trade',name:'매매부',page:'terminal',sub:'주문 · 잔고',lead:'trade',work:'미체결과 체결 확인. 주문은 대표가 직접'},
  {id:'review',name:'성과평가부',page:'lab',sub:'검증 · 기록',lead:'audit',work:'회의 채점과 복기, 신호 검증'},
+ {id:'it',name:'IT부',page:'it',sub:'AI 비교',lead:'tester',work:'같은 회의를 여러 AI로 시험하고 시간과 비용 비교'},
  {id:'sec',name:'비서실',page:'',sub:'일정 · 업무',lead:'sec',work:'일정 관리, 회의 대신 참석'}];
 const KEY='partisan.crew',LOG='partisan.depts.log',FOLD='partisan.depts.fold',MAX=3;
 const text=(v,n)=>String(v??'').replace(/[\u0000-\u001f]+/g,' ').trim().slice(0,n);
@@ -30,7 +31,7 @@ function create(h){
  const HQ=PartisanHQ,FC=globalThis.PartisanFacade,AR=globalThis.PartisanArt,BOSS={id:'boss',name:'대표실',sub:'상황실'},deptOf=id=>id==='boss'?BOSS:DEPTS.find(d=>d.id===id)||(FC?.EXTRA[id]?{id,name:FC.EXTRA[id][0],sub:FC.EXTRA[id][1],rest:true}:null);
  // 그림이 있으면 옥상·라운지·회의실까지 네 층, 없으면 예전 세 층
  let art=false,rooms=[],scene=null;const door=id=>$('hqFloors').querySelector(`[data-dept=${id}]`);
- function raise(floors){$('hqFloors').innerHTML=floors.map(([f,ids])=>`<div class="hq-floor"><i>${f}</i>${ids.map(id=>{const d=deptOf(id),plate=`<span class="hq-plate"><b>${d.name}</b><small>${d.sub}</small></span>`;return id==='meet'?`<div class="hq-room hq-meet">${plate}</div>`:`<button type="button" class="hq-room" data-dept="${id}" aria-label="${d.name}${d.rest?'':' 들어가기'}"><canvas></canvas><span class="hq-say"></span>${plate}</button>`;}).join('')}</div>`).join('');
+ function raise(floors){$('hqFloors').innerHTML=floors.map(([f,ids])=>`<div class="hq-floor n${ids.length}"><i>${f}</i>${ids.map(id=>{const d=deptOf(id),plate=`<span class="hq-plate"><b>${d.name}</b><small>${d.sub}</small></span>`;return id==='meet'?`<div class="hq-room hq-meet">${plate}</div>`:`<button type="button" class="hq-room" data-dept="${id}" aria-label="${d.name}${d.rest?'':' 들어가기'}"><canvas></canvas><span class="hq-say"></span>${plate}</button>`;}).join('')}</div>`).join('');
   rooms=floors.flatMap(([,ids])=>ids).filter(id=>id!=='meet').map(id=>({d:deptOf(id),room:PartisanOffice.room({canvas:door(id).querySelector('canvas'),kind:id,tall:true})}));}
  (AR?.ready||Promise.resolve(null)).then(ok=>{art=!!ok;document.body.classList.toggle('art',art);raise(art?FC.FLOORS:HQ.FLOORS);if(art){document.querySelector('.hq-meet').prepend(document.querySelector('.office-room'));scene=FC.create($('hqFront'),()=>({working:onNow().map(d=>d.id),meeting:S.meeting(),month:+h.now().day.slice(4,6)}));}paint();});
  // 할 일이 없는 직원 몇은 라운지나 옥상에서 쉼(낮 시간의 장식). 자기 방에서는 빠지므로 두 곳에 나타나지 않음

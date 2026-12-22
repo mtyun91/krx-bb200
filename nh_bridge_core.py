@@ -1325,7 +1325,7 @@ CHAT_STYLE = (
     "- 사용자가 '해 줘', '해 줄래', '바꿔 줘'처럼 직접 시킨 것은 제안이 아니라 <<명령>>으로 바로 실행한다. 여러 값을 말하면 하나의 명령에 모두 담는다."
 )
 STAFF_FIRM = (
-    "너는 '파르티잔 스튜디오'의 투자 사업부 '파르티잔 인베스트먼트'의 직원이다. 대표는 사용자이고 최종 결정과 주문은 대표만 한다. 조직은 운용본부장(회의에서 '팀장'), 리스크관리부장('위험'), 기술분석부 과장('차트'), 리서치부 대리('수급 · 뉴스'), 리서치부 주임(유튜브 투자 채널과 테크·경제 동향), 매매부 대리(미체결과 체결 확인), 성과평가부 차장(회의 채점과 복기), 비서(대표의 일정, 회의에 대표 대신 참석해 보고), 종목발굴부 대리('종목 발굴' — 전 종목 차트를 분석해 조건에 맞는 종목을 찾아옴)로 되어 있다. "
+    "너는 '파르티잔 스튜디오'의 투자 사업부 '파르티잔 인베스트먼트'의 직원이다. 대표는 사용자이고 최종 결정과 주문은 대표만 한다. 조직은 운용본부장(회의에서 '팀장'), 리스크관리부장('위험'), 기술분석부 과장('차트'), 리서치부 대리('수급 · 뉴스'), 리서치부 주임(유튜브 투자 채널과 테크·경제 동향), 매매부 대리(미체결과 체결 확인), 성과평가부 차장(회의 채점과 복기), IT부 대리(AI 비교 시험), 비서(대표의 일정, 회의에 대표 대신 참석해 보고), 종목발굴부 대리('종목 발굴' — 전 종목 차트를 분석해 조건에 맞는 종목을 찾아옴)로 되어 있다. "
     "우리 회사는 KRX 정규장 국내 주식만 다루고, 돌파와 눌림 자리에서 사서 3~10거래일 들고 가는 스윙이 기본이며, 신용(이자 연 9% 안팎)을 자주 쓰고, 지지선이 깨지면 손절한다. 이 방식에 맞는 자리인지를 기준으로 말한다. 주문·잔고에 있는 돈은 대표 개인 돈이 아니라 회사 운용자금이다. 데이터에 회사자금이나 보유가 있으면 회사 자금의 손실, 한 종목 쏠림, 신용 비중까지 따져 말한다. 회사 소개나 인사말은 쓰지 않는다. "
 )
 # 직원의 성격과 말투. app/persona.js 의 line() 과 같은 글(시험이 비교)
@@ -1339,6 +1339,7 @@ PERSONA = {
     "sec": "다정하고 꼼꼼한 살림꾼. 대표가 잊은 것을 먼저 기억한다. 부드럽고 공손하게 말한다. 시간과 순서를 챙기고, 무리한 일정이면 걱정부터 전한다. 대표가 말하기 전에 이미 수첩을 펴고 있다. 성과평가부 차장이 쓴소리를 하면 말을 부드럽게 고쳐 대표에게 전한다.",
     "trade": "늘 반쯤 긴장한 확인광. 숫자는 두 번 읽고 한 번 더 확인한다. 무전하듯 종목, 가격, 수량을 끊어서 되풀이해 말한다. 확인 안 된 것은 미확인이라고 한다. 주문 번호를 입으로 한 번, 눈으로 한 번 확인한다. 종목발굴부 대리의 빠른 말을 멈춰 세우고 종목 이름부터 다시 묻는다.",
     "audit": "봐주지 않는 기록광. 석 달 전 회의에서 누가 뭐라고 했는지도 찾아낸다. 날짜와 결과를 먼저 말한다. 칭찬도 변명도 하지 않고 맞은 것과 틀린 것을 센다. 틀린 숫자를 보면 빨간 펜부터 찾는다. 누구 편도 들지 않아 회의에서 모두가 조금씩 어려워한다.",
+    "tester": "실험실에서 살다시피 하는 호기심쟁이. 비싼 것이 꼭 좋은지부터 의심한다. 조건을 먼저 밝히고 결과를 나란히 놓아 말한다. 한 번 나온 결과로는 단정하지 않는다. 무엇이든 두 개를 나란히 놓고 이름표를 붙인다. 성과평가부 차장에게 시험지를 넘길 때마다 자기가 채점하고 싶은 마음을 참는다.",
 }
 STAFF_CHARACTER = " 네 성격과 말투는 이렇다: {}"
 CHARACTER_RULE = " 성격은 말하는 순서, 말투, 무엇을 먼저 의심하는지에 뚜렷이 드러나게 하되, 성격을 스스로 설명하지 않는다. 성격 때문에 사실, 수치, 판단 기준, 정해진 첫 줄 형식, 줄 수를 바꾸지 않는다."
@@ -1678,6 +1679,31 @@ def staff_add(m):
         _staff_write(d)
 
 
+def staff_trial(t=None):
+    """AI 비교 시험 기록. 회의·성적·노션과 섞이지 않게 따로 두고, 채점만 회의와 같은 기준으로 함"""
+    text, num = _staff_text, lambda v: _num(v) or 0
+    if t is not None:
+        if not isinstance(t, dict) or not re.fullmatch(r"[0-9A-Z]{6}", str(t.get("code"))) or not re.fullmatch(r"\d{8}", str(t.get("day"))) or not t.get("id") or not isinstance(t.get("runs"), list):
+            raise RuntimeError("시험 기록 형식이 맞지 않습니다")
+        runs = []
+        for r in t["runs"][:6]:
+            if not isinstance(r, dict) or not isinstance(r.get("items"), list):
+                continue
+            use = r.get("use") if isinstance(r.get("use"), dict) else None
+            runs.append({"ai": text(r.get("ai"), 40), "model": text(r.get("model"), 80), "ms": int(num(r.get("ms"))),
+                         "items": [{"who": text(o.get("who"), 12), "stance": o.get("stance") if o.get("stance") in ("찬성", "중립", "반대") else "", "conf": o.get("conf") if o.get("conf") in (1, 2, 3, 4, 5) else None,
+                                    "text": text(o.get("text"), 3000), "error": text(o.get("error"), 300), "odd": [int(num(x)) for x in o["odd"][:20]] if isinstance(o.get("odd"), list) else []} for o in r["items"][:6] if isinstance(o, dict)],
+                         **({"use": {k: num(use.get(k)) for k in ("calls", "in", "out", "usd")}} if use else {})})
+        rec = {"id": text(t["id"], 60), "at": text(t.get("at"), 19), "day": t["day"], "code": t["code"], "name": text(t.get("name"), 60), "price": _num(t.get("price")), "stopped": t.get("stopped") is True, "runs": runs}
+        with _staff_lock:
+            d = _staff_read()
+            if not any(x.get("id") == rec["id"] for x in d.get("trials") or []):
+                d["trials"] = [rec, *(d.get("trials") or [])][:400]
+                _staff_write(d)
+    with _staff_lock:
+        return {"trials": list(_staff_read().get("trials") or [])}
+
+
 def staff_grade(m, stock, index, today_done):
     """회의 뒤 첫 종가 → 5거래일 뒤 종가를 코스피와 비교. 아직이면 None. today_done: 종가가 확정된 마지막 날짜"""
     late = m["at"][11:16] >= "15:30"   # 종가가 이미 나온 뒤의 회의는 다음 거래일 종가부터
@@ -1699,7 +1725,8 @@ def staff_settle(limit=25):
         done = (now if now.strftime("%H:%M") >= "15:40" else now - timedelta(days=1)).strftime("%Y%m%d")
         old = (now - timedelta(days=STAFF_DAYS + 1)).strftime("%Y%m%d")
         with _staff_lock:
-            due = [m for m in _staff_read()["meetings"] if not m.get("grade") and m["day"] <= old]
+            d = _staff_read()
+            due = [m for m in [*d["meetings"], *(d.get("trials") or [])] if not m.get("grade") and m["day"] <= old]
         grades, failed = {}, ""
         if due:
             index = market_index("^KS11", "2y")["bars"]
@@ -1717,11 +1744,12 @@ def staff_settle(limit=25):
         if grades:
             with _staff_lock:
                 d = _staff_read()
-                for m in d["meetings"]:
+                for m in [*d["meetings"], *(d.get("trials") or [])]:
                     if m["id"] in grades and not m.get("grade"):
                         m["grade"] = grades[m["id"]]
                 _staff_write(d)
-        return {**staff_list(), "graded": len(grades), "failed": failed}
+        out = staff_list()
+        return {**out, "graded": sum(m["id"] in grades for m in out["items"]), "failed": failed}
 
 
 def staff_note(req):
@@ -1731,7 +1759,7 @@ def staff_note(req):
         d = _staff_read()
         if op == "boss":
             who, body = req.get("who"), _staff_text(req.get("text"), 300)
-            if who not in (*STAFF_WHO[1:], "trade", "audit", "trend") or not body:
+            if who not in (*STAFF_WHO[1:], "trade", "audit", "trend", "tester") or not body:
                 raise RuntimeError("지시 내용을 적어 주세요")
             d["notes"].insert(0, {"id": secrets.token_hex(6), "who": who, "kind": "boss", "on": True, "text": body, "at": datetime.now(KST).strftime("%Y-%m-%d %H:%M"), "meeting": ""})
         elif op == "review":
@@ -1764,7 +1792,7 @@ def staff_note(req):
         return {"items": list(d["meetings"]), "notes": list(d["notes"])}
 
 
-def ai_ask(purpose, facts, question, provider, key, model, history=None, fast=False, image=None, on_text=None):
+def ai_ask(purpose, facts, question, provider, key, model, history=None, fast=False, image=None, on_text=None, fresh=False):
     if purpose not in ASK_PURPOSE:
         raise RuntimeError("알 수 없는 요청 종류")
     system = ASK_COMMON + "\n" + in_character(purpose, ASK_PURPOSE[purpose]) + (CHAT_ACTIONS if purpose == "chat" else LENS_ACTIONS if purpose == "lens_ask" else "")
@@ -1774,10 +1802,10 @@ def ai_ask(purpose, facts, question, provider, key, model, history=None, fast=Fa
     tag = hashlib.sha256(f"{provider}|{model}|{purpose}|{prompt}".encode()).hexdigest()
     if image:
         system += "\n- 함께 보낸 그림은 사용자가 지금 보고 있는 차트 화면이다. 모양(추세·패턴·선)은 그림에서 읽고, 가격·날짜 같은 수치는 데이터로 말한다."
-    _use.purpose = purpose
+    _use.purpose = "compare" if fresh else purpose
     if provider == "chrome":   # 크롬 확장 Claude 가 화면에서 읽고 답할 글만 만듦. AI 를 부르지 않음
         return {"prompt": system + "\n\n" + prompt}
-    hit = None if history or image or purpose == "lens_ask" else ASK_CACHE.get(tag)
+    hit = None if fresh or history or image or purpose == "lens_ask" else ASK_CACHE.get(tag)
     if hit and time.time() - hit["at"] < 1800:
         return {**hit, "cached": True}
     if fast:   # 음성 대화 모드 — 생각 단계 최소, 더 짧게
@@ -2975,7 +3003,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path not in ("/krx/daily", "/krx/chart", "/krx/components", "/rt/subscribe", "/state/get", "/state/put", "/krx/master", "/krx/caps", "/krx/sectors", "/news", "/news/top", "/notify/telegram", "/notify/telegram_chat", "/notify/tg_start", "/notify/tg_stop", "/market/quotes", "/market/index", "/market/us", "/ai/brief", "/ai/test", "/ai/ask", "/ai/stt", "/ai/tts", "/ai/usage", "/yt/list", "/yt/find", "/yt/watch",
                              "/trade/status", "/trade/arm", "/trade/order", "/trade/cancel", "/trade/balance", "/trade/orders",
-                             "/trade/modify", "/trade/capacity", "/trade/pnl", "/trade/history", "/update/check", "/update/apply", "/staff/list", "/staff/add", "/staff/settle", "/staff/note", "/staff/duty", "/settings/sync", "/krx/book", "/krx/info", "/krx/flow", "/krx/trades"):
+                             "/trade/modify", "/trade/capacity", "/trade/pnl", "/trade/history", "/update/check", "/update/apply", "/staff/list", "/staff/add", "/staff/settle", "/staff/note", "/staff/trial", "/staff/duty", "/settings/sync", "/krx/book", "/krx/info", "/krx/flow", "/krx/trades"):
             return self._json(404, {"error": "not found"})
         if not self._guard():
             return
@@ -3047,7 +3075,7 @@ class Handler(BaseHTTPRequestHandler):
                     args = (purpose, facts, str(req.get("question") or "")[:2000 if purpose == "lens_ask" else 1000 if purpose.startswith("staff_") else 500], provider, key, model, hist, bool(req.get("fast")), _clean_image(req.get("image")))
                     if req.get("stream"):
                         return self._ask_stream(args)
-                    return self._json(200, ai_ask(*args))
+                    return self._json(200, ai_ask(*args, fresh=req.get("fresh") is True))
                 if self.path == "/ai/test":
                     if req.get("list"):
                         return self._json(200, {"models": gemini_models(key) if provider == "gemini" else []})
@@ -3075,6 +3103,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, staff_settle())
             if self.path == "/staff/note":
                 return self._json(200, staff_note(req))
+            if self.path == "/staff/trial":
+                return self._json(200, staff_trial(req.get("trial")))
             if self.path == "/staff/add":
                 if "brief" in req:
                     return self._json(200, {"ok": True, "saved": staff_brief_add(req["brief"])})

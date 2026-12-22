@@ -41,7 +41,7 @@ for line in sys.stdin:
   const pc=await device({width:1600,height:1000});await pc.goto(url);await text(pc,'#connectionStatus','시세 연결됨');await pc.evaluate(()=>localStorage.setItem('krx.bb200.ai',JSON.stringify({provider:'gemini',key:'SECRET-AI'})));
   // 로고 한 번: 사무실. 메뉴에 직원 없음
   assert.equal(await pc.locator('nav [data-page=staff]').count(),0);await pc.locator('#brandBtn').click();await text(pc,'#staffPage h1','사옥');assert(await pc.locator('#textBar').isHidden());assert(await pc.locator('#staffRun').isVisible());
-  assert.deepEqual(await pc.locator('.staff-card span').allInnerTexts(),['종목발굴부 대리 · 종목 발굴','기술분석부 과장 · 차트 분석','리서치부 대리 · 수급·뉴스','리서치부 주임 · 유튜브와 테크·경제 동향','운용본부장','리스크관리부장','매매부 대리 · 주문과 체결 확인','성과평가부 차장 · 채점과 복기','비서실 대리 · 일정과 업무']);
+  assert.deepEqual(await pc.locator('.staff-card span').allInnerTexts(),['종목발굴부 대리 · 종목 발굴','기술분석부 과장 · 차트 분석','리서치부 대리 · 수급·뉴스','리서치부 주임 · 유튜브와 테크·경제 동향','운용본부장','리스크관리부장','매매부 대리 · 주문과 체결 확인','성과평가부 차장 · 채점과 복기','IT부 대리 · AI 비교 시험','비서실 대리 · 일정과 업무']);
   // 다섯 번: 글자 편집
   await pc.waitForTimeout(950);for(let i=0;i<5;i++)await pc.locator('#brandBtn').click();await pc.waitForFunction(()=>!document.querySelector('#textBar').hidden);
   const edit=async(sel,v)=>{await pc.locator(sel).click();await pc.locator('#textValue').fill(v);await pc.locator('#textForm .primary').click();};

@@ -3,7 +3,7 @@
 (function(root,factory){const api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanFacade=api;})(globalThis,function(root){
 'use strict';
 // 층과 방. 윗줄부터 5층·4층·3층·1~2층. 건물 그림의 창 줄 번호를 같이 적음
-const FLOORS=[['5F',['roof','boss','fund'],0],['4F',['risk','research','tech'],1],['3F',['find','trade','review'],2],['1F',['meet','lounge','sec'],4]];
+const FLOORS=[['5F',['roof','boss','fund'],0],['4F',['risk','research','tech'],1],['3F',['find','trade','review'],2],['2F',['it','sec'],3],['1F',['meet','lounge'],4]];
 const EXTRA={roof:['루프 테라스','쉬는 곳'],lounge:['라운지','카페와 휴게실'],meet:['회의실','회의와 보고']};
 // 건물 그림에서 잰 자리: 앞 두 벽의 모서리와 창 줄 높이
 const X0=318,X1=799,X2=1280,SL=.4845,ROW=[312,435,560,687,811],FOOT=[[318,915],[799,1151],[1280,915],[799,679]],GROUND=[[16,946],[799,560],[1582,946],[799,1330]],ROOFL=[[318,252],[799,485],[1280,252],[799,21]];
