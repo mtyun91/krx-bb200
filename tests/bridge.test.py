@@ -163,16 +163,53 @@ try:
 except RuntimeError:
     assert len(tries) == 2
 # 직원 회의 기록: 저장·중복 방지·형식 검사, 깨진 파일은 덮어쓰지 않음
-assert B.STAFF_FILE.startswith(os.environ["HOME"]) and B.staff_list() == []
+assert B.STAFF_FILE.startswith(os.environ["HOME"]) and B.staff_list() == {"items": [], "notes": []}
 meet = {"id": "m1", "at": "2026-11-05 09:40:00", "day": "20261105", "code": "111111", "name": "가상", "price": 100, "items": [{"who": "risk", "stance": "매수!", "conf": 9, "text": "x" * 9000}]}
 B.staff_add(meet); B.staff_add(meet); B.staff_add({**meet, "id": "m2"})
-got = B.staff_list()
+got = B.staff_list()["items"]
 assert [m["id"] for m in got] == ["m2", "m1"] and got[0]["items"][0]["stance"] == "" and got[0]["items"][0]["conf"] is None and len(got[0]["items"][0]["text"]) == 4000
 for bad in (None, {}, {**meet, "id": "m3", "code": "../x"}, {**meet, "id": "m3", "day": "x"}):
     try:
         B.staff_add(bad); raise SystemExit("형식 오류가 나야 함")
     except RuntimeError:
         pass
+# 채점: 회의 뒤 첫 종가 → 5거래일 뒤, 코스피와 비교
+IDX = [{"t": f"202611{d:02d}", "c": 100 + k} for k, d in enumerate([4, 5, 6, 9, 10, 11, 12, 13])]
+PX = [{"t": b["t"], "c": 200 + 4 * k} for k, b in enumerate(IDX)]
+g = B.staff_grade(meet, PX, IDX, "20261112")
+assert (g["from"], g["to"]) == ("20261105", "20261112") and g["ret"] == round((224 / 204 - 1) * 100, 2) and g["mkt"] == round((106 / 101 - 1) * 100, 2) and abs(g["ex"] - (g["ret"] - g["mkt"])) < .011
+assert B.staff_grade(meet, PX, IDX, "20261111") is None, "확정되지 않은 종가로 채점하지 않음"
+assert B.staff_grade({**meet, "at": "2026-11-05 15:35:00"}, PX, IDX, "20261113")["from"] == "20261106", "장 마감 뒤 회의는 다음 종가부터"
+assert B.staff_grade({**meet, "day": "20261107", "at": "2026-11-07 10:00:00"}, PX, IDX, "20261130") is None
+long = IDX + [{"t": f"202612{d:02d}", "c": 110} for d in range(1, 20)]
+assert B.staff_grade(meet, PX[:3], long, "20261230") == {"void": "그 기간 종가 없음"} and B.staff_grade(meet, PX[:3], IDX, "20261113") is None
+B.market_index = lambda sym, rng="": {"bars": IDX}
+asked = []
+B.nh_daily = lambda code, n: (asked.append(code), {"bars": PX})[1]
+r = B.staff_settle()
+assert r["graded"] == 2 and asked == ["111111"] and all(m["grade"]["to"] == "20261112" for m in r["items"])
+assert B.staff_settle()["graded"] == 0 and asked == ["111111"], "이미 채점한 회의는 다시 묻지 않음"
+B.staff_add({**meet, "id": "m5", "code": "222222"})
+B.nh_daily = lambda code, n: boom(RuntimeError("시세 오류"))(0)
+assert B.staff_settle()["failed"] == "시세 오류" and not B.staff_list()["items"][0].get("grade")
+# 업무 수첩: 교훈은 승인 전까지 적용 안 됨, 복기는 한 번만
+r = B.staff_note({"op": "review", "meeting": "m1", "lessons": [{"who": "chart", "text": "가"}, {"who": "scout", "text": "나"}, {"who": "risk", "text": ""}]})
+assert [(n["who"], n["on"], n["kind"]) for n in r["notes"]] == [("chart", False, "lesson")]
+assert len(B.staff_note({"op": "review", "meeting": "m1", "lessons": [{"who": "chart", "text": "또"}]})["notes"]) == 1
+nid = r["notes"][0]["id"]
+assert B.staff_note({"op": "on", "id": nid, "text": "고친 교훈"})["notes"][0] == {**r["notes"][0], "on": True, "text": "고친 교훈"}
+assert B.staff_note({"op": "boss", "who": "lead", "text": "짧게"})["notes"][0]["on"] is True
+B.staff_add({**meet, "id": "m6"})
+assert len(B.staff_list()["notes"]) == 2, "회의를 더해도 수첩은 그대로"
+assert len(B.staff_note({"op": "delete", "id": nid})["notes"]) == 1
+for bad in ({"op": "boss", "who": "x", "text": "a"}, {"op": "boss", "who": "lead", "text": " "}, {"op": "review", "meeting": "m5"}, {"op": "?"}):
+    try:
+        B.staff_note(bad); raise SystemExit("오류가 나야 함")
+    except RuntimeError:
+        pass
+# 1.67 기록(수첩 없음)도 그대로 읽음
+old = json.load(open(B.STAFF_FILE)); old.pop("notes"); json.dump({**old, "version": 1}, open(B.STAFF_FILE, "w"))
+assert B.staff_list()["notes"] == [] and len(B.staff_list()["items"]) == 4
 open(B.STAFF_FILE, "w").write("{broken")
 try:
     B.staff_add({**meet, "id": "m4"}); raise SystemExit("깨진 파일 오류가 나야 함")
