@@ -24,12 +24,12 @@ console.log('INDICATORS PASS');
  const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');const {fixtures}=require('./engine.test.cjs');
  const bars=fixtures(701);let day=new Date('2026-11-05T00:00:00Z');for(let i=700;i>=0;i--){while([0,6].includes(day.getUTCDay()))day.setUTCDate(day.getUTCDate()-1);bars[i].t=day.toISOString().slice(0,10).replaceAll('-','');day.setUTCDate(day.getUTCDate()-1);}
  const page0=http.createServer((q,r)=>{const p=path.join(root,new URL(q.url,'http://x').pathname);try{r.setHeader('Content-Type',p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':'text/html;charset=utf-8');r.end(fs.readFileSync(p));}catch(_){r.writeHead(404);r.end();}});
- const subs=[],charts=[],asks=[],odd=[];let streams=[],bookPrice=11300,bookCalls=0,askMode='ok',opened=0;
+ const subs=[],charts=[],asks=[],stt=[],tts=[],replies=[],odd=[];let streams=[],bookPrice=11300,bookCalls=0,askMode='ok',opened=0;
  const minuteBars=(tf,count)=>{const out=[],n=+tf;for(const d of ['20261103','20261104','20261105'])for(let m=540;m<=(d==='20261105'?579:930);m+=n)out.push({t:d+String(Math.floor(m/60)).padStart(2,'0')+String(m%60).padStart(2,'0'),o:11280,h:11310,l:11270,c:11290,v:100});return out.slice(-count);};
  const mock=http.createServer(async(q,r)=>{r.setHeader('Access-Control-Allow-Origin','*');r.setHeader('Access-Control-Allow-Headers','*');if(q.method==='OPTIONS'){r.writeHead(204);return r.end();}
   let raw='';for await(const c of q)raw+=c;const b=raw?JSON.parse(raw):{},json=(x,s=200)=>{r.writeHead(s,{'Content-Type':'application/json'});r.end(JSON.stringify(x));};assert.equal(q.headers['x-bridge-token'],'MOCK');
   switch(q.url){
-  case '/health':return json({ok:true,demo:false,ai:true});
+  case '/health':return json({ok:true,demo:false,ai:true,gemini:true,askStream:true});
   case '/rt/stream':opened++;r.writeHead(200,{'Content-Type':'text/event-stream'});r.write('data: {"type":"status","connected":true,"msg":"가상"}\n\n');streams.push(r);return;
   case '/rt/subscribe':subs.push(b);return json({ok:true,subscribed:b.codes.length});
   case '/krx/master':return json({items:[['111111','가상 알파','코스피'],['222222','가상 베타','코스닥']]});
@@ -39,13 +39,18 @@ console.log('INDICATORS PASS');
   case '/trade/status':return json({available:true,env:'live',envName:'실전',acct:'****',acctOk:true,armed:false,maxOrder:1e6,maxDay:3e6,usedToday:0});
   case '/trade/balance':return json({cash:5e6,orderable:5e6,total:5339000,pnl:9000,holdings:[{code:'111111',name:'가상 알파',type:'현금',qty:30,avg:11000,price:11300,eval:339000,pnl:9000,rate:2.73,credit:false}]});
   case '/trade/orders':return json({items:[]});case '/trade/capacity':return json({cash:{qty:1,amt:1}});case '/news':return json({items:[{title:'가상 뉴스 제목',source:'가상',link:'#',at:1793000000}]});
-  case '/ai/ask':asks.push(b);if(askMode==='error'){r.writeHead(200,{'Content-Type':'text/event-stream'});r.write('data: {"d":"중간"}\n\n');return r.end('data: {"error":"Claude API 키가 맞지 않습니다"}\n\n');}
+  case '/ai/stt':stt.push(b);return json({text:'받아 적은 질문'});case '/ai/tts':tts.push(b);return json({audio:Buffer.alloc(2400).toString('base64'),mime:'audio/L16;rate=24000',rate:24000});
+  case '/ai/ask':asks.push(b);if(replies.length){const t=replies.shift();r.writeHead(200,{'Content-Type':'text/event-stream'});for(let i=0;i<t.length;i+=9){r.write('data: '+JSON.stringify({d:t.slice(i,i+9)})+'\n\n');await new Promise(z=>setTimeout(z,10));}return r.end('data: '+JSON.stringify({done:true,text:t,model:'mock'})+'\n\n');}if(askMode==='error'){r.writeHead(200,{'Content-Type':'text/event-stream'});r.write('data: {"d":"중간"}\n\n');return r.end('data: {"error":"Claude API 키가 맞지 않습니다"}\n\n');}
    r.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8'});r.write('data: {"d":"<b>지금"}\n\n');await new Promise(z=>setTimeout(z,500));return r.end('data: {"d":" 자리"}\n\ndata: {"done":true,"text":"<b>지금 자리는 눌림","model":"mock"}\n\n');
   default:odd.push(q.url);return json({error:'x'},404);}
  });
  await Promise.all([page0,mock].map(s=>new Promise(r=>s.listen(0,'127.0.0.1',r))));const browser=await chromium.launch();
  try{
   const page=await browser.newPage({viewport:{width:1600,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.clock.install({time:new Date('2026-11-05T00:40:00Z')});
+  await page.addInitScript(()=>{   // 가짜 음성 인식·읽기
+   window.__said=[];window.__recs=[];window.SpeechRecognition=window.webkitSpeechRecognition=class{start(){window.__recs.push(this);}abort(){this.dead=true;}};
+   window.SpeechSynthesisUtterance=class{constructor(t){this.text=t;}};Object.defineProperty(window,'speechSynthesis',{value:{cancel(){},getVoices:()=>[],speak(u){if(u.text.trim())window.__said.push(u.text);if(!window.__hold)setTimeout(()=>u.onend?.(),30);}}});
+   window.__talk=t=>{const r=window.__recs.at(-1);r.onresult({results:[[{transcript:t}]]});};});
   await page.addInitScript(u=>{if(!localStorage.getItem('partisan.v2.bridge'))localStorage.setItem('partisan.v2.bridge',JSON.stringify({url:u,token:'MOCK'}));},`http://127.0.0.1:${mock.address().port}`);
   const send=m=>{for(const s of streams)s.write('data: '+JSON.stringify(m)+'\n\n');},tick=(price,x={})=>send({type:'tick',code:'111111',time:'094100',price,open:11275,high:Math.max(11360,price),low:11235,qty:7,vol:3000100,mkt:'1',...x});
   const text=(sel,t)=>page.waitForFunction(([s,t])=>document.querySelector(s)?.textContent.includes(t),[sel,t],{timeout:9000});
@@ -82,6 +87,22 @@ console.log('INDICATORS PASS');
   await page.locator('[data-side2=ask]').click();await page.locator('#askInput').fill('지금 자리 어때?');await page.locator('#askInput').press('Enter');await text('#askLog','<b>지금');await text('#askLog','눌림');await page.waitForFunction(()=>document.querySelector('#askStop').hidden);
   assert.equal(asks[0].purpose,'lens_ask');assert.equal(asks[0].question,'지금 자리 어때?');assert.equal(asks[0].facts.보는차트.주기,'일봉');assert.equal(asks[0].facts.보는차트.봉.값.at(-1)[4],11440,'live price reaches Claude');assert(asks[0].facts.보는차트.지표.some(x=>x.startsWith('이평 11')));assert(asks[0].facts.뉴스[0].includes('가상 뉴스'));
   askMode='error';await page.locator('#askInput').fill('그럼 손절은?');await page.locator('#askSend').click();await text('#askLog','키가 맞지 않습니다');assert.deepEqual(asks[1].history.map(x=>x.role),['user','assistant']);await page.screenshot({path:artifacts+'/live-ask.png'});
+  // Gemini 가 먼저 쓰이고, 차트 그림이 같이 감
+  assert.equal(asks[0].provider,'gemini');assert.equal(asks[0].image.mime,'image/jpeg');const jpg=Buffer.from(asks[0].image.data,'base64');assert.equal(jpg.readUInt16BE(0),0xffd8);fs.writeFileSync(artifacts+'/live-shot.jpg',jpg);
+  // 말로 차트 바꾸기 · 되돌리기 · 주문 명령은 무시
+  replies.push('30분봉으로 바꾸고 RSI를 넣었어요.\n<<실행>>[{"do":"봉","tf":"30"},{"do":"지표추가","k":"cci","p":[14]},{"do":"지표변경","id":"mesh","on":false},{"do":"선","price":11100},{"do":"주문","side":"BUY","qty":1},{"do":"지표추가","k":"constructor"}]<</실행>>');
+  await page.locator('#askInput').fill('30분봉으로 바꾸고 CCI 넣어 줘');await page.locator('#askSend').click();await text('.ask-did','가격선 11,100');assert(!(await page.locator('#askLog').innerText()).includes('실행'));
+  assert(await page.locator('[data-tf="30"]').evaluate(e=>e.classList.contains('active')));await text('#indBar','CCI 14');assert(await page.locator('.ind-chip',{hasText:'그물망'}).evaluate(e=>e.classList.contains('off')));await page.screenshot({path:artifacts+'/live-ask-act.png'});
+  await page.locator('[data-ask-undo]').click();await page.waitForFunction(()=>document.querySelector('[data-tf="D"]').classList.contains('active')&&!document.querySelector('#indBar').textContent.includes('CCI'));assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('partisan.v2.drawings'))['111111'].h),[]);
+  // 음성 대화: 듣기 → 묻기(짧은 답) → 문장마다 읽기 → 다시 듣기
+  await page.locator('#voiceBtn').click();await text('#voiceState','듣는 중');replies.push('첫 문장이에요. 두 번째 문장은 11,300원이에요. 끝이에요.');await page.evaluate(()=>window.__talk('지금 어때'));await text('#voiceText','지금 어때');
+  await page.waitForFunction(()=>window.__said.length===3);assert.deepEqual(await page.evaluate(()=>window.__said),['첫 문장이에요.','두 번째 문장은 11300원이에요.','끝이에요.']);assert.equal(asks.at(-1).fast,true);assert.equal(asks.at(-1).question,'지금 어때');await text('#voiceState','듣는 중');
+  // 말하는 도중 끊기, 종목을 바꿔 이어서 묻기
+  await page.evaluate(()=>{window.__hold=true;window.__said=[];});replies.push('긴 답이에요. 계속 말해요.');await page.evaluate(()=>window.__talk('길게 말해 줘'));await text('#voiceState','말하는 중');await page.screenshot({path:artifacts+'/live-voice.png'});await page.locator('#voiceCut').click();await text('#voiceState','듣는 중');assert.equal(await page.evaluate(()=>window.__said.length),1);
+  await page.evaluate(()=>{window.__hold=false;window.__said=[];});replies.push('가상 베타로 바꿀게요.\n<<실행>>[{"do":"종목","name":"가상베타","ask":"어때?"}]<</실행>>','베타는 괜찮아요. 지켜보세요.');await page.evaluate(()=>window.__talk('가상 베타 어때'));await page.waitForFunction(()=>window.__said.length===3);assert.deepEqual(await page.evaluate(()=>window.__said),['가상 베타로 바꿀게요.','베타는 괜찮아요.','지켜보세요.']);assert.equal(asks.at(-1).facts.코드,'222222');
+  // 음성 인식이 막힌 브라우저 → 녹음 받아쓰기로 넘어감 (마이크 없음 → 이유를 알리고 꺼짐)
+  await text('#voiceState','듣는 중');await page.evaluate(()=>window.__recs.at(-1).onerror({error:'network'}));await text('#toast','마이크');assert(await page.locator('#voiceBar').isHidden());
+  await page.locator('.ask-more summary').click();await page.locator('#askAccount').uncheck();await page.screenshot({path:artifacts+'/live-askset.png'});await page.locator('.ask-more summary').click();await page.locator('.watch-item[data-code="111111"]').click();replies.push('네.');const cnt=asks.length;await page.locator('#askInput').fill('보유 빼고');await page.locator('#askSend').click();for(let i=0;i<50&&asks.length===cnt;i++)await page.waitForTimeout(100);assert.equal(asks.at(-1).facts.계좌,'사용자가 보내지 않음');assert.equal(typeof asks.at(-1).facts.보유,'string');fs.writeFileSync(artifacts+'/live-shot-hidden.jpg',Buffer.from(asks.at(-1).image.data,'base64'));await page.waitForFunction(()=>document.querySelector('#askStop').hidden);
   // 주문 화면: 잔고 평가와 호가에 체결 반영
   await page.locator('[data-side2=decide]').click();await page.locator('#chartBuy').click();await page.waitForFunction(()=>document.querySelector('#bookTable .book-row'));for(let i=0;i<50&&subs.at(-1).book!=='111111';i++)await page.waitForTimeout(100);assert.equal(subs.at(-1).book,'111111');
   tick(11500);await text('#brokerHoldings','11,500');await text('#brokerHoldings','15,000');send({type:'book',code:'111111',time:'094200',asks:[[11510,777]],bids:[[11500,888]],totalAsk:777,totalBid:888});await text('#bookTable','777');
@@ -89,6 +110,6 @@ console.log('INDICATORS PASS');
   await page.locator('[data-page=workspace]').click();const n=opened;for(const s of streams)s.end();streams=[];bookPrice=11620;await text('#stockPrice','11,620');for(let i=0;i<60&&opened===n;i++)await page.waitForTimeout(100);assert(opened>n,'reconnects');await text('#liveStat','3초 조회');assert(bookCalls>0);
   await page.setViewportSize({width:390,height:844});await page.waitForTimeout(200);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no overflow on phone');await page.screenshot({path:artifacts+'/live-mobile.png'});
   assert(!(await page.evaluate(()=>localStorage.getItem('partisan.v2.ask')||'')).includes('MOCK'));assert.deepEqual(odd,[]);assert.deepEqual(errors,[]);
-  console.log('LIVE PASS: ticks update price/list/chart/balance/book, view kept, typed periods on both charts, indicators edited and saved, Claude streaming chat, polling fallback and reconnect');
+  console.log('LIVE PASS: ticks update price/list/chart/balance/book, view kept, typed periods on both charts, indicators edited and saved, AI chat with chart image, chart commands and undo, voice talk, polling fallback and reconnect');
  }finally{await browser.close();mock.closeAllConnections();mock.close();page0.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

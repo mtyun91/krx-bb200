@@ -23,7 +23,7 @@ function log(kind,code,reason,extra={}){state.log.unshift({id:crypto.randomUUID(
 function db(){if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{const r=indexedDB.open('krx-bars',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('bars'))r.result.createObjectStore('bars');};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});return dbPromise;}
 async function cached(code,mode=state.mode){try{const d=await db();return await new Promise(resolve=>{const r=d.transaction('bars').objectStore('bars').get(`${mode}:${code}`);r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>resolve(null);});}catch(_){return null;}}
 async function cache(code,data,mode){try{const d=await db();await new Promise((resolve,reject)=>{const tx=d.transaction('bars','readwrite');tx.objectStore('bars').put({bars:E.normalize(data.bars),name:data.name,saved:Date.now(),count:data.bars.length},`${mode}:${code}`);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}catch(_){notify('시세 캐시 저장 실패 — 현재 화면에서는 계속 볼 수 있습니다.');}}
-const ALLOWED=new Set(['/health','/krx/master','/krx/daily','/krx/chart','/krx/book','/trade/status','/trade/balance','/trade/orders','/trade/capacity','/trade/arm','/trade/order','/trade/modify','/trade/cancel','/ai/ask','/news','/rt/subscribe']);
+const ALLOWED=new Set(['/health','/krx/master','/krx/daily','/krx/chart','/krx/book','/trade/status','/trade/balance','/trade/orders','/trade/capacity','/trade/arm','/trade/order','/trade/modify','/trade/cancel','/ai/ask','/news','/rt/subscribe','/ai/stt','/ai/tts']);
 async function bridge(path,body){if(!ALLOWED.has(path))throw Error('허용되지 않은 중계기 요청입니다');const c=state.connection;if(!c.token)throw Error('중계기를 먼저 연결하세요');const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),path==='/health'?8000:90000);
  try{const r=await fetch(c.url+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','X-Bridge-Token':c.token},body:body?JSON.stringify(body):undefined,signal:ctrl.signal});const d=await r.json();if(!r.ok)throw Error(d.error||`시세 오류 ${r.status}`);return d;}catch(e){if(e.name==='AbortError')throw Error('중계기 응답 지연 — 다시 시도하세요');throw e;}finally{clearTimeout(timer);}}
 function installData(code,r,source='cache'){
@@ -144,7 +144,7 @@ function renderDecision(){const v=activeAnalysis();if(!v){$('analysisDate').text
  ${peers.length?`<section class="decision-section"><h3>내가 남긴 유사 흐름</h3>${peers.map(n=>`<p class="small-note">${roles[n.role]||'참고'} · ${esc(name(n.code))}<br>${esc(n.note)}</p>`).join('')}<p class="fineprint">선호·회피 기록과의 형태 비교입니다. 승률이나 자동 매수 정답이 아닙니다.</p></section>`:''}`;
 }
 async function select(code,focus){if(!/^[0-9A-Z]{6}$/.test(code))return;const revision=++selectionRevision;state.selected=code;state.index=null;if(focus)state.tf='D';if(!state.watch.includes(code))state.watch.push(code);save();renderWatch();renderChart();try{await loadCode(code);if(revision!==selectionRevision)return;refreshBars(code);renderWatch();renderChart();if(focus)chart.focus(focus.from,focus.to);else if(IN.isMinute(state.tf))await changeTf(state.tf);}catch(e){notify(e.message);}}
-function page(which){state.page=which;for(const k of ['screener','workspace','terminal','portfolio','lab'])$(k+'Page').hidden=k!==which;document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===which));if(which==='screener')renderScreener();if(which==='terminal'){terminal.refresh();terminal.book();}if(which==='portfolio')renderPortfolio();if(which==='lab')renderLab();if(which==='workspace')chart.schedule();feed.subscribe();}
+function page(which){state.page=which;if(which!=='workspace'&&voice.on)voice.stop();for(const k of ['screener','workspace','terminal','portfolio','lab'])$(k+'Page').hidden=k!==which;document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===which));if(which==='screener')renderScreener();if(which==='terminal'){terminal.refresh();terminal.book();}if(which==='portfolio')renderPortfolio();if(which==='lab')renderLab();if(which==='workspace')chart.schedule();feed.subscribe();}
 function getFreshQuote(code){const d=state.data[code],q=d?.quote,k=now();const t=String(q?.time||'').padStart(6,'0'),min=+t.slice(0,2)*60+(+t.slice(2,4));
  if(!state.connection.ok||!q||q.date!==k.day||Date.now()-d.received>90000||Math.abs(k.min-min)>2||k.min<540||k.min>=930||!(q.price>0))return null;return q;}
 async function inspect(code){await loadCode(code,true);await loadMinutes(code);renderWatch();if(code===state.selected)renderChart();return minuteEvidence(code,price(code));}
@@ -201,7 +201,7 @@ async function importFile(file){if(file.size>30*1024*1024)throw Error('가져오
 const REMEMBER_KEY='partisan.v2.bridge';function remembered(){try{const r=JSON.parse(localStorage.getItem(REMEMBER_KEY)||'null');return r&&r.url&&r.token?r:null;}catch(_){return null;}}
 function autoConnect(){const r=remembered();if(!r)return;$('bridgeUrl').value=r.url;$('bridgeToken').value=r.token;$('rememberBridge').checked=true;const f=$('connectForm');const ev=new SubmitEvent('submit',{cancelable:true,submitter:f.querySelector('button[type=submit]')});ev.autoConnect=true;f.dispatchEvent(ev);}
 function connectDialog(){$('connectionError').textContent='';$('bridgeUrl').value=state.connection.url;$('rememberBridge').checked=!!remembered()||!state.connection.ok;$('connectDialog').showModal();}
-$('connectForm').addEventListener('submit',async e=>{e.preventDefault();const button=e.submitter;if(terminal.isBusy()){notify('주문 확인 작업이 끝난 뒤 연결을 변경하세요.');return;}button.disabled=true;try{scanRevision++;terminal.reset();const url=new URL($('bridgeUrl').value.trim());if(!['http:','https:'].includes(url.protocol)||url.username||url.password||url.search||url.hash)throw Error('올바른 중계기 주소를 입력하세요');state.connection.url=url.origin;state.connection.token=$('bridgeToken').value.trim();const health=await bridge('/health');state.connection.ai=!!health.ai;const mode=health.demo?'demo':'real';state.connection.ok=true;try{if($('rememberBridge').checked)localStorage.setItem(REMEMBER_KEY,JSON.stringify({url:state.connection.url,token:state.connection.token}));else localStorage.removeItem(REMEMBER_KEY);}catch(_){}
+$('connectForm').addEventListener('submit',async e=>{e.preventDefault();const button=e.submitter;if(terminal.isBusy()){notify('주문 확인 작업이 끝난 뒤 연결을 변경하세요.');return;}button.disabled=true;try{scanRevision++;terminal.reset();const url=new URL($('bridgeUrl').value.trim());if(!['http:','https:'].includes(url.protocol)||url.username||url.password||url.search||url.hash)throw Error('올바른 중계기 주소를 입력하세요');state.connection.url=url.origin;state.connection.token=$('bridgeToken').value.trim();const health=await bridge('/health');state.connection.ai=!!health.ai;state.connection.gemini=!!health.gemini;const mode=health.demo?'demo':'real';state.connection.ok=true;try{if($('rememberBridge').checked)localStorage.setItem(REMEMBER_KEY,JSON.stringify({url:state.connection.url,token:state.connection.token}));else localStorage.removeItem(REMEMBER_KEY);}catch(_){}
  if(state.mode!==mode){save();state.mode=mode;state.data={};state.minutes={};state.extra={};state.notes=[];state.positions={};state.agendas=[];state.log=[];state.settings={...E.DEFAULTS};state.cash=E.DEFAULTS.capital;state.watch=[];state.selected=null;state.monitor=false;load();}
  $('bridgeToken').value='';$('connectDialog').close();$('connectionStatus').textContent=health.demo?'● 가상 시세 연결':'● 시세 연결됨';$('connectionStatus').className='connection live';try{setMaster(await bridge('/krx/master',{}));}catch(_){notify('종목 목록을 받지 못했습니다. 코드로 검색할 수 있습니다.');}loadScreener();renderScreener();await terminal.refresh();feed.start();await refreshWatch();if(IN.isMinute(state.tf))await changeTf(state.tf,true);renderPortfolio();notify(health.demo?'가상 시세 모드입니다. 실제 종목 성과로 해석하지 마세요.':'시세 연결 완료 · 조건검색을 실행하거나 주문 · 잔고에서 계좌를 확인하세요.');
  }catch(err){state.connection.ok=false;state.connection.token='';feed.stop();state.monitor=false;$('monitorBtn').textContent='자동 관찰 시작';$('connectionStatus').textContent='● 연결 안 됨';$('connectionStatus').className='connection';$('connectionError').textContent=err.message;if(e.autoConnect)$('connectionStatus').textContent='● 자동 연결 실패 · 연결을 누르세요';}finally{button.disabled=false;}});
@@ -215,7 +215,7 @@ $('search').addEventListener('keydown',e=>{if(e.key==='Enter')$('searchResults')
 $('zonesToggle').addEventListener('change',()=>{chart.zones=$('zonesToggle').checked;chart.schedule();});
 $('fileInput').addEventListener('change',async()=>{try{if($('fileInput').files[0])await importFile($('fileInput').files[0]);}catch(e){notify(e.message);}finally{$('fileInput').value='';}});
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;try{
- if(indAction(b))return;if(b.dataset.tf){changeTf(b.dataset.tf);return;}if(b.dataset.side2){sideTab(b.dataset.side2);return;}if(b.dataset.askq){askSend(b.dataset.askq);return;}
+ if(indAction(b))return;if(b.dataset.tf){changeTf(b.dataset.tf);return;}if(b.dataset.side2){sideTab(b.dataset.side2);return;}if(b.dataset.askUndo){await askUndoRun();return;}if(b.dataset.askq){askSend(b.dataset.askq);return;}
  if(b.dataset.lens){aiLens=b.dataset.lens;aiShow();aiRun(false);return;}
  if(b.dataset.sigTicket){sigTicket(b.dataset.sigTicket);return;}
  if(b.dataset.sigParams){sigParamsDialog();return;}
@@ -251,7 +251,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  case 'tvBtn':setEngine('tv');break;case 'hlineBtn':case 'trendBtn':{if(!tv||!state.selected)break;const m=tv.setMode(b.id==='hlineBtn'?'hline':'trend');$('hlineBtn').classList.toggle('active',m==='hline');$('trendBtn').classList.toggle('active',m==='trend');if(m)notify(m==='hline'?'차트에서 선을 그을 가격을 누르세요':'추세선 시작점을 누르세요');break;}case 'clearDrawBtn':if(tv&&state.selected){tv.clearDrawings();notify('이 종목의 선을 지웠습니다');}break;case 'appVersion':location.reload();break;case 'classicBtn':setEngine('classic');break;
  case 'latestBtn':state.index=null;chart.latest();tv?.latest();renderDecision();break;
  case 'zoomIn':chart.zoom(-.2);break;case 'zoomOut':chart.zoom(.2);break;
- case 'askSend':askSend();break;case 'askStop':askCtrl?.abort();break;case 'askClear':askClear();break;
+ case 'askSend':askSend();break;case 'askStop':askCtrl?.abort();break;case 'askClear':askClear();break;case 'voiceBtn':case 'askVoiceBtn':voiceToggle();break;case 'voiceCut':voice.interrupt();break;
  case 'inspectMinutes':await loadMinutes(state.selected);await changeTf('5');notify(minuteEvidence(state.selected,price(state.selected)).reason);break;
  case 'annotateBtn':if(state.engine==='tv'||state.tf!=='D'){state.tf='D';saveTf();setEngine('classic');notify('구간 기록은 분석 차트 일봉에서 합니다. 바꿨습니다.');}chart.markMode=!chart.markMode;b.classList.toggle('primary',chart.markMode);notify(chart.markMode?'차트에서 참고 구간을 드래그하세요. 시작·끝을 정확한 매매 정답으로 쓰지 않습니다.':'구간 기록 모드를 껐습니다.');break;
  case 'createAgenda':if(state.index!=null){notify('최신 화면에서 실행 판단을 확인하세요');break;}await evaluateCode(state.selected);renderPortfolio();page('portfolio');break;
@@ -371,43 +371,83 @@ function aiShow(){const code=state.selected,k=code+'|'+aiLens,o=aiOut[k];$('aiTi
 async function aiLoadNews(code){if(aiNews[code]&&!aiNews[code].error)return aiNews[code];try{const r=await bridge('/news',{q:name(code),n:15});aiNews[code]={items:(r.items||[]).slice(0,15)};}catch(e){aiNews[code]={items:[],error:e.message};}if(state.selected===code)aiShow();return aiNews[code];}
 async function aiRun(force){const code=state.selected,lens=aiLens,k=code+'|'+lens;if(!code||aiBusy.has(k))return;if(aiOut[k]&&!force&&!aiOut[k].error){aiShow();return;}
  try{localStorage.setItem(AI_VIEW,$('aiView').value.trim().slice(0,600));}catch(_){}
- const cfg=aiCfg();if(!state.connection.ok){aiOut[k]={error:'중계기를 먼저 연결하세요'};aiShow();return;}
- if(!cfg.key&&!(cfg.provider==='claude'&&state.connection.ai)){aiOut[k]={error:'AI 키가 없습니다. 실행기를 켤 때 Claude API 키를 입력하면 바로 쓸 수 있습니다.'};aiShow();return;}
- const facts=aiFacts(code);if(!facts){aiOut[k]={error:'시세를 먼저 불러오세요'};aiShow();return;}
+ const cfg=await aiPick();if(!state.connection.ok){aiOut[k]={error:'중계기를 먼저 연결하세요'};aiShow();return;}
+ if(!cfg.ready){aiOut[k]={error:AI_NEED};aiShow();return;}
+ const facts=aiHide(aiFacts(code));if(!facts){aiOut[k]={error:'시세를 먼저 불러오세요'};aiShow();return;}
  aiBusy.add(k);aiShow();
  try{const n=await aiLoadNews(code);if(lens!=='lens_chart')facts.뉴스=(n.items||[]).map(x=>`${x.at?new Date(x.at*1000).toISOString().slice(0,10):''} ${x.title} (${x.source||''})`);
   const r=await bridge('/ai/ask',{purpose:lens,facts,provider:cfg.provider,key:cfg.key,model:cfg.model});aiOut[k]=r;log('AI 분석',code,AI_TABS[lens]);}
  catch(e){aiOut[k]={error:e.message};}finally{aiBusy.delete(k);if(state.selected===code&&$('aiDialog').open)aiShow();}}
-// ── Claude 에게 바로 묻기 — 차트 옆 대화창. 종목마다 대화를 이어 가고, 지금 보는 봉·지표를 같이 보냄. 주문은 하지 않음
-const ASK_KEY='partisan.v2.ask';let askCtrl=null,askLive=null;
+// ── AI 대화 — 차트 옆 대화창(글·음성). 종목마다 이어 가고, 지금 보는 차트 화면·봉·지표를 같이 보냄. 차트 설정은 바꿀 수 있지만 주문은 하지 않음
+const AI_NEED='AI가 아직 연결되지 않았습니다. 중계기 PC에서 윈도우_제미나이_연결.bat 을 한 번 실행하세요.';
+const ASK_KEY='partisan.v2.ask',ASKCFG_KEY='partisan.v2.askcfg';let askCtrl=null,askLive=null;
+const askCfg=(()=>{let d={};try{d=JSON.parse(localStorage.getItem(ASKCFG_KEY)||'{}')||{};}catch(_){}return {provider:['gemini','claude'].includes(d.provider)?d.provider:'',voice:d.voice==='gemini'?'gemini':'browser',screen:d.screen!==false,account:d.account!==false};})();
+// 연결된 AI 고르기 — 따로 고르지 않았으면 Gemini(무료 등급) 먼저
+async function aiPick(){const c=state.connection,own=aiCfg();if(c.ok&&!c.ai&&!c.gemini){try{const h=await bridge('/health');c.ai=!!h.ai;c.gemini=!!h.gemini;}catch(_){}}
+ const has={gemini:!!c.gemini||own.provider==='gemini'&&!!own.key,claude:!!c.ai||own.provider==='claude'&&!!own.key};
+ const provider=has[askCfg.provider]?askCfg.provider:has.gemini?'gemini':'claude',mine=own.provider===provider&&own.key;
+ return {provider,key:mine?own.key:'',model:mine?own.model:provider==='claude'?AI_MODEL.claude:'',ready:has[provider],has};}
 const asks=(()=>{try{return JSON.parse(localStorage.getItem(ASK_KEY)||'{}')||{};}catch(_){return {};}})();
 const askList=code=>Array.isArray(asks[code])?asks[code]:[];
+function aiHide(f){if(f&&!askCfg.account){f.보유='사용자가 보내지 않음';f.계좌='사용자가 보내지 않음';}return f;}
 function askSave(code,list){delete asks[code];if(list.length)asks[code]=list.slice(-20);for(const k of Object.keys(asks).slice(0,-20))delete asks[k];try{localStorage.setItem(ASK_KEY,JSON.stringify(asks));}catch(_){}}
-function sideTab(k){$('decisionBody').hidden=k!=='decide';$('askPane').hidden=k!=='ask';$('workspacePage').classList.toggle('asking',k==='ask');document.querySelectorAll('[data-side2]').forEach(b=>b.classList.toggle('active',b.dataset.side2===k));if(k==='ask'){askShow();$('askInput').focus();}}
+function sideTab(k){if(k!=='ask')voice.stop();$('decisionBody').hidden=k!=='decide';$('askPane').hidden=k!=='ask';$('workspacePage').classList.toggle('asking',k==='ask');document.querySelectorAll('[data-side2]').forEach(b=>b.classList.toggle('active',b.dataset.side2===k));if(k==='ask'){askShow();if(!voice.on&&innerWidth>980)$('askInput').focus();askSetup();}}
+async function askSetup(){const c=await aiPick(),el=$('askProvider');el.hidden=!(c.has.gemini&&c.has.claude);el.value=c.provider;$('askVoice').querySelector('[value=gemini]').disabled=!c.has.gemini;$('askVoice').value=c.has.gemini?askCfg.voice:'browser';$('askScreen').checked=askCfg.screen;$('askAccount').checked=askCfg.account;}
 function askShow(){if($('askPane').hidden)return;const code=state.selected,list=askList(code),el=$('askLog');$('askWho').textContent=code?name(code):'종목 없음';
- el.innerHTML=(list.length||askLive?.code===code?'':'<div class="ask-quick">'+['지금 자리 어때?','어디서 사고 어디서 자르면 좋아?','오늘 거래량 어떻게 봐?','뉴스 영향 있어?'].map(q=>`<button data-askq="${q}">${q}</button>`).join('')+'</div>')
-  +list.map(m=>`<div class="ask-msg ${m.role==='user'?'me':''}${m.error?' error':''}">${esc(m.text)}</div>`).join('')+(askLive?.code===code?`<div class="ask-msg" id="askNow">${esc(askLive.text)||'<span class="muted">생각하는 중…</span>'}</div>`:'');
+ el.innerHTML=(list.length||askLive?.code===code?'':'<div class="ask-quick">'+['지금 자리 어때?','어디서 사고 어디서 자르면 좋아?','30분봉으로 바꿔서 봐 줘','뉴스 영향 있어?'].map(q=>`<button data-askq="${q}">${q}</button>`).join('')+'</div>')
+  +list.map((m,i)=>`<div class="ask-msg ${m.role==='user'?'me':''}${m.error?' error':''}">${esc(m.text)}${m.did?`<div class="ask-did">${m.did.map(esc).join('<br>')}${i===list.length-1&&askUndo?.code===code?'<button data-ask-undo="1">되돌리기</button>':''}</div>`:''}</div>`).join('')+(askLive?.code===code?`<div class="ask-msg" id="askNow">${esc(askLive.text)||'<span class="muted">생각하는 중…</span>'}</div>`:'');
  el.scrollTop=el.scrollHeight;$('askStop').hidden=!askLive;$('askSend').hidden=!!askLive;}
-function askClear(){if(askLive)return;askSave(state.selected,[]);askShow();}
-function askFacts(code){const f=aiFacts(code)||{종목:name(code),코드:code};delete f.최근30봉;const v=view(code),bars=(v.bars||[]).slice(-60);
- f.보는차트={주기:IN.tfName(state.tf),봉:{열:'시각,시가,고가,저가,종가,거래량',값:bars.map(b=>[b.t,b.o,b.h,b.l,b.c,b.v])},
-  지표:v.bars?.length?cfg.ind.filter(x=>x.on&&x.k!=='mesh').map(x=>`${IN.label(x)}: ${IN.compute(v.bars,x).filter(l=>!l.bar).map(l=>l.v.at(-1)==null?'-':+l.v.at(-1).toFixed(2)).join(' / ')}`):[]};
+function askClear(){if(askLive)return;askSave(state.selected,[]);askUndo=null;askShow();}
+function askFacts(code){const f=aiFacts(code)||{종목:name(code),코드:code};delete f.최근30봉;aiHide(f);const v=view(code),bars=(v.bars||[]).slice(-60);
+ f.보는차트={주기:IN.tfName(state.tf),차트:state.engine==='tv'?'TradingView':'분석 차트',봉:{열:'시각,시가,고가,저가,종가,거래량',값:bars.map(b=>[b.t,b.o,b.h,b.l,b.c,b.v])},
+  지표:v.bars?.length?cfg.ind.filter(x=>x.on&&x.k!=='mesh').map(x=>`${IN.label(x)}: ${IN.compute(v.bars,x).filter(l=>!l.bar).map(l=>l.v.at(-1)==null?'-':+l.v.at(-1).toFixed(2)).join(' / ')}`):[],
+  지표설정:cfg.ind.map(({id,k,p,c,w,on})=>({id,k,p,c,w,on})),지표종류:Object.fromEntries(Object.entries(IN.DEFS).map(([k,d])=>[k,`${d.name}(${d.p.map(x=>x[0]).join(',')})`])),모양:cfg.style,가격선:tv?.priceLines(code)||[]};
  f.지금시각=now().text;return f;}
-async function askSend(text){const code=state.selected,q=String(text??$('askInput').value).trim().slice(0,2000);if(!q||askLive)return;if(!code){notify('종목을 먼저 고르세요');return;}
- const past=askList(code).filter(m=>!m.error).map(({role,text})=>({role,text})),list=[...askList(code),{role:'user',text:q}];askSave(code,list);$('askInput').value='';
- const done=m=>{askLive=null;askCtrl=null;askSave(code,[...list,m]);askShow();};askLive={code,text:''};askShow();
- try{if(!state.connection.ok)throw Error('시세 연결 후 물어볼 수 있습니다');let c=aiCfg();if(!state.connection.ai&&!c.key)state.connection.ai=!!(await bridge('/health')).ai;
-  if(state.connection.ai&&c.provider!=='claude')c={provider:'claude',key:'',model:AI_MODEL.claude};
-  if(!c.key&&!state.connection.ai)throw Error('Claude 가 아직 연결되지 않았습니다. 중계기 PC에서 윈도우_클로드_연결.bat 을 한 번 실행하세요.');
-  const facts=askFacts(code);try{facts.뉴스=((await aiLoadNews(code)).items||[]).map(x=>`${x.at?new Date(x.at*1000).toISOString().slice(0,10):''} ${x.title}`);}catch(_){}
-  askCtrl=new AbortController();const n=state.connection,r=await fetch(n.url+'/ai/ask',{method:'POST',signal:askCtrl.signal,headers:{'Content-Type':'application/json','X-Bridge-Token':n.token},body:JSON.stringify({purpose:'lens_ask',question:q,facts,history:past,stream:true,provider:c.provider,key:c.key,model:c.model})});
-  if(!r.headers.get('content-type')?.includes('event-stream')){const d=await r.json();if(!r.ok||!d.text)throw Error(d.error||'답을 받지 못했습니다');done({role:'assistant',text:d.text});return;}
-  const reader=r.body.getReader(),dec=new TextDecoder();let buf='',end=null;
+// 지금 보이는 차트를 그림으로 (가로 1280 이하 JPEG)
+function chartShot(){try{if(!askCfg.screen||state.page!=='workspace')return null;const src=state.engine==='tv'?tv?.shot(!askCfg.account):$('chart');if(!src?.width||!view().bars?.length)return null;const k=Math.min(1,1280/src.width),c=document.createElement('canvas');c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);g.drawImage(src,0,0,c.width,c.height);return {mime:'image/jpeg',data:c.toDataURL('image/jpeg',.82).split(',')[1]};}catch(_){return null;}}
+// 답 끝의 <<실행>>[…]<</실행>> 을 떼어 냄. 아직 덜 온 조각도 화면에 보이지 않게 함
+function askSplit(t){const i=t.indexOf('<<');if(i<0)return {text:t.replace(/<$/,''),acts:[]};let acts=[];const m=t.match(/<<\s*실행\s*>>([\s\S]*?)(<<|$)/);if(m)try{const a=JSON.parse(m[1].trim());acts=(Array.isArray(a)?a:[a]).slice(0,12);}catch(_){}return {text:t.slice(0,i).trim(),acts};}
+let askUndo=null;const findCode=q=>{q=String(q||'').trim();const n=x=>x.toLowerCase().replace(/\s|&/g,'');if(/^[0-9A-Z]{6}$/.test(q))return q;if(!q)return null;const all=[...state.master,...state.watch.map(c=>({code:c,name:name(c)}))];return (all.find(x=>n(x.name)===n(q))||all.filter(x=>n(x.name).startsWith(n(q))).sort((a,b)=>a.name.length-b.name.length)[0])?.code||null;};
+// 차트 보기 설정만 바꿈. 목록에 없는 명령(주문 등)은 무시
+async function askRun(acts,code){const did=[];let next=null,touched=false;const undo={code,cfg:JSON.stringify(cfg),tf:state.tf,engine:state.engine,lines:tv?.priceLines(code)||[]};
+ for(const a of acts){if(!a||typeof a!=='object')continue;const x=cfg.ind.find(q=>q.id===a.id);
+  if(a.do==='봉'){const tf=IN.parseTf(a.tf);if(tf){if(IN.isMinute(tf)&&!TF_LIST.includes(tf))tfPrefs.mine=[tf,...tfPrefs.mine.filter(q=>q!==tf)].slice(0,4);await changeTf(tf);did.push(state.tf===tf?`봉 주기 ${IN.tfName(tf)}`:`${IN.tfName(tf)} 자료 없음`);}}
+  else if(a.do==='차트'&&['tv','classic'].includes(a.engine)){setEngine(a.engine);did.push(state.engine==='tv'?'TradingView 차트':'분석 차트');}
+  else if(a.do==='지표추가'&&Object.hasOwn(IN.DEFS,a.k)&&cfg.ind.length<IN.MAX){const q=IN.make(a.k,{p:a.p,c:a.c,w:a.w});cfg.ind.push(q);touched=true;did.push(`지표 추가 ${IN.label(q)}`);}
+  else if(a.do==='지표변경'&&x){const q=IN.make(x.k,{...x,p:a.p||x.p,c:a.c||x.c,w:a.w||x.w,on:typeof a.on==='boolean'?a.on:x.on});cfg.ind[cfg.ind.indexOf(x)]=q;touched=true;did.push(`${IN.label(q)}${q.on?' 변경':' 숨김'}`);}
+  else if(a.do==='지표삭제'&&x){cfg.ind.splice(cfg.ind.indexOf(x),1);touched=true;did.push(`지표 삭제 ${IN.label(x)}`);}
+  else if(a.do==='모양'&&a.set){cfg=IN.clean({...cfg,style:{...cfg.style,...a.set}});touched=true;did.push('차트 모양 변경');}
+  else if(a.do==='선'&&tv&&+a.price>0){if(state.engine!=='tv')setEngine('tv');tv.setPriceLines(code,[...tv.priceLines(code),Math.round(+a.price)]);did.push(`가격선 ${money(+a.price)}`);}
+  else if(a.do==='선삭제'&&tv){const p=Math.round(+a.price),left=tv.priceLines(code).filter(q=>q!==p);tv.setPriceLines(code,left);did.push(`가격선 ${money(p)} 삭제`);}
+  else if(a.do==='종목'){const c=findCode(a.name);if(c){next={code:c,ask:String(a.ask||'').slice(0,500)};did.push(`종목 ${name(c)}`);}else did.push(`'${String(a.name||'').slice(0,20)}' 종목을 찾지 못함`);}}
+ if(touched)applyCfg();if(did.length&&!next)askUndo=undo;return {did,next};}
+async function askUndoRun(){const u=askUndo;if(!u)return;askUndo=null;cfg=IN.clean(JSON.parse(u.cfg))||cfg;applyCfg();tv?.setPriceLines(u.code,u.lines);if(state.engine!==u.engine)setEngine(u.engine);if(state.tf!==u.tf)await changeTf(u.tf);askShow();notify('차트를 되돌렸습니다');}
+async function askSend(text,opt={}){const code=state.selected,q=String(text??$('askInput').value).trim().slice(0,2000);if(!q||askLive)return;if(!code){notify('종목을 먼저 고르세요');voice.stop();return;}
+ if(opt.again)voice.said=0;
+ const talk=voice.on,past=askList(code).filter(m=>!m.error).map(({role,text,did})=>({role,text:text+(did?`\n(화면에서 바꾼 것: ${did.join(', ')})`:'')})),list=[...askList(code),{role:'user',text:q}];askSave(code,list);$('askInput').value='';askUndo=null;
+ const done=m=>{askLive=null;askCtrl=null;askSave(code,[...list,m]);askShow();};const ctrl=askCtrl=new AbortController();askLive={code,text:''};askShow();
+ const finish=async full=>{const {text:t,acts}=askSplit(full),r=acts.length?await askRun(acts,code):{did:[]};done({role:'assistant',text:t||(r.did.length?'바꿨습니다.':'답이 비어 있습니다'),...(r.did.length?{did:r.did}:{})});
+  if(r.next){await select(r.next.code);askShow();if(r.next.ask&&!opt.again&&state.selected===r.next.code&&(!talk||voice.on)){askSend(r.next.ask,{again:true});return;}}
+  if(talk)voice.feed(t||'바꿨습니다.',true);};
+ try{if(!state.connection.ok)throw Error('시세 연결 후 물어볼 수 있습니다');const c=await aiPick();if(!c.ready)throw Error(AI_NEED);
+  const facts=askFacts(code),image=chartShot();try{facts.뉴스=((await aiLoadNews(code)).items||[]).map(x=>`${x.at?new Date(x.at*1000).toISOString().slice(0,10):''} ${x.title}`);}catch(_){}
+  const n=state.connection,r=await fetch(n.url+'/ai/ask',{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json','X-Bridge-Token':n.token},body:JSON.stringify({purpose:'lens_ask',question:q,facts,history:past,stream:true,fast:talk,provider:c.provider,key:c.key,model:c.model,...(image?{image}:{})})});
+  if(!r.headers.get('content-type')?.includes('event-stream')){const d=await r.json();if(!r.ok||!d.text)throw Error(d.error||'답을 받지 못했습니다');await finish(d.text);return;}
+  const reader=r.body.getReader(),dec=new TextDecoder();let buf='',end=null,raw='';
   while(!end){const {value,done:fin}=await reader.read();if(fin)break;buf+=dec.decode(value,{stream:true});let i;while((i=buf.indexOf('\n\n'))>=0){const line=buf.slice(0,i);buf=buf.slice(i+2);if(!line.startsWith('data: '))continue;const m=JSON.parse(line.slice(6));
-    if(m.error)throw Error(m.error);if(m.done)end=m;else if(m.d){askLive.text+=m.d;const el=$('askNow');if(el&&state.selected===code){const stick=$('askLog').scrollHeight-$('askLog').scrollTop-$('askLog').clientHeight<60;el.textContent=askLive.text;if(stick)$('askLog').scrollTop=$('askLog').scrollHeight;}}}}
-  if(!end)throw Error('답이 중간에 끊겼습니다. 다시 물어보세요');done({role:'assistant',text:end.text});$('askMeta').textContent=end.model||'';log('Claude 질문',code,q.slice(0,80));}
- catch(e){done(e.name==='AbortError'?{role:'assistant',text:(askLive?.text||'')+'\n(중지함)'}:{role:'assistant',text:e.message,error:true});}}
+    if(m.error)throw Error(m.error);if(m.done)end=m;else if(m.d){raw+=m.d;askLive.text=askSplit(raw).text;const el=$('askNow');if(el&&state.selected===code){const stick=$('askLog').scrollHeight-$('askLog').scrollTop-$('askLog').clientHeight<60;el.textContent=askLive.text;if(stick)$('askLog').scrollTop=$('askLog').scrollHeight;}if(talk)voice.feed(raw.includes('<<')?askLive.text+'\n':askLive.text);}}}
+  if(!end)throw Error('답이 중간에 끊겼습니다. 다시 물어보세요');$('askMeta').textContent=end.model||'';log('AI 질문',code,q.slice(0,80));await finish(end.text);}
+ catch(e){const cut=e.name==='AbortError';done(cut?{role:'assistant',text:(askLive?.text||'')+'\n(중지함)'}:{role:'assistant',text:e.message,error:true});if(talk&&!cut)voice.feed(e.message,true);}}
 $('askInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();askSend();}});
+$('askSet').addEventListener('change',()=>{askCfg.provider=$('askProvider').hidden?askCfg.provider:$('askProvider').value;askCfg.voice=$('askVoice').value;askCfg.screen=$('askScreen').checked;askCfg.account=$('askAccount').checked;try{localStorage.setItem(ASKCFG_KEY,JSON.stringify(askCfg));}catch(_){}voice.h.tts=askTts();});
+// ── 음성 대화
+const askTts=()=>askCfg.voice==='gemini'&&(state.connection.gemini||aiCfg().provider==='gemini'&&aiCfg().key)?t=>bridge('/ai/tts',{provider:'gemini',key:aiCfg().provider==='gemini'?aiCfg().key:'',text:t,voice:'Achird'}):null;
+const voice=new VoiceTalk({notify,stop:()=>askCtrl?.abort(),tts:null,canStt:()=>!!state.connection.gemini,partial:t=>$('voiceText').textContent=t.length>42?'…'+t.slice(-42):t,
+ heard:t=>{if(askLive){askCtrl?.abort();setTimeout(()=>askSend(t),50);}else askSend(t);},
+ stt:async(audio,mime)=>(await bridge('/ai/stt',{provider:'gemini',audio,mime,hint:[state.selected,...holdings().map(q=>q.code),...state.watch].filter(Boolean).slice(0,30).map(name).concat(['분봉','일봉','이평선','그물망','볼린저밴드','거래량','신용','손절','눌림','돌파']).join(', ')})).text||'',
+ state:s=>{const on=s!=='off';$('voiceBar').hidden=!on;$('voiceBar').dataset.state=s;$('voiceState').textContent={listen:'듣는 중',think:'생각하는 중',speak:'말하는 중'}[s]||'';$('voiceCut').hidden=!['think','speak'].includes(s);$('askVoiceBtn').textContent=on?'음성 끝내기':'음성 대화';$('voiceBtn').classList.toggle('active',on);}});
+async function voiceToggle(){if(voice.on){voice.stop();return;}if(!state.selected){notify('종목을 먼저 고르세요');return;}if(!state.connection.ok){notify('시세 연결 후 쓸 수 있습니다');return;}
+ voice.h.tts=askTts();voice.start();if(!voice.on)return;sideTab('ask');if(innerWidth<=980)$('askPane').scrollIntoView({block:'end'});const c=await aiPick();if(!c.ready)voice.stop(AI_NEED);}
 // 정밀 신호 (app/signals.js): 조건별 수치 · 진입/손절/목표 · 신호별 성적표
 const SG=window.PartisanSignals,SIG_KEY='partisan.v2.sigreport';
 let sigReport=(()=>{try{const r=JSON.parse(localStorage.getItem(SIG_KEY)||'null');return r&&SG&&r.version===SG.VERSION?r:null;}catch(_){return null;}})();

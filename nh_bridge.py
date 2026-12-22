@@ -52,7 +52,7 @@ def hidden_input(prompt):
 
 
 # ── 키 저장 (사용자가 고른 경우에만) ─────────────────────────────────────────
-KEY_FIELDS = ("NH_APPKEY", "NH_APPSECRET", "ANTHROPIC_API_KEY", "NH_ACCT_NO", "NH_TRADE_ENV", "NH_MAX_ORDER", "NH_MAX_DAY")
+KEY_FIELDS = ("NH_APPKEY", "NH_APPSECRET", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "NH_ACCT_NO", "NH_TRADE_ENV", "NH_MAX_ORDER", "NH_MAX_DAY")
 KEY_FILE = os.path.join(os.path.expanduser("~"), ".partisan_keys")
 MAC_SERVICE, MAC_ACCOUNT = "partisan-bridge", "keys"
 
@@ -293,8 +293,22 @@ def go_background(env, args):
     return 0
 
 
+def gemini_key_ok(key):
+    """키가 맞는지 모델 목록으로 확인 (사용량에 들어가지 않음). 인터넷이 안 되면 일단 통과"""
+    import urllib.error
+    import urllib.request
+    req = urllib.request.Request("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1", headers={"x-goog-api-key": key})
+    try:
+        with urllib.request.urlopen(req, timeout=15):
+            return True
+    except urllib.error.HTTPError as err:
+        return err.code not in (400, 401, 403)
+    except OSError:
+        return True
+
+
 def main():
-    flags = ("--ask", "--trade", "--background", "--auto", "--serve", "--forget", "--setup-autostart", "--remove-autostart", "--new-keys", "--link-account", "--link-claude")
+    flags = ("--ask", "--trade", "--background", "--auto", "--serve", "--forget", "--setup-autostart", "--remove-autostart", "--new-keys", "--link-account", "--link-claude", "--link-gemini")
     args = [a for a in sys.argv[1:] if a not in flags]
     env = os.environ.copy()
     env["PYTHONIOENCODING"] = "utf-8"
@@ -331,6 +345,22 @@ def main():
         saved["ANTHROPIC_API_KEY"] = k
         save_keys(saved)
         print(f"  → Claude 키를 이 PC에 암호화해서 저장했어요 ({len(k)}자). 중계기를 다시 켜면 적용돼요.", flush=True)
+        return
+    if "--link-gemini" in sys.argv:   # 저장된 키에 Gemini API 키만 추가 (윈도우_제미나이_연결.bat)
+        saved = load_keys() or {}
+        if not (saved.get("NH_APPKEY") and saved.get("NH_APPSECRET")):
+            print("저장된 앱키가 없어요. 먼저 윈도우_자동시작_켜기.bat 으로 키를 저장하세요.", flush=True)
+            sys.exit(1)
+        k = hidden_input("Gemini API 키 붙여넣고 Enter (화면에 안 보임): ").strip()
+        if len(k) < 20 or not k.isascii() or any(c.isspace() for c in k):
+            print("  → Gemini API 키가 아닌 것 같아요. 저장하지 않았어요.", flush=True)
+            sys.exit(1)
+        if not gemini_key_ok(k):
+            print("  → 구글이 이 키를 받아 주지 않아요. 키 전체를 복사했는지 확인하세요. 저장하지 않았어요.", flush=True)
+            sys.exit(1)
+        saved["GEMINI_API_KEY"] = k
+        save_keys(saved)
+        print(f"  → Gemini 키를 이 PC에 암호화해서 저장했어요 ({len(k)}자).", flush=True)
         return
     setup = "--setup-autostart" in sys.argv
     if setup and os.name != "nt":

@@ -676,7 +676,7 @@ def ai_available():
     return bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
 
 
-def _ask_claude(system, prompt, key, model, max_tokens, history=None, on_text=None):
+def _ask_claude(system, prompt, key, model, max_tokens, history=None, on_text=None, image=None):
     """on_text 를 주면 답이 만들어지는 대로 조각을 넘김 (화면에 바로 보여 주기)"""
     try:
         import anthropic
@@ -690,7 +690,7 @@ def _ask_claude(system, prompt, key, model, max_tokens, history=None, on_text=No
         fallbacks="default",
         output_config={"effort": "medium"},
         system=system,
-        messages=_claude_msgs(history, prompt),
+        messages=_claude_msgs(history, prompt, image),
     )
     try:
         if on_text:
@@ -720,25 +720,81 @@ def _ask_claude(system, prompt, key, model, max_tokens, history=None, on_text=No
     return text, resp.model, f"입력 {resp.usage.input_tokens} · 출력 {resp.usage.output_tokens} 토큰"
 
 
-def _ask_gemini(system, prompt, key, model, max_tokens, history=None, parts=None, fast=False):
+# 무료 등급은 모델마다 한도가 따로라서, 막히면 다음 모델로 넘어감
+GEMINI_CHAT_MODELS = ("gemini-3.8-flash", "gemini-3.5-flash-lite")
+GEMINI_REST = {}   # 한도에 걸린 모델 → 다시 써 볼 시각
+
+
+class GeminiBusy(RuntimeError):
+    """이 모델만 못 쓰는 상태(한도·붐빔·없는 모델) — 다른 모델로 넘어갈 수 있음"""
+
+
+def gemini_key(key=""):
+    return key or os.environ.get("GEMINI_API_KEY", "")
+
+
+def _gemini_read(req, on_text, timeout=120):
+    """응답 하나로 읽기. on_text 가 있으면 조각을 넘기면서 같은 모양으로 합침"""
+    with urllib.request.urlopen(req, timeout=timeout) as res:
+        if not on_text:
+            return json.loads(res.read())
+        out, parts, last = {}, [], {}
+        for raw in res:
+            line = raw.decode("utf-8", "replace").strip()
+            if not line.startswith("data:"):
+                continue
+            chunk = json.loads(line[5:])
+            if chunk.get("error"):
+                raise RuntimeError(f"Gemini API 오류: {str(chunk['error'].get('message') or '')[:200]}")
+            out.update({k: v for k, v in chunk.items() if k != "candidates"})
+            for c in (chunk.get("candidates") or [])[:1]:
+                last.update(c)
+                for pt in (c.get("content") or {}).get("parts") or []:
+                    parts.append(pt)
+                    if pt.get("text") and not pt.get("thought"):
+                        on_text(pt["text"])
+        if last:
+            last["content"] = {"parts": parts}
+            out["candidates"] = [last]
+        return out
+
+
+def _ask_gemini_any(system, prompt, key, model, max_tokens, history=None, parts=None, fast=False, on_text=None):
+    order = list(dict.fromkeys([m for m in (model, *GEMINI_CHAT_MODELS) if m]))
+    ready = [m for m in order if GEMINI_REST.get(m, 0) < time.time()] or order
+    for n, m in enumerate(ready):
+        sent = []
+        def push(t):
+            sent.append(1)
+            on_text(t)
+        try:
+            return _ask_gemini(system, prompt, key, m, max_tokens, history, parts, fast, push if on_text else None, tries=1 if n + 1 < len(ready) else 3)
+        except GeminiBusy as err:
+            GEMINI_REST[m] = time.time() + 300
+            if n + 1 == len(ready) or sent:
+                raise
+            print(f"[{time.strftime('%H:%M:%S')}] {err} → {ready[n + 1]} 로 다시")
+
+
+def _ask_gemini(system, prompt, key, model, max_tokens, history=None, parts=None, fast=False, on_text=None, tries=3):
     """Gemini API (REST) — 키는 요청 헤더로만 보냄 (주소에 넣지 않음)"""
+    key = gemini_key(key)
     if not key:
-        raise RuntimeError("Gemini API 키가 필요합니다")
-    model = model or "gemini-3.5-flash-lite"
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{urllib.parse.quote(model)}:generateContent"
+        raise RuntimeError("Gemini 가 아직 연결되지 않았습니다 — 윈도우_제미나이_연결.bat 을 한 번 실행하세요")
+    model = model or GEMINI_CHAT_MODELS[-1]
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{urllib.parse.quote(model)}:" + ("streamGenerateContent?alt=sse" if on_text else "generateContent")
     body = {"systemInstruction": {"parts": [{"text": system}]},
             "contents": [{"role": "model" if h["role"] == "assistant" else "user", "parts": [{"text": h["text"]}]} for h in _clean_history(history)]
                         + [{"role": "user", "parts": parts or [{"text": prompt}]}],
             "generationConfig": {"maxOutputTokens": max_tokens}}
     if fast:   # 받아쓰기처럼 생각할 필요 없는 일 — 모델의 생각 단계를 최소로 (모델이 거부하면 빼고 다시)
-        body["generationConfig"]["thinkingConfig"] = {"thinkingLevel": "minimal"}
+        body["generationConfig"]["thinkingConfig"] = {"thinkingLevel": "minimal" if "lite" in model or "transcribe" in model else "low"}
     req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
                                  headers={"Content-Type": "application/json", "x-goog-api-key": key})
     data = None
     for attempt in range(3):   # 일시 과부하(503)·한도(429)는 잠깐 기다렸다 다시
         try:
-            with urllib.request.urlopen(req, timeout=120) as res:
-                data = json.loads(res.read())
+            data = _gemini_read(req, on_text)
             break
         except urllib.error.HTTPError as err:
             try:
@@ -768,13 +824,15 @@ def _ask_gemini(system, prompt, key, model, max_tokens, history=None, parts=None
                 req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
                                              headers={"Content-Type": "application/json", "x-goog-api-key": key})
                 continue
-            if err.code in (429, 500, 503) and attempt < 2:
+            if err.code in (429, 500, 503) and attempt + 1 < tries:
                 time.sleep(3 * (attempt + 1))
                 continue
-            if err.code == 503:
-                raise RuntimeError(f"Gemini 모델({model})이 지금 붐벼서 응답하지 못했습니다 — 잠시 후 다시 시도하거나 다른 모델을 넣으세요")
+            if err.code == 404:
+                raise GeminiBusy(f"Gemini 모델({model})을 찾을 수 없습니다")
+            if err.code in (500, 503):
+                raise GeminiBusy(f"Gemini 모델({model})이 지금 붐벼서 응답하지 못했습니다 — 잠시 후 다시 시도하거나 다른 모델을 넣으세요")
             if err.code == 429:
-                raise RuntimeError(f"Gemini 모델({model}) 사용량 한도에 걸렸습니다 — 무료 등급에서 막힌 모델일 수 있으니 다른 모델을 쓰거나 잠시 후 다시 시도하세요")
+                raise GeminiBusy(f"Gemini 모델({model}) 사용량 한도에 걸렸습니다 — 무료 등급에서 막힌 모델일 수 있으니 다른 모델을 쓰거나 잠시 후 다시 시도하세요")
             raise RuntimeError(f"Gemini API 오류 {err.code}: {msg[:200]}")
         except TimeoutError:
             raise RuntimeError(f"Gemini 모델({model})이 2분 안에 응답하지 않았습니다 — 붐비는 중일 수 있으니 다른 모델을 고르세요")
@@ -803,8 +861,9 @@ TTS_STICKY = {"model": None}   # 한 번 된 모델을 계속 씀 — 모델이 
 def gemini_tts(text, key, model="", voice="Kore"):
     """Gemini 음성 합성 — 자연스러운 목소리로 읽은 PCM(16비트) 오디오를 base64 로 돌려줌.
     마지막으로 된 모델을 먼저 쓰고(한도 초과면 잠깐 쉬고 한 번 더), 그래도 안 될 때만 다른 TTS 모델로 넘어감"""
+    key = gemini_key(key)
     if not key:
-        raise RuntimeError("Gemini API 키가 필요합니다")
+        raise RuntimeError("Gemini 가 아직 연결되지 않았습니다")
     text = str(text)[:1500]
     last = None
     order = [x for x in [TTS_STICKY["model"], model] if x] + list(GEMINI_TTS_MODELS)
@@ -852,6 +911,7 @@ def gemini_tts(text, key, model="", voice="Kore"):
 
 
 def gemini_models(key):
+    key = gemini_key(key)
     if not key:
         raise RuntimeError("Gemini API 키가 필요합니다")
     req = urllib.request.Request("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", headers={"x-goog-api-key": key})
@@ -884,16 +944,28 @@ def _clean_history(history):
     return out
 
 
-def _claude_msgs(history, prompt):
-    return [{"role": h["role"], "content": h["text"]} for h in _clean_history(history)] + [{"role": "user", "content": prompt}]
+def _claude_msgs(history, prompt, image=None):
+    ask = prompt if not image else [{"type": "image", "source": {"type": "base64", "media_type": image["mime"], "data": image["data"]}}, {"type": "text", "text": prompt}]
+    return [{"role": h["role"], "content": h["text"]} for h in _clean_history(history)] + [{"role": "user", "content": ask}]
 
 
-def _ask(provider, system, prompt, key, model, max_tokens, history=None, fast=False, on_text=None):
+def _clean_image(img):
+    """화면이 보낸 차트 그림 — 형식·크기가 맞을 때만 씀"""
+    if not isinstance(img, dict) or img.get("mime") not in ("image/jpeg", "image/png", "image/webp"):
+        return None
+    data = str(img.get("data") or "")
+    if not data or len(data) > 4_000_000 or not re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", data):
+        return None
+    return {"mime": img["mime"], "data": data}
+
+
+def _ask(provider, system, prompt, key, model, max_tokens, history=None, fast=False, on_text=None, image=None):
     if provider == "gemini":
-        return _ask_gemini(system, prompt, key, model, max_tokens, history, None, fast)
+        parts = [{"inline_data": {"mime_type": image["mime"], "data": image["data"]}}, {"text": prompt}] if image else None
+        return _ask_gemini_any(system, prompt, key, model, max_tokens, history, parts, fast, on_text)
     if not key and not ai_available():
         raise RuntimeError("Claude 가 아직 연결되지 않았습니다 — 윈도우_클로드_연결.bat 을 한 번 실행하세요")
-    return _ask_claude(system, prompt, key, model, max_tokens, history, on_text)
+    return _ask_claude(system, prompt, key, model, max_tokens, history, on_text, image)
 
 
 def ai_brief(facts, force=False, provider="claude", key="", model=""):
@@ -980,6 +1052,18 @@ ASK_PURPOSE = {
              "④ 이런 자리를 잡으려면 어떤 규칙을 더하거나 완화해 볼 수 있는지 구체적인 수치로 1~2개. "
              "사용자 메모와 👍/👎 표시가 있으면 그 의도를 존중해 반영한다. 종목을 사라·팔라고 하지 않는다.",
 }
+# 새 화면 대화창이 할 수 있는 일 — 차트 보기 설정만. 주문·계좌는 바꿀 수 없음 (화면도 이 목록 밖은 무시함)
+LENS_ACTIONS = (
+    "\n차트 바꾸기: 사용자가 봉 주기·지표·모양·종목·선을 바꾸거나 보여 달라고 하면 설명만 하지 말고 실제로 바꾼다. "
+    "답을 한두 문장 쓴 다음 맨 끝에 한 번만 이렇게 붙인다: <<실행>>[명령, ...]<</실행>>  (JSON 배열. 바꿀 게 없으면 붙이지 않는다. 사용자가 부탁하지 않은 것은 바꾸지 않는다)\n"
+    '- 봉 주기 {"do":"봉","tf":"30"} (1~390 분, "D" 일 "W" 주 "M" 월)\n'
+    '- 지표 {"do":"지표추가","k":"rsi","p":[14,9],"c":["#b48cf2"],"w":1} · {"do":"지표변경","id":"mesh","p":[5,60,5],"c":["#86efac","#2f6b45"],"w":2,"on":true} · {"do":"지표삭제","id":"ma5"}. '
+    "쓸 수 있는 종류 k 와 p 순서는 보는차트.지표종류, 지금 켜진 것과 id 는 보는차트.지표설정. 이미 있는 지표는 추가하지 말고 변경한다. 색은 #rrggbb.\n"
+    '- 모양 {"do":"모양","set":{"up":"#f04452","down":"#3d8bfd","grid":true,"log":false,"marks":true}} · 차트 종류 {"do":"차트","engine":"tv"} (tv=TradingView, classic=분석 차트)\n'
+    '- 가격선 {"do":"선","price":71000} · {"do":"선삭제","price":71000}. 가격은 데이터의 실제 수치로 정한다.\n'
+    '- 종목 {"do":"종목","name":"삼성전자"}. 그 종목에 대한 질문까지 있으면 {"do":"종목","name":"삼성전자","ask":"지금 자리 어때?"} — 화면이 종목을 바꾼 뒤 그 종목 데이터로 다시 묻는다. 이때 이번 답에는 바꾼다는 말만 한다.\n'
+    "- 주문·정정·취소·주문 허용은 할 수 없다. 부탁하면 주문창에서 직접 해야 한다고 말한다.\n"
+)
 CHAT_ACTIONS = (
     "\n매매 조건 바꾸기(가장 중요): 사용자가 매수·매도 조건을 말하면 말로 설명만 하지 말고 반드시 실제로 바꾼다.\n"
     "- 설정 값으로 되는 것은 설정 명령: BB 기간 bbPeriod·배수 bbStd, 매도선 exitMa(N선), 거래량 확인 volFilter+volMult(배), ADX adxFilter+adxMin, 후보 범위 nearPct, "
@@ -1067,21 +1151,24 @@ CHAT_ACTIONS = (
 ASK_CACHE = {}
 
 
-def ai_ask(purpose, facts, question, provider, key, model, history=None, fast=False, on_text=None):
+def ai_ask(purpose, facts, question, provider, key, model, history=None, fast=False, image=None, on_text=None):
     if purpose not in ASK_PURPOSE:
         raise RuntimeError("알 수 없는 요청 종류")
-    system = ASK_COMMON + "\n" + ASK_PURPOSE[purpose] + (CHAT_ACTIONS if purpose == "chat" else "")
+    system = ASK_COMMON + "\n" + ASK_PURPOSE[purpose] + (CHAT_ACTIONS if purpose == "chat" else LENS_ACTIONS if purpose == "lens_ask" else "")
     prompt = json.dumps(facts, ensure_ascii=False)
     if question:
         prompt = f"질문: {question}\n\n데이터:\n{prompt}"
     tag = hashlib.sha256(f"{provider}|{model}|{purpose}|{prompt}".encode()).hexdigest()
-    hit = None if history else ASK_CACHE.get(tag)
+    if image:
+        system += "\n- 함께 보낸 그림은 사용자가 지금 보고 있는 차트 화면이다. 모양(추세·패턴·선)은 그림에서 읽고, 가격·날짜 같은 수치는 데이터로 말한다."
+    hit = None if history or image or purpose == "lens_ask" else ASK_CACHE.get(tag)
     if hit and time.time() - hit["at"] < 1800:
         return {**hit, "cached": True}
     if fast:   # 음성 대화 모드 — 생각 단계 최소, 더 짧게
+        system += "\n- 질문은 말소리를 받아 적은 것이라 종목명·용어가 비슷한 발음으로 잘못 적혔을 수 있다. 문맥으로 알아듣고, 뜻이 갈리면 짧게 되묻는다. 숫자·기호는 소리 내 읽기 쉽게 쓴다."
         system += "\n- 지금은 음성으로 바로 주고받는 중이다. 2~3문장, 한 문장은 짧게. 인사·맺음말 없이 바로 답한다."
     t0 = time.time()
-    text, used, usage = _ask(provider, system, prompt, key, model, (8000 if fast else 16000) if purpose == "chat" or purpose.startswith("lens_") else (1500 if fast else 4000), history, fast, on_text)
+    text, used, usage = _ask(provider, system, prompt, key, model, (8000 if fast else 16000) if purpose == "chat" or purpose.startswith("lens_") else (1500 if fast else 4000), history, fast, on_text, image)
     usage += f" · {time.time() - t0:.1f}초"
     if not text:
         raise RuntimeError("AI 응답이 비어 있습니다")
@@ -1995,7 +2082,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/rt/stream":
             return self._stream()
         now = datetime.now(KST)
-        self._json(200, {"ok": True, "demo": DEMO, "keys": bool(APPKEY and APPSECRET), "chart": True, "rt": True, "sync": (not DEMO) or "--state" in sys.argv, "master": True, "research": True, "market": True, "topnews": True, "notify": True, "tgcmd": True, "caps": True, "ai": ai_available(), "stateFile": STATE_FILE, "backupDir": "" if DEMO else BACKUP_DIR, "trade": trade_available(), "askStream": True,
+        self._json(200, {"ok": True, "demo": DEMO, "keys": bool(APPKEY and APPSECRET), "chart": True, "rt": True, "sync": (not DEMO) or "--state" in sys.argv, "master": True, "research": True, "market": True, "topnews": True, "notify": True, "tgcmd": True, "caps": True, "ai": ai_available(), "stateFile": STATE_FILE, "backupDir": "" if DEMO else BACKUP_DIR, "trade": trade_available(), "askStream": True, "gemini": bool(gemini_key()), "askImage": True,
                          "kst": now.strftime("%Y-%m-%d %H:%M:%S")})
 
     def _stream(self):
@@ -2099,7 +2186,7 @@ class Handler(BaseHTTPRequestHandler):
                                           + (" 자주 나오는 종목명·용어(발음이 비슷하면 이 표기로): " + str(req.get("hint"))[:600] if req.get("hint") else "")}]
                     note = ""
                     try:
-                        text, used, _ = _ask_gemini("너는 받아쓰기 도구다.", "", key, stt_model, 1000, None, stt_parts(), fast=True)
+                        text, used, _ = _ask_gemini_any("너는 받아쓰기 도구다.", "", key, stt_model, 1000, None, stt_parts(), fast=True)
                     except RuntimeError as err:
                         if not model or stt_model == model:
                             raise
@@ -2107,7 +2194,7 @@ class Handler(BaseHTTPRequestHandler):
                     # 고른 받아쓰기 모델이 실패하거나 빈 결과면 대화 모델로 한 번 더
                     if not text.strip() and model and stt_model != model:
                         note = note or f"{stt_model} 이 빈 결과를 돌려줌"
-                        text, used, _ = _ask_gemini("너는 받아쓰기 도구다.", "", key, model, 1000, None, stt_parts(), fast=True)
+                        text, used, _ = _ask_gemini_any("너는 받아쓰기 도구다.", "", key, model, 1000, None, stt_parts(), fast=True)
                     print(f"[{time.strftime('%H:%M:%S')}] 받아쓰기 {time.time() - t0:.1f}초 ({used}, 녹음 {len(audio) * 3 // 4 // 1024}KB){' — ' + note if note else ''}")
                     return self._json(200, {"text": text.strip(), "model": used, "fallback": note})
                 if self.path == "/ai/ask":
@@ -2116,7 +2203,7 @@ class Handler(BaseHTTPRequestHandler):
                         return self._json(400, {"error": "facts 가 필요합니다"})
                     hist = req.get("history") if isinstance(req.get("history"), list) else None
                     purpose = str(req.get("purpose") or "")
-                    args = (purpose, facts, str(req.get("question") or "")[:2000 if purpose == "lens_ask" else 500], provider, key, model, hist, bool(req.get("fast")))
+                    args = (purpose, facts, str(req.get("question") or "")[:2000 if purpose == "lens_ask" else 500], provider, key, model, hist, bool(req.get("fast")), _clean_image(req.get("image")))
                     if req.get("stream"):
                         return self._ask_stream(args)
                     return self._json(200, ai_ask(*args))

@@ -62,6 +62,10 @@ class TVChart{
  }
  drawingList(){const mine=load(DRAW_KEY,{})[this.code]||{};return ['h','t','m'].flatMap(k=>(mine[k]||[]).map((d,i)=>({k,i,text:k==='h'?`수평선 ${fmt(d)}`:`추세선 ${label(d[0].time,k==='m')} → ${label(d[1].time,k==='m')}`})));}
  removeDrawing(k,i){const all=load(DRAW_KEY,{});all[this.code]?.[k]?.splice(i,1);store(DRAW_KEY,all);this.drawings();}
+ priceLines(code){return [...(load(DRAW_KEY,{})[code]?.h||[])];}
+ setPriceLines(code,list){const all=load(DRAW_KEY,{}),mine=all[code]||{h:[],t:[]};mine.h=[...new Set(list)].slice(-30);all[code]=mine;store(DRAW_KEY,all);if(this.code===code&&this.chart)this.drawings();}
+ // hide: 보유 평균가·미체결 선을 빼고 찍음
+ shot(hide){if(!this.chart)return null;const keep=this.trade;if(hide){this.trade=[];this.trades();}try{return this.chart.takeScreenshot();}finally{if(hide){this.trade=keep;this.trades();}}}
  clearDrawings(){const all=load(DRAW_KEY,{});delete all[this.code];store(DRAW_KEY,all);this.drawings();}
  drawings(){
   if(!this.chart)return;

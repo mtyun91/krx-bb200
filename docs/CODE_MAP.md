@@ -16,7 +16,7 @@
 ## app/indicators.js · app/realtime.js (차트 공용 지표 · 실시간)
 - `DEFS` 지표 목록(기간·색·칸·계산) · `load/save/make` 설정 · `parseTf`·`baseOf`·`groupMinutes`·`groupDays`·`toStart` 봉 주기 · `applyMinute` 체결→분봉
 - `LiveFeed` 스트림 수신·구독·재접속. app.js `liveTick`(반영)·`liveFlush`(0.5초마다 그리기)·`livePoll`(3초 조회)·`syncMinutes`(30초 보정)
-- 중계기: `Targets`(기기별 구독 합치기), `_ask_stream`(/ai/ask 조각 답변), 목적 `lens_ask`. 화면: app.js `askSend`
+- 중계기: `Targets`(기기별 구독 합치기), `_ask_stream`(/ai/ask 조각 답변), 목적 `lens_ask`, `LENS_ACTIONS`(차트 명령 형식), `_ask_gemini_any`(한도에 걸리면 다음 모델). 화면: app.js `askSend`·`askRun`(차트 명령)·`chartShot`(차트 그림)·`voiceToggle`, app/voice.js `VoiceTalk`
 - 시험: tests/live.test.cjs
 
 ## app/engine.js
