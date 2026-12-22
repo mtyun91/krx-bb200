@@ -23,7 +23,7 @@ const {fixtures}=require('./engine.test.cjs'),E=require('../app/engine.js'),L=re
   case '/trade/status':return json({available:false});default:odd.push(q.url);return json({error:'x'},404);}});
  await Promise.all([web,mock].map(s=>new Promise(r=>s.listen(0,'127.0.0.1',r))));const browser=await chromium.launch();
  try{const page=await browser.newPage({viewport:{width:1600,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.clock.install({time:new Date('2026-11-05T00:40:00Z')});
-  await page.addInitScript(u=>localStorage.setItem('partisan.v2.bridge',JSON.stringify({url:u,token:'MOCK'})),`http://127.0.0.1:${mock.address().port}`);
+  await page.addInitScript(()=>localStorage.setItem('partisan.staff.auto','0'));await page.addInitScript(u=>localStorage.setItem('partisan.v2.bridge',JSON.stringify({url:u,token:'MOCK'})),`http://127.0.0.1:${mock.address().port}`);
   const text=(s,t)=>page.waitForFunction(([s,t])=>document.querySelector(s)?.textContent.includes(t),[s,t],{timeout:12000}),url=`http://127.0.0.1:${web.address().port}/partisan_investment.html`;
   await page.goto(url);await text('#connectionStatus','시세 연결됨');await page.locator('[data-page=workspace]').click();assert.equal(await page.locator('.watch-panel h2').first().innerText(),'관심 종목');
   await text('#liveScanStat','감시 2종목');await text('[data-live-tab=hit]','포착 1');await text('[data-live-tab=near]','근접 1');await text('#liveScanList','포착 종목');assert(!hits['444444'],'ETF 제외');assert.equal(hits['700001'],1);assert(hits['555555']>=1);

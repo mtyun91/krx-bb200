@@ -25,6 +25,9 @@ function stock(text,items){const code=String(text).match(/(?:^|\s)(\d{6})(?=\D|$
 function intent(text,has=false){const t=String(text).replace(/\s+/g,' ').trim(),off=/(멈|중단|그만|꺼|끄|끝내)/.test(t),asks=/(결과|기록|어땠|어떻게|어때|왜|언제|했어|했나|할까|될까|\?)/.test(t);
  if(/((매수|매도|주문|정정|취소)\s*(해|넣어|걸어)|(^|\s)(사|팔아))\s*(줘|주세요|라|줘요)?[.!]?$/.test(t))return 'order';
  if(/^(앞으로|다음부터|이제부터|항상|매번|꼭)/.test(t)&&!asks)return 'note';
+ if(/자동\s*검토/.test(t)&&!asks&&(off||/(켜|시작|해)/.test(t)))return off?'autoOff':'autoOn';
+ if(!has&&/(괜찮은|쓸\s*만한|좋은)\s*(거|것|게|종목)|검토\s*(결과|한\s*(거|것|종목))/.test(t))return 'good';
+ if(/(장중|직원)\s*보고/.test(t)&&!asks&&(off||/(켜|시작|해)/.test(t)))return off?'patrolOff':'patrolOn';
  if(/상시\s*근무/.test(t)&&!asks)return off?'dutyOff':/(켜|시작|해)/.test(t)?'dutyOn':'ask';
  if(/회의/.test(t)&&!asks){if(off)return 'stop';if(/(해|열|시작|하자|소집|돌려|진행)/.test(t)&&!/(알려|보고|요약|정리)/.test(t))return 'meet';}
  if(/차트/.test(t)&&/(보여|열어|띄워|틀어)/.test(t))return 'chart';

@@ -173,6 +173,18 @@ for bad in (None, {}, {**meet, "id": "m3", "code": "../x"}, {**meet, "id": "m3",
         B.staff_add(bad); raise SystemExit("형식 오류가 나야 함")
     except RuntimeError:
         pass
+# 대표 참석·근거·결정이 함께 남음
+B.staff_add({**meet, "id": "q1", "boss": True, "sec": "x", "found": True, "brief": "요약", "qs": [{"who": "risk", "q": "몇 %?", "a": "5%"}, 3], "news": [{"title": "t", "at": "x", "key": "수주"}], "flow": [["20261105", 1, 2], ["x"]], "info": [["PER", 9]]})
+q = B.staff_list()["items"][0]
+assert q["qs"] == [{"who": "risk", "q": "몇 %?", "a": "5%"}] and "sec" not in q and q["found"] and q["news"][0]["key"] == "수주" and q["flow"] == [["20261105", 1, 2]] and q["info"] == [["PER", "9"]] and q["brief"] == "요약"
+assert B.staff_note({"op": "decide", "meeting": "q1", "decision": {"side": "매수", "entry": 11060, "at": "2026-11-05 09:41"}})["items"][0]["decision"]["entry"] == 11060
+for bad in ({"op": "decide", "meeting": "없음", "decision": {"side": "매수"}}, {"op": "decide", "meeting": "q1", "decision": {"side": "주문"}}):
+    try:
+        B.staff_note(bad); raise SystemExit("형식 오류가 나야 함")
+    except RuntimeError:
+        pass
+with B._staff_lock:
+    d = B._staff_read(); d["meetings"] = [x for x in d["meetings"] if x["id"] != "q1"]; B._staff_write(d)
 # 채점: 회의 뒤 첫 종가 → 5거래일 뒤, 코스피와 비교
 IDX = [{"t": f"202611{d:02d}", "c": 100 + k} for k, d in enumerate([4, 5, 6, 9, 10, 11, 12, 13])]
 PX = [{"t": b["t"], "c": 200 + 4 * k} for k, b in enumerate(IDX)]

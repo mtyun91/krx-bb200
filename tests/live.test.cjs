@@ -48,7 +48,7 @@ console.log('INDICATORS PASS');
  await Promise.all([page0,mock].map(s=>new Promise(r=>s.listen(0,'127.0.0.1',r))));const browser=await chromium.launch();
  try{
   const page=await browser.newPage({viewport:{width:1600,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.clock.install({time:new Date('2026-11-05T00:40:00Z')});
-  await page.addInitScript(()=>{   // 가짜 음성 인식·읽기
+  await page.addInitScript(()=>localStorage.setItem('partisan.staff.auto','0'));await page.addInitScript(()=>{   // 가짜 음성 인식·읽기
    window.__said=[];window.__recs=[];window.SpeechRecognition=window.webkitSpeechRecognition=class{start(){window.__recs.push(this);}abort(){this.dead=true;}};
    window.SpeechSynthesisUtterance=class{constructor(t){this.text=t;}};Object.defineProperty(window,'speechSynthesis',{value:{cancel(){},getVoices:()=>[],speak(u){if(u.text.trim())window.__said.push(u.text);if(!window.__hold)setTimeout(()=>u.onend?.(),30);}}});
    window.__talk=t=>{const r=window.__recs.at(-1);r.onresult({results:[[{transcript:t}]]});};});

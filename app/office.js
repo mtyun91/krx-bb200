@@ -7,18 +7,19 @@ const H=92,WALL=30,IDS=['scout','chart','flow','risk','lead'],ALL=[...IDS,'sec']
 function layout(W){const step=Math.max(19,Math.min(46,W*.54/5)),x0=Math.max(11,step*.6),table=Math.round(Math.max(x0+step*4+36,W*.72)),right=Math.round(W-Math.max(15,W*.06));
  const desk={},seat={},wait={};IDS.forEach((id,i)=>{desk[id]={x:Math.round(x0+step*i),y:54};});
  const s=Math.min(17,Math.max(13,W*.04));seat.chart={x:table-s,y:51};seat.lead={x:table,y:51};seat.flow={x:table+s,y:51};seat.scout={x:table-s*.6,y:76};seat.risk={x:table+s*.6,y:76};
+ seat.sec={x:Math.round(table+s*1.8),y:76};
  ALL.forEach(id=>{wait[id]=k=>({x:right-20-k*14,y:80});});
  desk.sec={x:right,y:54};
  return {W,desk,seat,wait,table,board:{x:Math.round(x0+step*4),y:42}};}
 // 지금 상태 → 직원마다 있을 곳과 말풍선. st: {meeting:{busy:[],said:{}}|null, phase:''|'scan'|'grade', waiting:{id:n}}
 function plan(st){const out={};let k=0;for(const id of ALL){const m=st.meeting;
   if((!m||id==='sec')&&st.talk?.id===id)out[id]={at:'wait',slot:k++,bubble:st.talk.busy?'work':'',work:!!st.talk.busy};
-  else if(m&&id!=='sec')out[id]={at:'seat',bubble:m.busy.includes(id)?'work':id in m.said?m.said[id]||'none':'',work:m.busy.includes(id)};
+  else if(m&&(id!=='sec'||m.sec))out[id]={at:'seat',bubble:m.busy.includes(id)?'work':id in m.said?m.said[id]||'none':'',work:m.busy.includes(id)};
   else if(id==='scout'&&st.waiting?.scout)out[id]={at:'wait',slot:k++,bubble:'ask',work:false};
   else if(st.phase==='scan'&&id==='scout')out[id]={at:'desk',bubble:'work',work:true};
   else if(st.phase==='grade'&&id==='lead')out[id]={at:'board',bubble:'work',work:true};
   else if(st.waiting?.[id])out[id]={at:'wait',slot:k++,bubble:'ask',work:false};
-  else out[id]={at:'desk',bubble:'',work:false};}
+  else{const w=!!st.working?.includes(id);out[id]={at:'desk',bubble:w?'work':'',work:w};}}
  return out;}
 const COLOR={찬성:'#e0484f',반대:'#4a86e8',중립:'#8b8b8b',none:'#555'};
 // h: {canvas, team:[{id}], pixels:m=>[[x,y,색]], name:m=>글, open:id=>{}}
@@ -33,7 +34,7 @@ function create(h){
  function route(w,p){const lane=66;w.path=Math.abs(w.x-p.x)<2?[p]:[{x:w.x,y:lane},{x:p.x,y:lane},p];}
  function step(){for(const id of ALL){const w=who[id],k=key(id);if(w.to!==k){w.to=k;route(w,spot(id));}
    if(still.matches){const p=spot(id);w.x=p.x;w.y=p.y;w.path=[];w.walk=false;continue;}
-   if(!w.path.length&&goal[id].at==='desk'&&!goal[id].work&&--w.idle<0){w.idle=250+Math.random()*500;const home=L.desk[id],x=id==='sec'?home.x-6-Math.random()*8:Math.max(8,Math.min(L.table-34,home.x+(Math.random()-.5)*50));w.path=[{x:home.x,y:66},{x,y:66},{x,y:66,rest:25},{x:home.x,y:66},{...home}];}
+   if(!w.path.length&&goal[id].at==='desk'&&!goal[id].work&&!st.steady&&--w.idle<0){w.idle=250+Math.random()*500;const home=L.desk[id],x=id==='sec'?home.x-6-Math.random()*8:Math.max(8,Math.min(L.table-34,home.x+(Math.random()-.5)*50));w.path=[{x:home.x,y:66},{x,y:66},{x,y:66,rest:25},{x:home.x,y:66},{...home}];}
    const p=w.path[0];w.walk=false;if(!p)continue;const dx=p.x-w.x,dy=p.y-w.y,d=Math.hypot(dx,dy);
    if(d<=1.6){w.x=p.x;w.y=p.y;if(p.rest>0)p.rest--;else w.path.shift();continue;}
    w.x+=dx/d*1.6;w.y+=dy/d*1.6;w.walk=true;if(Math.abs(dx)>.5)w.left=dx<0;}}
@@ -43,7 +44,7 @@ function create(h){
  function deskAt(p,on){const x=p.x,y=p.y;box(x-9,y-3,18,2,'#57402b');box(x-9,y-1,18,5,'#3a2b1e');box(x-9,y+4,2,3,'#241b13');box(x+7,y+4,2,3,'#241b13');
   box(x+1,y-9,7,5,'#2b2b2b');box(x+2,y-8,5,3,on?frame%4<2?'#3fbf8f':'#2f9d75':'#101010');box(x+4,y-4,1,1,'#2b2b2b');}
  function bubble(id){const b=goal[id].bubble,w=who[id];if(!b||w.path.length)return;const x=Math.round(w.x),y=Math.round(w.y)-(w.y>70?23:26);box(x-6,y,12,7,'#dcdcdc');box(x-1,y+7,2,1,'#dcdcdc');
-  if(b==='work'){const n=still.matches?3:Math.floor(frame/4)%4;for(let i=0;i<n;i++)box(x-4+i*3,y+3,2,2,'#222');}else if(b==='ask'){box(x-1,y+1,2,3,'#b8860b');box(x-1,y+5,2,1,'#b8860b');}else box(x-4,y+2,8,3,COLOR[b]||COLOR.none);}
+  if(b==='work'){const n=still.matches?3:Math.floor(frame/4)%4;for(let i=0;i<n;i++)box(x-4+i*3,y+3,2,2,'#222');}else if(b==='ask'){box(x-1,y+1,2,3,'#b8860b');box(x-1,y+5,2,1,'#b8860b');}else{const c=COLOR[b]||COLOR.none;if(b==='찬성'||b==='반대')for(let i=0;i<4;i++)box(x-1-i,y+(b==='찬성'?1+i:4-i),2+i*2,1,c);else box(x-4,y+3,8,2,c);}}
  function draw(){g.setTransform(scale*dpr,0,0,scale*dpr,0,0);const W=L.W+1;box(0,0,W,WALL,'#121212');box(0,WALL,W,H-WALL,'#080808');box(0,WALL,W,1,'#2c2c2c');for(let y=WALL+12;y<H;y+=12)box(0,y,W,1,'#0e0e0e');
   for(let x=10;x<W-24;x+=44){if(Math.abs(x+11-L.board.x)<28)continue;box(x,6,22,15,'#2c2c2c');box(x+1,7,20,13,st.night?'#050505':'#5b6469');box(x+10,7,1,13,'#2c2c2c');if(st.night){box(x+4,10,1,1,'#777');box(x+15,13,1,1,'#555');}}
   const b=L.board.x-13;box(b,5,26,17,'#3a3a3a');box(b+1,6,24,15,'#060606');if(st.phase==='scan'){box(b+3,12,20,3,'#222');box(b+3,12,Math.round(20*st.progress),3,'#3fbf8f');}else for(let i=0;i<3;i++)box(b+4,9+i*4,[15,10,18][i],1,st.phase==='grade'?'#9a9a9a':'#303030');

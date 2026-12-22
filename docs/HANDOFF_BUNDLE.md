@@ -16,6 +16,8 @@
 - `app/screener.js`: 엄격한 진입 신호 후보 추출, 시장·이름·유형 필터와 정렬.
 - `app/livescan.js`: 차트 왼쪽 관심 종목 아래의 실시간 조건검색. 판정은 `screener.js`와 같다.
 - `app/sync.js`: 설정 자동 저장(중계기 PC 파일과 맞춤). `app/texts.js`: 화면 글자 편집.
+- `app/patrol.js`: 직원 보고(위험·회사 자금·차트 신호·뉴스·다음 거래일 가격).
+- `app/evidence.js`: 회의 근거 그림과 선택지.
 - `app/stafftalk.js`: 직원에게 한 말 읽기(누구에게·어느 종목·무슨 일).
 - `app/staff.js`: 직원 5명과 비서의 종목 회의와 의견 기록. AI 지시문은 중계기 `ASK_PURPOSE`의 `staff_*`.
 - `app/terminal.js`: 기존 중계기를 통한 계좌·주문 조회, 매번 확인하는 지정가 주문/취소, 주문 허용/정지. 실계좌 자동 주문은 아직 연결하지 않았다.
@@ -80,7 +82,14 @@
 28. 글자 편집(로고 5번, `app/texts.js`)은 글자만 바꾸고 기능은 그대로 둔다. 매수·매도·정정·취소·주문 정지 같은 주문 글자, 숫자, 종목 이름은 바꿀 수 없게 둔다. HTML로 넣지 않는다.
 29. 설정 자동 저장(`app/sync.js` ↔ 중계기 `/settings/sync`, 파일 `~/.partisan_settings.json`): 정한 항목(`KEYS`=`SETTINGS_KEYS`)만 보낸다. 중계기 토큰, AI 키, 주문 잠금(`partisan.execution.pending`)은 넣지 않는다. 새 설정 저장 키를 만들면 두 목록에 같이 넣는다. 여러 기기가 고치면 항목별로 합치고, 깨진 파일은 덮어쓰지 않는다. 데모는 저장하지 않는다. 시험은 `npm run test:sync`.
 30. 직원 보고와 지시(2026-12-22 사용자 결정): 말풍선과 보고 창(`report`)에는 실제로 일어난 일만 올린다. 이름을 불러 글이나 말로 시키면 회의·검색·상시 근무·차트 열기·수첩 적기는 화면이 실행하고, 나머지는 `staff_talk`로 그 직원이 답한다. 지시로 주문하거나 주문을 허용하지 않는다. 받아쓰기가 비슷하게 적은 이름(태오→태호)은 부르는 말이 붙었을 때만 알아듣는다. 같은 종목을 하루에 거듭 회의하거나 회의가 많거나 의견이 뚜렷하지 않으면 `advise`로 알린다(회의를 막지 않는다).
-31. 비서(`staff_sec`)는 회의에 들어가지 않고 일정과 다른 업무만 맡는다. 일정은 `partisan.plans`(설정 자동 저장 대상)에 두고, AI 답의 `<<실행>>`은 일정 추가·변경·완료·삭제만 받는다. 비서에게는 일정만 보내고 계좌·보유·종목 자료를 보내지 않는다.
+31. 비서(`staff_sec`)는 일정과 다른 업무를 맡고, `비서 대신 참석`인 회의에는 앉아 있다가 `staff_brief`로 요약과 정하실 것을 보고한다(2026-12-22 사용자 결정). 일정은 `partisan.plans`에 두고 AI 답의 `<<실행>>`은 일정 추가·변경·완료·삭제만 받는다. 일정 대화에는 계좌·보유·종목 자료를 보내지 않고, 회의 보고에는 직원의견과 분류만 보낸다.
+32. 직원 보고(2026-12-22 사용자 결정, `app/patrol.js`): 화면이 열려 있는 동안 보유·관심 종목(최대 30개)을 4초에 한 번씩 돌아가며 확인하고 새로 생긴 일만 보고한다. 장중에는 태오가 지지 이탈·급락·시장경보·신용 만기·담보비율과 회사 자금(`fund`), 서진이 새 정밀 신호, 하린이 새 뉴스와 수급을 본다. 장이 끝나면 다음 거래일 지지·저항을 정리하고 뉴스는 30분마다 본다. 위험과 자금 비중은 정해진 계산이고 AI는 뉴스 제목 해석(`staff_news`)에만 쓴다. 같은 일은 하루 한 번만 말한다. 주문과 연결하지 않는다.
+33. 자동 검토(2026-12-22 사용자 결정): 켜 두면 평일에 도윤이 찾은 종목, 그다음 보유·관심 종목을 하루 한 번씩 팀이 회의하고 `classify`의 정해진 기준으로 괜찮음·지켜보기·제외로 나눈다. 할 회의가 없으면 채점이 끝난 회의를 복기한다. AI가 막히면 20분 쉰다. 켜짐은 기기마다 따로 두고(`partisan.staff.auto`) 휴대폰에서는 처음에 꺼 둔다.
+34. 대표 참석 회의는 `staff_ask`가 모은 질문에 답할 때까지 결론을 내지 않는다. 답은 `대표답변`으로 결론에 들어가고 회의 기록(`qs`)에 남는다.
+35. 회의 근거와 선택지(`app/evidence.js`): 의견 끝의 `뉴스:`·`선택:` 줄은 화면이 읽는 형식이라 프롬프트와 `split`을 같이 바꾼다. 선택지 버튼은 옆 창을 거쳐 주문창을 채우기만 하고, 고른 기록(`decision`)은 체결이 아니다. 지금 가격과 30% 넘게 떨어진 가격은 막는다. 핵심 재료(`partisan.themes`)는 종목 이름과 함께 따로 찾는 뉴스다. 커뮤니티 글은 연결돼 있지 않으므로 보도량을 사람들 반응이라고 쓰지 않는다.
+36. 복기의 `패착`·`다음` 줄은 회의 기록(`review`)에 남고 검증·기록의 `회의 결정과 복기`에 보이며, 다음 회의의 위험·팀장에게 `지난회의`로 넘긴다.
+37. 주문·잔고의 돈은 회사 운용자금으로 말한다(2026-12-22 사용자 결정). `보유·잔고 보내기`를 끄면 회사자금도 AI에 보내지 않는다.
+38. 색은 찬성·호재·긍정 빨강, 반대·악재·부정 파랑, 중립 회색으로 통일하고 아이콘은 글자를 바꾸지 않게 `app/style.css`의 `::before` 마스크로 넣는다.
 
 ## 5. 구현 원칙
 
@@ -179,7 +188,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/app.js
 
-599줄
+621줄
 
 - `now`: 10
 - `notify`: 12
@@ -273,40 +282,42 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `aiLoadNews`: 406
 - `aiRun`: 407
 - `staffFacts`: 417
-- `aiPick`: 433
-- `aiHide`: 439
-- `askSave`: 440
-- `sideTab`: 441
-- `askSetup`: 442
-- `askShow`: 443
-- `askClear`: 447
-- `askFacts`: 448
-- `chartShot`: 454
-- `askSplit`: 456
-- `askRun`: 459
-- `askUndoRun`: 471
-- `askSend`: 472
-- `voiceToggle`: 496
-- `sigFresh`: 502
-- `sigStat`: 503
-- `signalSection`: 505
-- `sigTicket`: 514
-- `sigFacts`: 517
-- `runSignalReport`: 520
-- `renderSigReport`: 527
-- `sigParamsFill`: 537
-- `sigParamsDialog`: 538
-- `sigFormValues`: 539
-- `sigPreview`: 540
-- `brokerSync`: 543
-- `tradeLines`: 548
-- `updateTrade`: 553
-- `clockTick`: 555
-- `init`: 558
-- `showVersion`: 564
-- `checkUpdate`: 565
-- `checkRemote`: 571
-- `runUpdate`: 572
+- `themeSet`: 440
+- `themeNews`: 441
+- `aiPick`: 455
+- `aiHide`: 461
+- `askSave`: 462
+- `sideTab`: 463
+- `askSetup`: 464
+- `askShow`: 465
+- `askClear`: 469
+- `askFacts`: 470
+- `chartShot`: 476
+- `askSplit`: 478
+- `askRun`: 481
+- `askUndoRun`: 493
+- `askSend`: 494
+- `voiceToggle`: 518
+- `sigFresh`: 524
+- `sigStat`: 525
+- `signalSection`: 527
+- `sigTicket`: 536
+- `sigFacts`: 539
+- `runSignalReport`: 542
+- `renderSigReport`: 549
+- `sigParamsFill`: 559
+- `sigParamsDialog`: 560
+- `sigFormValues`: 561
+- `sigPreview`: 562
+- `brokerSync`: 565
+- `tradeLines`: 570
+- `updateTrade`: 575
+- `clockTick`: 577
+- `init`: 580
+- `showVersion`: 586
+- `checkUpdate`: 587
+- `checkRemote`: 593
+- `runUpdate`: 594
 
 ## app/chart.js
 
@@ -338,60 +349,97 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/staff.js
 
-184줄
+252줄
 
 - `pixels`: 18
 - `parse`: 23
 - `score`: 27
-- `lessons`: 32
-- `advise`: 34
-- `planRun`: 42
-- `create`: 52
-- `post`: 60
-- `report`: 61
-- `nextBubble`: 62
-- `place`: 63
-- `paintFeed`: 64
-- `say`: 68
-- `savePlans`: 91
-- `secretary`: 93
-- `remind`: 97
-- `targets`: 109
-- `openCard`: 112
-- `paintOffice`: 113
-- `paintDuty`: 115
-- `dutySet`: 117
-- `dutyPoll`: 118
-- `news`: 120
-- `scanned`: 123
-- `render`: 124
-- `card`: 137
-- `found`: 142
-- `note`: 144
-- `review`: 145
-- `settle`: 149
-- `load`: 150
-- `run`: 151
+- `classify`: 34
+- `autopsy`: 37
+- `questions`: 39
+- `lessons`: 40
+- `advise`: 42
+- `planRun`: 50
+- `create`: 60
+- `post`: 68
+- `report`: 69
+- `nextBubble`: 70
+- `place`: 71
+- `paintFeed`: 72
+- `say`: 76
+- `savePlans`: 103
+- `secretary`: 105
+- `remind`: 109
+- `paintDeal`: 121
+- `targets`: 129
+- `openCard`: 132
+- `paintOffice`: 133
+- `paintDuty`: 135
+- `dutySet`: 138
+- `dutyPoll`: 139
+- `news`: 141
+- `scanned`: 146
+- `render`: 147
+- `card`: 162
+- `found`: 167
+- `decide`: 170
+- `lab`: 173
+- `note`: 176
+- `review`: 177
+- `settle`: 181
+- `load`: 182
+- `paintAsk`: 184
+- `answer`: 186
+- `autoSet`: 190
+- `tallyBy`: 191
+- `tally`: 192
+- `autoStep`: 193
+- `run`: 203
 
 ## app/office.js
 
-65줄
+66줄
 
 - `layout`: 7
-- `plan`: 14
-- `create`: 25
-- `size`: 29
-- `route`: 33
-- `step`: 34
-- `person`: 41
-- `deskAt`: 43
-- `bubble`: 45
-- `draw`: 47
-- `loop`: 56
+- `plan`: 15
+- `create`: 26
+- `size`: 30
+- `route`: 34
+- `step`: 35
+- `person`: 42
+- `deskAt`: 44
+- `bubble`: 46
+- `draw`: 48
+- `loop`: 57
+
+## app/patrol.js
+
+69줄
+
+- `risks`: 9
+- `signs`: 17
+- `fresh`: 21
+- `money`: 23
+- `fund`: 25
+- `fundText`: 29
+- `fundRisks`: 30
+- `Patrol`: 31
+
+## app/evidence.js
+
+29줄
+
+- `split`: 7
+- `check`: 11
+- `candles`: 12
+- `news`: 16
+- `flow`: 20
+- `gap`: 26
+- `cards`: 27
 
 ## app/stafftalk.js
 
-36줄
+39줄
 
 - `far`: 6
 - `who`: 8
@@ -492,12 +540,12 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/style.css
 
-185줄
+222줄
 
 
 ## nh_bridge_core.py
 
-3,318줄
+3,343줄
 
 - `_load_token`: 41
 - `origin_allowed`: 74
@@ -543,125 +591,125 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `_ask`: 971
 - `ai_brief`: 980
 - `ai_test`: 993
-- `settings_sync`: 1193
-- `_staff_text`: 1239
-- `_staff_read`: 1243
-- `_staff_write`: 1258
-- `staff_list`: 1268
-- `staff_add`: 1275
-- `staff_grade`: 1295
-- `staff_settle`: 1309
-- `staff_note`: 1341
-- `ai_ask`: 1374
-- `demo_daily`: 1403
-- `_hash01`: 1435
-- `demo_chart`: 1443
-- `px`: 1468
-- `Hub`: 1498
-- `__init__`: 1501
-- `add`: 1506
-- `remove`: 1513
-- `publish`: 1518
-- `_tick_size`: 1537
-- `_tick_msg`: 1544
-- `_book_msg`: 1554
-- `_notice_msg`: 1567
-- `Targets`: 1576
-- `__init__`: 1581
-- `put`: 1585
-- `Realtime`: 1604
-- `__init__`: 1608
-- `_fixed`: 1618
-- `set_targets`: 1622
-- `_connect`: 1630
-- `_send_frame`: 1649
-- `_fill`: 1663
-- `_read_frame`: 1680
-- `_reg`: 1705
-- `_sync`: 1710
-- `_on_message`: 1720
-- `run`: 1741
-- `DemoRealtime`: 1794
-- `__init__`: 1798
-- `set_targets`: 1803
-- `run`: 1808
-- `_state_path`: 1847
-- `state_read`: 1861
-- `state_write`: 1870
-- `state_backup`: 1891
-- `trade_available`: 1924
-- `acct_mask`: 1928
-- `_day_used`: 1932
-- `_day_add`: 1941
-- `nh_trade_post`: 1958
-- `_msg`: 1978
-- `_block`: 1985
-- `trade_check_acct`: 1990
-- `trade_status`: 2012
-- `trade_log`: 2021
-- `_updater`: 2027
-- `update_check`: 2035
-- `update_apply`: 2039
-- `OrderUnknown`: 2054
-- `_once`: 2061
-- `_order_failed`: 2073
-- `trade_order`: 2082
-- `trade_cancel`: 2147
-- `trade_modify`: 2163
-- `_inquiry`: 2209
-- `trade_capacity`: 2219
-- `quote_book`: 2262
-- `quote_info`: 2290
-- `_rows`: 2325
-- `quote_flow`: 2330
-- `quote_trades`: 2349
-- `trade_pnl`: 2365
-- `trade_history`: 2394
-- `trade_balance`: 2423
-- `lot`: 2444
-- `trade_orders`: 2459
-- `_orders_of`: 2469
-- `Handler`: 2487
-- `_cors`: 2488
-- `_json`: 2497
-- `_guard`: 2506
-- `do_OPTIONS`: 2515
-- `do_GET`: 2520
-- `_stream`: 2531
-- `_ask_stream`: 2552
-- `send`: 2560
-- `do_POST`: 2579
-- `log_message`: 2763
-- `ExclusiveServer`: 2767
-- `server_bind`: 2772
-- `hidden_input`: 2779
-- `_avg`: 2804
-- `eng_indicators`: 2811
-- `eng_context`: 2863
-- `eng_recovery`: 2897
-- `eng_analyze`: 2929
-- `sig_check`: 2968
-- `staff_parse`: 3000
-- `staff_score`: 3007
-- `duty_session`: 3024
-- `duty_universe`: 3038
-- `duty_ai`: 3044
-- `DutyStop`: 3048
-- `Duty`: 3052
-- `__init__`: 3053
-- `begin`: 3059
-- `run`: 3064
-- `finish`: 3074
-- `step`: 3081
-- `_step`: 3088
-- `load`: 3117
-- `scan`: 3129
-- `meet`: 3158
-- `staff_meet`: 3186
-- `get`: 3194
-- `ask`: 3218
-- `staff_duty`: 3245
-- `main`: 3273
+- `settings_sync`: 1197
+- `_staff_text`: 1243
+- `_staff_read`: 1247
+- `_staff_write`: 1262
+- `staff_list`: 1272
+- `staff_add`: 1279
+- `staff_grade`: 1313
+- `staff_settle`: 1327
+- `staff_note`: 1359
+- `ai_ask`: 1399
+- `demo_daily`: 1428
+- `_hash01`: 1460
+- `demo_chart`: 1468
+- `px`: 1493
+- `Hub`: 1523
+- `__init__`: 1526
+- `add`: 1531
+- `remove`: 1538
+- `publish`: 1543
+- `_tick_size`: 1562
+- `_tick_msg`: 1569
+- `_book_msg`: 1579
+- `_notice_msg`: 1592
+- `Targets`: 1601
+- `__init__`: 1606
+- `put`: 1610
+- `Realtime`: 1629
+- `__init__`: 1633
+- `_fixed`: 1643
+- `set_targets`: 1647
+- `_connect`: 1655
+- `_send_frame`: 1674
+- `_fill`: 1688
+- `_read_frame`: 1705
+- `_reg`: 1730
+- `_sync`: 1735
+- `_on_message`: 1745
+- `run`: 1766
+- `DemoRealtime`: 1819
+- `__init__`: 1823
+- `set_targets`: 1828
+- `run`: 1833
+- `_state_path`: 1872
+- `state_read`: 1886
+- `state_write`: 1895
+- `state_backup`: 1916
+- `trade_available`: 1949
+- `acct_mask`: 1953
+- `_day_used`: 1957
+- `_day_add`: 1966
+- `nh_trade_post`: 1983
+- `_msg`: 2003
+- `_block`: 2010
+- `trade_check_acct`: 2015
+- `trade_status`: 2037
+- `trade_log`: 2046
+- `_updater`: 2052
+- `update_check`: 2060
+- `update_apply`: 2064
+- `OrderUnknown`: 2079
+- `_once`: 2086
+- `_order_failed`: 2098
+- `trade_order`: 2107
+- `trade_cancel`: 2172
+- `trade_modify`: 2188
+- `_inquiry`: 2234
+- `trade_capacity`: 2244
+- `quote_book`: 2287
+- `quote_info`: 2315
+- `_rows`: 2350
+- `quote_flow`: 2355
+- `quote_trades`: 2374
+- `trade_pnl`: 2390
+- `trade_history`: 2419
+- `trade_balance`: 2448
+- `lot`: 2469
+- `trade_orders`: 2484
+- `_orders_of`: 2494
+- `Handler`: 2512
+- `_cors`: 2513
+- `_json`: 2522
+- `_guard`: 2531
+- `do_OPTIONS`: 2540
+- `do_GET`: 2545
+- `_stream`: 2556
+- `_ask_stream`: 2577
+- `send`: 2585
+- `do_POST`: 2604
+- `log_message`: 2788
+- `ExclusiveServer`: 2792
+- `server_bind`: 2797
+- `hidden_input`: 2804
+- `_avg`: 2829
+- `eng_indicators`: 2836
+- `eng_context`: 2888
+- `eng_recovery`: 2922
+- `eng_analyze`: 2954
+- `sig_check`: 2993
+- `staff_parse`: 3025
+- `staff_score`: 3032
+- `duty_session`: 3049
+- `duty_universe`: 3063
+- `duty_ai`: 3069
+- `DutyStop`: 3073
+- `Duty`: 3077
+- `__init__`: 3078
+- `begin`: 3084
+- `run`: 3089
+- `finish`: 3099
+- `step`: 3106
+- `_step`: 3113
+- `load`: 3142
+- `scan`: 3154
+- `meet`: 3183
+- `staff_meet`: 3211
+- `get`: 3219
+- `ask`: 3243
+- `staff_duty`: 3270
+- `main`: 3298
 
 ## 이전 버전
 

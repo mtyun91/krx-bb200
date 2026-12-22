@@ -10,7 +10,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');const root
  await page.route('**/*',async route=>{const url=new URL(route.request().url());if(url.port===String(server.address().port))return route.continue();if(url.port!=='8766')return route.abort();
  let data={};switch(url.pathname){
  case '/update/check':data={state:'latest',version:'t'};break;
- case '/health':data={ok:true,demo:true,ai:true};break;
+ case '/staff/list':data={items:[],notes:[]};break;case '/health':data={ok:true,demo:true,ai:true};break;
 case '/news':data={items:[{title:'삼성E&A, 중동 수주 기대',source:'가상일보',link:'https://example.com/a',at:1793000000000}]};break;
 case '/ai/ask':{const q=JSON.parse(route.request().postData());aiCalls.push(q);data={text:q.purpose==='lens_plan'?'[A] 눌림 매수 ★\n[B] 관망':'차트 분석 결과',model:'mock',at:1793000000000};break;}
  case '/rt/stream':return route.abort();case '/rt/subscribe':data={ok:true,subscribed:1};break;
@@ -23,7 +23,7 @@ case '/ai/ask':{const q=JSON.parse(route.request().postData());aiCalls.push(q);d
  case '/krx/info':data={code:'028050',flags:[],cap:1e12,vi:{}};break;case '/krx/flow':data={items:[]};break;case '/krx/trades':data={items:[]};break;case '/trade/pnl':data={pnl:0,cost:0,buy:0,sell:0,rate:0,items:[]};break;
  case '/trade/capacity':data={sell:{qty:30}};break;case '/krx/book':data={code:'028050',price:11300,prev:11000,upper:14300,lower:7700,asks:[[11310,10]],bids:[[11300,12]],totalAsk:10,totalBid:12};break;
  default:writes.push(url.pathname);return route.abort();}await route.fulfill({json:data});});
- await page.goto(`http://127.0.0.1:${server.address().port}/partisan_investment.html`);await page.locator('#connectBtn').click();await page.locator('#bridgeToken').fill('MOCK-ONLY');await page.locator('#connectForm button[type=submit]').click();await page.waitForFunction(()=>document.querySelector('#connectionStatus').textContent.includes('가상 시세'));{const r=await page.evaluate(()=>JSON.parse(localStorage.getItem('partisan.v2.bridge')));assert.equal(r.token,'MOCK-ONLY','remembered on this device');await page.reload();await page.waitForFunction(()=>document.querySelector('#connectionStatus').textContent.includes('가상 시세'));}
+ await page.addInitScript(()=>localStorage.setItem('partisan.staff.auto','0'));await page.goto(`http://127.0.0.1:${server.address().port}/partisan_investment.html`);await page.locator('#connectBtn').click();await page.locator('#bridgeToken').fill('MOCK-ONLY');await page.locator('#connectForm button[type=submit]').click();await page.waitForFunction(()=>document.querySelector('#connectionStatus').textContent.includes('가상 시세'));{const r=await page.evaluate(()=>JSON.parse(localStorage.getItem('partisan.v2.bridge')));assert.equal(r.token,'MOCK-ONLY','remembered on this device');await page.reload();await page.waitForFunction(()=>document.querySelector('#connectionStatus').textContent.includes('가상 시세'));}
  // 보유 종목이 관심 종목·차트에 연동
  await page.locator('[data-page=workspace]').click();await page.waitForFunction(()=>document.querySelector('#watchList').textContent.includes('보유'));
  await page.locator('.watch-item[data-code="028050"]').click();await page.waitForFunction(()=>!document.querySelector('#holdingChip').hidden);assert((await page.locator('#holdingChip').innerText()).includes('보유 39주 (신용 9)'));
