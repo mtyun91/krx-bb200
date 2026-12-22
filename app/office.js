@@ -1,5 +1,5 @@
-/* 직원 사무실 — 직원이 실제로 하는 일만 움직임으로 보여 줌. 회의면 회의 탁자, 검색 중이면 자리에서 모니터, 승인할 교훈이 있으면 화면 오른쪽 앞.
-   쉬는 동안의 산책은 장식이며 말풍선을 띄우지 않음. 화면에 안 보이면 멈춤 */
+/* 직원 사무실 — 직원이 실제로 하는 일만 움직임으로 보여 줌. 회의면 회의 탁자, 나머지는 모두 제자리.
+   화면에 안 보이면 멈춤 */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanOffice=api;})(globalThis,function(){
 'use strict';
 const H=88,TOP=12,WALL=30,IDS=['scout','chart','flow','risk','lead'],ALL=[...IDS,'sec'];
@@ -12,12 +12,11 @@ function layout(W){const step=Math.max(19,Math.min(46,W*.54/5)),x0=Math.max(11,s
  desk.sec={x:right,y:54};
  return {W,desk,seat,wait,table,board:{x:Math.round(x0+step*4),y:42}};}
 // 지금 상태 → 직원마다 있을 곳과 말풍선. st: {meeting:{busy:[],said:{}}|null, phase:''|'scan'|'grade', waiting:{id:n}}
-function plan(st){const out={};let k=0;for(const id of ALL){const m=st.meeting;
-  if((!m||id==='sec')&&st.talk?.id===id)out[id]={at:'wait',slot:k++,bubble:st.talk.busy?'work':'',work:!!st.talk.busy};
+function plan(st){const out={};for(const id of ALL){const m=st.meeting;
+  if((!m||id==='sec')&&st.talk?.id===id)out[id]={at:'desk',bubble:st.talk.busy?'work':'',work:!!st.talk.busy};
   else if(m&&(id!=='sec'||m.sec))out[id]={at:'seat',bubble:m.busy.includes(id)?'work':id in m.said?m.said[id]||'none':'',work:m.busy.includes(id)};
-  else if(id==='scout'&&st.waiting?.scout)out[id]={at:'wait',slot:k++,bubble:'ask',work:false};
   else if(st.phase==='scan'&&id==='scout')out[id]={at:'desk',bubble:'work',work:true};
-  else if(st.waiting?.[id])out[id]={at:'wait',slot:k++,bubble:'ask',work:false};
+  else if(st.waiting?.[id])out[id]={at:'desk',bubble:'ask',work:false};
   else{const w=!!st.working?.includes(id);out[id]={at:'desk',bubble:w?'work':'',work:w};}}
  return out;}
 const COLOR={찬성:'#e0484f',반대:'#4a86e8',중립:'#8b8b8b',none:'#555'};

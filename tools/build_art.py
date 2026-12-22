@@ -153,6 +153,26 @@ def people():
     return dict(k=K, poses=info, skin=skin, ref={w: hexc(c[0]) for w, c in WEAR.items()})
 
 
+# 원본 첫 칸에서 귀 아래부터 턱을 지나 볼까지의 선. 칸마다 머리가 조금씩 왼쪽으로 밀려 있음
+JAW = [(-60, 440), (188, 462), (212, 508), (252, 534), (298, 549), (328, 549), (350, 530), (371, 494), (384, 440), (520, 440), (520, -60), (-60, -60)]
+SHIFT = [0, -17, -31, -43, -54, -68]
+CHIN = [(299, 362), (284, 342), (268, 326), (90, 124), (82, 131), (74, 124)]   # 뒷모습에서 턱이 보이는 가로 범위
+
+
+def jaw(c, i):
+    """목과 어깨를 지움. 앞모습은 턱선을 따라, 뒷모습은 목덜미에서 자르고 옆으로 보이는 턱은 남김"""
+    z = 1.0435; h, w = c.shape[:2]; im = Image.new("L", (w, h)); d = ImageDraw.Draw(im); base = 0 if i < 6 else h / z
+    if i < 6:
+        d.polygon([((x + SHIFT[i]) * z, y * z) for x, y in JAW], fill=255)
+    else:
+        a, b = CHIN[i - 6]; d.rectangle((0, 0, w, (1109 - base) * z), fill=255); d.rectangle((a * z, 0, b * z, (1134 - base) * z), fill=255)
+    r, g, b = c[..., 0], c[..., 1], c[..., 2]
+    hair = (c[..., 3] > 60) & (r > 78) & (r < 205) & (r - b > 38) & (g > 48) & (g < 160); hair = nd.binary_opening(hair, iterations=3)
+    l, _ = nd.label(hair); hair &= (np.bincount(l.ravel()) > 900)[l]
+    c[..., 3] *= np.maximum(np.asarray(im) / 255., nd.binary_dilation(hair, iterations=6)); c[c[..., 3] == 0] = 0
+    return c
+
+
 def heads():
     """머리 6종 앞·뒤. 목과 어깨는 몸 그림 뒤에 숨고, 긴 머리는 따로 떼어 몸 앞에 다시 얹음"""
     a = key(Image.open(SRC / "hair.png")); h, w = a.shape[:2]
@@ -161,7 +181,7 @@ def heads():
         c = a[(i // 6) * ch:(i // 6 + 1) * ch, (i % 6) * cw:(i % 6 + 1) * cw].copy()
         l, n = nd.label(c[..., 3] > 60); big = np.bincount(l.ravel())[1:].argmax() + 1
         c[nd.binary_dilation(l == big, iterations=2) == 0] = 0
-        out.append(c)
+        out.append(jaw(c, i))
     cells = []; pos = []
     for i, c in enumerate(out):
         if 6 <= i < 9:
@@ -169,9 +189,9 @@ def heads():
         c = small(c, k * 2); r, g, b = c[..., 0], c[..., 1], c[..., 2]
         hair = (c[..., 3] > 60) & (r > 78) & (r < 205) & (r - b > 38) & (g > 48) & (g < 160)
         hair = nd.binary_opening(hair) | hair & nd.binary_dilation(nd.binary_opening(hair, iterations=2), iterations=2)
-        skin = skinish(c); al = c[..., 3] > 60; ys, xs = np.nonzero(al); yy = np.arange(c.shape[0])[:, None]
-        top = ys.min(); cut = top + (118 if i < 6 else 108)   # 턱 바로 아래
-        c[(yy > cut) & ~nd.binary_dilation(hair, iterations=2)] = 0
+        hair |= nd.binary_dilation(hair, iterations=2) & (r < 150) & (g < 90) & (c[..., 3] > 60)   # 머리칼 안의 선도 머리색을 따라감
+        skin = skinish(c); al = c[..., 3] > 60; ys, xs = np.nonzero(al)
+        top = ys.min()
         face = xs[(ys > top + 40) & (ys < top + 90)]
         cells.append((c, hair, skin)); pos.append([round((face.min() + face.max()) / 2, 1), int(top)])
     hh, ww = cells[0][0].shape[:2]

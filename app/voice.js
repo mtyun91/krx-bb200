@@ -4,6 +4,11 @@
 // 읽기는 브라우저 음성(문장이 나오는 대로 바로) 또는 Gemini 음성(/ai/tts, 실패하면 브라우저 음성).
 const IDLE_MS=120000,SILENCE_MS=1300,phone=/Android|iPhone|iPad/i.test(navigator.userAgent);
 const plain=t=>String(t).replace(/https?:\/\/\S+/g,'').replace(/[•#*_<>{}\[\]"`★✓]/g,' ').replace(/(\d),(?=\d{3})/g,'$1').replace(/\s+/g,' ').trim();
+// 읽는 목소리. 직원의 성별에 맞는 것 가운데 자연스러운 것을 먼저, 직원 번호(n)마다 다른 것을 고름. 성별이 맞는 목소리가 없으면 fit:false
+const MAN=/injoon|hyunsu|bongjin|gookmin|minsu|eddy|reed|rocko|grandpa|(^|[^e])male|남/i;
+function pickVoice(voices,tone){const ko=voices.filter(v=>/^ko/i.test(v.lang)),good=a=>{const x=a.filter(v=>/natural|online|neural|google/i.test(v.name));return x.length?x:a;};if(!tone)return {voice:good(ko)[0],fit:true};
+ const same=good(ko.filter(v=>MAN.test(v.name)===!!tone.man));return same.length?{voice:same[(tone.n||0)%same.length],fit:true}:{voice:good(ko)[0],fit:false};}
+root.PartisanVoicePick=pickVoice;if('speechSynthesis' in root)speechSynthesis.getVoices();   // 처음 부를 때는 비어 있어 미리 불러 둠
 class VoiceTalk{
  // h: {state(s), partial(text), heard(text), stop(), stt(b64,mime):Promise<text>, tts:null|(text)=>Promise<{audio,mime,rate}>, canStt():bool, notify(text)}
  constructor(h){this.h=h;this.on=false;this.gen=0;this.noSR=false;this.queue=[];this.keep=null;}
@@ -49,7 +54,8 @@ class VoiceTalk{
   while(this.on&&token===this.talk&&this.queue.length){this.set('speak');const t=this.queue.shift();if(this.h.tts){const a=await this.fetch(t);if(token!==this.talk)return;if(a)await this.play(a,token);else{this.h.tts=null;await this.speak(t);}}else await this.speak(t);}
   if(token!==this.talk)return;this.talking=false;if(this.on&&this.ended&&!this.queue.length){this.idle=Date.now();this.listen();}}
  async fetch(t){try{return await this.h.tts(t);}catch(e){this.h.notify('Gemini 음성을 쓸 수 없어 기본 음성으로 읽습니다');return null;}}
- speak(t){return new Promise(res=>{if(!('speechSynthesis' in root)){res();return;}const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=this.h.tone?.rate||1.08;u.pitch=this.h.tone?.pitch||1;const ko=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang));const man=x=>/injoon|hyunsu|bongjin|gookmin|male|남/i.test(x.name)&&!/female/i.test(x.name),fit=this.h.tone?ko.filter(x=>man(x)===this.h.tone.man):[],v=(fit.length?fit:ko).find(x=>/natural|online|neural|google/i.test(x.name))||fit[0]||ko[0];if(v)u.voice=v;
+ speak(t){return new Promise(res=>{if(!('speechSynthesis' in root)){res();return;}const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';const tone=this.h.tone,{voice:v,fit}=pickVoice(speechSynthesis.getVoices(),tone);u.rate=tone?.rate||1.08;u.pitch=(tone?.pitch||1)*(!fit&&tone?.man?.55:1);if(v)u.voice=v;   // 남자 목소리가 없는 PC에서는 아주 낮춰 읽음
+
   const done=()=>{clearTimeout(w);this.finish=null;res();},w=setTimeout(done,4000+t.length*280);this.keep=u;this.finish=done;u.onend=u.onerror=done;speechSynthesis.speak(u);});}   // 브라우저가 끝났다고 알려 주지 않는 경우 대비
  play(r,token){return new Promise(res=>{const raw=atob(r.audio),n=raw.length,wav=/wav|mpeg|mp3|ogg|webm/.test(r.mime||''),b=new Uint8Array(n+(wav?0:44));for(let i=0;i<n;i++)b[i+(wav?0:44)]=raw.charCodeAt(i);
   if(!wav){const v=new DataView(b.buffer),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0))),rate=r.rate||24000;w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n,true);}

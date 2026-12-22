@@ -13,13 +13,16 @@ function who(text,team){
   const near=team.map(m=>{const head=w.slice(0,m.name.length),tail=w.slice(m.name.length);return {id:m.id,ok:m.name.length>1&&head.length===m.name.length&&(tail?new RegExp(`^${CALL}{1,2}님?$`).test(tail):spaced),d:far(head,m.name)};}).filter(x=>x.ok&&x.d===1);if(near.length===1)return {id:near[0].id,rest:rest(spaced)};
   const t=TITLE[w.replace(/(님|야|씨)$/,'')];if(t)return {id:t,rest:rest(false)};}
  return {id:'',rest:String(text).trim()};}
-const LETTER=[['엘지','lg'],['에스케이','sk'],['케이티','kt'],['씨제이','cj'],['지에스','gs'],['네이버','naver'],['포스코','posco'],['에이치디','hd']];
-const flat=s=>{s=String(s).toLowerCase().replace(/[\s&·.,!?]/g,'');for(const [a,b] of LETTER)s=s.replaceAll(a,b);return s;};
+// 말로 부른 이름은 글자가 달라도 소리가 같으면 같은 종목. 삼성E&A = 삼성 이앤에이 = 삼성 이엔에이 = 삼성 ENA
+const NAME={a:'에이',b:'비',c:'씨',d:'디',e:'이',f:'에프',g:'지',h:'에이치',i:'아이',j:'제이',k:'케이',l:'엘',m:'엠',n:'엔',o:'오',p:'피',q:'큐',r:'알',s:'에스',t:'티',u:'유',v:'브이',w:'더블유',x:'엑스',y:'와이',z:'제트'};
+const SAME=[[/naver/g,'네이버'],[/posco/g,'포스코'],[/s-?oil/g,'에쓰오일'],[/삼성(엔지니어링|이에나|이애나|에나)/g,'삼성e&a'],[/(?:\band\b|&)/g,'n']],SAY=[[/앤드|엔드|앤/g,'엔'],[/에취|에이취/g,'에이치'],[/에쓰/g,'에스'],[/쥐/g,'지'],[/애이/g,'에이']];
+const flat=s=>String(s).toLowerCase().replace(/[\s·.,!?&-]/g,'');
+function sound(s){s=String(s).toLowerCase().replace(/삼성\s+(?=엔지니어링|이에나|이애나|에나)/g,'삼성');for(const [a,b] of SAME)s=s.replace(a,b);s=s.replace(/[\s·.,!?-]/g,'').replace(/[a-z]/g,c=>NAME[c]);for(const [a,b] of SAY)s=s.replace(a,b);return s;}
 const JOSA=/^(은|는|이|가|을|를|의|도|에|로|으로|이랑|랑|하고|와|과|만|에서|부터|요|야|이야|차트|회의|주가|종목|뉴스)*$/;
 // 말 속의 종목. 짧은 이름은 낱말이 맞을 때만, 긴 이름이 먼저
 function stock(text,items){const code=String(text).match(/(?:^|\s)(\d{6})(?=\D|$)/)?.[1];if(code&&items.some(x=>x.code===code))return code;
- const all=flat(text),words=String(text).split(/\s+/).map(flat);let best=null,len=1;
- for(const x of items){const n=flat(x.name);if(n.length<=len)continue;if(words.some(w=>w.startsWith(n)&&JOSA.test(w.slice(n.length)))||n.length>=4&&all.includes(n)){best=x.code;len=n.length;}}
+ const all=sound(text),words=String(text).split(/\s+/).map(sound);let best=null,len=1;
+ for(const x of items){const size=flat(x.name).length;if(size<=len)continue;const n=sound(x.name);if(words.some(w=>w.startsWith(n)&&JOSA.test(w.slice(n.length)))||(size>=4||x.name.includes('&'))&&all.includes(n)){best=x.code;len=size;}}
  return best;}
 // 바로 할 수 있는 일. 나머지는 ask(직원이 답함)
 function intent(text,has=false){const t=String(text).replace(/\s+/g,' ').trim(),off=/(멈|중단|그만|꺼|끄|끝내)/.test(t),asks=/(결과|기록|어땠|어떻게|어때|왜|언제|했어|했나|할까|될까|\?)/.test(t);
@@ -36,5 +39,5 @@ function intent(text,has=false){const t=String(text).replace(/\s+/g,' ').trim(),
  if(!has&&/(찾은|포착|새로 찾|종목.{0,4}찾|찾아)/.test(t))return 'found';
  if(!has&&/(보고해|보고 좀|보고 해|현황|지금 뭐|뭐 ?하고|뭐 ?해)/.test(t))return 'report';
  return 'ask';}
-return {who,stock,intent};
+return {who,stock,intent,sound};
 });
