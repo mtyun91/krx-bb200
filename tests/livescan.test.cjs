@@ -14,7 +14,7 @@ const {fixtures}=require('./engine.test.cjs'),E=require('../app/engine.js'),L=re
  const mock=http.createServer(async(q,r)=>{r.setHeader('Access-Control-Allow-Origin','*');r.setHeader('Access-Control-Allow-Headers','*');if(q.method==='OPTIONS'){r.writeHead(204);return r.end();}
   let raw='';for await(const x of q)raw+=x;const b=raw?JSON.parse(raw):{},json=(x,s=200)=>{r.writeHead(s,{'Content-Type':'application/json'});r.end(JSON.stringify(x));};
   switch(q.url){
-  case '/health':return json({ok:true,demo:false});case '/update/check':return json({state:'latest',version:'t'});
+  case '/health':return json({ok:true,demo:false});case '/settings/sync':return json({off:true});case '/update/check':return json({state:'latest',version:'t'});
   case '/rt/stream':r.writeHead(200,{'Content-Type':'text/event-stream'});r.write('data: {"type":"status","connected":true}\n\n');streams.push(r);return;
   case '/rt/subscribe':subs.push(b);return json({ok:true,subscribed:1});
   case '/krx/master':return json({items:[['111111','포착 종목','코스피'],['222222','근접<b>종목','코스닥'],['555555','오류 종목','코스피'],['444444','상장지수','ETF'],...Array.from({length:12},(_,i)=>[String(700001+i),'거래 없는 '+i,'코스피'])]});

@@ -12,6 +12,7 @@ function layout(W){const step=Math.max(19,Math.min(46,W*.54/5)),x0=Math.max(11,s
 // 지금 상태 → 직원마다 있을 곳과 말풍선. st: {meeting:{busy:[],said:{}}|null, phase:''|'scan'|'grade', waiting:{id:n}}
 function plan(st){const out={};let k=0;for(const id of IDS){const m=st.meeting;
   if(m)out[id]={at:'seat',bubble:m.busy.includes(id)?'work':id in m.said?m.said[id]||'none':'',work:m.busy.includes(id)};
+  else if(id==='scout'&&st.waiting?.scout)out[id]={at:'wait',slot:k++,bubble:'ask',work:false};
   else if(st.phase==='scan'&&id==='scout')out[id]={at:'desk',bubble:'work',work:true};
   else if(st.phase==='grade'&&id==='lead')out[id]={at:'board',bubble:'work',work:true};
   else if(st.waiting?.[id])out[id]={at:'wait',slot:k++,bubble:'ask',work:false};
@@ -48,12 +49,12 @@ function create(h){
    {y:62,f:()=>{const s=Math.min(26,Math.round(L.W*.055)+12);box(L.table-s,52,s*2,8,'#57402b');box(L.table-s,60,s*2,3,'#3a2b1e');box(L.table-s+2,63,2,3,'#241b13');box(L.table+s-4,63,2,3,'#241b13');}},{y:55,f:()=>deskAt({x:L.boss,y:58},false,true)}];
   order.sort((a,b)=>a.y-b.y).forEach(o=>o.f());IDS.forEach(bubble);
   g.setTransform(dpr,0,0,dpr,0,0);g.font='10px "Nanum Gothic Coding",Consolas,monospace';g.textAlign='center';g.fillStyle='#a9a9a9';
-  for(const m of h.team){const w=who[m.id];g.fillText([...h.name(m)].slice(0,4).join(''),Math.round(w.x)*scale,w.y>70?(Math.round(w.y)+1)*scale+9:(Math.round(w.y)-15)*scale-1);}g.fillText('대표',L.boss*scale,51*scale);}
+  for(const m of h.team){const w=who[m.id];g.fillText([...h.name(m)].slice(0,4).join(''),Math.round(w.x)*scale,w.y>70?(Math.round(w.y)+1)*scale+9:(Math.round(w.y)-15)*scale-1);}g.fillText('대표이사',L.boss*scale,51*scale);}
  function loop(t){raf=0;if(!seen||document.hidden||!cv.clientWidth)return;if(t-last>=80){last=t;frame++;if(size()){step();draw();}}if(!still.matches)raf=requestAnimationFrame(loop);}
  const go=()=>{if(!raf&&seen&&!document.hidden)raf=requestAnimationFrame(loop);};
  new IntersectionObserver(e=>{seen=e.at(-1).isIntersecting;go();}).observe(cv);document.addEventListener('visibilitychange',go);addEventListener('resize',()=>{last=0;go();});
  const hit=e=>{if(!L)return null;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/scale,y=(e.clientY-r.top)/scale;return IDS.map(id=>({id,d:Math.abs(who[id].x-x)+Math.abs(who[id].y-9-y)/1.5})).filter(o=>o.d<11).sort((a,b)=>a.d-b.d)[0]?.id||null;};
- cv.addEventListener('click',e=>{const id=hit(e);if(id)h.open(id);});cv.addEventListener('mousemove',e=>{cv.style.cursor=hit(e)?'pointer':'';});
+ cv.addEventListener('click',e=>{const id=hit(e);if(id)h.open(id);else if(L){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/scale,y=(e.clientY-r.top)/scale;if(Math.abs(x-L.table)<28&&y>50&&y<68)h.table();}});cv.addEventListener('mousemove',e=>{cv.style.cursor=hit(e)?'pointer':'';});
  cv.look=()=>L?Object.fromEntries(IDS.map(id=>[id,{x:who[id].x*scale,y:(who[id].y-7)*scale,at:goal[id].at,bubble:goal[id].bubble,still:!who[id].path.length&&who[id].to===key(id)}])):null;   // 시험에서 자리를 확인
  return {set(s){st={...st,...s};goal=plan(st);last=0;go();}};
 }

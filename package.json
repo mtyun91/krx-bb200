@@ -14,6 +14,7 @@
     "test:desk": "node tests/desk.test.cjs",
     "test:staff": "node tests/staff.test.cjs",
     "test:duty": "node tests/duty.test.cjs",
+    "test:sync": "node tests/sync.test.cjs",
     "test:livescan": "node tests/livescan.test.cjs",
     "test:bridge": "python3 tests/bridge.test.py",
     "test:update": "python3 tests/update.test.py"

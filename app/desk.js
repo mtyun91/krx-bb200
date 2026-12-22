@@ -87,7 +87,7 @@ function PartisanDesk(h){
  document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='alertBtn')openAlerts();else if(b.dataset.alertDel){alerts=alerts.filter(a=>a.id!==b.dataset.alertDel);write(ALERT_KEY,alerts);paintAlerts();h.changed();}else if(b.dataset.hist!=null)loadHist(b.dataset.hist);});
  setInterval(()=>{const c=h.selected();if(!c||document.hidden||!h.connected()||h.page()!=='workspace'||!h.open())return;load(info,'/krx/info',c,30000);if(tab==='info')load(flow,'/krx/flow',c,FLOW);},5000);
  paintPnl();paintHist();paintAlerts();
- return {select:()=>{select();paintAlerts();},show,paint:paintFlags,tick,notice,orders,reset,facts,status,alerts:()=>alerts,loadPnl};
+ return {select:()=>{select();paintAlerts();},show,paint:paintFlags,tick,notice,orders,reset,facts,status,alerts:()=>alerts,reloadAlerts(){alerts=cleanAlerts(read(ALERT_KEY,[]));paintAlerts();h.changed();},loadPnl};
 }
 PartisanDesk.fillDiff=fillDiff;PartisanDesk.cleanAlerts=cleanAlerts;root.PartisanDesk=PartisanDesk;
 if(typeof module!=='undefined')module.exports=PartisanDesk;

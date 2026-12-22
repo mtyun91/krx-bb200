@@ -29,7 +29,7 @@ console.log('INDICATORS PASS');
  const mock=http.createServer(async(q,r)=>{r.setHeader('Access-Control-Allow-Origin','*');r.setHeader('Access-Control-Allow-Headers','*');if(q.method==='OPTIONS'){r.writeHead(204);return r.end();}
   let raw='';for await(const c of q)raw+=c;const b=raw?JSON.parse(raw):{},json=(x,s=200)=>{r.writeHead(s,{'Content-Type':'application/json'});r.end(JSON.stringify(x));};assert.equal(q.headers['x-bridge-token'],'MOCK');
   switch(q.url){
-  case '/update/check':return json({state:'latest',version:'t'});case '/health':return json({ok:true,demo:false,ai:true,gemini:true,askStream:true});
+  case '/settings/sync':return json({off:true});case '/update/check':return json({state:'latest',version:'t'});case '/health':return json({ok:true,demo:false,ai:true,gemini:true,askStream:true});
   case '/rt/stream':opened++;r.writeHead(200,{'Content-Type':'text/event-stream'});r.write('data: {"type":"status","connected":true,"msg":"가상"}\n\n');streams.push(r);return;
   case '/rt/subscribe':subs.push(b);return json({ok:true,subscribed:b.codes.length});
   case '/krx/master':return json({items:[['111111','가상 알파','코스피'],['222222','가상 베타','코스닥']]});
