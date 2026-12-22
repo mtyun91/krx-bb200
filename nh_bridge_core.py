@@ -2995,6 +2995,7 @@ class Duty(threading.Thread):
         super().__init__(daemon=True)
         self.wake = threading.Event()
         self.status, self.key = "", ""
+        self.phase, self.work, self.todo, self.total = "", None, None, 0   # 사무실 화면용: 지금 하는 일
 
     def begin(self, key, cfg):
         self.key, self.set = key, (cfg["minValue"], cfg["provider"])
@@ -3006,7 +3007,7 @@ class Duty(threading.Thread):
             try:
                 wait = self.step(datetime.now(KST))
             except Exception as err:   # 근무가 멈춰도 중계기는 계속 돌아야 함
-                self.status, wait = f"멈춤 · {err}", 300
+                self.status, wait, self.phase, self.work = f"멈춤 · {err}", 300, "", None
                 print(f"[{time.strftime('%H:%M:%S')}] 상시 근무 오류: {type(err).__name__}: {err}")
             self.wake.wait(wait)
             self.wake.clear()
@@ -3020,6 +3021,12 @@ class Duty(threading.Thread):
 
     def step(self, now):
         """한 가지 일만 하고, 다음 일까지 쉴 시간(초)을 돌려줌"""
+        wait = self._step(now)
+        if wait >= 30:   # 쉬는 중
+            self.phase = ""
+        return wait
+
+    def _step(self, now):
         with _staff_lock:
             d = _staff_read()
             cfg, meetings = {**DUTY_DEFAULT, **(d.get("duty") or {})}, list(d["meetings"])
@@ -3036,7 +3043,7 @@ class Duty(threading.Thread):
         if key != self.key or self.set != (cfg["minValue"], cfg["provider"]):
             self.begin(key, cfg)
         if self.todo is None:
-            self.status = "채점"
+            self.status, self.phase = "채점", "grade"
             try:
                 staff_settle()
             except Exception as err:   # 채점은 직원 메뉴를 열 때도 다시 함
@@ -3062,6 +3069,7 @@ class Duty(threading.Thread):
 
     def scan(self, cfg):
         code, name = self.todo[0]
+        self.phase = "scan"
         self.status = f"조건검색 {self.total - len(self.todo):,} / {self.total:,}"
         try:
             bars = self.load(code)
@@ -3096,7 +3104,7 @@ class Duty(threading.Thread):
             self.finish(f"포착 {len(self.hits)} · 회의 {used}" + (f" · 조회 실패 {self.missed}" if self.missed else ""))
             return 60
         _, code, name = left[0]
-        self.status = f"회의 중 · {name}"
+        self.status, self.phase, self.work = f"회의 중 · {name}", "meet", {"name": name, "who": "", "said": {}}
         try:
             rec = staff_meet(self, cfg, meetings, code, name)
         except DutyStop:
@@ -3109,6 +3117,8 @@ class Duty(threading.Thread):
                 return 60
             self.status = f"다시 시도 대기 · {_staff_text(err, 80)}"
             return 600
+        finally:
+            self.work = None
         self.ai_fails = 0
         staff_add(rec)
         return 5
@@ -3154,6 +3164,7 @@ def staff_meet(duty, cfg, meetings, code, name):
         notes = [n for n in d["notes"] if n["on"] and n["who"] == who][:12]
         if notes:
             data = {**data, "업무수첩": {"대표지시": [n["text"] for n in notes if n["kind"] == "boss"], "교훈": [n["text"] for n in notes if n["kind"] != "boss"]}}
+        duty.work = {"name": name, "who": who, "said": {o["who"]: o["stance"] for o in items}}
         try:
             r = ai_ask("staff_" + who, data, "", cfg["provider"], "", "")
             items.append({"who": who, **staff_parse(r["text"]), "model": r["model"], "notes": [n["id"] for n in notes]})
@@ -3192,10 +3203,12 @@ def staff_duty(req):
             d["duty"] = duty
             _staff_write(d)
         n = len(d["meetings"])
+    on, left = duty["on"], len(DUTY.todo or [])
     if "on" in req:
         DUTY.status = "시작"
         DUTY.wake.set()
-    return {"duty": {**{k: duty[k] for k in ("on", "limit", "provider", "minValue", "last")}, "status": DUTY.status if duty["on"] else "", "count": n}}
+    return {"duty": {**{k: duty[k] for k in ("on", "limit", "provider", "minValue", "last")}, "status": DUTY.status if on else "", "phase": DUTY.phase if on else "", "work": DUTY.work if on else None,
+                     "progress": round(1 - left / DUTY.total, 3) if DUTY.total else 0, "count": n}}
 
 
 def main():

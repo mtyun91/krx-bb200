@@ -240,7 +240,8 @@ B.quote_info = lambda c: {"flags": [], "cap": 1e12, "sector": "가상", "per": 1
 B.quote_flow = lambda c: boom(RuntimeError("x"))(0)
 for k in [k for k in dir(B) if k.startswith("trade_") and callable(getattr(B, k))]:
     setattr(B, k, lambda *a, _k=k, **kw: orders.append(_k))
-B.ai_ask = lambda purpose, facts, q, provider, key, model: (asks.append((purpose, facts)), {"text": "의견: 찬성 · 확신 4\n글", "model": "m"})[1]
+work = []
+B.ai_ask = lambda purpose, facts, q, provider, key, model: (asks.append((purpose, facts)), work.append(B.DUTY.work), {"text": "의견: 찬성 · 확신 4\n글", "model": "m"})[2]
 duty = B.Duty()
 assert duty.step(D0) == 30 and not loads, "켜기 전에는 아무것도 하지 않음"
 B.duty_ai = lambda p: False
@@ -255,8 +256,16 @@ assert B._staff_read()["duty"]["signal"] == {"brkLook": 30.0}
 B.staff_note({"op": "boss", "who": "chart", "text": "지시"})
 assert duty.step(at(KEY + " 10:00")) == 30 and not loads and duty.status == "장 마감 뒤 시작", "장중에는 조회하지 않음"
 B._staff_write({**B._staff_read(), "duty": {**B._staff_read()["duty"], "limit": 1}})
+real_duty, B.DUTY, seen_work = B.DUTY, duty, set()
 for _ in range(20):
     duty.step(D0)
+    x = B.staff_duty({})["duty"]
+    seen_work.add(x["phase"])
+    assert 0 <= x["progress"] <= 1
+# 사무실 화면: 실제로 하는 일만 알림
+assert seen_work == {"scan", "meet", ""} and duty.work is None
+assert [(w["who"], w["said"]) for w in work][1] == ("flow", {"scout": "찬성", "chart": "찬성"}) and len(work[3]["said"]) == 4
+B.DUTY = real_duty
 got = B.staff_list()["items"]
 assert loads.count("000006") == 2 and "000005" not in loads and loads.count("000003") == 1
 assert len(got) == 1 and got[0]["auto"] == KEY and got[0]["code"] == "000001" and [o["stance"] for o in got[0]["items"]] == ["찬성"] * 5

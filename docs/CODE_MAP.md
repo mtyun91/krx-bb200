@@ -184,24 +184,42 @@
 
 ## app/staff.js
 
-102줄
+106줄
 
-- `sprite`: 16
+- `pixels`: 16
 - `parse`: 21
 - `score`: 25
 - `lessons`: 30
 - `create`: 31
 - `targets`: 42
-- `paintDuty`: 43
-- `dutySet`: 45
-- `dutyPoll`: 46
-- `render`: 47
-- `card`: 59
-- `note`: 62
-- `review`: 63
-- `settle`: 67
-- `load`: 68
-- `run`: 69
+- `openCard`: 44
+- `paintOffice`: 45
+- `paintDuty`: 47
+- `dutySet`: 49
+- `dutyPoll`: 50
+- `render`: 51
+- `card`: 63
+- `note`: 66
+- `review`: 67
+- `settle`: 71
+- `load`: 72
+- `run`: 73
+
+## app/office.js
+
+61줄
+
+- `layout`: 7
+- `plan`: 13
+- `create`: 22
+- `size`: 26
+- `route`: 30
+- `step`: 31
+- `person`: 38
+- `deskAt`: 40
+- `bubble`: 42
+- `draw`: 44
+- `loop`: 52
 
 ## app/terminal.js
 
@@ -275,12 +293,12 @@
 
 ## app/style.css
 
-178줄
+179줄
 
 
 ## nh_bridge_core.py
 
-3,246줄
+3,259줄
 
 - `_load_token`: 40
 - `origin_allowed`: 73
@@ -431,18 +449,19 @@
 - `DutyStop`: 2989
 - `Duty`: 2993
 - `__init__`: 2994
-- `begin`: 2999
-- `run`: 3004
-- `finish`: 3014
-- `step`: 3021
-- `load`: 3051
-- `scan`: 3063
-- `meet`: 3091
-- `staff_meet`: 3117
-- `get`: 3125
-- `ask`: 3149
-- `staff_duty`: 3175
-- `main`: 3201
+- `begin`: 3000
+- `run`: 3005
+- `finish`: 3015
+- `step`: 3022
+- `_step`: 3029
+- `load`: 3058
+- `scan`: 3070
+- `meet`: 3099
+- `staff_meet`: 3127
+- `get`: 3135
+- `ask`: 3159
+- `staff_duty`: 3186
+- `main`: 3214
 
 ## 이전 버전
 

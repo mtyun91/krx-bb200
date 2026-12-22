@@ -13,10 +13,10 @@ const STANCE=['찬성','중립','반대'];
 const BODY=['....hhhh....','...hhhhhh...','..hhhhhhhh..','..hssssssh..','..ssesseSs..'.toLowerCase(),'..ssssssss..','...ssssss...','..tttttttt..','.tttttttttt.','.sttttttttS.'.toLowerCase(),'.sttttttttS.'.toLowerCase(),'...dddddd...','...dd..dd...','...dd..dd...'];
 const MARK={cap:[[1,'...xxxxxx...'],[2,'..xxxxxxxxx.']],glasses:[[4,'..xexxxxex..']],headset:[[3,'.x........x.'],[4,'.x........x.'],[5,'.x......xx..']],tie:[[7,'.....xx.....'],[8,'.....xx.....'],[9,'.....xx.....']],suit:[[7,'....wxxw....'],[8,'.....xx.....']]};
 const MARKC={cap:'#46a37f',glasses:'#9fc3ee',headset:'#d6d6d6',tie:'#e8c35a',suit:'#c8323c'};
-function sprite(m){const g=BODY.map(r=>[...r]);for(const [y,row] of MARK[m.mark])[...row].forEach((c,x)=>{if(c!=='.')g[y][x]=c;});
- const color={h:m.hair,s:'#e8b98f',e:'#1b1b1b',t:m.top,d:'#2c2f36',x:MARKC[m.mark],w:'#ffffff'};let out='';
- g.forEach((r,y)=>r.forEach((c,x)=>{if(color[c])out+=`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${color[c]}"/>`;}));
- return `<svg class="sprite" viewBox="0 0 12 14" shape-rendering="crispEdges" aria-hidden="true">${out}</svg>`;}
+function pixels(m){const g=BODY.map(r=>[...r]);for(const [y,row] of MARK[m.mark])[...row].forEach((c,x)=>{if(c!=='.')g[y][x]=c;});
+ const color={h:m.hair,s:'#e8b98f',e:'#1b1b1b',t:m.top,d:'#2c2f36',x:MARKC[m.mark],w:'#ffffff'},out=[];
+ g.forEach((r,y)=>r.forEach((c,x)=>{if(color[c])out.push([x,y,color[c]]);}));return out;}
+const sprite=m=>`<svg class="sprite" viewBox="0 0 12 14" shape-rendering="crispEdges" aria-hidden="true">${pixels(m).map(([x,y,c])=>`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${c}"/>`).join('')}</svg>`;
 // 첫 줄 "의견: 찬성 · 확신 3" 을 읽음. 형식이 다르면 의견 없음으로 둠(짐작하지 않음)
 function parse(text){const s=String(text||'').trim(),m=/^[\s*#]*의견\s*[:：]\s*\**\s*(찬성|중립|반대)\**(?:[^\n]*?확신\s*[:：]?\s*([1-5])(?!\d))?[^\n]*\n?/.exec(s);return m?{stance:m[1],conf:m[2]?+m[2]:null,text:s.slice(m[0].length).trim()}:{stance:'',conf:null,text:s};}
 // 성적: 찬성은 코스피보다 나았으면, 반대는 못했으면 맞음. 중립은 채점하지 않음. 같은 종목·같은 기준일은 첫 회의만
@@ -40,14 +40,18 @@ function create(h){
  const waiting=id=>notes.filter(n=>!n.on&&(!id||n.who===id)),book=id=>notes.filter(n=>n.on&&n.who===id).slice(0,12);
  const line=s=>!s.n?(s.wait?`채점 전 ${s.wait}건`:'채점 없음'):s.enough?`적중 ${Math.round(s.hit/s.n*100)}% · ${s.n}건`:`${s.n}건 중 ${s.hit}건 맞음`;
  function targets(){const seen=new Set(),g=[];for(const [label,codes] of h.targets()){const c=codes.filter(x=>/^[0-9A-Z]{6}$/.test(x||'')&&!seen.has(x));c.forEach(x=>seen.add(x));if(c.length)g.push([label,c]);}return g;}
- function paintDuty(){const d=duty;$('dutyBtn').textContent=d?.on?'상시 근무 끄기':'상시 근무 켜기';$('dutyBtn').classList.toggle('primary',!d?.on);$('dutyBtn').disabled=!d||dutyBusy;$('dutyLimit').disabled=!d||dutyBusy;if(d?.on)$('dutyLimit').value=d.limit;
+ const office=PartisanOffice.create({canvas:$('staffOffice'),team:TEAM,pixels,name:nameOf,open:id=>openCard(id)});
+ function openCard(id){open=id;card();$('staffCard').showModal();}
+ function paintOffice(){const w=duty?.work,min=h.now().min;office.set({phase:live?'':duty?.phase||'',progress:duty?.progress||0,night:min<390||min>=1080,waiting:Object.fromEntries(TEAM.map(p=>[p.id,waiting(p.id).length])),
+  meeting:live?{busy:[...live.busy],said:Object.fromEntries(live.items.map(o=>[o.who,o.stance]))}:w?{busy:w.who?[w.who]:[],said:w.said||{}}:null});}
+ function paintDuty(){paintOffice();const d=duty;$('dutyBtn').textContent=d?.on?'상시 근무 끄기':'상시 근무 켜기';$('dutyBtn').classList.toggle('primary',!d?.on);$('dutyBtn').disabled=!d||dutyBusy;$('dutyLimit').disabled=!d||dutyBusy;if(d?.on)$('dutyLimit').value=d.limit;
   $('dutyState').textContent=!d?'':[d.on?d.status||'이번 근무 끝':'꺼짐',d.last,d.on?`거래대금 ${d.minValue}억 이상`:'',d.on&&d.provider==='claude'?'Claude 요금 발생':''].filter(Boolean).join(' · ');}
  async function dutySet(on){if(dutyBusy)return;const limit=+$('dutyLimit').value;dutyBusy=true;paintDuty();try{duty=(await h.request('/staff/duty',on?{on,limit,...await h.setup()}:{on})).duty;}catch(e){h.notify(e.message);}dutyBusy=false;paintDuty();}
- async function dutyPoll(){if(dutyBusy||!h.connected())return;try{const d=(await h.request('/staff/duty',{})).duty;if(dutyBusy)return;duty=d;paintDuty();if(loaded&&!live&&known>=0&&d.count!==known){known=d.count;take(await h.request('/staff/list',{}));render();}known=d.count;}catch(_){duty=null;paintDuty();}}
+ async function dutyPoll(){if(dutyBusy||!h.connected())return;try{const d=(await h.request('/staff/duty',{})).duty;if(dutyBusy)return;duty=d;render();if(loaded&&!live&&known>=0&&d.count!==known){known=d.count;take(await h.request('/staff/list',{}));render();}known=d.count;}catch(_){duty=null;paintDuty();}}
  function render(){if($('staffPage').hidden)return;paintDuty();
   const m=live||list.find(x=>x.id===shown)||list[0],last=id=>live?.items.find(x=>x.who===id)||null;
-  $('staffTeam').innerHTML=TEAM.map(p=>{const o=last(p.id),busy=live?.busy.has(p.id),st=busy?'분석 중':o?.error?'답 없음':o?`의견 냄`:live?'차례 기다림':'대기';
-   const w=waiting(p.id).length;return `<button class="staff-card ${busy?'busy':''}" data-staff-card="${p.id}">${sprite(p)}<div><b>${esc(nameOf(p))}</b><span>${p.role}</span><small>${line(score(list,p.id))}</small><i>${st}</i></div>${o?.stance?pill(o.stance):w?`<em class="stance new">교훈 ${w}</em>`:''}</button>`;}).join('');
+  $('staffTeam').innerHTML=TEAM.map(p=>{const o=last(p.id),busy=live?live.busy.has(p.id):duty?.work?.who===p.id,st=busy?'분석 중':o?.error?'답 없음':o?`의견 냄`:live?'차례 기다림':'대기';
+   const w=waiting(p.id).length;return `<button class="staff-card ${busy?'busy':''}" data-staff-card="${p.id}"><div><b>${esc(nameOf(p))}</b><span>${p.role}</span><small>${line(score(list,p.id))}</small><i>${st}</i></div>${o?.stance?pill(o.stance):w?`<em class="stance new">교훈 ${w}</em>`:''}</button>`;}).join('');
   const sel=$('staffStock'),old=sel.value,opts=targets().map(([l,c])=>`<optgroup label="${l}">${c.map(x=>`<option value="${esc(x)}">${esc(h.name(x))}</option>`).join('')}</optgroup>`).join('')||'<option value="">종목 없음</option>';
   if(sel.dataset.html!==opts){sel.innerHTML=opts;sel.dataset.html=opts;if([...sel.options].some(o=>o.value===old))sel.value=old;}sel.disabled=!!live;
   $('staffRun').hidden=!!live;$('staffStop').hidden=!live;$('staffStop').disabled=stop;$('staffRun').disabled=!sel.value||used()>=cfg.limit;$('staffLimit').value=cfg.limit;$('staffUsed').textContent=`오늘 ${used()} / ${cfg.limit}회`;
@@ -87,16 +91,16 @@ function create(h){
   }catch(e){h.notify('회의를 진행하지 못했습니다 · '+e.message);}
   finally{live=null;stop=false;render();}}
  $('dutyBtn').addEventListener('click',()=>dutySet(!duty?.on));$('dutyLimit').addEventListener('change',()=>{if(duty?.on)dutySet(true);});
- setInterval(()=>{if(!$('staffPage').hidden&&!document.hidden)dutyPoll();},15000);
+ let beat=0;setInterval(()=>{if(!$('staffPage').hidden&&!document.hidden&&(++beat%3===0||duty?.phase))dutyPoll();},5000);
  $('staffRun').addEventListener('click',run);$('staffStop').addEventListener('click',()=>{stop=true;render();});
  $('staffStock').addEventListener('change',render);$('staffLimit').addEventListener('change',e=>{cfg.limit=+e.target.value;saveCfg();render();});
  $('staffLog').addEventListener('click',e=>{const b=e.target.closest('[data-staff-meet]');if(b&&!live){shown=b.dataset.staffMeet;render();}});
- $('staffTeam').addEventListener('click',e=>{const b=e.target.closest('[data-staff-card]');if(b){open=b.dataset.staffCard;card();$('staffCard').showModal();}});
+ $('staffTeam').addEventListener('click',e=>{const b=e.target.closest('[data-staff-card]');if(b)openCard(b.dataset.staffCard);});
  $('staffMeeting').addEventListener('click',e=>{const b=e.target.closest('[data-staff-review]');if(b)review(b.dataset.staffReview);});
  $('staffCard').addEventListener('click',async e=>{const d=e.target.closest('button')?.dataset;if(!d)return;if(d.noteOn)await note({op:'on',id:d.noteOn,text:$('staffCardBody').querySelector(`[data-note-text="${d.noteOn}"]`).value});else if(d.noteDel)await note({op:'delete',id:d.noteDel});else if(e.target.id==='staffBossAdd'&&await note({op:'boss',who:open,text:$('staffBoss').value}))$('staffBoss').value='';});
  $('staffNames').addEventListener('click',()=>{$('staffNameFields').innerHTML=TEAM.map(p=>`<label>${p.role}<input name="${p.id}" maxlength="10" value="${esc(nameOf(p))}"></label>`).join('');$('staffDialog').showModal();});
  $('staffForm').addEventListener('submit',e=>{e.preventDefault();for(const p of TEAM)cfg.names[p.id]=e.target.elements[p.id].value.trim()||p.name;saveCfg();$('staffDialog').close();render();});
  return {show(){render();if(!live)load().then(dutyPoll);},pick(code){render();const s=$('staffStock');if(!live&&[...s.options].some(o=>o.value===code))s.value=code;render();},reset(){list=[];notes=[];settled=0;duty=null;known=-1;loaded=false;shown='';error='';stop=true;}};
 }
-return {TEAM,STANCE,ENOUGH,parse,score,lessons,sprite,create};
+return {TEAM,STANCE,ENOUGH,parse,score,lessons,pixels,sprite,create};
 });
