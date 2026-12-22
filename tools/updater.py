@@ -8,10 +8,12 @@ import os
 import shutil
 import subprocess
 import threading
+import time
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 URL = "https://github.com/mtyun91/krx-bb200.git"
 LOCK = threading.Lock()
+seen = 0.0   # 마지막으로 GitHub 를 확인한 시각
 
 
 class UpdateError(RuntimeError):
@@ -44,6 +46,7 @@ def linked():
 
 
 def _fetch(ask):
+    global seen
     helper = [] if git("config", "credential.helper").stdout.strip() or os.name != "nt" else ["-c", "credential.helper=manager"]
     try:
         r = git(*helper, "fetch", "-q", "origin", "main", timeout=75 if ask else 40, ask=ask)
@@ -54,6 +57,7 @@ def _fetch(ask):
         if any(w in e for w in ("authentication", "could not read", "403", "not found", "credential", "terminal prompts")):
             raise UpdateError("GitHub 로그인이 필요합니다. PC에서 업데이트를 누르고 로그인 창에서 로그인하세요")
         raise UpdateError("GitHub 에 연결하지 못했습니다. 인터넷을 확인하세요")
+    seen = time.time()
 
 
 def _version(rev=None):
@@ -126,7 +130,9 @@ def apply(link=True, ask=True):
             mine = _edited()
             if mine:
                 raise UpdateError("이 PC에서 고친 파일이 있어 멈췄습니다: " + ", ".join(mine[:3]) + (f" 외 {len(mine) - 3}개" if len(mine) > 3 else ""))
-            _fetch(ask)
+            # 버튼에 새 버전이 이미 떠 있으면 방금 받아 둔 것이므로 다시 받지 않음
+            if time.time() - seen > 600 or git("rev-list", "--count", "HEAD..origin/main").stdout.strip() in ("", "0"):
+                _fetch(ask)
             if git("merge", "--ff-only", "-q", "origin/main").returncode:
                 raise UpdateError("이 PC에만 있는 커밋이 있거나 파일이 잠겨 있어 받지 못했습니다")
         after = _version()

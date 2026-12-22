@@ -249,7 +249,7 @@
 
 ## nh_bridge_core.py
 
-2,613줄
+2,619줄
 
 - `_load_token`: 40
 - `origin_allowed`: 73
@@ -374,11 +374,11 @@
 - `_ask_stream`: 2340
 - `send`: 2348
 - `do_POST`: 2367
-- `log_message`: 2532
-- `ExclusiveServer`: 2536
-- `server_bind`: 2541
-- `hidden_input`: 2548
-- `main`: 2569
+- `log_message`: 2538
+- `ExclusiveServer`: 2542
+- `server_bind`: 2547
+- `hidden_input`: 2554
+- `main`: 2575
 
 ## 이전 버전
 

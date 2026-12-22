@@ -2448,7 +2448,13 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(400, {"error": "facts 가 필요합니다"})
                 return self._json(200, ai_brief(facts, bool(req.get("force")), provider, key, model))
             if self.path in ("/update/check", "/update/apply"):
-                return self._json(200, update_check() if self.path == "/update/check" else update_apply())
+                if self.path == "/update/check":
+                    return self._json(200, update_check())
+                r = update_apply()
+                self._json(200, r)
+                if r["restart"] and r["managed"]:   # 답을 보낸 뒤 바로 끝내고 실행기가 새 코드로 다시 켬
+                    threading.Timer(0.3, os._exit, (75,)).start()
+                return
             if self.path in ("/krx/info", "/krx/flow", "/krx/trades"):
                 fn = {"/krx/info": quote_info, "/krx/flow": quote_flow, "/krx/trades": quote_trades}[self.path]
                 return self._json(200, fn(str(req.get("code", "")).strip()))
@@ -2578,14 +2584,14 @@ def main():
         print("환경변수 NH_APPKEY / NH_APPSECRET 를 먼저 설정하세요. (키 없이 화면만 보려면: python nh_bridge.py --demo)")
         sys.exit(1)
     server = None
-    for i in range(40 if os.environ.get("NH_LAUNCHER") else 1):   # 다시 켤 때는 이전 중계기의 포트가 풀리기를 최대 1분 기다림
+    for i in range(200 if os.environ.get("NH_LAUNCHER") else 1):   # 다시 켤 때는 이전 중계기의 포트가 풀리기를 최대 1분 기다림
         try:
             server = ExclusiveServer((HOST, PORT), Handler)
             break
         except OSError:
             if i == 0 and os.environ.get("NH_LAUNCHER"):
                 print(f"포트 {PORT}이(가) 비기를 기다립니다", flush=True)
-            time.sleep(1.5 if os.environ.get("NH_LAUNCHER") else 0)
+            time.sleep(0.3 if os.environ.get("NH_LAUNCHER") else 0)
     if server is None:
         print(f"포트 {PORT}을(를) 이미 다른 프로그램(이전 중계기 등)이 쓰고 있습니다. 그 창을 닫거나 Ctrl+C로 종료한 뒤 다시 실행하세요.")
         sys.exit(1)

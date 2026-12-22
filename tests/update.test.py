@@ -41,6 +41,28 @@ U.URL = T + "/none.git"; fails("GitHub"); assert not os.path.exists(z + "/.git")
 U.URL = remote; r = U.apply(); assert r["version"] == "1.4" and os.path.exists(z + "/new.py") and os.path.exists(z + "/krx_state.json") and not U._edited()
 assert "old zip" in U.git("stash", "show", "-p").stdout
 release("1.5"); assert U.apply()["version"] == "1.5"
+# 새 버전이 이미 확인돼 있으면 다시 받지 않고 바로 적용
+release("1.6"); assert U.check()["next"] == "1.6"; real, U._fetch = U._fetch, None; assert U.apply()["version"] == "1.6"; U._fetch = real
+
+# 창 없이 도는 실행기: 넘겨받은 출력이 닫혀 있어도 중계기가 켜지고, 키 없이 기록 파일에 남음
+import time, urllib.request, urllib.error, socket
+src, w = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."), T + "/bg"
+os.makedirs(w + "/tools")
+for f in ("nh_bridge.py", "nh_bridge_core.py", "tools/updater.py", "tools/page_server.py"): shutil.copy(os.path.join(src, f), w + "/" + f)
+with socket.socket() as k: k.bind(("127.0.0.1", 0)); port = str(k.getsockname()[1])
+r_, w_ = os.pipe(); os.close(r_)
+p = subprocess.Popen([sys.executable, "-u", w + "/nh_bridge.py", "--demo"], env=dict(os.environ, NH_BG="1", NH_RELAUNCH="1", BRIDGE_PORT=port, PYTHONIOENCODING="utf-8"), stdin=subprocess.DEVNULL, stdout=w_, stderr=w_); os.close(w_)
+def up():
+    try: urllib.request.build_opener(urllib.request.ProxyHandler({})).open(f"http://127.0.0.1:{port}/health", timeout=2)
+    except urllib.error.HTTPError: return True
+    except OSError: return False
+for _ in range(50):
+    if up(): break
+    time.sleep(.2)
+alive = up() and p.poll() is None
+subprocess.run(["pkill", "-f", w + "/"])
+assert alive, "창 없이 켜지지 않음"
+assert "실행기" in open(w + "/logs/bridge.log", encoding="utf-8").read()
 # git 없음 → 안내
 U.find_git = lambda: ""; fails("GitHub Desktop")
 shutil.rmtree(T); print("UPDATE PASS")

@@ -539,8 +539,8 @@ async function runUpdate(){if(updating)return;
  try{const r=await bridge('/update/apply',{});
   if(r.state==='latest'){notify(`최신 버전입니다 · ${r.version}`);b.classList.remove('new');return;}
   if(r.restart){if(!r.managed)throw Error('받았습니다. 중계기를 껐다 다시 켜면 적용됩니다.');
-   b.textContent='중계기 재시작';let up=false;for(let i=0;i<60&&!up;i++){try{const h=await bridge('/health');up=h.boot!==r.boot&&(location.protocol==='file:'||(await fetch('version.json?'+Date.now(),{cache:'no-store'})).ok);if(!up)await wait(1000);}catch(_){await wait(1500);}}
-   if(!up)throw Error('받았지만 중계기가 아직 켜지지 않았습니다. PC의 실행 창을 확인하세요.');}
+   b.textContent='중계기 재시작';let up=false;for(let i=0;i<150&&!up;i++){try{const h=await bridge('/health');up=h.boot!==r.boot&&(location.protocol==='file:'||(await fetch('version.json?'+Date.now(),{cache:'no-store'})).ok);if(!up)await wait(300);}catch(_){await wait(300);}}
+   if(!up)throw Error('받았지만 중계기가 아직 켜지지 않았습니다. PC 바탕화면의 파르티잔 아이콘을 더블클릭하세요.');}
   try{sessionStorage.setItem('partisan.updated',`업데이트 완료 · ${r.version}${r.restart?' · 주문 허용은 다시 켜세요':''}`);}catch(_){}
   location.reload();
  }catch(e){notify(/not found/.test(e.message)?'중계기를 한 번 껐다 켜야 업데이트 버튼을 쓸 수 있습니다.':e.message,true);}finally{updating=false;b.disabled=false;b.textContent='업데이트';}}

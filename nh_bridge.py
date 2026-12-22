@@ -166,7 +166,7 @@ def install_desktop_icon(only_existing=False):
               "$s=(New-Object -ComObject WScript.Shell).CreateShortcut($p);"
               "$s.TargetPath=" + _ps_quote(bat) + ";$s.WorkingDirectory=" + _ps_quote(HERE) + ";$s.IconLocation=" + _ps_quote(os.path.join(HERE, "app", "img", "partisan.ico")) + ";$s.WindowStyle=7;$s.Save()")
     try:
-        return subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script], capture_output=True, creationflags=0x08000000).returncode == 0
+        return subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script], capture_output=True, stdin=subprocess.DEVNULL, creationflags=0x08000000).returncode == 0
     except OSError:
         return False
 
@@ -433,10 +433,15 @@ def main():
         sys.exit(go_background(env, args))
 
     child = None
+    out = {}
+    if env.get("NH_BG"):   # 창 없이 돌 때는 출력할 곳을 스스로 엶 — 넘겨받은 출력이 닫혀 있으면 중계기가 켜지자마자 죽음
+        logf = open(os.path.join(LOG_DIR, "bridge.log"), "a", encoding="utf-8", buffering=1)
+        sys.stdout = sys.stderr = logf
+        out = dict(stdout=logf, stderr=subprocess.STDOUT)
 
     def start():
         nonlocal child
-        child = subprocess.Popen([sys.executable, "-u", CORE] + args, env=env, stdin=subprocess.DEVNULL)
+        child = subprocess.Popen([sys.executable, "-u", CORE] + args, env=env, stdin=subprocess.DEVNULL, **out)
         return time.time()
 
     def stop():
@@ -452,6 +457,13 @@ def main():
     def times(*files):
         return tuple(os.path.getmtime(f) for f in files)
 
+    def settle():
+        """파일이 다 바뀔 때까지 최대 3초. 업데이트 버튼이면 중계기가 답을 보내고 스스로 끝나므로 바로 넘어감"""
+        for _ in range(30):
+            if child.poll() is not None:
+                return
+            time.sleep(0.1)
+
     me, page = times(os.path.abspath(__file__)), times(PAGE)
     pull_on_start()
     if os.name == "nt":   # 새 로고 등이 이미 만든 바탕화면 아이콘에도 반영되게
@@ -462,20 +474,27 @@ def main():
     quick = 0             # 시작 직후 연속 종료 횟수
     try:
         while True:
-            time.sleep(1)
+            time.sleep(0.3)
             try:
                 if times(PAGE) != page:   # 화면 서버가 켜져 있을 때만 새 것으로 바꿈
                     page = times(PAGE)
                     if port_open(8792):
                         serve_page()
                 if times(os.path.abspath(__file__)) != me:
-                    time.sleep(3)
+                    settle()
                     me = times(os.path.abspath(__file__))
                     py_compile.compile(os.path.abspath(__file__), doraise=True)
                     log("실행기가 바뀌었습니다 → 다시 시작 (키 재입력 불필요)")
                     stop()
                     # 키는 새 실행기의 메모리(환경변수)로만 넘김. 이 창은 새 실행기가 끝날 때까지 그대로 있음
-                    sys.exit(subprocess.call([sys.executable, "-u", os.path.abspath(__file__)] + args, env=dict(env, NH_RELAUNCH="1")))
+                    began = time.time()
+                    code = subprocess.call([sys.executable, "-u", os.path.abspath(__file__)] + args, env=dict(env, NH_RELAUNCH="1"),
+                                           **(dict(out, stdin=subprocess.DEVNULL) if out else {}))
+                    if code == 0 or time.time() - began > 20:
+                        sys.exit(code)
+                    log(f"새 실행기가 켜지지 않아 지금 실행기로 계속합니다 (코드 {code})")
+                    mtime, started = times(CORE, UPDATER), start()
+                    continue
                 m = times(CORE, UPDATER)
             except py_compile.PyCompileError as err:
                 log(f"실행기 코드에 문법 오류가 있어 그대로 둡니다: {str(err).splitlines()[-1]}")
@@ -483,7 +502,7 @@ def main():
             except OSError:
                 continue
             if m != mtime:
-                time.sleep(3)   # 저장이 끝나고 화면에 결과를 답할 때까지 대기
+                settle()
                 mtime = m = times(CORE, UPDATER)
                 try:
                     py_compile.compile(CORE, doraise=True)
@@ -497,6 +516,9 @@ def main():
                 continue
             if child.poll() is not None and broken_mtime != mtime:
                 code = child.returncode
+                if code == 75:   # 업데이트를 마치고 스스로 끝남
+                    started = start()
+                    continue
                 if time.time() - started < 5:
                     quick += 1
                     if quick < 3:   # 포트가 아직 안 풀렸을 수 있음 → 잠깐 뒤 다시
