@@ -91,4 +91,75 @@ for bad in ({"from": "x", "to": "y"}, {"from": "20200101", "to": "20200110"}, {"
         pass
 assert B.trade_orders()["items"] == []
 assert not any("/order/" in c[0] for c in calls)
+
+# 잔고: KRX 시세 기준, 빈 응답은 0원이 아니라 오류
+reply[I + "balance"] = {"Output_0": {"dca": "1000"}, "Output_1": []}
+assert B.trade_balance()["cash"] == 1000 and calls[-1][1]["qut_dit_cd"] == "KRX"
+reply[I + "balance"] = {"rsp_msg": "점검 중"}
+try:
+    B.trade_balance(); raise SystemExit("빈 잔고를 0원으로 표시")
+except RuntimeError as e:
+    assert "점검 중" in str(e)
+
+# 주문 결과: 접수 · 거부 확정 · 확인 불가 (모두 가짜 응답). 한도는 거부 확정일 때만 되돌림
+B.TRADE_DAY_FILE = os.path.join(tempfile.mkdtemp(), "day.json")
+B.trade_available = lambda: True
+B.trade_check_acct = lambda: None
+B.TRADE.update(armed=True, acct_ok=True)
+BUY = "/krstock/order/v1/cashBuy"
+o = lambda cid: {"code": "005930", "side": "BUY", "type": "LMT", "qty": 1, "price": 1000, "cid": cid}
+
+
+def boom(err):
+    def f(_):
+        raise err
+    return f
+
+
+def result(resp, cid):
+    reply[BUY] = resp
+    try:
+        return "ok" if B.trade_order(o(cid))["orderNo"] else "?"
+    except B.OrderUnknown:
+        return "unknown"
+    except RuntimeError:
+        return "rejected"
+
+
+used = lambda: B._day_used()[1]
+assert result({"Output_0": {"mkt_orr_no": "5"}}, "a") == "ok" and used() == 1000 and calls[-1][1]["rmt_mkt_cd"] == "KRX"
+n = len(calls)
+assert result({"Output_0": {"mkt_orr_no": "6"}}, "a") == "unknown" and len(calls) == n and used() == 1000, "같은 요청은 다시 보내지 않음"
+assert result({"rsp_msg": "증거금 부족"}, "b") == "rejected" and used() == 1000
+assert result(boom(RuntimeError("HTTP 400: x")), "c") == "rejected" and used() == 1000
+assert result(boom(RuntimeError("HTTP 500: x")), "d") == "unknown" and used() == 2000
+assert result(boom(TimeoutError("t")), "e") == "unknown" and used() == 3000
+assert result({}, "f") == "unknown" and used() == 4000
+
+# 시세 조회는 한 번만 다시 시도
+import urllib.request
+tries = []
+
+
+class Res(io.BytesIO):
+    headers = {}
+
+
+def flaky(req, timeout=0):
+    tries.append(1)
+    if len(tries) == 1:
+        raise TimeoutError("t")
+    return Res(b'{"rsp_cd":"00000","Output_1":[]}')
+
+
+B.access_token = lambda: "t"
+B.time.sleep = lambda s: None
+urllib.request.urlopen = flaky
+assert B.nh_post("/x", {})[0]["Output_1"] == [] and len(tries) == 2
+urllib.request.urlopen = lambda req, timeout=0: (tries.append(1), boom(TimeoutError("t"))(0))
+tries.clear()
+try:
+    B.nh_post("/x", {}); raise SystemExit("오류가 나야 함")
+except RuntimeError:
+    assert len(tries) == 2
 print("BRIDGE PASS")

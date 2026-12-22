@@ -147,8 +147,16 @@ def nh_post(path, payload, cts="", retry=True):
         body = err.read()[:300].decode('utf-8', 'replace')
         if retry and "IGW4004" in body and token_invalidate(tok):   # 유효하지 않은·만료된 토큰
             return nh_post(path, payload, cts, retry=False)
+        if retry and (err.code == 429 or err.code >= 500):
+            time.sleep(1)
+            return nh_post(path, payload, cts, retry=False)
         raise RuntimeError(f"HTTP {err.code}: {body}")
-    if data.get("rsp_cd") not in (None, "00000"):
+    except (OSError, ValueError) as err:   # 잠깐 끊김·시간 초과 — 시세 조회라 한 번 더 물어도 안전 (주문은 이 함수를 쓰지 않음)
+        if retry:
+            time.sleep(1)
+            return nh_post(path, payload, cts, retry=False)
+        raise RuntimeError(f"증권사 시세 응답 없음: {err}")
+    if data.get("rsp_cd") not in (None, "00000") and not any(v for k, v in data.items() if k.startswith("Output")):
         raise RuntimeError(f"{data.get('rsp_cd')} {data.get('rsp_msg')}")
     return data, next_cts
 
@@ -1803,6 +1811,34 @@ def trade_log(kind, text):
     print(f"[{time.strftime('%H:%M:%S')}] [실계좌 {TRADE_ENV_NAME.get(TRADE_ENV, '')}] {text}")
 
 
+class OrderUnknown(RuntimeError):
+    """주문이 들어갔는지 알 수 없음 — 화면은 이때만 주문창을 잠그고 주문내역 대조를 요구"""
+
+
+_order_ids = {}
+
+
+def _once(req):
+    """같은 확인창에서 나온 요청은 한 번만 증권사로 보냄 (_trade_lock 안에서 부름)"""
+    cid = str(req.get("cid") or "")[:64]
+    if not cid:
+        return
+    if cid in _order_ids:
+        raise OrderUnknown("이미 처리한 주문 요청입니다. 주문내역을 확인하세요")
+    _order_ids[cid] = time.time()
+    for k in list(_order_ids)[:-500]:
+        del _order_ids[k]
+
+
+def _order_failed(err, what, undo):
+    """주문·정정 전송 실패 정리. 증권사가 받기 전에 거절한 4xx 만 '거부 확정', 나머지는 들어갔을 수 있음"""
+    trade_log("error", f"전송 실패 — {what}: {err}")
+    if isinstance(err, RuntimeError) and "HTTP 4" in str(err) and "HTTP 408" not in str(err):
+        _day_add(-undo)
+        raise err
+    raise OrderUnknown("증권사 응답을 받지 못했습니다. 접수됐을 수 있으니 주문내역을 꼭 확인하세요 (자동 재전송하지 않음)")
+
+
 def trade_order(req):
     side = "SELL" if req.get("side") == "SELL" else "BUY"
     typ = "MKT" if req.get("type") == "MKT" else "LMT"
@@ -1833,6 +1869,7 @@ def trade_order(req):
         _, used = _day_used()
         if used + amount > MAX_DAY:
             raise RuntimeError(f"하루 한도 초과 — 오늘 {used:,}원 + 이번 {amount:,}원 > 한도 {MAX_DAY:,}원")
+        _once(req)
         _day_add(amount)   # 보내기 전에 먼저 차감 — 응답이 끊겨도 한도가 새지 않게
         what = f"{code} {'신용' if credit else '현금'}{'매수' if side == 'BUY' else '매도'} {qty:,}주 {'시장가' if typ == 'MKT' else f'지정가 {int(price):,}원'}{f' (대출일 {loan_dt})' if credit and loan_dt else ''}"
         if TRADE_ENV == "demo":
@@ -1853,17 +1890,13 @@ def trade_order(req):
             inp["orr_pr"] = int(price)
         try:
             data, _ = nh_trade_post(path, {"Input_0": inp})
-        except RuntimeError as err:   # 증권사가 HTTP 오류로 거부
-            if "HTTP 4" in str(err):
-                _day_add(-amount)
-            trade_log("error", f"주문 실패 — {what}: {err}")
-            raise
-        except Exception as err:   # 시간 초과·연결 끊김 — 들어갔는지 모름
-            trade_log("error", f"응답 없음 — {what}: {err}")
-            raise RuntimeError("증권사 응답을 받지 못했습니다. 주문이 들어갔을 수 있으니 '실계좌 주문내역'을 꼭 확인하세요 (자동 재전송하지 않음)")
+        except Exception as err:
+            _order_failed(err, what, amount)
         out, (msg, cd) = _block(data), _msg(data)
         no = int(_num(out.get("mkt_orr_no") or out.get("anw_cld_mkt_orr_no1")))
         if no <= 0:
+            if not msg:
+                raise OrderUnknown("증권사 응답에 주문번호가 없습니다. 주문내역을 확인하세요")
             _day_add(-amount)
             trade_log("error", f"주문 거부 — {what}: {msg} ({cd})")
             raise RuntimeError(f"주문 거부: {msg or '응답에 주문번호가 없습니다'} ({cd})")
@@ -1908,6 +1941,7 @@ def trade_modify(req):
         _, used = _day_used()
         if used + extra > MAX_DAY:
             raise RuntimeError(f"하루 한도 초과 — 오늘 {used:,}원 + 정정 증가분 {extra:,}원 > 한도 {MAX_DAY:,}원")
+        _once(req)
         _day_add(extra)
         what = f"#{no} {code} 정정 {qty:,}주 {int(o['price']):,}원 → {price:,}원"
         if TRADE_ENV == "demo":
@@ -1918,17 +1952,13 @@ def trade_modify(req):
                "sop_cnd_pr": 0, "rmt_mkt_cd": o.get("market") or "KRX", "sor_mkt_sli_yn": "N"}
         try:
             data, _ = nh_trade_post("/krstock/order/v1/modify", {"Input_0": inp})
-        except RuntimeError as err:
-            if "HTTP 4" in str(err):
-                _day_add(-extra)
-            trade_log("error", f"정정 실패 — {what}: {err}")
-            raise
         except Exception as err:
-            trade_log("error", f"응답 없음 — {what}: {err}")
-            raise RuntimeError("증권사 응답을 받지 못했습니다. 정정이 들어갔을 수 있으니 주문내역을 확인하세요 (자동 재전송하지 않음)")
+            _order_failed(err, what, extra)
         out, (msg, cd) = _block(data), _msg(data)
         new_no = int(_num(out.get("mkt_orr_no") or out.get("can_cld_mkt_orr_no1")))
         if new_no <= 0:
+            if not msg:
+                raise OrderUnknown("증권사 응답에 주문번호가 없습니다. 주문내역을 확인하세요")
             _day_add(-extra)
             trade_log("error", f"정정 거부 — {what}: {msg} ({cd})")
             raise RuntimeError(f"정정 거부: {msg or '응답에 주문번호가 없습니다'} ({cd})")
@@ -2043,8 +2073,8 @@ def quote_info(code):
     if t("invt_epmd_yn") == "Y":
         flags.append({"text": "투자유의", "level": 2})
     vi = str(x.get("vi_type_code") or "").strip()
-    if vi in ("1", "2"):
-        flags.append({"text": "VI 발동" + (" (NXT)" if vi == "2" else ""), "level": 3})
+    if vi == "1":   # KRX 만 거래 (2 는 NXT)
+        flags.append({"text": "VI 발동", "level": 3})
     return {"code": code, "flags": flags, "notice": " ".join(t(f"market{i}") for i in range(1, 7) if t(f"market{i}")),
             "vi": {"base": n("vi_antc_sdpr"), "up": n("vi_antc_mxpr"), "down": n("vi_antc_llam")},
             "sector": t("bstp_kor_isnm"), "market": t("mrkt_div_isnm"), "cap": n("lstn_stcn_unit0") * n("stck_prpr"), "per": n("per"), "pbr": n("pbr"),
@@ -2099,7 +2129,7 @@ def trade_pnl():
     if TRADE_ENV == "demo":
         return {"pnl": 12_000, "cost": 830, "buy": 250_000, "sell": 275_000, "rate": 4.8, "items": [
             {"code": "028050", "name": "데모 보유", "buyQty": 0, "sellQty": 10, "avg": 25000, "sellPrice": 26300, "pnl": 12000, "cost": 830, "rate": 4.8, "kind": "현금"}]}
-    inp = {"act_no": ACCT_NO, "iqr_dit_cd1": "2", "fee_dit_cd": "1", "qut_dit_cd": "UNT", "aly_qut_cd": "1"}
+    inp = {"act_no": ACCT_NO, "iqr_dit_cd1": "2", "fee_dit_cd": "1", "qut_dit_cd": "KRX", "aly_qut_cd": "1"}
     head, rows, cts = None, [], ""
     for _ in range(5):
         data, cts = nh_trade_post("/krstock/inquiry/v1/realizedPnl", {"Input_0": inp}, cts)
@@ -2158,7 +2188,7 @@ def trade_balance():
                 "loanAmt": 500_000, "margin": 210.5, "unpaid": 0, "creditProduct": "데모 신용", "holdings": [
                     {"code": "028050", "name": "데모 보유", "type": "현금", "qty": 30, "avg": 25000, "price": 26000, "eval": 780000, "pnl": 30000, "rate": 4.0, "credit": False, "loanDate": "", "due": "", "loan": 0},
                     {"code": "028050", "name": "데모 보유", "type": "유통융자", "qty": 9, "avg": 27000, "price": 26000, "eval": 234000, "pnl": -9000, "rate": -3.7, "credit": True, "loanDate": "20261201", "due": "20270531", "loan": 160000}]}
-    inp = {"act_no": ACCT_NO, "bnc_bse_cd": "1", "ltg_aot_dit_cd": "1", "aet_bse": "1", "qut_dit_cd": "UNT", "aly_qut_cd": "1"}
+    inp = {"act_no": ACCT_NO, "bnc_bse_cd": "1", "ltg_aot_dit_cd": "1", "aet_bse": "1", "qut_dit_cd": "KRX", "aly_qut_cd": "1"}
     head, rows, cts = None, [], ""
     for _ in range(5):
         data, cts = nh_trade_post("/krstock/inquiry/v1/balance", {"Input_0": inp}, cts)
@@ -2166,7 +2196,10 @@ def trade_balance():
         rows += data.get("Output_1") or []
         if not cts:
             break
-    h = head or {}
+    if not head:   # 빈 응답을 잔고 0원·보유 없음으로 보여주지 않음
+        msg, cd = _msg(data)
+        raise RuntimeError(f"잔고 응답이 비어 있습니다: {msg or '증권사 메시지 없음'} ({cd})")
+    h = head
 
     def lot(r):
         loan_dt = str(r.get("lon_byn_dt") or "").strip()
@@ -2188,7 +2221,9 @@ def trade_orders():
         raise RuntimeError("실계좌 주문이 설정되지 않았습니다")
     if TRADE_ENV == "demo":
         return {"items": []}
-    return {"items": _orders_of(datetime.now(KST).strftime("%Y%m%d"), "0")}
+    notes = []
+    items = _orders_of(datetime.now(KST).strftime("%Y%m%d"), "0", notes)
+    return {"items": items, "note": notes[0] if notes else ""}
 
 
 def _orders_of(day, kind, notes=None):
@@ -2459,7 +2494,8 @@ class Handler(BaseHTTPRequestHandler):
                     out = {"etf": etf, "items": nh_components(etf)}
         except Exception as err:  # 증권사 오류는 화면에 그대로 보여줌
             print(f"[{time.strftime('%H:%M:%S')}] 오류 {self.path}: {err}")
-            return self._json(502, {"error": str(err)})
+            rejected = self.path in ("/trade/order", "/trade/modify") and isinstance(err, RuntimeError) and not isinstance(err, OrderUnknown)
+            return self._json(502, {"error": str(err), **({"rejected": True} if rejected else {})})
         print(f"[{time.strftime('%H:%M:%S')}] {self.path} {req.get('code') or req.get('etf')} {req.get('tf', '')} -> OK")
         self._json(200, out)
 

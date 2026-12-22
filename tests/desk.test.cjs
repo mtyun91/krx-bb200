@@ -57,6 +57,11 @@ const D=require('../app/desk.js');
   // 주문 확인창에 종목 경고. 조회가 겹쳐도 주문 확인이 막히지 않음
   await page.locator('#orderPrice').fill('11300');await page.locator('#orderQty').fill('1');hold=400;send({type:'fill',code:'111111'});await page.waitForTimeout(550);await page.locator('#brokerReview').click();await page.locator('#brokerConfirm').waitFor({state:'visible'});assert((await page.locator('#brokerConfirmDetails').innerText()).includes('주의: 투자경고 · VI 발동'));await page.screenshot({path:artifacts+'/order-warn.png'});await page.locator('#brokerConfirm [data-close]').click();hold=0;
   await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:artifacts+'/desk-terminal.png',fullPage:true});
+  // 중계기가 꺼졌다 켜지면 끊김을 표시하고, 잔고는 남긴 채 스스로 다시 붙음
+  const port=mock.address().port;for(const s of streams)s.end();streams=[];await new Promise(z=>{mock.close(z);mock.closeAllConnections();});await page.clock.fastForward(5000);await text('#connectionStatus','연결 끊김');assert((await page.locator('#brokerHoldings').innerText()).includes('가상 알파'),'holdings kept');
+  await new Promise(z=>mock.listen(port,'127.0.0.1',z));await page.clock.fastForward(5000);await text('#connectionStatus','시세 연결됨');
+  // PC가 꺼진 채 화면을 열어도 켜지면 붙음
+  for(const s of streams)s.end();streams=[];await new Promise(z=>{mock.close(z);mock.closeAllConnections();});await page.reload();await text('#connectionStatus','PC 연결 대기');await new Promise(z=>mock.listen(port,'127.0.0.1',z));await page.clock.fastForward(10500);await text('#connectionStatus','시세 연결됨');
   // 예전 중계기: 안내만 나오고 나머지는 동작
   old=true;await page.reload();await text('#connectionStatus','시세 연결됨');await page.locator('[data-page=workspace]').click();await page.locator('.watch-item[data-code="111111"]').click();await page.locator('[data-side2=info]').click();await text('#infoPane','중계기를 최신으로');
   await page.setViewportSize({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'mobile width');

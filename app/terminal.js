@@ -3,7 +3,7 @@
 root.PartisanTerminal=function(h){
  const $=id=>document.getElementById(id),esc=h.escape,money=h.money;
  let status=null,balance=null,orders=[],updated='',draft=null,readyAt=0,busy=false,refreshing=null,epoch=0,locked=false;
- let side='BUY',modOrder=null,capacity=null,capKey='',capTimer=0,book=null,bookTimer=0,bookBusy=false;
+ let orderNote='',side='BUY',modOrder=null,capacity=null,capKey='',capTimer=0,book=null,bookTimer=0,bookBusy=false;
  const pendingKey=()=>`partisan.execution.pending:${h.identity()}:${status?.env||''}:${status?.acct||''}`;
  const notice=text=>$('brokerNotice').textContent=text;
  const day=t=>t&&t.length>=8?`${t.slice(0,4)}.${t.slice(4,6)}.${t.slice(6,8)}`:'—';
@@ -47,7 +47,7 @@ root.PartisanTerminal=function(h){
   $('brokerArm').disabled=!valid||busy||status?.armed||locked;
   $('brokerReview').disabled=!valid||!status?.armed||busy||locked||!balance;
   $('brokerReconcile').hidden=!locked;
-  $('brokerOrders').innerHTML=orders.length?`<table class="hts-table"><thead><tr><th>주문번호 / 종목</th><th>구분</th><th>주문가</th><th>주문 / 체결</th><th>미체결</th><th>상태</th><th></th></tr></thead><tbody>${orders.map(o=>`<tr><td>#${esc(o.no)} · ${esc(o.name||o.code)}</td><td class="${isSell(o)?'down':'up'}">${o.credit?'신용 ':''}${esc(o.side)}${o.loanDate&&o.credit?`<small>대출 ${day(o.loanDate)}</small>`:''}</td><td>${money(o.price)}</td><td>${money(o.qty)} / ${money(o.filled)}</td><td>${money(o.open)}</td><td>${esc(o.reject||(+o.open>0?'미체결':+o.canceled>0?'취소':+o.filled>0?'체결':'접수'))}</td><td>${+o.open>0?`<button class="button small" data-broker-modify="${esc(o.no)}" ${busy?'disabled':''}>정정</button> <button class="button small" data-broker-cancel="${esc(o.no)}" ${busy?'disabled':''}>취소</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty-note">조회된 당일 주문이 없습니다. 접수 후 반드시 체결 여부를 확인하세요.</div>';
+  $('brokerOrders').innerHTML=orders.length?`<table class="hts-table"><thead><tr><th>주문번호 / 종목</th><th>구분</th><th>주문가</th><th>주문 / 체결</th><th>미체결</th><th>상태</th><th></th></tr></thead><tbody>${orders.map(o=>`<tr><td>#${esc(o.no)} · ${esc(o.name||o.code)}</td><td class="${isSell(o)?'down':'up'}">${o.credit?'신용 ':''}${esc(o.side)}${o.loanDate&&o.credit?`<small>대출 ${day(o.loanDate)}</small>`:''}</td><td>${money(o.price)}</td><td>${money(o.qty)} / ${money(o.filled)}</td><td>${money(o.open)}</td><td>${esc(o.reject||(+o.open>0?'미체결':+o.canceled>0?'취소':+o.filled>0?'체결':'접수'))}</td><td>${+o.open>0?`<button class="button small" data-broker-modify="${esc(o.no)}" ${busy?'disabled':''}>정정</button> <button class="button small" data-broker-cancel="${esc(o.no)}" ${busy?'disabled':''}>취소</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty-note">당일 주문이 없습니다.'+(orderNote?`<br>증권사 응답: ${esc(orderNote)}`:'')+'</div>';
   ticketView();h.changed?.();
  }
  // ---- 주문창 표시
@@ -115,15 +115,15 @@ root.PartisanTerminal=function(h){
    if(s.available&&s.acctOk===true){
     const b=await h.request('/trade/balance',{}),o=await h.request('/trade/orders',{});
     if(version!==epoch)return false;
-    balance={...b,holdings:Array.isArray(b.holdings)?b.holdings:[]};orders=Array.isArray(o.items)?o.items:[];updated=h.time();
+    balance={...b,holdings:Array.isArray(b.holdings)?b.holdings:[]};orders=Array.isArray(o.items)?o.items:[];orderNote=o.note||'';updated=h.time();
     notice(locked?'응답 미확인 주문이 있습니다. 중복 전송을 막았습니다. 당일 주문내역을 대조하세요.':`${s.envName} · ${s.armed?'주문 허용 중':'주문 정지 상태'} · 주문은 매번 확인 후 전송합니다.${balance.holdings.some(q=>q.credit&&dueSoon(q.due))?' · 만기 7일 이내 신용 잔고가 있습니다.':''}`);
     loadCapacity();
    }else{balance=null;orders=[];notice(s.acctMsg||'실계좌 미연결 · 윈도우: 윈도우_실계좌_연결.bat 을 한 번 실행하세요 · 맥: 맥에서_실행.command --trade');}
    render();return true;
-  }catch(e){if(version===epoch){status=null;balance=null;orders=[];notice('계좌 조회 실패 · '+e.message);render();}return false;}
+  }catch(e){if(version===epoch){status=null;notice(`계좌 조회 실패 · ${e.message}${balance?` · 아래는 ${updated.slice(11)} 조회 값이며 주문은 다시 조회된 뒤 가능합니다.`:''}`);render();}return false;}
  }
  function confirm(kind,title,details,payload={}){
-  draft={kind,payload,identity:h.identity(),epoch,env:status?.env,acct:status?.acct};readyAt=Date.now()+1500;
+  draft={kind,payload,cid:crypto.randomUUID(),identity:h.identity(),epoch,env:status?.env,acct:status?.acct};readyAt=Date.now()+1500;
   $('brokerConfirmTitle').textContent=title;$('brokerConfirmDetails').textContent=details;
   $('brokerRead').checked=false;$('brokerReason').value='';$('brokerConfirmSubmit').disabled=true;
   $('brokerConfirm').showModal();setTimeout(updateConfirm,1550);
@@ -168,7 +168,7 @@ root.PartisanTerminal=function(h){
  }catch(e){h.notify(e.message);}finally{busy=false;render();updateConfirm();}}
  async function submit(e){
   e.preventDefault();if(busy||!draft||Date.now()<readyAt||!$('brokerRead').checked||!$('brokerReason').value.trim())return;
-  const d=draft;busy=true;updateConfirm();render();let sent=false,key='';
+  const d=draft;busy=true;updateConfirm();render();let sent=false,key='';const had=new Set();
   try{
    if(d.identity!==h.identity()||d.epoch!==epoch)throw Error('연결이 변경되었습니다. 처음부터 확인하세요.');
    if(!await refresh())throw Error('계좌 상태를 확인하지 못했습니다.');
@@ -178,7 +178,7 @@ root.PartisanTerminal=function(h){
     else{const o=orders.find(x=>String(x.no)===String(d.payload.orderNo));if(!o||!(o.open>0))throw Error('정정할 미체결 수량이 없습니다.');}
     if(d.epoch!==epoch||draft!==d)throw Error('주문 확인이 취소되었습니다.');
     key=pendingKey();localStorage.setItem(key,JSON.stringify({at:h.time(),kind:d.kind,...d.payload}));locked=true;
-    sent=true;const r=await h.request(d.kind==='order'?'/trade/order':'/trade/modify',d.payload);
+    for(const o of orders)had.add(String(o.no));sent=true;const r=await h.request(d.kind==='order'?'/trade/order':'/trade/modify',{...d.payload,cid:d.cid});
     if(!r.ok||!(+r.orderNo>0))throw Error('접수 확인을 받지 못했습니다. 주문내역을 확인하세요.');
     localStorage.removeItem(key);locked=false;
     const what=d.kind==='order'?'주문':'정정';notice(`${what} #${r.orderNo} 접수 · 체결 상태를 확인하세요.`);h.notify(`${what} #${r.orderNo} 접수 — 체결 내역에서 확인하세요.`);
@@ -197,6 +197,8 @@ root.PartisanTerminal=function(h){
    draft=null;$('brokerConfirm').close();await refresh();
   }catch(e){
    h.notify(e.message);
+   // 증권사가 거부를 확정했고 주문내역에도 새 주문이 없으면 잠그지 않음. 하나라도 불확실하면 잠금 유지
+   if(sent&&e.rejected&&await refresh()&&!orders.some(o=>o.code===d.payload.code&&!had.has(String(o.no))&&(+o.open>0||+o.filled>0))){localStorage.removeItem(key);locked=false;sent=false;draft=null;$('brokerConfirm').close();notice('접수되지 않은 주문 · '+e.message);}
    if(sent){locked=true;draft=null;$('brokerConfirm').close();notice('응답 미확인 · 자동 재전송하지 않습니다. 주문내역을 확인한 후 잠금을 해제하세요.');}
   }finally{busy=false;render();updateConfirm();}
  }
