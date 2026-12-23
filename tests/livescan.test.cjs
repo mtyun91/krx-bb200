@@ -36,7 +36,7 @@ const {fixtures}=require('./engine.test.cjs'),E=require('../app/engine.js'),L=re
   await page.locator('[data-scan-code="111111"]').click();await text('#stockName','포착 종목');assert.equal(await page.locator('.watch-item').count(),0);
   await page.locator('.scan-add[data-screen-watch="222222"]').click();assert.equal(await page.locator('.watch-item').count(),1);assert(await page.locator('.scan-add[data-screen-watch="222222"]').isDisabled());
   await page.screenshot({path:artifacts+'/livescan.png'});
-  await page.locator('#marketScanBtn').click();assert.equal(await page.locator('#screenRows tr').count(),2);assert((await page.locator('#screenStatus').innerText()).includes('실시간 · 감시'));await page.screenshot({path:artifacts+'/livescan-page.png'});await page.locator('[data-page=workspace]').click();
+  await page.locator('#marketScanBtn').click();assert.equal(await page.locator('#screenRows tr').count(),2);{const t=await page.locator('#overBox').innerText();assert(t.includes('밴드 상단을 넘었고')&&t.includes('많이 걸린 조건')&&t.includes('거래대금'),t);}assert((await page.locator('#screenStatus').innerText()).includes('실시간 · 감시'));await page.screenshot({path:artifacts+'/livescan-page.png'});await page.locator('[data-page=workspace]').click();
   // 조건에서 벗어나면 빠짐 · 빠른 재확인 · 새로고침해도 준비를 처음부터 하지 않음
   today['111111']=calm;const n=hits['700001'];await page.clock.fastForward(16000);await text('[data-live-tab=hit]','포착 1');
   await page.reload();await text('#connectionStatus','시세 연결됨');await page.locator('[data-page=workspace]').click();await text('#liveScanStat','감시');await text('[data-live-tab=hit]','포착 1');assert.equal(hits['700001'],n,'오늘 불가능한 종목은 다시 받지 않음');

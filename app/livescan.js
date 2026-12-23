@@ -28,10 +28,10 @@ async function fetchBars(E,request,code,settings,day,target=day){
 class LiveScan{
  // h: {E,S,request,items,settings,now():{day,min,dow,text},open(),ready(),mode(),changed(),on}
  constructor(h){this.h=h;this.on=h.on;this.busy=false;this.turn=0;this.hot={};this.error='';this.clear();}
- clear(){this.key='';this.done=new Set();this.pool={};this.rows=[];this.checked={};this.fails={};this.total=0;this.last='';this.hot={};}
+ clear(){this.key='';this.done=new Set();this.pool={};this.rows=[];this.checked={};this.fails={};this.over={};this.edge=new Set();this.total=0;this.last='';this.hot={};}
  store(){return `partisan.livescan.${this.h.mode()}`;}
- load(){this.clear();this.set=JSON.stringify(this.h.settings());try{const d=JSON.parse(localStorage.getItem(this.store())||'null');if(d?.v===2&&d.set===this.set&&Array.isArray(d.rows)){this.key=d.key;this.done=new Set(d.done);this.pool=d.pool||{};this.rows=d.rows;this.last=d.last||'';}}catch(_){}this.h.changed();}
- save(){try{localStorage.setItem(this.store(),JSON.stringify({v:2,key:this.key,set:this.set,done:[...this.done],pool:this.pool,rows:this.rows,last:this.last}));}catch(_){}}
+ load(){this.clear();this.set=JSON.stringify(this.h.settings());try{const d=JSON.parse(localStorage.getItem(this.store())||'null');if(d?.v===2&&d.set===this.set&&Array.isArray(d.rows)){this.key=d.key;this.done=new Set(d.done);this.pool=d.pool||{};this.rows=d.rows;this.over=d.over||{};this.last=d.last||'';}}catch(_){}this.h.changed();}
+ save(){try{localStorage.setItem(this.store(),JSON.stringify({v:2,key:this.key,set:this.set,done:[...this.done],pool:this.pool,rows:this.rows,over:this.over,last:this.last}));}catch(_){}}
  near(){const hit=new Set(this.rows.map(r=>r.code));return Object.entries(this.pool).filter(([c,x])=>x.gap<=NEAR&&!hit.has(c)).map(([code,x])=>({code,...x})).sort((a,b)=>a.gap-b.gap);}
  codes(){return this.on&&this.h.open()?[...this.rows.map(r=>r.code),...this.near().map(x=>x.code)].slice(0,SLOTS):[];}
  toggle(on){this.on=on;this.save();this.h.changed();}
@@ -45,8 +45,14 @@ class LiveScan{
   const g=row?0:part?null:gap(E,bars,s,this.key);
   if(g==null){delete this.pool[item.code];delete this.hot[item.code];}
   else{const b=bars.at(-1),p=bars.at(-2);this.pool[item.code]={gap:g,name:item.name,price:b.c,change:p?(b.c/p.c-1)*100:0};if(g<=NEAR)this.hot[item.code]={item,bars,at:hot?.at||0};else delete this.hot[item.code];}
-  this.last=k.text.slice(11,19);
+  this.crossing(item,bars,part);this.last=k.text.slice(11,19);
  }
+ // 오늘 밴드 상단을 넘은 종목은 다른 조건이 안 맞아도 무엇이 안 맞았는지 적어 둠. 매수 신호가 아니라 0종목인 까닭을 보이는 자료
+ crossing(item,bars,part){const ind=this.h.E.indicators(bars.filter(b=>b.t<=this.h.now().day)),i=ind.length-1,b=ind[i],c=b?.ready&&R.crossed(ind,i)?R.check(ind,i,this.h.settings().rule):null;
+  if(b?.ready&&b.value20>=30&&b.c<=b.upper&&b.upper/b.c<1.03)this.edge.add(item.code);else this.edge.delete(item.code);
+  if(!c){delete this.over[item.code];return;}
+  this.over[item.code]={t:b.t,big:b.value20>=30,name:item.name,price:b.c,change:(b.c/ind[i-1].c-1)*100,met:c.met,n:c.n,miss:c.conds.filter(x=>x.ok===false).map(x=>[x.label,x.value+(part&&['width','drop'].includes(x.k)?' (어림)':'')])};}
+ crossed(){const t=Object.values(this.over).reduce((a,x)=>x.t>a?x.t:a,'');return {day:t,rows:Object.entries(this.over).filter(([,x])=>x.t===t).map(([code,x])=>({code,...x})).sort((a,b)=>a.miss.length-b.miss.length||b.change-a.change)};}
  // 체결 스트림: 받아 둔 일봉의 오늘 봉만 바꿔 다시 판정 (종목마다 1초에 한 번)
  tick(m){const x=this.hot[m.code],k=this.h.now();if(!this.on||!x||!(m.price>0)||Date.now()-x.at<1000)return;x.at=Date.now();
   const bars=x.bars.slice(),b=bars.at(-1),t=this.h.mode()==='demo'?b.t:k.day,p=+m.price;
@@ -56,7 +62,7 @@ class LiveScan{
   const open=this.h.open(),age=c=>Date.now()-(this.checked[c]||0),map=this.map,old=l=>l.sort((a,b)=>(this.checked[a]||0)-(this.checked[b]||0))[0];
   const hot=open?old([...this.rows.map(r=>r.code),...this.near().map(x=>x.code)].filter(c=>map.has(c)&&age(c)>HOT_MS)):null,fresh=items.find(x=>!this.done.has(x.code));
   this.turn++;if(hot&&(!fresh||this.turn%2))return map.get(hot);if(fresh)return fresh;
-  return open?map.get(old(Object.keys(this.pool).filter(c=>map.has(c)&&age(c)>HOT_MS))):null;
+  return open?map.get(old([...new Set([...Object.keys(this.pool),...Object.keys(this.over).filter(c=>this.over[c].big),...this.edge])].filter(c=>map.has(c)&&age(c)>HOT_MS))):null;
  }
  async step(){   // 한 종목 확인. 바로 이어서 할 일이 있으면 true
   if(this.busy||!this.on||!this.h.ready())return false;this.busy=true;

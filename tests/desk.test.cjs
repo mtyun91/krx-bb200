@@ -25,7 +25,7 @@ const D=require('../app/desk.js');
   case '/krx/info':return json({code:b.code,flags:b.code==='111111'?[{text:'투자경고',level:2},{text:'VI 발동',level:3}]:[],notice:'',sector:'가상<b>업종',cap:1.2345e12,per:12.3,pbr:1.1,high52:15000,low52:8000,foreign:21.5,creditRate:1.2,keepRate:'140%',vi:{up:12400,down:10100}});
   case '/krx/flow':return json({items:Array.from({length:20},(_,i)=>({date:String(20261105-i%5),foreign:i?1000:-500,inst:200,person:-700,program:10}))});
   case '/krx/trades':return json({power:103.4,items:[{time:'094000',price:11300,qty:5,offer:11300,bid:11290}]});
-  case '/trade/status':return json({available:true,env:'live',envName:'실전',acct:'****',acctOk:true,armed:true,maxOrder:1e6,maxDay:3e6,usedToday:0});
+  case '/trade/status':return json({available:true,env:'live',envName:'실전',acct:'****',acctOk:true,armed:true});
   case '/trade/balance':if(hold)await new Promise(z=>setTimeout(z,hold));return json({cash:5e6,orderable:5e6,total:5339000,pnl:9000,holdings:[{code:'111111',name:'가상 알파',type:'현금',qty:30,avg:11000,price:11300,eval:339000,pnl:9000,rate:2.73,credit:false}]});
   case '/trade/orders':return json({items:orders});case '/trade/capacity':return json({cash:{qty:88,amt:1e6},sell:{qty:30}});case '/news':return json({items:[]});
   case '/trade/pnl':return json({pnl:12000,cost:830,buy:0,sell:275000,rate:4.8,items:[{code:'111111',name:'가상 알파',buyQty:0,sellQty:3,avg:11000,sellPrice:11500,pnl:1500,cost:80,rate:4.5,kind:'현금'}]});

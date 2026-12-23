@@ -101,8 +101,7 @@ try:
 except RuntimeError as e:
     assert "점검 중" in str(e)
 
-# 주문 결과: 접수 · 거부 확정 · 확인 불가 (모두 가짜 응답). 한도는 거부 확정일 때만 되돌림
-B.TRADE_DAY_FILE = os.path.join(tempfile.mkdtemp(), "day.json")
+# 주문 결과: 접수 · 거부 확정 · 확인 불가 (모두 가짜 응답). 금액 한도 없음
 B.trade_available = lambda: True
 B.trade_check_acct = lambda: None
 B.TRADE.update(armed=True, acct_ok=True)
@@ -126,15 +125,15 @@ def result(resp, cid):
         return "rejected"
 
 
-used = lambda: B._day_used()[1]
-assert result({"Output_0": {"mkt_orr_no": "5"}}, "a") == "ok" and used() == 1000 and calls[-1][1]["rmt_mkt_cd"] == "KRX"
+assert result({"Output_0": {"mkt_orr_no": "5"}}, "a") == "ok" and calls[-1][1]["rmt_mkt_cd"] == "KRX"
+reply[BUY] = {"Output_0": {"mkt_orr_no": "50"}}; assert B.trade_order({**o("big"), "qty": 100000, "price": 100000})["amount"] == 10 ** 10, "금액 한도 없음"
 n = len(calls)
-assert result({"Output_0": {"mkt_orr_no": "6"}}, "a") == "unknown" and len(calls) == n and used() == 1000, "같은 요청은 다시 보내지 않음"
-assert result({"rsp_msg": "증거금 부족"}, "b") == "rejected" and used() == 1000
-assert result(boom(RuntimeError("HTTP 400: x")), "c") == "rejected" and used() == 1000
-assert result(boom(RuntimeError("HTTP 500: x")), "d") == "unknown" and used() == 2000
-assert result(boom(TimeoutError("t")), "e") == "unknown" and used() == 3000
-assert result({}, "f") == "unknown" and used() == 4000
+assert result({"Output_0": {"mkt_orr_no": "6"}}, "a") == "unknown" and len(calls) == n, "같은 요청은 다시 보내지 않음"
+assert result({"rsp_msg": "증거금 부족"}, "b") == "rejected"
+assert result(boom(RuntimeError("HTTP 400: x")), "c") == "rejected"
+assert result(boom(RuntimeError("HTTP 500: x")), "d") == "unknown"
+assert result(boom(TimeoutError("t")), "e") == "unknown"
+assert result({}, "f") == "unknown"
 
 # 시세 조회는 한 번만 다시 시도
 import urllib.request

@@ -14,12 +14,11 @@ root.PartisanTerminal=function(h){
  const lots=c=>(balance?.holdings||[]).filter(q=>q.code===c);
  function dueSoon(t){if(!/^\d{8}$/.test(t))return false;const d=new Date(`${t.slice(0,4)}-${t.slice(4,6)}-${t.slice(6,8)}T00:00:00+09:00`);return d-Date.now()<7*864e5;}
  function stats(){
-  const b=balance,av=status?.available,won=x=>x==null||!Number.isFinite(+x)?'—':money(+x)+'원',w=(k,v,cls='')=>`<div class="acct-cell ${cls}"><span>${k}</span><strong>${v}</strong></div>`;
+  const b=balance,won=x=>x==null||!Number.isFinite(+x)?'—':money(+x)+'원',w=(k,v,cls='')=>`<div class="acct-cell ${cls}"><span>${k}</span><strong>${v}</strong></div>`;
   const m=b&&b.margin>0?b.margin.toFixed(1)+'%':'—';
   return [w('예수금',b?won(b.cash):'—'),w('D+2 예수금',b?won(b.d2??b.cash):'—'),w('주문가능',b?won(b.orderable):'—'),w('출금가능',b?won(b.withdrawable):'—'),
    w('총평가',b?won(b.total):'—'),w('평가손익',b?won(b.pnl):'—',b?(b.pnl>=0?'up':'down'):''),
-   w('신용 대출금',b?won(b.loanAmt):'—'),w('담보비율',m,b&&b.loanAmt>0&&b.margin>0&&b.margin<150?'warn':''),w('미수금',b?won(b.unpaid):'—',b&&b.unpaid>0?'warn':''),
-   w('일 한도 잔여',av?money(Math.max(0,status.maxDay-status.usedToday))+'원':'—')].join('');
+   w('신용 대출금',b?won(b.loanAmt):'—'),w('담보비율',m,b&&b.loanAmt>0&&b.margin>0&&b.margin<150?'warn':''),w('미수금',b?won(b.unpaid):'—',b&&b.unpaid>0?'warn':'')].join('');
  }
  function accountView(){
   $('brokerStats').innerHTML=stats();$('brokerUpdated').textContent=updated||'조회 전';
@@ -43,7 +42,7 @@ root.PartisanTerminal=function(h){
   const available=status?.available,valid=available&&status.acctOk===true;
   const mode=available?`${status.envName} · ${status.armed?'주문 허용':'주문 정지'}`:'주문 서버 미확인';
   $('executionStatus').textContent=mode;
-  $('brokerCaption').textContent=available?`${status.envName} · ${status.acct}${balance?.creditProduct?' · '+balance.creditProduct:''} · 1회 ${money(status.maxOrder)}원 / 일 ${money(status.maxDay)}원`:'나무증권 실계좌가 연결되지 않았습니다.';
+  $('brokerCaption').textContent=available?`${status.envName} · ${status.acct}${balance?.creditProduct?' · '+balance.creditProduct:''}`:'나무증권 실계좌가 연결되지 않았습니다.';
   $('brokerArm').disabled=!valid||busy||status?.armed||locked;
   $('brokerReview').disabled=!valid||!status?.armed||busy||locked||!balance;
   $('brokerReconcile').hidden=!locked;
@@ -138,7 +137,7 @@ root.PartisanTerminal=function(h){
   if(p.type==='LMT'&&!(Number.isSafeInteger(p.price)&&p.price>0))throw Error('지정가를 확인하세요.');
   if(p.type==='MKT'&&!(p.ref>0))throw Error('현재가를 모르면 시장가 주문을 낼 수 없습니다.');
   const amount=estimate(p);
-  if(!Number.isSafeInteger(amount)||amount>status.maxOrder||amount+status.usedToday>status.maxDay)throw Error(`실행기에 설정한 주문 한도를 초과합니다${p.type==='MKT'?' (시장가는 현재가의 130%로 계산)':''}.`);
+  if(!Number.isSafeInteger(amount))throw Error('주문 금액을 계산할 수 없습니다.');
   if(!balance)throw Error('최신 잔고 조회가 필요합니다.');
   if(p.side==='BUY'&&!p.credit&&amount*1.001>balance.orderable)throw Error('수수료 여유를 포함한 주문 가능 금액이 부족합니다.');
   if(p.side==='BUY'&&p.credit&&capacity?.credit&&!capacity.credit.error&&p.qty>capacity.credit.qty)throw Error('신용 주문 가능 수량을 초과합니다.');
@@ -240,7 +239,7 @@ root.PartisanTerminal=function(h){
   if(b.dataset.bookPrice){if($('orderType').value==='MKT')$('orderType').value='LMT';$('orderPrice').value=b.dataset.bookPrice;if(side==='BUY')loadCapacity();ticketView();return;}
   if(busy)return;
   if(b.id==='brokerRefresh'){await refresh();loadBook();return;}
-  if(b.id==='brokerArm'){if(await refresh()&&status?.available&&!locked)confirm('arm',`${status.envName} 주문 허용`,`${status.envName} · ${status.acct}\n1회 ${money(status.maxOrder)}원 / 일 ${money(status.maxDay)}원\n주문마다 확인이 필요합니다. 자동 매매는 꺼져 있습니다.`);}
+  if(b.id==='brokerArm'){if(await refresh()&&status?.available&&!locked)confirm('arm',`${status.envName} 주문 허용`,`${status.envName} · ${status.acct}\n금액 한도가 없습니다.\n주문마다 확인이 필요합니다. 자동 매매는 꺼져 있습니다.`);}
   if(b.dataset.brokerCancel){if(await refresh()){const o=orders.find(o=>String(o.no)===b.dataset.brokerCancel);if(o?.open>0)confirm('cancel','미체결 주문 취소',`주문 #${o.no} · ${o.name||o.code}\n미체결 ${money(o.open)}주 전량 취소를 요청합니다.`,{orderNo:o.no,code:o.code});}}
   if(b.dataset.brokerModify){const o=orders.find(o=>String(o.no)===b.dataset.brokerModify);if(o?.open>0){side='MOD';modOrder=o;$('orderCode').value=o.code;$('orderType').value='LMT';$('orderPrice').value=o.price;$('orderQty').value=o.open;$('orderCredit').value=o.credit?'AA':'';ticketView();loadBook();$('orderPrice').focus();}}
   if(b.dataset.brokerSell!=null){const q=balance?.holdings[+b.dataset.brokerSell];if(q)prepare(q.code,q.price,'SELL',q.qty,{credit:q.credit?'AA':'',loanDate:q.loanDate});}

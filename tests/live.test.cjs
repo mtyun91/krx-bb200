@@ -36,7 +36,7 @@ console.log('INDICATORS PASS');
   case '/krx/daily':return json({name:'가상 알파',bars,quote:{date:'20261105',time:'094000',price:11300,open:11275,high:11360,low:11235,vol:3000000}});
   case '/krx/chart':charts.push(b);return json({bars:minuteBars(b.tf,b.count)});
   case '/krx/book':bookCalls++;return json({code:b.code,price:bookPrice,open:11275,high:11360,low:11235,vol:3000500,prev:11000,upper:14300,lower:7700,asks:[[bookPrice+10,10]],bids:[[bookPrice,12]],totalAsk:10,totalBid:12});
-  case '/trade/status':return json({available:true,env:'live',envName:'실전',acct:'****',acctOk:true,armed:false,maxOrder:1e6,maxDay:3e6,usedToday:0});
+  case '/trade/status':return json({available:true,env:'live',envName:'실전',acct:'****',acctOk:true,armed:false});
   case '/trade/balance':return json({cash:5e6,orderable:5e6,total:5339000,pnl:9000,holdings:[{code:'111111',name:'가상 알파',type:'현금',qty:30,avg:11000,price:11300,eval:339000,pnl:9000,rate:2.73,credit:false}]});
   case '/trade/orders':return json({items:[]});case '/trade/capacity':return json({cash:{qty:1,amt:1}});case '/news':return json({items:[{title:'가상 뉴스 제목',source:'가상',link:'#',at:1793000000000}]});
   case '/ai/stt':stt.push(b);return json({text:'받아 적은 질문'});case '/ai/tts':tts.push(b);return json({audio:Buffer.alloc(2400).toString('base64'),mime:'audio/L16;rate=24000',rate:24000});

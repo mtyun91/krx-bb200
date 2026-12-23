@@ -7,7 +7,7 @@
 - 본체가 갑자기 죽으면 3초 뒤 다시 띄운다.
 
     python nh_bridge.py --ask           (실제 시세 — 앱키·시크릿 입력)
-    python nh_bridge.py --ask --trade   (+ 실계좌 주문 — 계좌번호·환경·한도 입력)
+    python nh_bridge.py --ask --trade   (+ 실계좌 주문 — 계좌번호·환경 입력)
     python nh_bridge.py --demo          (가짜 시세)
     python nh_bridge.py --ask --background   (키를 입력한 뒤 창 없이 뒤에서 돎 — 창을 닫아도 계속, 끄기는 윈도우_중계기_끄기.bat)
     python nh_bridge.py --setup-autostart    (키를 이 PC에 암호화 저장 + 윈도우 로그인 때 자동으로 켜기)
@@ -216,18 +216,8 @@ def log(msg):
     print(f"[{time.strftime('%H:%M:%S')}] [실행기] {msg}", flush=True)
 
 
-def ask_money(prompt, default):
-    while True:
-        s = input(f"{prompt} [기본 {default:,}원]: ").strip().replace(",", "").replace("원", "")
-        if not s:
-            return default
-        if s.isdigit() and int(s) > 0:
-            return int(s)
-        print("  숫자로 입력하세요 (예: 1000000)")
-
-
 def ask_trade(env):
-    """실계좌 주문 설정 — 계좌번호는 메모리·환경변수에만, 한도는 화면(브라우저)에서 못 바꾸도록 여기서만 정함"""
+    """실계좌 주문 설정 — 계좌번호는 메모리·환경변수에만"""
     print("\n── 실계좌 주문 설정 ── (주문은 화면에서 매번 직접 눌러 확인해야 나가고, 중계기를 켤 때마다 '정지' 상태로 시작합니다)", flush=True)
     acct = hidden_input("계좌번호 11자리 붙여넣고 Enter (화면에 안 보임 · '-' 있어도 됨): ").replace("-", "").replace(" ", "")
     if not (acct.isdigit() and len(acct) == 11):
@@ -239,9 +229,7 @@ def ask_trade(env):
         return
     env["NH_ACCT_NO"] = acct
     env["NH_TRADE_ENV"] = "live"
-    env["NH_MAX_ORDER"] = str(ask_money("1회 주문 한도", 1_000_000))
-    env["NH_MAX_DAY"] = str(ask_money("하루 주문 한도 (매수·매도 합계)", 3_000_000))
-    print(f"  → 실전 · 1회 {int(env['NH_MAX_ORDER']):,}원 · 하루 {int(env['NH_MAX_DAY']):,}원\n", flush=True)
+    print("  → 실전 · 금액 한도 없음\n", flush=True)
 
 
 LOG_DIR = os.path.join(HERE, "logs")

@@ -17,7 +17,7 @@ case '/ai/ask':{const q=JSON.parse(route.request().postData());aiCalls.push(q);d
  case '/krx/master':data={items:[['067310','하나마이크론','KOSDAQ'],['028050','삼성E&A','KOSPI']]};break;
  case '/krx/daily':data={name:'가상 검증 종목',bars,quote:{date:'20261105',time:'094000',price,open:11275,high:Math.max(11360,price+50),low:Math.min(11235,price-50),vol:3000000}};break;
  case '/krx/chart':data={bars:Array.from({length:8},(_,i)=>({t:'2026110509'+String(i*5).padStart(2,'0'),o:11180+i*12,h:11192+i*12,l:11170+i*12,c:11189+i*12,v:10000})).map((b,i)=>i===7?{...b,h:11310,c:11300}:b)};break;
- case '/trade/status':data={available:true,env:'live',envName:'실전',acct:'*******0000',acctOk:true,armed:false,maxOrder:1000000,maxDay:3000000,usedToday:0};break;
+ case '/trade/status':data={available:true,env:'live',envName:'실전',acct:'*******0000',acctOk:true,armed:false};break;
  case '/trade/balance':data={cash:5000000,orderable:5000000,total:5339000,pnl:9000,rate:.5,holdings};break;
  case '/trade/orders':data={items:orders};break;
  case '/krx/info':data={code:'028050',flags:[],cap:1e12,vi:{}};break;case '/krx/flow':data={items:[]};break;case '/krx/trades':data={items:[]};break;case '/trade/pnl':data={pnl:0,cost:0,buy:0,sell:0,rate:0,items:[]};break;

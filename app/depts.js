@@ -6,9 +6,9 @@ const DEPTS=[
  {id:'find',name:'종목발굴부',page:'screener',sub:'조건검색',lead:'hunt',also:['scout'],work:'전 종목 조건검색, 다른 매매법 후보와 근거, 미국 강한 업종 정리'},
  {id:'tech',name:'기술분석부',page:'workspace',sub:'차트',lead:'chart',work:'추세·지지·저항, 신호 확인, 다음 거래일 가격'},
  {id:'research',name:'리서치부',page:'research',sub:'국내 증시 · 기업 분석',lead:'value',also:['flow','trend'],work:'국내 증시 흐름, 기업 분석과 저평가 종목, 뉴스와 수급, 유튜브 동향'},
- {id:'fund',name:'운용부',page:'portfolio',sub:'전략 · 보유',lead:'lead',work:'회의 진행과 결론, 종목별 할 일'},
+ {id:'fund',name:'운용부',page:'portfolio',pages:['terminal','clients'],sub:'보유 · 주문 · 계좌',lead:'lead',also:['trade'],work:'회의 결론과 종목별 할 일, 주문과 체결 확인, 회사·고객 계좌'},
  {id:'risk',name:'리스크관리부',page:'risk',sub:'위험 · 손절',lead:'risk',work:'5일선 이격과 지지 이탈 감시, 회사 자금과 신용 비중 점검'},
- {id:'trade',name:'매매부',page:'terminal',sub:'주문 · 잔고',lead:'trade',work:'미체결과 체결 확인. 주문은 대표가 직접'},
+ {id:'trade',name:'매매실',part:'fund',page:'terminal',sub:'운용부 · 주문',lead:'trade',work:'미체결과 체결 확인. 주문은 대표가 직접'},
  {id:'review',name:'성과평가부',page:'lab',sub:'검증 · 기록',lead:'audit',work:'회의 채점과 복기, 신호 검증'},
  {id:'it',name:'IT부',page:'it',sub:'AI 비교',lead:'tester',work:'같은 회의를 여러 AI로 시험하고 시간과 비용 비교'},
  {id:'sec',name:'비서실',page:'',sub:'일정 · 업무',lead:'sec',work:'일정 관리, 회의 대신 참석'}];
@@ -19,10 +19,10 @@ function clean(a){const n={},ids=new Set();return (Array.isArray(a)?a:[]).filter
 /* h: {staff:직원 쪽 함수, pixels(id), sprite(id), selected(), lookOpen(id), esc, notify, request, ai, need, connected, goto(page), rows(), refresh(code), codes(), name, money, fund(), flowSum, now} */
 function create(h){
  const $=id=>document.getElementById(id),esc=h.esc,S=h.staff,read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??d;}catch(_){return d;}},store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(_){h.notify('저장 공간이 부족합니다');}};
- let crew=clean(read(KEY,[])),log=read(LOG,{}),fold=read(FOLD,{}),now=null,busy=null,desk=null,toWho={},adding=null;if(!fold||typeof fold!=='object')fold={};if(!log||typeof log!=='object'||Array.isArray(log))log={};
+ let crew=clean(read(KEY,[])),log=read(LOG,{}),fold=read(FOLD,{}),now=null,at='',busy=null,desk=null,toWho={},adding=null;if(!fold||typeof fold!=='object')fold={};if(!log||typeof log!=='object'||Array.isArray(log))log={};
  const of=d=>crew.filter(c=>c.dept===d.id),byLead=id=>DEPTS.find(d=>staffOf(d).includes(id)),staffOf=d=>[d.lead,...(d.also||[])],saved=()=>{store(KEY,crew);paint();};
- const isOpen=d=>fold[d.id]===undefined?!['tech','trade'].includes(d.id):fold[d.id]===0,setOpen=(d,on)=>{fold[d.id]=on?0:1;store(FOLD,fold);},working=(d,id)=>busy?.dept===d.id&&busy.who===id||staffOf(d).includes(id)&&S.working(id);
- const people=(d,hq)=>[...staffOf(d).map(id=>({id,px:h.pixels(id),name:S.label(id),work:working(d,id),...(hq&&S.down(id)?{away:true}:{})})),...of(d).map(c=>({id:c.id,px:h.pixels(c.id),name:c.name,work:working(d,c.id)}))];
+ const foldId=d=>d.id==='fund'&&at==='terminal'?'trade':d.id,isOpen=d=>fold[foldId(d)]===undefined?!['tech','trade'].includes(foldId(d)):fold[foldId(d)]===0,setOpen=(d,on)=>{fold[foldId(d)]=on?0:1;store(FOLD,fold);},working=(d,id)=>busy?.dept===(d.part||d.id)&&busy.who===id||staffOf(d).includes(id)&&S.working(id);
+ const people=(d,hq)=>[...staffOf(d).filter(id=>!hq||d.part||!DEPTS.some(x=>x.part===d.id&&x.lead===id)).map(id=>({id,px:h.pixels(id),name:S.label(id),work:working(d,id),...(hq&&S.down(id)?{away:true}:{})})),...of(d).map(c=>({id:c.id,px:h.pixels(c.id),name:c.name,work:working(d,c.id)}))];
  const doing=(d,id)=>busy?.dept===d.id&&(!busy.one||busy.who===id)?busy.one?'대표와 이야기하는 중':busy.who===id?'부서 회의에서 답하는 중':'부서 회의 중':staffOf(d).includes(id)?S.doing(id):'맡은 업무 대기';
  // 그 부서가 마지막으로 낸 의견: 부서 회의와 직원 보고 중 늦은 것
  function last(d){const a=(log[d.id]||[]).filter(m=>!m.me&&!m.error).at(-1),b=S.lastSaid(d.lead);if(!a)return b;return b&&b.day+b.at>a.day+a.at?b:a;}
@@ -44,7 +44,7 @@ function create(h){
  const seenIn=(dept,id)=>door(dept)?.querySelector('canvas').room?.().look?.[id];
  function travel(){const now=Date.now(),next=(t,step)=>{t.step=step;t.t=now;t.told=0;};let changed=false;for(const [id,t] of Object.entries(trips)){const home=DEPTS.find(d=>staffOf(d).includes(id)).id,was=t.step,late=now-t.t>12000;if(S.meeting()||busy)delete trips[id];else if(t.step==='leave'&&(seenIn(home,id)?.gone||late))next(t,'there');else if(t.step==='there'){const l=seenIn(t.to,id);if(!t.told&&(l?.still||late))t.told=now;if(t.told&&now-t.told>9000)next(t,'back');}else if(t.step==='back'&&(seenIn(t.to,id)?.gone||late))delete trips[id];changed||=!trips[id]||trips[id].step!==was||t.told===now;}if(changed)grid();}
  setInterval(()=>{if(Object.keys(trips).length)travel();},400);
- $('staffTeam').innerHTML=DEPTS.map(d=>`<article class="dept-card" data-dept-card="${d.id}"><button type="button" class="dept-door" data-dept="${d.id}" aria-label="${d.name} 들어가기"><b>${d.name}</b><small>${d.sub}</small></button><div class="dept-body"></div></article>`).join('');
+ $('staffTeam').innerHTML=DEPTS.filter(d=>!d.part).map(d=>`<article class="dept-card" data-dept-card="${d.id}"><button type="button" class="dept-door" data-dept="${d.id}" aria-label="${d.name} 들어가기"><b>${d.name}</b><small>${d.sub}</small></button><div class="dept-body"></div></article>`).join('');
  // 대표실 말풍선: 일하는 부서 수
  const onNow=()=>DEPTS.filter(d=>people(d).some(p=>p.work)),saying=d=>{if(d===BOSS){const n=onNow();return S.meeting()?'1층 회의 중':n.length?`일하는 중: ${n.map(x=>x.name).join(', ')}`:'지금 일하는 부서 없음';}const id=staffOf(d).find(x=>working(d,x)&&!S.down(x))||d.lead;return S.down(id)?S.meeting()?'1층 회의실에 있음':'1층에서 보고 기다림':doing(d,id);};
  // 말풍선: 방금 한 보고가 있으면 그 말, 아니면 지금 하는 일
@@ -55,13 +55,13 @@ function create(h){
    room.set({people:[...own,...guests],meeting:busy?.dept===d.id&&!busy.one,rest:!!d.rest,night:S.night(),bare:true});door(d.id).classList.toggle('on',own.some(p=>p.work));
    if(d.rest){talk.set(own.length?[{id:own[0].id,name:'점심',text:'12:40까지'}]:[]);continue;}
    talk.set([...own.filter(p=>!p.out&&!p.away).map(p=>p.id==='boss'?{id:'boss',name:'대표',text:''}:line(d,p)),...guests.filter(p=>trips[p.id].told).map(p=>line(null,p,trips[p.id]))]);}
-  for(const d of DEPTS){const el=$('staffTeam').querySelector(`[data-dept-card=${d.id}] .dept-body`),m=last(d),html=staffOf(d).map(id=>S.card(id,busy?.dept===d.id?doing(d,id):'')).join('')+of(d).map(c=>`<button type="button" class="crew-row" data-crew="${d.id}"><b>${esc(c.name)}</b><span>${esc(c.job)}</span></button>`).join('')+(m?`<p class="dept-last"><small>${esc(when(m))}</small>${esc(m.text.split('\n').filter(x=>x.trim()).slice(0,3).join(' ').slice(0,170))}</p>`:'');if(el.dataset.html!==html){el.innerHTML=html;el.dataset.html=html;}}}
+  for(const d of DEPTS.filter(d=>!d.part)){const el=$('staffTeam').querySelector(`[data-dept-card=${d.id}] .dept-body`),m=last(d),html=staffOf(d).map(id=>S.card(id,busy?.dept===d.id?doing(d,id):'')).join('')+of(d).map(c=>`<button type="button" class="crew-row" data-crew="${d.id}"><b>${esc(c.name)}</b><span>${esc(c.job)}</span></button>`).join('')+(m?`<p class="dept-last"><small>${esc(when(m))}</small>${esc(m.text.split('\n').filter(x=>x.trim()).slice(0,3).join(' ').slice(0,170))}</p>`:'');if(el.dataset.html!==html){el.innerHTML=html;el.dataset.html=html;}}}
  // 바깥 모습: 처음 열었을 때와 '사옥 밖'
  let front='';function outside(on){$('staffPage').classList.toggle('outside',on);if(on)facade();else grid();}
  function facade(){if(!$('staffPage').classList.contains('outside')||$('staffPage').hidden)return;if(scene){scene.wake();return;}if(!rooms.length)return;const o={night:S.night(),month:+h.now().day.slice(4,6),working:onNow().map(d=>d.id)},k=JSON.stringify(o);if(k!==front){front=k;$('hqFront').innerHTML=HQ.svg(o);}}
  $('hqOut').addEventListener('click',()=>outside(false));$('hqBack').addEventListener('click',()=>{outside(true);scrollTo(0,0);});
- $('hqFloors').addEventListener('click',e=>{if(document.body.classList.contains('text-edit'))return;const box=e.target.closest('[data-dept]'),id=box?.dataset.dept,man=art&&(e.target.closest('[data-say]')?.dataset.say||box?.querySelector('canvas').who?.(e));if(man&&man!=='boss'){if(crew.some(c=>c.id===man))manage(DEPTS.find(d=>d.id===crew.find(c=>c.id===man).dept));else S.open(man);return;}if(id&&deptOf(id).rest)return;if(id==='boss')$('situation').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});else if(id)enter(deptOf(id));});
- const enter=d=>{if(!d.page)S.open(d.lead);else{setOpen(d,true);h.goto(d.page);scrollTo(0,0);}};
+ $('hqFloors').addEventListener('click',e=>{if(document.body.classList.contains('text-edit'))return;const box=e.target.closest('[data-dept]'),id=box?.dataset.dept,man=art&&(e.target.closest('[data-say]')?.dataset.say||box?.querySelector('canvas').who?.(e));if(man&&man!=='boss'){if(crew.some(c=>c.id===man))manage(DEPTS.find(d=>d.id===crew.find(c=>c.id===man).dept));else S.open(man);return;}if(id&&deptOf(id).rest)return;if(id==='boss')h.hall?.('work'),$('situation').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});else if(id)enter(deptOf(id));});
+ const enter=d=>{if(!d.page)S.open(d.lead);else{if(!d.part)setOpen(d,true);h.goto(d.page);scrollTo(0,0);}};
  // ── 부서 안: 화면 위에 직원 프로필을 한 줄로. 사진과 이름은 직원 창, 아래 단추는 바로 시키기
  let picked='',seen='';
  function man(d,id,open){const c=crew.find(x=>x.id===id),m=c?(log[d.id]||[]).findLast(x=>!x.me&&!x.error&&x.name===c.name):S.lastSaid(id),jobs=c?[{name:'업무 보고',what:c.job,ai:true}]:S.cans(id);
@@ -126,7 +126,7 @@ function create(h){
  $('deptMeet').addEventListener('click',()=>{desk=$('deptDesk').hidden;bar();if(desk)$('deptSay').focus();});$('deptAll').addEventListener('click',()=>{desk=true;meet(now,'');});$('deptTo').addEventListener('change',e=>{toWho[now.id]=e.target.value;});$('deptAsk').addEventListener('submit',e=>{e.preventDefault();if(busy)return;const q=$('deptSay').value;$('deptSay').value='';chat(now,q);});
  $('deptStop').addEventListener('click',()=>{if(busy?.one){busy.ctrl.abort();return;}if(busy){busy.stop=true;h.notify('지금 답이 끝나면 멈춥니다');}});
  new ResizeObserver(()=>document.body.style.setProperty('--dept',$('deptBar').offsetHeight+'px')).observe($('deptBar'));setInterval(()=>{if(!document.hidden)paint();},2000);
- return {outside,bring,nameOf:id=>crew.find(c=>c.id===id)?.name||'',show(page){const d=DEPTS.find(x=>x.page===page)||null;if(d!==now)desk=busy?.dept===d?.id?true:null;now=d;bar();if(page==='staff')outside(false);if(page==='research'){research();readAll();}if(page==='risk'){risk();check();}},paint,busy:()=>!!busy,crewOf:lead=>of(byLead(lead)||{}).map(c=>({이름:c.name,업무:c.job})),flows:()=>Object.entries(flows).filter(([,f])=>f.sum).map(([c,f])=>({code:c,종목:h.name(c),...f.sum,뉴스:(f.news||[]).map(n=>n.title)})),reload(){crew=clean(read(KEY,[]));paint();}};
+ return {outside,bring,nameOf:id=>crew.find(c=>c.id===id)?.name||'',show(page){at=page;const d=DEPTS.find(x=>!x.part&&(x.page===page||x.pages?.includes(page)))||null;if(d!==now)desk=busy?.dept===d?.id?true:null;now=d;bar();if(page==='staff')outside(false);if(page==='research'){research();readAll();}if(page==='risk'){risk();check();}},paint,busy:()=>!!busy,crewOf:lead=>of(byLead(lead)||{}).map(c=>({이름:c.name,업무:c.job})),flows:()=>Object.entries(flows).filter(([,f])=>f.sum).map(([c,f])=>({code:c,종목:h.name(c),...f.sum,뉴스:(f.news||[]).map(n=>n.title)})),reload(){crew=clean(read(KEY,[]));paint();}};
 }
 return {DEPTS,KEY,MAX,clean,create};
 });

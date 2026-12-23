@@ -66,7 +66,7 @@ function PartisanDesk(h){
   for(const x of out){const o=x.o,who=`${o.name||h.name(o.code)} ${o.credit?'신용 ':''}${o.side}`;if(x.kind==='fill')tell('체결',o.code,`${who} ${money(x.qty)}주 ${money(x.price)}원${x.open?` · 남은 주문 ${money(x.open)}주`:''}`);else tell('주문 거부',o.code,`${who} · ${x.reason}`);}
   if(out.some(x=>x.kind==='fill'))loadPnl();}
  // ── 당일 실현손익 · 매매 내역
- async function loadPnl(){if(!h.connected()||!h.account().status?.available)return;const g=gen;try{const r=await h.request('/trade/pnl',{});if(g!==gen)return;pnl=r;}catch(e){if(g!==gen)return;pnl={error:e.message==='not found'?'중계기를 최신으로 업데이트하면 표시됩니다':e.message};}paintPnl();if(period==='0')paintHist();}
+ async function loadPnl(){if(!h.connected()||!h.account().status?.available)return;const g=gen;try{const r=await h.request('/trade/pnl',{});if(g!==gen)return;pnl=r;}catch(e){if(g!==gen)return;pnl={error:e.message==='not found'?'중계기를 최신으로 업데이트하면 표시됩니다':e.message};}paintPnl();if(period==='0')paintHist();h.pnl?.();}
  function paintPnl(){const p=pnl,ok=p&&!p.error,c=(k,v,cls='')=>`<div class="acct-cell ${cls}"><span>${k}</span><strong>${v}</strong></div>`,w=v=>ok?money(v)+'원':'—';
   $('pnlStats').innerHTML=c('당일 매매손익',ok?plus(p.pnl)+'원':'—',ok?sign(p.pnl):'')+c('당일 실현수익률',ok?`${p.rate>0?'+':''}${(+p.rate).toFixed(2)}%`:'—',ok?sign(p.rate):'')+c('당일 매수',w(p?.buy))+c('당일 매도',w(p?.sell))+c('당일 제비용',w(p?.cost));}
  function paintHist(){document.querySelectorAll('[data-hist]').forEach(b=>b.classList.toggle('active',b.dataset.hist===period));const el=$('histBody');
@@ -87,7 +87,7 @@ function PartisanDesk(h){
  document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='alertBtn')openAlerts();else if(b.dataset.alertDel){alerts=alerts.filter(a=>a.id!==b.dataset.alertDel);write(ALERT_KEY,alerts);paintAlerts();h.changed();}else if(b.dataset.hist!=null)loadHist(b.dataset.hist);});
  setInterval(()=>{const c=h.selected();if(!c||document.hidden||!h.connected()||h.page()!=='workspace'||!h.open())return;load(info,'/krx/info',c,30000);if(tab==='info')load(flow,'/krx/flow',c,FLOW);},5000);
  paintPnl();paintHist();paintAlerts();
- return {select:()=>{select();paintAlerts();},show,paint:paintFlags,tick,notice,orders,reset,facts,status,alerts:()=>alerts,reloadAlerts(){alerts=cleanAlerts(read(ALERT_KEY,[]));paintAlerts();h.changed();},loadPnl};
+ return {select:()=>{select();paintAlerts();},show,paint:paintFlags,tick,notice,orders,reset,facts,status,alerts:()=>alerts,reloadAlerts(){alerts=cleanAlerts(read(ALERT_KEY,[]));paintAlerts();h.changed();},loadPnl,pnl:()=>pnl};
 }
 PartisanDesk.fillDiff=fillDiff;PartisanDesk.cleanAlerts=cleanAlerts;root.PartisanDesk=PartisanDesk;
 if(typeof module!=='undefined')module.exports=PartisanDesk;
