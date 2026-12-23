@@ -23,7 +23,7 @@ const D=require('../app/desk.js');
   case '/krx/daily':return json({name:'가상 알파',bars,quote:{date:'20261105',time:'094000',price:11300,open:11275,high:11360,low:11235,vol:3000000}});case '/krx/chart':return json({bars:[]});
   case '/krx/book':return json({code:b.code,price:11300,prev:11000,upper:14300,lower:7700,asks:[[11310,10]],bids:[[11300,12]],totalAsk:10,totalBid:12});
   case '/krx/info':return json({code:b.code,flags:b.code==='111111'?[{text:'투자경고',level:2},{text:'VI 발동',level:3}]:[],notice:'',sector:'가상<b>업종',cap:1.2345e12,per:12.3,pbr:1.1,high52:15000,low52:8000,foreign:21.5,creditRate:1.2,keepRate:'140%',vi:{up:12400,down:10100}});
-  case '/krx/flow':return json({items:Array.from({length:20},(_,i)=>({date:String(20261105-i%5),foreign:i?1000:-500,inst:200,person:-700,program:10}))});
+  case '/krx/flow':return json({lend:{items:[{date:'20261104',short:3.2,credit:1.25},{date:'20261103',short:null,credit:1.2}],sum:{'신용잔고5일변화%':12.24,'공매도비중5일평균%':3.1}},items:Array.from({length:20},(_,i)=>({date:String(20261105-i%5),foreign:i?1000:-500,inst:200,person:-700,program:10}))});
   case '/krx/trades':return json({power:103.4,items:[{time:'094000',price:11300,qty:5,offer:11300,bid:11290}]});
   case '/trade/status':return json({available:true,env:'live',envName:'실전',acct:'****',acctOk:true,armed:true});
   case '/trade/balance':if(hold)await new Promise(z=>setTimeout(z,hold));return json({cash:5e6,orderable:5e6,total:5339000,pnl:9000,holdings:[{code:'111111',name:'가상 알파',type:'현금',qty:30,avg:11000,price:11300,eval:339000,pnl:9000,rate:2.73,credit:false}]});
@@ -39,7 +39,7 @@ const D=require('../app/desk.js');
   // 종목 상태 · 정보 · 수급 · 체결
   await text('#stockFlags','투자경고');await text('#stockFlags','VI 발동');await page.locator('[data-side2=info]').click();await text('#infoPane','1.23조');await text('#infoPane','체결강도');
   const info=await page.locator('#infoPane').innerText();assert(info.includes('가상<b>업종'),'escaped');assert(info.includes('5일 합')&&info.includes('+3,500'),info);assert(await page.locator('#infoPane td.down').count()>5);
-  send({type:'tick',code:'111111',time:'094105',price:11310,open:11275,high:11360,low:11235,qty:77,vol:3000100,offer:11310,bid:11300,power:110.5,mkt:'1'});await text('#infoPane .tape','09:41:05');await text('#infoPane','110.5');await page.screenshot({path:artifacts+'/stock-info.png'});
+  send({type:'tick',code:'111111',time:'094105',price:11310,open:11275,high:11360,low:11235,qty:77,vol:3000100,offer:11310,bid:11300,power:110.5,mkt:'1'});await text('#infoPane .tape','09:41:05');await text('#infoPane','110.5');assert(/신용 잔고 5일\s*\+12\.24%/.test(info)&&info.includes('1.25%'),info);await page.screenshot({path:artifacts+'/stock-info.png'});await page.locator('#infoPane').evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.scrollHeight>x.clientHeight+20&&/auto|scroll/.test(getComputedStyle(x).overflowY)){x.scrollTop=430;break;}});await page.screenshot({path:artifacts+'/stock-lend.png'});
   // 체결 통보 → 바로 계좌 재조회 → 새로 체결된 만큼 알림
   const before=hits['/trade/orders'],pnl=hits['/trade/pnl'];orders=[{...orders[0],filled:3,avg:11510,open:7}];send({type:'fill',code:'111111'});send({type:'order',code:'111111'});send({type:'fill',code:'111111'});
   await text('#toast','체결 · 가상 알파 매도 3주 11,510원 · 남은 주문 7주');await page.waitForTimeout(300);assert.equal(hits['/trade/orders']-before,1,'burst of notices → one refresh');assert.equal(hits['/trade/pnl']-pnl,1);

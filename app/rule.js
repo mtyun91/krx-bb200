@@ -38,20 +38,25 @@ function features(bars,s,i,breadth){const b=bars[i],p=i-1,hi=(n,e=p)=>{let m=-In
 function conds(f,r){const out=[],add=(k,ok)=>{if(r[k]!=null)out.push([k,!!ok]);};add('value',f.value>=r.value);add('drop',f.drop>=r.drop);add('bottom',f.bottom>=r.bottom);if(r.baseRange!=null)out.push(['baseRange',f.range(r.baseDays)<=r.baseRange]);
  add('width',f.width!=null&&f.width<=r.width);add('mesh',f.mesh<=r.mesh);add('align',r.align===1?f.align:f.start);add('peak',f.peak>=r.peak);add('prior',f.prior>=r.prior);add('vol',f.vol>=r.vol);add('close',f.close>=r.close);add('obv',f.obv>=r.obv);add('breadth',f.breadth!=null&&f.breadth>=r.breadth);return out;}
 const days=(a,b)=>{const d=s=>Date.UTC(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6));return Math.round((d(b)-d(a))/864e5);};
-// 신호 다음 날 시가부터 한 번의 매매. end: 볼 수 있는 마지막 봉. 끝까지 들고 있으면 그 종가로 셈. log.add: 지지를 확인한 날
-function trade(bars,s,i,r,end,log={}){const level=bars[i].upper,legs=[];let stop=bars[i].l;if(r.stop===2){stop=Infinity;for(let k=i-60;k<i;k++)stop=Math.min(stop,bars[k].l);}
- const buy=(j,w)=>{const b=bars[j];if(b.dataBreak)return false;if(b.o===b.h&&b.o===b.l&&b.o/bars[j-1].c>1.25)return false;legs.push({w,px:b.o,t:b.t,j});return true;};// 상한가로 시작해 묶이면 살 수 없음
+// 그 봉의 시가에 살 수 없거나(up) 팔 수 없는가. 거래가 없었거나 하루 내내 상·하한가에 묶인 날
+const stuck=(bars,j,up)=>{const b=bars[j];if(!(b.v>0))return true;if(b.o!==b.h||b.o!==b.l)return false;const x=b.o/bars[j-1].c-1,m=b.t<'20150615'?.13:.25;return up?x>m:x<-m;};
+const SHARE=.05;// 하루 거래대금 가운데 우리가 사고팔 수 있다고 보는 몫
+// 신호 다음 날 시가부터 한 번의 매매. amount: 한 종목에 쓰려는 금액(억). 0이면 거래량 한도를 안 봄. 못 산 몫은 현금으로 셈. end: 볼 수 있는 마지막 봉. 끝까지 들고 있으면 그 종가로 셈. log.add: 지지를 확인한 날
+function trade(bars,s,i,r,end,log={},amount=0){const level=bars[i].upper,legs=[];let stop=bars[i].l;if(r.stop===2){stop=Infinity;for(let k=i-60;k<i;k++)stop=Math.min(stop,bars[k].l);}
+ const cap=j=>amount>0?bars[j].o*bars[j].v/1e8*SHARE/amount:Infinity,buy=(j,w)=>{const b=bars[j];if(b.dataBreak||stuck(bars,j,true))return 0;w=Math.min(w,cap(j));legs.push({w,px:b.o,t:b.t,j});return w;};let late=0;
  if(r.buy!==3&&!buy(i+1,r.buy===2?r.first/100:1))return null;let cash=0,held=legs.reduce((a,l)=>a+l.w,0),paid=0,touch=false,halved=false,done=null,cost=0;
  const mean=()=>legs.reduce((a,l)=>a+l.w*l.px,0)/legs.reduce((a,l)=>a+l.w,0),sell=(px,w,j)=>{cash+=w*(px*(1-COST.sell)/(mean()*(1+COST.buy))-1);paid+=w*days(legs[0].t,bars[j].t)/365*CREDIT;held-=w;};
+ // k봉 시가부터 팔릴 때까지. 하한가·거래정지면 다음 날로 미루고 거래량이 적으면 나눠 팖
+ const leave=k=>{for(let d=k;d<=end&&held>1e-9;d++){if(bars[d].dataBreak){sell(bars[d-1].c,held,d-1);done=d-1;break;}done=d;if(stuck(bars,d,false)){late++;continue;}sell(bars[d].o,Math.min(held,cap(d)),d);}};
  for(let j=i+1;j<=end;j++){const b=bars[j];if(b.dataBreak){if(held>0){sell(bars[j-1].c,held,j-1);done=j-1;}break;}
-  if(held>0&&r.half&&!halved&&j>legs[0].j&&b.h>=mean()*(1+r.half/100)){halved=true;sell(Math.max(b.o,mean()*(1+r.half/100)),held/2,j);stop=Math.max(stop,mean());}
+  if(held>0&&r.half&&!halved&&j>legs[0].j&&b.h>=mean()*(1+r.half/100)){halved=true;sell(Math.max(b.o,mean()*(1+r.half/100)),Math.min(held/2,cap(j)),j);stop=Math.max(stop,mean());}
   const line=avgAt(s,r.ma,j),out=b.c<stop||held>0&&j>legs[0].j&&b.c<line||held>0&&r.hold&&j-legs[0].j+1>=r.hold;
-  if(out){if(held>0){const k=Math.min(j+1,end);sell(j+1<=end?bars[k].o:b.c,held,k);done=k;}break;}
+  if(out){if(held>0){if(j+1<=end)leave(j+1);else{sell(b.c,held,j);done=j;}}break;}
   if(b.l<=level*1.03)touch=true;
-  if(r.buy!==1&&!halved&&touch&&j>i+1&&j-i<=RETEST&&b.c>=level&&b.c>b.o&&b.c>bars[j-1].h&&(r.buy===2?legs.length===1:!legs.length)){log.add=j;const w=r.buy===2?1-r.first/100:1;if(j+1<=end&&buy(j+1,w))held+=w;}
+  if(r.buy!==1&&!halved&&touch&&j>i+1&&j-i<=RETEST&&b.c>=level&&b.c>b.o&&b.c>bars[j-1].h&&(r.buy===2?legs.length===1:!legs.length)){log.add=j;const w=r.buy===2?1-r.first/100:1;if(j+1<=end)held+=buy(j+1,w);}
   if(r.buy===3&&!legs.length&&j-i>RETEST)break;}
  if(!legs.length)return null;const open=held>1e-9;if(open){sell(bars[end].c,held,end);done=end;}
- return {sig:bars[i].t,t:legs[0].t,exit:bars[done].t,ret:cash*100,credit:(cash-paid)*100,hold:done-legs[0].j+1,legs:legs.length,open};}
+ return {sig:bars[i].t,t:legs[0].t,exit:bars[done].t,ret:cash*100,credit:(cash-paid)*100,hold:done-legs[0].j+1,legs:legs.length,open,late,got:legs.reduce((a,l)=>a+l.w,0)};}
 /* ── 오늘 판정. 시장 체력은 한 종목 자료로 잴 수 없어 판정에서 빼고 '확인 못 함'으로 보임 */
 const SAY={value:f=>`${Math.round(f.value).toLocaleString('ko-KR')}억`,drop:f=>`${f.drop.toFixed(1)}%`,bottom:f=>`${f.bottom}일`,baseRange:(f,r)=>`${f.range(r.baseDays).toFixed(1)}%`,width:f=>f.width==null?'자료 부족':`하위 ${f.width.toFixed(1)}%`,mesh:f=>`${f.mesh.toFixed(1)}%`,
  align:(f,r)=>(r.align===1?f.align:f.start)?'맞음':'아님',peak:f=>['없음','있음','넘음'][f.peak],prior:f=>`${f.prior}번`,vol:f=>`${f.vol.toFixed(1)}배`,close:f=>`${f.close.toFixed(0)}%`,obv:f=>`${f.obv}일`};
@@ -73,5 +78,5 @@ function check(bars,i,rule){const full=clean(rule||BASE),r=local(rule);if(!(i>LO
  return {signal:sig,wait:!sig&&waiting(bars,i,rule),conds:list,met:list.filter(c=>c.ok).length,n:list.filter(c=>c.ok!==null).length,stop:sig?.stop??stopAt(bars,i,r),line:avgAt(sums(bars),r.ma,i),ma:r.ma,run:['buy','first','stop','ma','half','hold'].filter(k=>full[k]!=null).map(k=>say(k,full[k]))};}
 // 봉을 덜 받았을 때 쓰는 느슨한 기준. 이것도 못 맞추면 나머지 봉을 받을 필요가 없음
 const loose=r=>({...clean(r||BASE),drop:null,width:null});
-return {FIELDS,BASE,LOOK,RETEST,NEED,FIRST,clean,sign,say,words,sums,avgAt,crossed,features,conds,trade,days,signal,waiting,check,loose};
+return {FIELDS,BASE,LOOK,RETEST,NEED,FIRST,clean,sign,say,words,sums,avgAt,crossed,features,conds,trade,stuck,SHARE,days,signal,waiting,check,loose};
 });

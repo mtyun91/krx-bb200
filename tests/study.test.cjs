@@ -16,6 +16,15 @@ const only=(r={})=>T.clean({value:1,buy:1,stop:1,ma:120,...r}),one=(after,r,pop)
  assert.equal(one([[115,118,114,117],[118,120,117,119],[120,123,119,122]],{buy:3}).length,0,'지지 확인이 없으면 안 삼');
  assert.equal(one([[144,144,144,144],[150,155,149,152]],{}).length,0,'상한가로 묶이면 못 삼');assert.equal(one([[60,61,59,60],[60,61,59,60]],{}).length,0,'분할 뒤에는 안 삼');
  assert.equal(one([[112,113,111,112],[112,113,111,112]],{vol:5}).length,0);assert.equal(one([[112,113,111,112],[112,113,111,112]],{vol:3.9}).length,1);assert.equal(one([[112,113,111,112],[112,113,111,112]],{drop:30}).length,0);}
+{// 하한가·거래정지면 풀린 날 시가에, 금액이 크면 나눠서 사고팖
+ const lock=[[112,113,109,110],[110,111,98,99],[69.3,69.3,69.3,69.3],[60,62,59,61],[61,62,60,61]],b=flat(lock);let x=T.simulate('A',b,[only({ma:3})])[0];near(x[0].ret,net(112,60),'하한가 다음 날');assert.equal(x[0].late,1);
+ const halt=flat([[112,113,109,110],[110,111,98,99],[99,99,99,99],[90,92,89,91],[91,92,90,91]]);halt[603].v=0;x=T.simulate('A',halt,[only({ma:3})])[0];near(x[0].ret,net(112,90),'거래정지 다음 날');
+ const stop=flat([[112,112,112,112],[112,113,111,112]]);stop[601].v=0;assert.equal(T.simulate('A',stop,[only()])[0].length,0,'거래가 없던 날은 못 삼');
+ // 하루 거래대금 112억의 5%인 5.6억까지만. 11.2억을 사려면 절반만 삼
+ const calm=flat([[112,113,109,110],[110,111,98,99],[97,99,96,98],[98,99,97,98]]);x=T.simulate('A',calm,[only({ma:3})],{amount:11.2})[0];near(x[0].got,.5);near(x[0].ret,(net(112,97)*4.85+net(112,98)*.75)/11.2,'나눠 팖');assert.equal(T.simulate('A',calm,[only({ma:3})],{amount:1})[0][0].got,1);
+ // 같은 달 바탕과 견줌
+ const m=T.gather({},{202001:[20,10],202002:[5,2]});assert.deepEqual(T.versus([{sig:'20200103',ret:5},{sig:'20200203',ret:50}],m),{any:2,over:3});assert.deepEqual(T.versus([],m),{});const R=E.indicators(walk(1500,.02)),k=T.control('A',R,[only()]);assert(Object.values(k[0]).reduce((a,v)=>a+v[1],0)>40);assert.deepEqual(T.control('A',R,[only()],{from:'99999998'}),[{}]);
+ assert.equal(T.stats([9,8,7,...Array(7).fill(-1)].map((ret,i)=>({code:'A',sig:'2020010'+(i%9+1),t:'20200110',exit:'20200115',ret,credit:ret,hold:3}))).rest,-1,'잘된 3건 빼면');}
 {// 미래 봉을 봐도 지난 신호와 끝난 매매가 그대로
  let checked=0;for(let k=0;k<12;k++){const R=walk(1500,.025),r=[T.clean({value:1,buy:2,ma:20}),T.clean({value:1,width:50,obv:20,peak:1,align:1}),T.clean({value:1,buy:3,ma:10,mesh:30,bottom:20,prior:1})],cut=1100,a=T.simulate('A',E.indicators(R.slice(0,cut)),r),b=T.simulate('A',E.indicators(R),r),t=R[cut-1].t;
   r.forEach((_,i)=>{const done=L=>L.filter(x=>x.exit<t&&!x.open);assert.deepEqual(done(a[i]),done(b[i]));checked+=done(a[i]).length;});}assert(checked>10,'비교한 매매 '+checked);}
@@ -48,7 +57,7 @@ const only=(r={})=>T.clean({value:1,buy:1,stop:1,ma:120,...r}),one=(after,r,pop)
   // 최소 종목 수는 실제로 100. 시험에서는 40종목 자료를 복사해 채움
   await page.evaluate(async()=>{const d=await PartisanStudy.open(),s=d.transaction('bars','readwrite').objectStore('bars'),k=await PartisanStudy.wrap(s.getAllKeys());for(let i=0;i<80;i++){const x=await PartisanStudy.wrap(s.get(k[i%40]));await PartisanStudy.wrap(s.put({...x,v:x.v.map(v=>v*(1+i/50))},'real:'+(200000+i)));}});
   await page.locator('nav [data-page=lab]').click();await page.locator('nav [data-page=portfolio]').click();await text('#studyData','120종목');
-  await page.locator('#studyTest').click();await text('#studyTest','시험할 후보 없음');await text('#studyCuts','시험한 후보 3개');let S=await study();assert(S.cuts.last>S.cuts.mid&&S.baseAt.a.n>0);const t=S.tries.filter(x=>x.a);assert.equal(t.length,3);assert(t.every(x=>x.end&&x.endWhy&&!x.c),'마지막 기간은 열지 않음');
+  await page.locator('#studyTest').click();await text('#studyTest','시험할 후보 없음');await text('#studyCuts','시험한 후보 3개');let S=await study();assert(S.cuts.last>S.cuts.mid&&S.baseAt.a.n>0);const t=S.tries.filter(x=>x.a);assert.equal(t.length,3);assert(t.every(x=>x.end&&x.endWhy&&!x.c),'마지막 기간은 열지 않음');assert(t.every(x=>x.how==='r1:1'&&Number.isFinite(x.a.over)));await page.locator('#studyAmount').selectOption('3');await text('#studyTest','후보 3개 시험');await text('#studyTable','다른 금액으로 시험함');await page.locator('#studyAmount').selectOption('1');await text('#studyTest','시험할 후보 없음');await page.locator('#studyRoot').screenshot({path:out+'/study-real.png'});
   // 화면이 낸 값이 따로 계산한 값과 같고, 마지막 기간의 신호는 들어 있지 않음
   {const L=[];for(const c of codes){const b=E.indicators(T.unpack(T.pack(data[c])));let last='';for(const x of b)if(x.t<S.cuts.last)last=x.t;const x=T.simulate(c,b,[S.base],{from:S.cuts.from,to:S.cuts.last,last})[0];L.push(...x,...x,...x);}const a=T.stats(L.filter(x=>x.sig<S.cuts.mid)),b=T.stats(L.filter(x=>x.sig>=S.cuts.mid));assert.deepEqual([S.baseAt.a.n,S.baseAt.b.n],[a.n,b.n]);near(S.baseAt.a.avg,a.avg);assert(L.every(x=>x.exit<S.cuts.last));}
   // AI 후보: 눌러야 부르고 Fable 선택 가능, 글은 그대로 보임

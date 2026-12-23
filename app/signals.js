@@ -2,7 +2,7 @@
 // 입력 bars는 PartisanEngine.indicators 결과(ma20·ma60·atr·vol20·value20 포함). 판정은 i봉 종가까지의 정보만 쓴다.
 (function(root){
 'use strict';
-const VERSION='sig-2';
+const VERSION='sig-3',stuck=(...a)=>(root.PartisanRule||require('./rule.js')).stuck(...a);// sig-3: 못 사고 못 파는 날을 셈
 // 기본값은 사용자 습관 기준(2026-12-21): 신용 3~10일 스윙 → 최대 12거래일 · 손절은 지지가 깨질 때 → 넓은 손절(2.5 ATR, 눌림 저점 −0.3 ATR) · 돌파·눌림 같은 비중 · 신용 이자 연 9%
 const P=Object.freeze({brkLook:20,brkVol:1.5,brkClv:.6,brkExt:3,stopAtr:2.5,pbLook:5,pbTouch:.5,pbStopAtr:.3,exitLook:10,exitVol:1.2,maxHold:12,targetR:2,creditRate:9,minTrades:30,minOos:15});
 // 사용자가 조정하는 수치: [이름, 최소, 최대, 단위]
@@ -82,12 +82,13 @@ function tradesFor(code,bars,settings={}){
   const ex=c.items[2];
   if(ex.hit&&i-lastExit>=5&&i+10<bars.length){lastExit=i;const r10=bars[i+10].c/bars[i].c-1,low=loOf(bars,i+1,i+10)/bars[i].c-1;exits.push({code,t:bars[i].t,r10:r10*100,worst:low*100});}
   for(const s of c.items.slice(0,2)){if(!s.hit||i<=busy[s.id])continue;
-   const entry=bars[i+1].o,stop0=s.stop;if(!(entry>stop0))continue;const risk=entry-stop0;let stop=stop0,exitPx=null,exitI=null,why='';
-   for(let j=i+1;j<bars.length;j++){const b=bars[j];
+   const entry=bars[i+1].o,stop0=s.stop;if(!(entry>stop0)||stuck(bars,i+1,true))continue;const risk=entry-stop0;let stop=stop0,exitPx=null,exitI=null,why='';
+   let want='';for(let j=i+1;j<bars.length;j++){const b=bars[j];if(stuck(bars,j,false)){if(b.l<=stop)want||=stop>=entry?'본전 손절':'손절';continue;}// 하한가·거래정지면 풀린 날 시가에
+    if(want){exitPx=b.o;exitI=j;why=want;break;}
     if(b.l<=stop){exitPx=j>i+1&&b.o<stop?b.o:stop;exitI=j;why=stop>=entry?'본전 손절':'손절';break;}
     if(b.h>=entry+risk)stop=Math.max(stop,entry);
     if(j-(i+1)>=P.maxHold){exitPx=b.c;exitI=j;why='기간 만료';break;}
-    const cj=checks[j];if(cj&&cj.items[2].hit){if(j+1<bars.length){exitPx=bars[j+1].o;exitI=j+1;}else{exitPx=b.c;exitI=j;}why='추세 이탈';break;}
+    const cj=checks[j];if(cj&&cj.items[2].hit){if(j+1<bars.length){want='추세 이탈';continue;}exitPx=b.c;exitI=j;why='추세 이탈';break;}
    }
    if(exitPx==null)continue;busy[s.id]=exitI;
    const pnl=exitPx*(1-sell)-entry*(1+buy),interest=entry*rate*days(bars[i+1].t,bars[exitI].t)/365;

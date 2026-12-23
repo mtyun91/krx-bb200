@@ -174,14 +174,14 @@ function backtest(series,settings=DEFAULTS,until='99999999'){
   // 1. Yesterday's exits execute at today's open; no today's closing information is used.
   for(const code of Object.keys(pending)){
    const i=lookup[code].get(day);if(i==null||day<=pending[code].day)continue;
-   const b=prepared[code].bars[i],q=positions[code],intent=pending[code];
+   const b=prepared[code].bars[i],q=positions[code],intent=pending[code];if(q&&RULE.stuck(prepared[code].bars,i,false))continue;// 하한가·거래정지면 다음 날로
    if(q){const proceeds=q.qty*b.o*(1-sellCost);cash+=proceeds;trades.push({code,start:q.entryT,end:day,entry:q.entryPrice,exit:b.o,qty:q.qty,pnl:proceeds-q.cost,reason:intent.reason});delete positions[code];lastExit[code]=day;}
    delete pending[code];
   }
   const equityOpen=cash+Object.values(positions).reduce((sum,q)=>{const i=lookup[q.code].get(day);return sum+q.qty*(i!=null?prepared[q.code].bars[i].o:q.lastPrice);},0);
   // 2. Prior close signals enter at today's open with risk budget based only on known open prices.
   const entries=[];
-  for(const code of Object.keys(prepared)){const {bars,analysis}=prepared[code],i=lookup[code].get(day);if(i==null||i<201||positions[code]||lastExit[code]===day)continue;if(analysis[i-1].signal)entries.push({code,i,vol:analysis[i-1].buy.vol});}
+  for(const code of Object.keys(prepared)){const {bars,analysis}=prepared[code],i=lookup[code].get(day);if(i==null||i<201||positions[code]||lastExit[code]===day||RULE.stuck(bars,i,true))continue;if(analysis[i-1].signal)entries.push({code,i,vol:analysis[i-1].buy.vol});}
   entries.sort((a,b)=>b.vol-a.vol||a.code.localeCompare(b.code));
   for(const {code,i} of entries){const {bars,analysis}=prepared[code],b=bars[i],a=analysis[i-1];const sizing=sizeOrder({equity:equityOpen,cash,price:b.o,stop:a.buy.stop,positions:Object.values(positions),settings:c});
    if(!sizing.qty)continue;const q=createPosition(code,bars,i-1,b.o,sizing.qty);if(!q)continue;q.entryT=b.t;q.cost=sizing.cost;q.lastPrice=b.o;cash-=q.cost;positions[code]=q;

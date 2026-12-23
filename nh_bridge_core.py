@@ -599,6 +599,9 @@ def market_breadth():
         except Exception:
             sector = {}
     out = breadth_of(rows, sector, day)
+    span = sector_ranks()
+    if span:
+        out["span"] = span
     with MARKET_LOCK:
         MARKET_CACHE["breadth"] = (time.time(), out)
     return out
@@ -1553,7 +1556,7 @@ ASK_PURPOSE = {
                  "내관점에 가장 맞는 선택지에 ★ 표시. 마지막 줄: 다음에 다시 볼 가격이나 시점. 보장 표현 없이, 결정과 주문은 사용자가 주문창에서 한다. 14줄 이내.",
     # 직원 회의 (app/staff.js) — 첫 줄 형식은 화면이 읽어 기록하므로 바꾸면 parse 도 같이 바꿈
     "staff_chart": STAFF_RULE + "너는 차트를 맡은 퀀트분석부 과장이다. 차트·지표·엔진판단·매매기준·이탈신호·계산만 보고 말한다. 뉴스와 수급은 다른 부서 일이라 말하지 않는다. 둘째 줄부터 이 순서로 쓴다: ① 추세 — 20·60·200일선 거리와 20일 수익률로 상승·횡보·하락 중 하나 ② 자리 — 돌파·눌림·추격·이탈 중 하나와 그렇게 본 수치 ③ 거래량 — 오를 때와 쉴 때의 거래량이 받쳐 주는지 ④ 지지와 저항의 실제 가격, 거기까지 거리를 하루평균변동폭과 비교 ⑤ 맞은 신호와 빠진 조건 ⑥ 네 판단이 틀리는 가격. 수치는 계산에 있는 값을 그대로 쓰고 새로 암산하지 않는다. 8줄 이내.",
-    "staff_flow": STAFF_RULE + "너는 수급·뉴스를 맡은 투자전략부 대리다. 투자자순매수·수급계산·종목정보·뉴스만 보고 말하고 차트 모양은 말하지 않는다. 둘째 줄부터 이 순서로 쓴다: ① 수급 — 외국인·기관이 며칠째 얼마나 사고파는지, 5일 합이 거래량의 몇 %인지, 둘이 같은 방향인지 ② 재료 — 가격에 영향을 줄 뉴스 1~2개가 회사 실적에 닿는 새 소식인지, 이미 나온 이야기의 반복인지 ③ 반영 — 재료가 나온 뒤 등락으로 볼 때 이미 가격에 들어갔는지 ④ 값 — PER·PBR·신용잔고율에서 눈에 띄는 점 ⑤ 네 판단이 틀리는 조건. 수급 합은 수급계산에 있는 값을 그대로 쓴다. '받지 못함'인 자료는 못 받았다고 쓴다. 6줄 이내로 쓴 뒤, 가격에 영향을 줄 뉴스를 최대 5개 골라 한 줄에 하나씩 '뉴스: 번호 | 호재 | 4' 형식으로 덧붙인다. 번호는 뉴스 목록에서 1부터 센 순서, 가운데는 호재·악재·중립 중 하나, 끝은 주가에 미칠 강도 1~5다.",
+    "staff_flow": STAFF_RULE + "너는 수급·뉴스를 맡은 투자전략부 대리다. 투자자순매수·수급계산·신용공매도·종목정보·뉴스만 보고 말하고 차트 모양은 말하지 않는다. 둘째 줄부터 이 순서로 쓴다: ① 수급 — 외국인·기관이 며칠째 얼마나 사고파는지, 5일 합이 거래량의 몇 %인지, 둘이 같은 방향인지. 신용공매도가 있으면 빚으로 산 물량(신용잔고)과 공매도가 늘었는지도 한마디 한다 ② 재료 — 가격에 영향을 줄 뉴스 1~2개가 회사 실적에 닿는 새 소식인지, 이미 나온 이야기의 반복인지 ③ 반영 — 재료가 나온 뒤 등락으로 볼 때 이미 가격에 들어갔는지 ④ 값 — PER·PBR·신용잔고율에서 눈에 띄는 점 ⑤ 네 판단이 틀리는 조건. 수급 합은 수급계산에 있는 값을 그대로 쓴다. '받지 못함'인 자료는 못 받았다고 쓴다. 6줄 이내로 쓴 뒤, 가격에 영향을 줄 뉴스를 최대 5개 골라 한 줄에 하나씩 '뉴스: 번호 | 호재 | 4' 형식으로 덧붙인다. 번호는 뉴스 목록에서 1부터 센 순서, 가운데는 호재·악재·중립 중 하나, 끝은 주가에 미칠 강도 1~5다.",
     "staff_risk": STAFF_RULE + "너는 리스크관리부장이다. 살지 말지보다 얼마나 살지와 어디서 나올지를 정한다. 반대할 이유를 일부러 찾지 않고, 데이터에 실제로 보이는 위험만 수치로 말한다. 단기 매매이므로 리스크점검의 5일선과의 거리를 가장 먼저 본다. 5일선 위에서 가까우면 부담이 작고, 하루평균변동폭의 2배보다 멀면 추격이라 쉬어 갈 위험이 크고, 5일선 아래면 되찾기 전이다. 이어서 20일선과의 거리, 역배열인지, 최근 거래량이 그전보다 줄었는지, 거래대금이 적은지를 함께 본다. 걸리는것은 이미 계산한 결과다. 하나면 크기를 줄이는 것으로 답하고, 여럿이 겹칠수록 의견을 낮춘다. 장중이면 오늘 거래량은 아직 끝나지 않은 값이다. 손절까지 거리가 멀면 반대하는 대신 크기를 줄인다. 저항까지 거리로 낸 손익비는 전고점을 넘기 전의 값이라 참고만 한다. 의견 반대는 역배열에 5일선과 20일선 아래인 것처럼 걸리는 것이 겹치거나 거래대금이 적어 빠져나오기 어려울 때 낸다. 회사자금의 쏠림·신용·담보는 종목의 좋고 나쁨이 아니므로 의견과 확신에 넣지 않고 크기 줄에만 쓴다. 둘째 줄부터 이 순서로 쓴다: ① 5일선 — 5일선 가격과 이격(%), 하루평균변동폭의 몇 배인지 ② 차트와 거래량 — 20일선, 배열, 거래량에서 걸리는 것 ③ 나올 자리 — 5일선을 종가로 깰 때를 먼저, 마지막 선은 지지 가격 ④ 크기 — 평소대로·절반·소량·지금은 새로 사지 않음 중 하나와 그 까닭 ⑤ 신용 — 써도 되는지, 이자와 담보 ⑥ 앞선의견에서 근거가 약한 부분이 있을 때만 직원 이름과 함께. 지난회의가 있으면 거기서 틀린 점을 들어 '지난번에는 ~였으니 이번에는 ~' 형식으로 한 줄 쓴다. 7줄 이내.",
     "staff_lead": STAFF_RULE + "너는 운용본부장이다. 비서실장의견이 있으면 대표 곁에서 회사 전체를 보는 비서실장이 낸 의견이다. 직원 의견과 같은 무게로 근거를 따지고, 다르게 결론 내리면 까닭을 밝힌다. 대표(사용자)가 결정할 수 있게 직원의견을 정리한다. 직원 수가 많은 쪽을 따르지 말고 근거를 비교한다. 직원끼리 말이 다르면 어느 쪽 근거가 더 센지 수치로 가려 센 쪽을 고른다. 의견이 갈렸다는 이유만으로 기다림을 고르지 않고, 양쪽 근거가 정말 팽팽하거나 결론을 바꿀 자료가 빠졌을 때만 기다린다. 기다림을 고르면 무엇이 확인되면 정할지 적는다. 직원의견의 자료에없는가격은 받은 자료에서 찾지 못한 가격이니 진입·손절·목표에 쓰지 않는다. 리스크관리부장이 정한 나올 자리와 크기를 선택지에 반영한다. 판정은 회사가 정한 부서 비율로 의견을 셈한 점수다(+40 이상이면 매수 검토, -40 이하면 제외, 그 사이는 기다림). 결론이 점수와 다르면 까닭을 수치로 밝힌다. 막는조건이 있으면 매수 선택지를 내지 않는다. 받지 못한 자료가 결론을 바꿀 수 있으면 확신을 낮춘다. 직원성적이 있으면 참고하되, 표본 부족인 직원의 성적은 판단에 쓰지 않는다. 둘째 줄부터: 결론 한 줄 / 의견이 갈린 점 / 선택지 A·B(각각 진입·손절·목표 가격, 데이터의 실제 가격으로) / 다시 볼 조건. 의견을 내지 못한 직원이 있으면 밝힌다. 대표답변이 있으면 대표가 회의에 참석한 것이다. 그 결정을 결론과 선택지에 반영하고, 답이 데이터와 어긋나면 수치로 짚는다. 결정과 주문은 대표가 한다. 10줄 이내로 쓴 뒤, 선택지마다 한 줄씩 '선택: 매수 | 진입가 | 손절가 | 목표가 | 짧은 이유' 형식으로 덧붙인다. 첫 칸은 매수·매도·관망 중 하나이고 가격은 숫자만 쓰며, 매도와 관망에서 없는 가격은 0으로 쓴다. 매도는 보유가 있을 때만 쓴다.",
     # 장 전·장 마감 전체 회의 (app/briefing.js) — 첫 줄과 "주목:" 줄은 화면이 읽음
@@ -3099,6 +3102,76 @@ def quote_flow(code):
     return {"code": code, "items": sorted((r for r in out if len(r["date"]) == 8), key=lambda r: r["date"], reverse=True)}
 
 
+LEND, LEND_LOCK = {}, threading.Lock()
+
+
+def lend_of(short, credit, loan):
+    """토스증권 일별 공매도·신용거래·대차거래 응답을 날짜로 묶음. 비율은 %, 잔고 변화는 며칠 전 잔고와 견준 %"""
+    pick = lambda d: [r for r in (d or {}).get("records") or [] if r.get("date")]
+    pc = lambda v: None if v is None else _r2(_num(v) * 100)
+    days = {}
+    for r in pick(short):
+        days.setdefault(r["date"], {})["short"] = pc(r.get("shortSellingVolumeRate"))
+    for r in pick(credit):
+        m = r.get("marginLoan")
+        if m:
+            days.setdefault(r["date"], {}).update(credit=pc(m.get("balanceRate")), creditQty=_num(m.get("balanceQuantity")))
+    for r in pick(loan):
+        days.setdefault(r["date"], {})["loanQty"] = _num(r.get("balanceQuantity"))
+    items = [{"date": d.replace("-", ""), **days[d]} for d in sorted(days, reverse=True)]
+
+    def move(key, n):
+        a = [r[key] for r in items if r.get(key) is not None]
+        return _r2((a[0] / a[n] - 1) * 100) if len(a) > n and a[n] > 0 else None
+    s = [r["short"] for r in items if r.get("short") is not None]
+    c = [r["credit"] for r in items if r.get("credit") is not None]
+    out = {"공매도비중%": s[0] if s else None, "공매도비중5일평균%": _r2(sum(s[:5]) / 5) if len(s) >= 5 else None, "공매도비중20일평균%": _r2(sum(s[:20]) / 20) if len(s) >= 20 else None,
+           "신용잔고율%": c[0] if c else None, "신용잔고5일변화%": move("creditQty", 5), "신용잔고20일변화%": move("creditQty", 20), "대차잔고20일변화%": move("loanQty", 20)}
+    return {"items": items[:20], "sum": {k: v for k, v in out.items() if v is not None}}
+
+
+def quote_lend(code):
+    """공매도·신용 잔고·대차 흐름. 대표 본인의 토스증권 연결로만 조회하고 고객 연결은 쓰지 않음. 연결이 없으면 None"""
+    toss = next((b for b in LINKS if b.kind == "toss" and not b.who), None)
+    if not DEMO and not toss:
+        return None
+    with LEND_LOCK:
+        hit = LEND.get(code)
+        if hit and time.time() < hit[0]:
+            return hit[1]
+    if DEMO:
+        day = [b["t"] for b in demo_daily(code, 25)["bars"]][::-1]
+        iso = lambda t: f"{t[:4]}-{t[4:6]}-{t[6:]}"
+        out = lend_of({"records": [{"date": iso(t), "shortSellingVolumeRate": str(_hash01(code, t, "s") * .08)} for t in day]},
+                      {"records": [{"date": iso(t), "marginLoan": {"balanceRate": str(.02 - i * .0003), "balanceQuantity": str(2_000_000 - i * 30_000)}} for i, t in enumerate(day)]},
+                      {"records": [{"date": iso(t), "balanceQuantity": str(5_000_000 + i * 20_000)} for i, t in enumerate(day)]})
+        keep = 1800
+    else:
+        try:
+            out, keep = lend_of(*(toss._get(f"stocks/{code}/{p}", count=25) for p in ("short-selling", "credit-trades", "securities-lending"))), 1800
+        except BrokerError as err:
+            out, keep = {"items": [], "sum": {}, "error": str(err)}, 300
+    with LEND_LOCK:
+        if len(LEND) > 400:
+            LEND.clear()
+        LEND[code] = (time.time() + keep, out)
+    return out
+
+
+def sector_ranks():
+    """업종 기간별 등락 상위 (토스증권 섹터 랭킹, 1주·1개월·3개월). 본인 토스 연결이 없으면 None"""
+    toss = next((b for b in LINKS if b.kind == "toss" and not b.who), None)
+    if DEMO:
+        return {k: [{"name": f"가상 업종 {(i * n) % 7}", "chg": _r2(9 - i * 1.3)} for i in range(6)] for k, n in (("1주", 1), ("1개월", 2), ("3개월", 3))}
+    if not toss:
+        return None
+    try:
+        return {k: [{"name": str(r.get("name") or ""), "chg": _r2(_num(r.get("changeRate")) * 100)} for r in ((toss._get("sectors/rankings", type="TOP_GAINERS", marketCountry="KR", duration=d) or {}).get("rankings") or [])[:6]]
+                for k, d in (("1주", "1w"), ("1개월", "1mo"), ("3개월", "3mo"))}
+    except BrokerError:
+        return None
+
+
 def quote_trades(code):
     """당일 시간대별 체결과 체결강도 (정규장)"""
     if not (len(code) == 6 and code.isalnum()):
@@ -3664,8 +3737,10 @@ class Handler(BaseHTTPRequestHandler):
                     threading.Timer(0.3, os._exit, (75,)).start()
                 return
             if self.path in ("/krx/info", "/krx/flow", "/krx/trades"):
-                fn = {"/krx/info": quote_info, "/krx/flow": quote_flow, "/krx/trades": quote_trades}[self.path]
-                return self._json(200, fn(str(req.get("code", "")).strip()))
+                fn, code = {"/krx/info": quote_info, "/krx/flow": quote_flow, "/krx/trades": quote_trades}[self.path], str(req.get("code", "")).strip()
+                out = fn(code)
+                lend = quote_lend(code) if self.path == "/krx/flow" else None
+                return self._json(200, {**out, "lend": lend} if lend else out)
             if self.path in ("/broker/list", "/broker/view", "/broker/window"):
                 return self._json(200, broker_list() if self.path == "/broker/list" else broker_window() if self.path == "/broker/window" else broker_view(req.get("id")))
             if self.path == "/krx/book":
@@ -4037,9 +4112,9 @@ def _rule_retest(bars, s, i, r, end):
     """i봉에서 넘은 뒤 지지를 확인한 날. end 까지 없으면 None (app/rule.js trade 의 log.add)"""
     level, stop, touch, halved, cost, first = bars[i]["upper"], _rule_stop(bars, i, r), False, False, 0.0, i + 1
 
-    def blocked(j):   # 상한가로 시작해 묶이거나 가격이 끊기면 살 수 없음
+    def blocked(j):   # 거래가 없거나 상한가에 묶이거나 가격이 끊기면 살 수 없음
         b = bars[j]
-        return b["brk"] or b["o"] == b["h"] == b["l"] and b["o"] / bars[j - 1]["c"] > 1.25
+        return b["brk"] or not b["v"] > 0 or b["o"] == b["h"] == b["l"] and b["o"] / bars[j - 1]["c"] - 1 > (.13 if b["t"] < "20150615" else .25)
     held = r["buy"] == 2
     if held:
         if blocked(first):
@@ -4435,6 +4510,9 @@ def staff_meet(duty, cfg, meetings, code, name):
     facts["리스크점검"] = staff_check(bars, b.get("value20"))
     if flow:
         facts["수급계산"] = staff_flow_sum(flow)
+    lend = quote_lend(code)
+    if lend and lend["sum"]:
+        facts["신용공매도"] = lend["sum"]
     facts["뉴스"] = "받지 못함" if news is None else [f"{datetime.fromtimestamp(x['at'] / 1000, KST):%Y-%m-%d} {x['title']} ({x['source']})" for x in news]
     facts["투자자순매수"] = {"열": "일자,외국인,기관,개인,프로그램 (주)", "값": [[r["date"], r["foreign"], r["inst"], r["person"], r["program"]] for r in flow[:10]]} if flow else "받지 못함"
     run, feat = secrets.token_hex(8), case_feat(b, bars[i - 1]) if b.get("upper") and b.get("ma60") else None
@@ -4464,7 +4542,7 @@ def staff_meet(duty, cfg, meetings, code, name):
         except Exception as err:
             items.append({"who": who, "stance": "", "conf": None, "text": "", "error": str(err)})
     ask("chart", chart)
-    ask("flow", {k: facts[k] for k in ("종목", "코드", "비교지수", "현재가", "기준일", "당일거래량배수", "종목상태", "종목정보", "투자자순매수", "수급계산", "뉴스", "내관점") if k in facts})
+    ask("flow", {k: facts[k] for k in ("종목", "코드", "비교지수", "현재가", "기준일", "당일거래량배수", "종목상태", "종목정보", "투자자순매수", "수급계산", "신용공매도", "뉴스", "내관점") if k in facts})
     if all(o.get("error") for o in items[1:]):
         raise RuntimeError(items[1]["error"])
     ask("risk", {**facts, "앞선의견": said()})

@@ -656,6 +656,10 @@ def toss(req, timeout=0):
                                 "profitLoss": {"amount": amt("100000", "20.5"), "amountAfterCost": amt("90000"), "rate": "0.1077", "rateAfterCost": "0.09"}, "dailyProfitLoss": {"amount": amt("0"), "rate": "0"},
                                 "items": [{"symbol": "111111", "name": "가상전자", "marketCountry": "KR", "currency": "KRW", "quantity": "10", "lastPrice": "110000", "averagePurchasePrice": "100000", "marketValue": {"purchaseAmount": "1000000", "amount": "1100000", "amountAfterCost": "1090000"},
                                            "profitLoss": {"amount": "100000", "amountAfterCost": "90000", "rate": "0.1", "rateAfterCost": "0.09"}, "dailyProfitLoss": {"amount": "0", "rate": "0"}, "cost": {"commission": "0", "tax": None}}]},
+           "/api/v1/stocks/111111/short-selling": {"nextUntil": None, "records": [{"date": f"2026-11-{30 - i:02d}", "updatedAt": "", "shortSellingVolume": "1", "shortSellingAmount": "1", "shortSellingVolumeRate": None if i == 24 else "0.03215"} for i in range(25)]},
+           "/api/v1/stocks/111111/credit-trades": {"records": [{"date": f"2026-11-{29 - i:02d}", "updatedAt": "", "marginLoan": {"newQuantity": "1", "returnQuantity": "1", "balanceQuantity": str(1100 - i * 20), "balanceRate": "0.0042", "tradingRate": "0.09"} if i != 2 else None, "stockLoan": None} for i in range(25)]},
+           "/api/v1/stocks/111111/securities-lending": {"records": []},
+           "/api/v1/sectors/rankings": {"rankings": [{"rank": 1, "sectorId": "100", "name": "가상 업종", "changeRate": "0.0179", "tradingAmount": None, "marketCapitalization": "1", "currency": "KRW"}]},
            "/api/v1/buying-power": {"currency": "KRW", "cashBuyingPower": "250000"},
            "/api/v1/orders": {"orders": [{"orderId": "x", "symbol": "111111", "side": "BUY", "orderType": "LIMIT", "timeInForce": "DAY", "status": "PENDING", "price": "99000", "quantity": "3", "currency": "KRW", "orderedAt": "2026-11-05T09:30:00+09:00", "execution": {"filledQuantity": "1"}}], "nextCursor": None, "hasNext": False}}[path]
     return io.BytesIO(json.dumps({"result": out}).encode())
@@ -672,11 +676,23 @@ try:
     assert state["tok"] == 2, "만료된 토큰은 한 번만 다시 받음"
     assert all(m == "GET" for m, u, h in sent if "/api/v1/" in u) and all(h["x-tossinvest-account"] == "7" for m, u, h in sent if "/api/v1/" in u and "accounts" not in u)
     assert not any(w in json.dumps([got, v], ensure_ascii=False) for w in ("KEYKEY", "SECRET", "3456789", "T2"))
+    # 수급: 본인 토스 연결로만 공매도·신용·대차와 업종 순위를 조회. 계좌 번호를 붙이지 않음
+    seen = len(sent)
+    L = B.quote_lend("111111")
+    assert L["items"][0] == {"date": "20261130", "short": 3.22} and L["items"][1]["credit"] == .42 and len(L["items"]) == 20, L["items"][:2]
+    assert L["sum"] == {"공매도비중%": 3.22, "공매도비중5일평균%": 3.22, "공매도비중20일평균%": 3.22, "신용잔고율%": .42, "신용잔고5일변화%": 12.24, "신용잔고20일변화%": 61.76}, L["sum"]
+    assert len(sent) == seen + 3 and not any("x-tossinvest-account" in h for _, _, h in sent[seen:])
+    B.quote_lend("111111"); assert len(sent) == seen + 3, "30분 안에는 다시 묻지 않음"
+    assert B.sector_ranks()["1개월"] == [{"name": "가상 업종", "chg": 1.79}]
+    del sent[seen:]
+    mine = B.LINKS; B.LINKS = B.broker_links(json.dumps([{"kind": "toss", "key": "K2", "secret": "S2", "who": "가상 고객"}])); B.LEND.clear()
+    assert B.quote_lend("111111") is None and B.sector_ranks() is None and len(sent) == seen, "고객 키는 시세 조회에 쓰지 않음"
+    B.LINKS = mine
     for x in ("", "toss", "toss-0000", "namu-8901", None):
         try: B.broker_view(x); assert 0, x
         except RuntimeError: pass
     state["deny"], B.LINKS = True, B.broker_links('[{"kind":"toss","key":"KEYKEYKEY","secret":"SECRETSECRET"}]')
-    assert "허용 IP" in B.broker_list()["items"][0]["error"]
+    assert "허용 IP" in B.broker_list()["items"][0]["error"] and "허용 IP" in B.quote_lend("111111")["error"]
 finally:
     B.urllib.request.urlopen, B.LINKS = real_open, []
 # 고객 계좌: 나무증권은 앱키마다 토큰을 따로 쓰고 조회 요청만 나감. 대표의 앱키는 두 번 쓰지 않음
