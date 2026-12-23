@@ -10,7 +10,7 @@ const {fixtures}=require('./engine.test.cjs'),S=require('../app/staff.js'),F=req
  const mock=http.createServer(async(q,r)=>{r.setHeader('Access-Control-Allow-Origin','*');r.setHeader('Access-Control-Allow-Headers','*');if(q.method==='OPTIONS'){r.writeHead(204);return r.end();}
   let raw='';for await(const x of q)raw+=x;const b=raw?JSON.parse(raw):{},json=(x,s=200)=>{r.writeHead(s,{'Content-Type':'application/json'});r.end(JSON.stringify(x));};
   switch(q.url){
-  case '/health':return json({ok:true,demo:false,gemini:false});case '/settings/sync':return json({off:true});case '/broker/list':return json({items:[]});case '/update/check':return json({state:'latest',version:'t'});case '/rt/stream':return json({},404);case '/rt/subscribe':return json({ok:true,subscribed:1});
+  case '/staff/past':return json({on:true,near:{},crises:[],eras:[],notes:[],stocks:0,hits:0,status:''});case '/health':return json({ok:true,demo:false,gemini:false});case '/settings/sync':return json({off:true});case '/broker/list':return json({items:[]});case '/update/check':return json({state:'latest',version:'t'});case '/rt/stream':return json({},404);case '/rt/subscribe':return json({ok:true,subscribed:1});
   case '/krx/master':return json({items:[['111111','가상 알파','코스피'],['222222','가상 베타','코스닥']]});
   case '/krx/daily':return json({name:'x',bars,quote:{date:last.t,time:'094000',price:last.c,open:last.o,high:last.h,low:last.l,vol:last.v}});
   case '/krx/book':return json({code:b.code,price:live?.price||0,asks:[],bids:[],askQty:[],bidQty:[]});case '/krx/info':return json({code:b.code,flags:[],sector:'건설',cap:5e12,per:9.1,pbr:1.2,foreign:40.1,creditRate:1.1,high52:15000,low52:8000});case '/krx/trades':return json({items:[]});

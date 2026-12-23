@@ -17,8 +17,11 @@ function check(bars,i){const b=bars[i],q=bars[i-5];if(!b?.ready||!q)return null;
 const slam=(bars,j)=>{const b=bars[j],p=bars[j-1];return !!p&&b.ma5!=null&&b.c<b.ma5&&b.o-b.c>1.2*b.atr&&b.v>(p.vol20||0);};
 /* 가짜 돌파: 상단선을 넘은 봉의 저가를 열흘 안에 종가로 깸. 기준 가격은 종목마다 자기 돌파봉에서 나옴.
    past 는 그 종목의 지난 돌파 가운데 되밀린 수. 지난 버릇이 다음 돌파를 맞히지는 못했으므로(tools/own_check.cjs) 판정에는 쓰지 않고 참고로만 보임 */
+/* 다시 시작: 이탈 뒤에도 20일선이 60일선 위에 남아 있으면 '추세 시작'은 다시 뜰 수 없어 그 빈틈을 메움. 200일선 위에서 거래량이 1.5배로 늘며 20일 고가를 넘은 양봉.
+   2021년까지의 일봉으로 고르고 2022년부터의 일봉으로 한 번 확인함(tools/again_check.cjs). 약한 시작보다 나았지만 이것만으로 이익이 나지는 않았음 */
+const AGAIN=60;function again(bars,i,end){const b=bars[i],p=bars[i-1];if(!p||i-end<3||i-end>AGAIN||!(b.ma20>b.ma60)||!(b.c>b.mid)||!(b.c>b.o)||!(b.v>=1.5*p.vol20))return false;let h=0;for(let k=i-20;k<i;k++)h=Math.max(h,bars[k].h);return b.c>h;}
 const HOLD=10;const crossed=(b,i)=>b[i].upper!=null&&b[i-1]?.upper!=null&&b[i].c>b[i].upper&&b[i-1].c<=b[i-1].upper&&b[i].c>b[i].o;
 const broke=(b,i,end=b.length-1)=>{for(let j=i+1;j<=Math.min(end,i+HOLD);j++)if(b[j].c<b[i].l)return j;return 0;};
 function own(b,i=b.length-1){let n=0,fake=0,last=null;for(let j=1;j<=i;j++)if(crossed(b,j)){if(j+HOLD<=i){n++;if(broke(b,j,i))fake++;}if(i-j<=HOLD){const k=broke(b,j,i);last={i:j,low:b[j].l,broken:k,vol:b[j].v/(b[j-1].vol20||Infinity)};}}return {n,fake,last,move:b[i].atr/b[i].c*100};}
-return {HOLD,crossed,broke,own,NEED,setMarket,marketKey,began,check,slam};
+return {again,HOLD,crossed,broke,own,NEED,setMarket,marketKey,began,check,slam};
 });

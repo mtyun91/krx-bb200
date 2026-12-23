@@ -3,10 +3,10 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanDepts=api;})(globalThis,function(){
 'use strict';
 const DEPTS=[
- {id:'tech',name:'퀀트분석부',page:'screener',pages:['workspace'],sub:'종목 찾기 · 차트',lead:'hunt',also:['chart','scout'],work:'조건검색과 다른 매매법으로 종목을 찾고, 추세·지지·저항과 볼 가격까지 확인'},
+ {id:'tech',name:'퀀트분석부',page:'screener',pages:['workspace'],sub:'종목 찾기 · 차트',lead:'hunt',also:['chart','scout','past'],work:'조건검색과 다른 매매법으로 종목을 찾고, 추세·지지·저항과 볼 가격, 닮은 과거까지 확인'},
  {id:'research',name:'투자전략부',page:'mood',pages:['research'],sub:'국내 증시 · 기업 분석',lead:'value',also:['flow','trend'],work:'국내 증시 흐름, 기업 분석과 저평가 종목, 뉴스와 수급, 유튜브 동향'},
  {id:'fund',name:'운용부',page:'portfolio',pages:['terminal','clients'],sub:'보유 · 주문 · 계좌',lead:'lead',also:['trade'],work:'회의 결론과 종목별 할 일, 주문과 체결 확인, 회사·고객 계좌'},
- {id:'risk',name:'리스크관리부',page:'risk',sub:'위험 · 손절',lead:'risk',work:'5일선 이격과 지지 이탈 감시, 회사 자금과 신용 비중 점검'},
+ {id:'risk',name:'리스크관리부',page:'risk',sub:'위험 · 손절',lead:'risk',work:'5일선 이격과 지지 이탈 감시, 회사 자금과 신용 비중, 시장 체력과 환율·외국인 점검'},
  {id:'find',name:'종목 발굴실',part:'tech',page:'screener',sub:'퀀트분석부 · 조건검색',lead:'hunt',also:['scout'],work:'전 종목 조건검색, 다른 매매법 후보와 근거'},
  {id:'trade',name:'매매실',part:'fund',page:'terminal',sub:'운용부 · 주문',lead:'trade',work:'미체결과 체결 확인. 주문은 대표가 직접'},
  {id:'review',name:'성과평가부',page:'lab',pages:['closing'],sub:'검증 · 결산',lead:'audit',work:'회의 채점과 복기, 신호 검증, 매매 일지와 주간·월말·연말 결산'},
@@ -43,7 +43,7 @@ function create(h){
  // 구역 번호 보이기. 이 기기에만 기억
  const NOS='partisan.house.nos',nos=f=>{let off=true;try{if(f)localStorage.setItem(NOS,localStorage.getItem(NOS)==='on'?'off':'on');off=localStorage.getItem(NOS)!=='on';}catch(_){}$('hqFloors').classList.toggle('no-nos',off);$('hqNos').hidden=!house;$('hqNos').textContent=off?'구역 번호 보기':'구역 번호 숨기기';};$('hqNos').addEventListener('click',()=>nos(1));
  // 새 소식이 생긴 직원이 그 일을 이어받을 사람에게 직접 가서 전하고 돌아옴
- const BRING={hunt:'chart',value:'lead',scout:'chart',chart:'lead',flow:'lead',trend:'lead',risk:'boss',lead:'boss',audit:'boss',trade:'boss',tester:'boss',sec:'boss'},went={};
+ const BRING={hunt:'chart',value:'lead',scout:'chart',chart:'lead',flow:'lead',trend:'lead',risk:'boss',lead:'boss',audit:'boss',trade:'boss',tester:'boss',sec:'boss',past:'hunt'},went={};
  function bring(id,text){const to=BRING[id];if(!house||!to||S.meeting()||busy||document.hidden||$('staffPage').hidden||$('staffPage').classList.contains('outside')||Date.now()-(went[id]||0)<240000)return;if(house.bring(id,to,text))went[id]=Date.now();}
  $('staffTeam').innerHTML=DEPTS.filter(d=>!d.part).map(d=>`<article class="dept-card" data-dept-card="${d.id}"><button type="button" class="dept-door" data-dept="${d.id}" aria-label="${d.name} 들어가기"><b>${d.name}</b><small>${d.sub}</small></button><div class="dept-body"></div></article>`).join('');
  // 대표실 말풍선: 일하는 부서 수

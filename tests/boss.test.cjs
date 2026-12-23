@@ -12,7 +12,7 @@ const s=await srv(),B=await chromium.launch();await Promise.all([[1500,1000],[39
 
 await p.locator('nav [data-page=boss]').click();assert(await p.locator('#bossChart #chartPanel').count(),'차트가 대표실로 옴');
 await p.locator('#findAny').fill('가상');await p.locator('#findList [data-find]').first().click();await p.waitForFunction(()=>document.querySelector('#stockName').textContent==='가상 전자');assert(await p.locator('#bossPage').isVisible(),'대표실에 머묾');
-await p.waitForFunction(()=>document.querySelector('#firmBar').innerText.includes('PER 11.2'));assert((await p.locator('#firmBar').innerText()).includes('반도체'));assert.equal(await p.locator('[data-boss-call]').count(),12);assert.equal(await p.locator('[data-boss-dept]').count(),7);
+await p.waitForFunction(()=>document.querySelector('#firmBar').innerText.includes('PER 11.2'));assert((await p.locator('#firmBar').innerText()).includes('반도체'));assert.equal(await p.locator('[data-boss-call]').count(),13);assert.equal(await p.locator('[data-boss-dept]').count(),7);
 assert.deepEqual(await p.locator('[data-trust]').evaluateAll(l=>l.map(e=>e.checked)),[false,false,false],'맡기기는 처음에 꺼짐');
 await p.locator('nav [data-page=screener]').click();await p.locator('[data-fund=workspace]').click();assert(await p.locator('#workspacePage>#chartPanel').isVisible(),'차트가 분석부로 돌아옴');
 await p.locator('nav [data-page=research]').click();await p.waitForFunction(()=>document.querySelector('#contraryBody').innerText.includes('가상 조선'));await p.locator('#contraryBody [data-screen-open]').first().click();assert(await p.locator('#workspacePage').isVisible(),'이름을 누르면 차트');

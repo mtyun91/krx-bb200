@@ -1,0 +1,7 @@
+/* 이탈 뒤 다시 시작 표시와 이탈선을 늦추는 방법의 검증. 사용: node tools/again_check.cjs <일봉 폴더>. 2021년까지로 고르고 2022년부터로 한 번 확인함 */
+const fs=require('fs'),path=require('path'),E=require('../app/engine.js'),F=require('../app/flow.js'),d=process.argv[2];if(!d){console.log('일봉 폴더를 적으세요');process.exit(1);}
+const rows={},put=(k,t,v)=>((rows[(t<'20220101'?'~2021 ':'2022~ ')+k]??=[]).push(v));
+for(const f of require('./stock_files.cjs')(d)){const r=JSON.parse(fs.readFileSync(path.join(d,f))).r.map(x=>({t:x[0],o:x[1],h:x[2],l:x[3],c:x[4],v:x[5]}));if(r.length<520)continue;const b=E.indicators(r),n=b.length,low=(j,k)=>{let v=Infinity;for(let q=j-k;q<j;q++)v=Math.min(v,b[q].l);return v;},OUT={지금:j=>F.broke(b,j,{})?.hit,'15일 저가':j=>b[j].c<low(j,15),'20일 저가':j=>b[j].c<low(j,20)};
+ for(const m of F.read(b,[],{}).marks){if(!['start','cross'].includes(m.k)||m.i<260||m.i+122>=n||!(b[m.i+1].o>0))continue;const e=b[m.i+1].o,name=m.k==='cross'?'상단 돌파':m.again?'다시 시작':m.sure?'좋은 시작':'약한 시작';
+  for(const [w,hit] of Object.entries(OUT)){let v=null;for(let j=m.i+2;j<=m.i+120;j++)if(hit(j)){v=b[j+1].o;break;}put(name+' · '+w,b[m.i].t,((v??b[m.i+120].c)/e-1)*100-.35);}}}
+for(const [k,v] of Object.entries(rows).sort((a,b)=>a[0]<b[0]?-1:1)){const up=v.filter(x=>x>0),dn=v.filter(x=>x<=0),s=a=>a.reduce((x,y)=>x+y,0);console.log(k,'|',v.length,'건 | 평균',(s(v)/v.length).toFixed(2)+'% | 이긴 비율',Math.round(up.length/v.length*100)+'% | 손익 비율',(s(up)/-s(dn)).toFixed(2));}

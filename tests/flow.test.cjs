@@ -9,6 +9,10 @@ let on=false;for(const m of all.marks){if(m.k==='exit'){assert(on,'추세가 있
 for(const m of all.marks.filter(m=>m.k==='cross'))assert(bars[m.i].c>bars[m.i].upper&&bars[m.i-1].c<=bars[m.i-1].upper);
 for(const m of all.marks.filter(m=>m.k==='exit'))assert(/10일 저가|20일선/.test(m.why)&&/부터 [+-]/.test(m.why),m.why);
 assert.deepEqual(F.read([],[],{}).marks,[]);assert.equal(F.read(bars.slice(0,50),[],{}).marks.length,0);
+// 이탈 뒤 다시 시작: 이탈하고 20일선이 60일선 위에 남아 있을 때만, 다음 이탈 전 한 번
+{const T=require('../app/start.js'),mk=(o={})=>{const b=Array.from({length:40},()=>({o:100,h:104,l:98,c:101,v:100,vol20:100,ma20:102,ma60:100,mid:99}));Object.assign(b[39],{o:102,h:110,c:108,v:200},o);return b;};
+ assert(T.again(mk(),39,30));for(const o of [{ma20:99},{mid:109},{v:140},{o:109},{c:103}])assert(!T.again(mk(o),39,30),JSON.stringify(o));assert(!T.again(mk(),39,38)&&!T.again([...Array(60).fill(mk()[0]),...mk()],99,30));
+ let end=null;for(const m of all.marks){if(m.again){assert(end!=null&&T.again(bars,m.i,end)&&bars[m.i].ma20>bars[m.i].ma60);}if(m.k==='exit')end=m.i;else if(['buy','cross','start'].includes(m.k))end=null;}}
 const c={id:'case-1',day:bars[600].t,kind:'skip',why:'<b>거래량</b> 없음',chief:'근거'},j=F.join(all,bars,[c,{...c,day:'19990101'}]);
 assert.equal(j.marks.length,all.marks.length+1);assert.equal(all.marks.filter(m=>m.k==='study').length,0,'처음 자료는 그대로');assert.equal(F.join(all,bars,[]),all);
 {const h=F.card({bars,i:600,marks:j.marks,label:'2024.08.24',price:bars.at(-1).c*1.1,close:bars.at(-1).c});assert(h.includes('+10.00%')&&h.includes('&lt;b&gt;거래량')&&!h.includes('<b>거래량</b> 없음')&&h.includes('비서실장: 근거'));assert.equal(F.card({bars,i:-1,label:''}),'');}

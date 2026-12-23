@@ -760,4 +760,46 @@ if not B.DEMO:
         pass
     B.backup_run({"do": "restore", "file": name})
     assert json.load(open(parts["staff"], encoding="utf-8"))["mark"] == 1 and len(B._backup_files()) >= 2
+# 과거 시장 담당: 모양 견주기는 같은 모양이면 1, 겹친 때는 하나만. 날마다 1928년까지 거슬러 본 뒤 종목으로 넘어가고, 한 바퀴를 마치면 다음 달까지 쉼
+import math, random
+wave = [math.log(100 + 20 * math.sin(i / 40) + i * .01) for i in range(900)]
+a = B.past_shape(wave, 400)
+assert abs(B.past_like(a, a) - 1) < 1e-9 and B.past_like(a, B.past_shape([-x for x in wave], 400)) < -.99 and B.past_shape(wave, 100) is None and B.past_shape([1.0] * 300, 299) is None
+assert B.past_near([(.9, "A", 500)], [(.95, "A", 560), (.8, "A", 900), (.7, "B", 500)]) == [(.95, "A", 560), (.8, "A", 900), (.7, "B", 500)]
+assert B.past_after([0.0] * 10 + [math.log(.8)] * 5 + [math.log(1.1)] * 200, 5) == {"after": [10.0, 10.0, 10.0], "dip": -20.0}
+days = [str(20070101 + i) for i in range(5)]; fall = B.past_crisis({"^KS11": (["200711%02d" % (i % 28 + 1) for i in range(60)] + ["20100101"], [math.log(v) for v in [100] * 20 + [50] * 40] + [math.log(101)])}, {})
+assert [(c["name"], c["drop"], c["fell"], c["back"], c["like"]) for c in fall] == [("2008 금융위기", -50.0, 20, 40, None)], fall
+old_demo, B.DEMO, P = B.DEMO, True, B.Past()
+now, n = datetime(2026, 12, 24, 3, tzinfo=B.KST), 0
+while P.d["day"] != "20261224":
+    P.step(now); n += 1
+assert n == 2026 - 1928 + 2 and P.d["near"]["코스피"]["list"] and P.d["usual"]["from"] and "예측이 아니라" in P.facts()["주의"]
+while not P.d["last"]:
+    P.step(now)
+assert P.step(now) == 1800 and P.view()["eras"] and P.view()["phase"] == "" and "다음 달" in P.status
+assert P.step(datetime(2027, 1, 2, 3, tzinfo=B.KST)) in (0, 12, 2, 5) and P.year
+P.d["on"] = False; assert P.step(now) == 60 and P.view()["phase"] == ""
+# 1970년 앞의 음수 시각도 날짜로
+old_open, B.DEMO = B.urllib.request.urlopen, False
+class Res:
+    def __init__(s, d): s.d = json.dumps(d).encode()
+    def __enter__(s): return s
+    def __exit__(s, *a): return False
+    def read(s, *a): return s.d
+B.urllib.request.urlopen = lambda *a, **k: Res({"chart": {"result": [{"meta": {"gmtoffset": 0}, "timestamp": [-1325583000, -1325496600], "indicators": {"quote": [{"open": [0, None], "high": [17.6, None], "low": [17.6, None], "close": [17.6, None], "volume": [0, None]}]}}]}})
+assert B.yahoo_long("^GSPC") == [{"t": "19271230", "o": 17.6, "h": 17.6, "l": 17.6, "c": 17.6, "v": 0}]
+B.urllib.request.urlopen, B.DEMO = old_open, True
+# 시장 위험: 200일선 위 비율과 1년 가운데 자리. 매수 신호에는 쓰이지 않음
+up, dn = [("%04d" % i, 100 + i) for i in range(260)], [("%04d" % i, 1000 - i) for i in range(260)]
+W = B.risk_width([up, dn, dn, up[:150]])
+assert W[0]["t"] == "0199" and W[-1]["n"] == 3 and round(W[-1]["above"]) == 33 and W[-1]["top"] == 0, W[-1]
+assert B.risk_place(list(range(100)), 50) == 50 and B.risk_place([1], 2) is None and [B.risk_level(x) for x in (None, 10, 50, 90)] == ["", "약함", "보통", "넓음"]
+B.quote_flow = lambda c: {"items": [{"date": "202612%02d" % (28 - i), "close": 10000, "foreign": -100000} for i in range(20)]}
+B._risk_work(); x = B.RISK_MARKET["out"]
+assert x["foreign"]["sum5"] == -50 * x["foreign"]["n"] and x["foreign"]["sum20"] == 4 * x["foreign"]["sum5"], x["foreign"]
+assert x["width"]["level"] and x["fx"]["price"] > 0 and x["foreign"]["n"] and not B.RISK_MARKET["error"]
+B.DEMO = old_demo
+import inspect
+for f in (B.rule_signal, B.rule_table, B.eng_analyze, B.sig_check):
+    assert not any(k in inspect.getsource(f) for k in ("RISK_MARKET", "PAST", "risk_market")), f.__name__
 print("BRIDGE PASS")

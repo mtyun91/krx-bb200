@@ -10,7 +10,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');const root
  await page.route('**/*',async route=>{const url=new URL(route.request().url());if(url.port===String(server.address().port))return route.continue();if(url.port!=='8766')return route.abort();
  let data={};switch(url.pathname){
  case '/update/check':data={state:'latest',version:'t'};break;
- case '/staff/list':data={items:[],notes:[]};break;case '/health':data={ok:true,demo:true,ai:true};break;
+ case '/staff/list':data={items:[],notes:[]};break;case '/staff/past':data={on:true,near:{},crises:[],eras:[],notes:[],stocks:0,hits:0,status:''};break;case '/health':data={ok:true,demo:true,ai:true};break;
 case '/news':data={items:[{title:'삼성E&A, 중동 수주 기대',source:'가상일보',link:'https://example.com/a',at:1793000000000}]};break;
 case '/ai/ask':{const q=JSON.parse(route.request().postData());aiCalls.push(q);data={text:q.purpose==='lens_plan'?'[A] 눌림 매수 ★\n[B] 관망':'차트 분석 결과',model:'mock',at:1793000000000};break;}
  case '/rt/stream':return route.abort();case '/rt/subscribe':data={ok:true,subscribed:1};break;

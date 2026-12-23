@@ -116,5 +116,8 @@ function foot(bars,n=24){if(!bars.length)return [];const D=delta(bars),lo=Math.m
 const STEEP=.2,FAR=4;function lean(x,bars,i){const r=x.rib[i],p=x.rib[i-5];if(!r||!p||!(r.atr>0))return null;const slope=(r.line-p.line)/5/r.atr,gap=(bars[i].c-r.line)/r.atr;return {slope,gap,k:slope>0&&gap>=FAR?'부담':slope>=STEEP&&gap>0?'탄력':''};}
 /* 비중. 하루 움직임이 보통 종목보다 크면 그만큼 적게. 켈리 비중은 신호 성적이 쌓인 뒤 그림자 기록이 셈함 */
 const USUAL=.0435;const size=b=>b?.atr>0?Math.max(.2,Math.min(1,USUAL/(b.atr/b.c))):1;
-return {lean,size,USUAL,FAR,STEEP,THIN,VERSION,NEED,PARTS,KEYS,GROUPS,FIT,STAGE,LINES,supply,ribbon,parts,score,stages,pivots,shapes,rsi,read,cached,judge,delta,foot,clamp,ramp};
+/* 주봉으로 본 200 밴드. 일봉 돌파가 큰 흐름의 어디쯤인지 보는 것이고 매수 조건이 아님(위치에 따른 성적은 두 기간에서 엇갈렸음, docs/STRATEGY.md) */
+const WEEKS=200,weekOf=t=>Math.floor((Date.UTC(+t.slice(0,4),+t.slice(4,6)-1,+t.slice(6,8))/864e5+3)/7);
+function weekly(bars,i=bars.length-1){const c=[];let last=null;for(let k=i;k>=0&&c.length<=WEEKS;k--){const w=weekOf(String(bars[k].t));if(!(w>0))return null;if(w!==last){last=w;c.push(bars[k].c);}}if(c.length<WEEKS)return null;c.length=WEEKS;const mid=c.reduce((a,b)=>a+b,0)/WEEKS,sd=Math.sqrt(c.reduce((a,b)=>a+(b-mid)**2,0)/WEEKS),upper=mid+2*sd,p=c[0];return {upper,mid,gap:(upper/p-1)*100,at:p>upper?'상단 위':p>mid?'중심선 위':'중심선 아래'};}
+return {weekly,lean,size,USUAL,FAR,STEEP,THIN,VERSION,NEED,PARTS,KEYS,GROUPS,FIT,STAGE,LINES,supply,ribbon,parts,score,stages,pivots,shapes,rsi,read,cached,judge,delta,foot,clamp,ramp};
 });

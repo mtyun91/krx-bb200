@@ -18,7 +18,7 @@ const D=require('../app/desk.js');
   let raw='';for await(const c of q)raw+=c;const b=raw?JSON.parse(raw):{},json=(x,s=200)=>{r.writeHead(s,{'Content-Type':'application/json'});r.end(JSON.stringify(x));};hits[q.url]=(hits[q.url]||0)+1;
   if(old&&/info|flow|trades|pnl|history/.test(q.url))return json({error:'not found'},404);
   switch(q.url){
-  case '/settings/sync':return json({off:true});case '/update/check':return json({state:'latest',version:'t'});case '/health':return json({ok:true,demo:false});case '/rt/stream':r.writeHead(200,{'Content-Type':'text/event-stream'});r.write('data: {"type":"status","connected":true,"msg":"가상"}\n\n');streams.push(r);return;
+  case '/settings/sync':return json({off:true});case '/update/check':return json({state:'latest',version:'t'});case '/staff/past':return json({on:true,near:{},crises:[],eras:[],notes:[],stocks:0,hits:0,status:''});case '/market/index':return json({bars:[]});case '/health':return json({ok:true,demo:false});case '/rt/stream':r.writeHead(200,{'Content-Type':'text/event-stream'});r.write('data: {"type":"status","connected":true,"msg":"가상"}\n\n');streams.push(r);return;
   case '/rt/subscribe':subs.push(b);return json({ok:true,subscribed:1});case '/krx/master':return json({items:[['111111','가상 알파','코스피'],['222222','가상 베타','코스닥']]});
   case '/krx/daily':return json({name:'가상 알파',bars,quote:{date:'20261105',time:'094000',price:11300,open:11275,high:11360,low:11235,vol:3000000}});case '/krx/chart':return json({bars:[]});
   case '/krx/book':return json({code:b.code,price:11300,prev:11000,upper:14300,lower:7700,asks:[[11310,10]],bids:[[11300,12]],totalAsk:10,totalBid:12});

@@ -28,4 +28,6 @@ console.log('core: 통과');
  // 각도는 5봉 앞이 있어야 하므로 짧은 자료에서는 벌어짐을 보지 않음
  assert.equal(run(2,70,95).type,'조임형');assert.equal(run(2,70,95).cut,96);assert.equal(run(2,40,95).type,'덜준비형');const f=run(3,70,95);assert(f.act==='가짜 돌파'&&!f.type&&!f.plan);
  const s=S.settle({code:'1',day:full[i].t,kind:'cross'},full);assert([0,1].includes(s.fake));assert.deepEqual(S.byFlow([{flow:1,fake:1},{flow:1,fake:0},{flow:-1,fake:1}]).map(q=>[q.n,q.fake]),[[2,50],[1,100]]);}
+// 주봉 200 밴드: 주마다 마지막 종가로 셈하고 200주가 안 되면 없음
+{const B=[];let d=Date.UTC(2020,0,6);while(B.length<1100){const x=new Date(d);if(![0,6].includes(x.getUTCDay()))B.push({t:x.toISOString().slice(0,10).replaceAll('-',''),c:100+B.length*.1});d+=864e5;}const W=C.weekly(B),c=B.filter((b,i)=>i%5===4||i===B.length-1).slice(-200).map(b=>b.c),m=c.reduce((a,b)=>a+b)/200;assert(Math.abs(W.mid-m)<1e-6);assert.equal(W.at,'중심선 위');assert.equal(C.weekly(B,900),null);assert.equal(C.weekly([...B.slice(0,-1),{...B.at(-1),c:900}]).at,'상단 위');}
 console.log('core: 대응 통과');

@@ -3,7 +3,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanLife=api;})(globalThis,function(){
 'use strict';
 // 직책과 성격에 따라 즐겨 하는 일. 없으면 보통
-const LIKE={boss:{view:3,pool:2,coffee:2},chief:{coffee:3,books:2},lead:{coffee:3,view:2,nap:.3,dance:.3},risk:{books:3,garden:2,dance:.3},chart:{coffee:2,phone:2},value:{books:4,view:2},hunt:{snack:2,pool:2,dance:2},scout:{phone:3,snack:2},flow:{phone:4,coffee:2},trend:{phone:4,dj:3,dance:3},trade:{coffee:3,tan:2},audit:{books:3,garden:3,nap:.4},tester:{snack:3,record:3,nap:2},sec:{garden:3,coffee:2,books:2}};
+const LIKE={boss:{view:3,pool:2,coffee:2},chief:{coffee:3,books:2},lead:{coffee:3,view:2,nap:.3,dance:.3},risk:{books:3,garden:2,dance:.3},chart:{coffee:2,phone:2},value:{books:4,view:2},hunt:{snack:2,pool:2,dance:2},scout:{phone:3,snack:2},flow:{phone:4,coffee:2},trend:{phone:4,dj:3,dance:3},trade:{coffee:3,tan:2},audit:{books:3,garden:3,nap:.4},tester:{snack:3,record:3,nap:2},sec:{garden:3,coffee:2,books:2},past:{books:5,record:3,garden:2}};
 const TEXT={coffee:'커피 내리는 중',cup:'커피 마시는 중',snack:'간식 고르는 중',eat:'간식 먹는 중',fridge:'냉장고 보는 중',toilet:'화장실',shower:'샤워하는 중',tub:'욕조에서 쉬는 중',pool:'물놀이하는 중',tan:'햇볕 쬐는 중',star:'별 보는 중',nap:'잠깐 눈 붙이는 중',books:'자료 찾는 중',garden:'물 주는 중',view:'바다 보는 중',dj:'음악 고르는 중',dance:'음악 듣는 중',record:'음반 고르는 중',chat:'이야기하는 중'};
 // 시간대(분)와 해 높이에 따른 무게. 장중에는 물놀이가 줄고 저녁에 늘어남
 const LONG=['bath','pool','tan','star','nap','dj','dance'];   // 평일 장중(09:00~15:30)에는 하지 않는 긴 휴식
