@@ -48,7 +48,7 @@ class FlowChart{
  g.restore();
  // Sparse action labels explain the chart without covering every candle.
  if(!this.minute){const signals=[];for(let i=start;i<end;i++)if(this.analysis[i]?.signal)signals.push(i);
-  for(const i of signals.slice(-3)){const label=this.analysis[i].recovery?'회복 · 재진입 검토':'준비된 돌파 · 진입 검토';g.font='10px Partisan Mono, Malgun Gothic';const width=g.measureText(label).width+16,xx=Math.min(w-right-width,Math.max(left,x(i)-width/2)),yy=Math.max(top+12,y(this.bars[i].h)-38);
+  for(const i of signals.slice(-3)){const label=this.analysis[i].buy.kind==='retest'?'매매 기준 · 지지 확인':'매매 기준 · 상단 돌파';g.font='10px Partisan Mono, Malgun Gothic';const width=g.measureText(label).width+16,xx=Math.min(w-right-width,Math.max(left,x(i)-width/2)),yy=Math.max(top+12,y(this.bars[i].h)-38);
    g.fillStyle='#19c3a0';g.fillRect(xx,yy,width,21);g.fillStyle='#0c0c0c';g.fillText(label,xx+8,yy+14);g.strokeStyle='#19c3a0';g.beginPath();g.moveTo(x(i),yy+21);g.lineTo(x(i),y(this.bars[i].h)-4);g.stroke();
   }
  }

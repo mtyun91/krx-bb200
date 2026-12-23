@@ -1,5 +1,5 @@
 /* 전략 연구 계산. 모아 둔 일봉을 한 종목씩 읽어 기준마다 매매를 만듦. 화면과 떨어져 돎 */
-importScripts('engine.js','study.js');
+importScripts('rule.js','engine.js','study.js');
 const T=PartisanStudy,E=PartisanEngine;
 self.onmessage=async e=>{const {mode,rules,kind,cuts,from}=e.data;try{
  const d=await T.open(),get=k=>T.wrap(d.transaction('bars').objectStore('bars').get(k)),keys=(await T.wrap(d.transaction('bars').objectStore('bars').getAllKeys())).filter(k=>String(k).startsWith(mode+':')),step=(s,i)=>{if(i%50===0)self.postMessage({step:`${s} ${i.toLocaleString()} / ${keys.length.toLocaleString()}종목`});};

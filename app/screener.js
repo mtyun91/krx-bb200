@@ -12,15 +12,15 @@ function inspect(E,item,response,settings,day,minute){
  if(!a.signal)return null; // WAIT is not a buy candidate.
  return {code:item.code,name:item.name,market:item.market||'',date:last.t,price:last.c,
   change:bars.length>1?(last.c/bars.at(-2).c-1)*100:0,
-  kind:a.recovery?'recovery':'breakout',quality:a.context?.quality||0,
-  risk:a.support>0?(last.c-a.support)/last.c*100:null,support:a.support,
-  value:last.value20||0,reasons:a.reasons||[],provisional:last.t===day&&minute<930};
+  kind:a.buy.kind,vol:a.buy.vol,risk:last.c>a.buy.stop?(last.c-a.buy.stop)/last.c*100:null,stop:a.buy.stop,
+  value:last.value20||0,provisional:last.t===day&&minute<930};
 }
-function filter(rows,{query='',market='all',kind='all',sort='quality'}={}){
+function filter(rows,{query='',market='all',kind='all',sort='vol'}={}){
  const q=query.trim().toLowerCase();
  return rows.filter(r=>(!q||r.name.toLowerCase().includes(q)||r.code.includes(q))&&
   (market==='all'||marketKey(r.market)===market)&&(kind==='all'||r.kind===kind))
- .sort((a,b)=>sort==='risk'?(a.risk??Infinity)-(b.risk??Infinity):sort==='value'?b.value-a.value:b.quality-a.quality);
+ .sort((a,b)=>sort==='risk'?(a.risk??Infinity)-(b.risk??Infinity):sort==='value'?b.value-a.value:b.vol-a.vol);
 }
-return {universe,inspect,filter};
+const KIND={breakout:'상단 돌파',retest:'지지 확인'};
+return {universe,inspect,filter,KIND};
 });

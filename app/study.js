@@ -1,58 +1,11 @@
 /* 전략 연구 — 200일 밴드 상단 돌파 매매의 기준을 하나씩 과거 자료로 시험. 운용부 화면, 판정은 성과평가부.
    계산은 studyworker.js 가 이 파일의 simulate 로 하고 AI 는 후보와 허점만 말함. 주문·자동 매매와 이어지지 않음.
    마지막 20% 기간은 앞뒤 기간을 통과한 후보만 한 번 열어 봄(cuts 를 저장해 두어 자료가 늘어도 안 바뀜) */
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanStudy=api;})(globalThis,function(){
+(function(root,factory){const node=typeof module==='object'&&module.exports,api=factory(node?require('./rule.js'):root.PartisanRule);if(node)module.exports=api;else root.PartisanStudy=api;})(globalThis,function(R){
 'use strict';
-const KEY='partisan.study',DB='partisan-study',BARS=2500,COST={buy:.0006,sell:.0026},CREDIT=.09,LOOK=250,RETEST=15;
-// 조건: [이름, 최소, 최대, 단위, 설명 | 고르는 값]. 비우면 보지 않음
-const FIELDS={
- value:['평균 거래대금',1,10000,'억 이상'],drop:['2년 고점에서 내렸던 폭',5,90,'% 이상'],bottom:['1년 최저가 뒤 지난 날',5,250,'거래일 이상'],
- baseDays:['횡보로 보는 기간',20,250,'거래일'],baseRange:['횡보 기간의 고저 폭',5,200,'% 이하'],width:['밴드 폭 (지난 500일 중 하위)',1,100,'% 안'],
- mesh:['5·20·60·120일선이 모인 폭',1,60,'% 이하'],align:['이평선 배열',1,2,['','5>20>60>120 정배열이 끝남','20일선이 60일선을 20일 안에 넘음']],
- peak:['앞선 전고점 (120일 안에 상단을 찌르고 밀린 봉)',1,2,['','있음','있고 이번에 넘음']],prior:['전에 거래가 터진 날 (1년 안 3배 이상)',1,50,'번 이상'],
- vol:['넘는 날 거래량 (20일 평균)',.5,20,'배 이상'],close:['넘는 날 종가 위치 (그날 고저 안)',1,100,'% 이상'],obv:['OBV 신고가',20,250,'일'],breadth:['시장 체력 (200일선 위 종목)',5,95,'% 이상'],
- buy:['사는 방법',1,3,['','돌파 다음 날 시가에 모두','일부 먼저, 지지 확인 뒤 나머지','지지 확인 뒤에만']],first:['먼저 사는 비율',10,90,'%'],
- stop:['손절',1,2,['','종가가 돌파한 봉 저가 아래','종가가 직전 60일 저가 아래']],ma:['매도선',3,120,'일선을 종가로 깨면'],half:['절반 익절',3,100,'% 오르면'],hold:['최대 보유',3,250,'거래일']};
-const BASE={value:30,drop:30,baseDays:120,baseRange:60,width:25,peak:1,vol:1.5,buy:1,stop:1,ma:20};
-const WHOLE=['bottom','baseDays','align','peak','prior','obv','buy','stop','ma','hold'];
-function clean(r){const out={};for(const [k,[,lo,hi]] of Object.entries(FIELDS)){const v=r?.[k];if(v===null||v===undefined||v===''||!Number.isFinite(+v))continue;out[k]=Math.min(hi,Math.max(lo,WHOLE.includes(k)?Math.round(+v):+v));}
- out.value??=30;out.buy??=1;out.stop??=1;out.ma??=20;if(out.baseRange!=null)out.baseDays??=120;else delete out.baseDays;if(out.buy===2)out.first??=50;else delete out.first;return out;}
-const sign=r=>{const c=clean(r);return Object.keys(FIELDS).filter(k=>c[k]!=null).map(k=>k+c[k]).join('|');};
-const say=(k,v)=>{const [n,,,u]=FIELDS[k];return Array.isArray(u)?`${n}: ${u[v]}`:`${n} ${v}${u}`;};
-const words=r=>{const c=clean(r);return Object.keys(FIELDS).filter(k=>c[k]!=null).map(k=>say(k,c[k]));};
+const KEY='partisan.study',DB='partisan-study',BARS=2500,{FIELDS,BASE,LOOK,clean,sign,say,words,sums,features,conds,crossed,trade,days}=R;
 // 출발 기준과 다른 조건만
 const diff=(r,b)=>{const x=clean(r),y=clean(b);return Object.keys(FIELDS).filter(k=>x[k]!==y[k]).map(k=>x[k]==null?`${FIELDS[k][0]} 보지 않음`:say(k,x[k]));};
-/* ── 계산. bars: PartisanEngine.indicators 결과 */
-function sums(bars){const s=new Float64Array(bars.length+1);for(let i=0;i<bars.length;i++)s[i+1]=s[i]+bars[i].c;return s;}
-const avgAt=(s,n,i)=>i+1<n?null:(s[i+1]-s[i+1-n])/n;
-const crossed=(bars,i)=>{const b=bars[i],p=bars[i-1];return i>LOOK&&p.ready&&b.c>b.upper&&p.c<=p.upper&&b.c>b.o;};
-// i봉 종가까지로만 잰 값. 준비 조건은 전날까지
-function features(bars,s,i,breadth){const b=bars[i],p=i-1,hi=(n,e=p)=>{let m=-Infinity;for(let k=Math.max(0,e-n+1);k<=e;k++)m=Math.max(m,bars[k].h);return m;},lo=(n,e=p)=>{let m=Infinity;for(let k=Math.max(0,e-n+1);k<=e;k++)m=Math.min(m,bars[k].l);return m;};
- let low=p;for(let k=p;k>p-LOOK;k--)if(bars[k].l<bars[low].l)low=k;
- let n=0,less=0;for(let k=Math.max(199,p-500);k<p;k++){n++;if(bars[k].width<bars[p].width)less++;}
- const m=[5,20,60,120].map(x=>avgAt(s,x,p)),now=[5,20,60,120].map(x=>avgAt(s,x,i));let start=false;for(let k=i;k>i-20;k--)if(avgAt(s,20,k)>avgAt(s,60,k)&&avgAt(s,20,k-1)<=avgAt(s,60,k-1))start=true;
- let peak=0,top=0;for(let k=i-120;k<=i-3;k++)if(bars[k].ready&&bars[k].h>=bars[k].upper&&bars[k].c<bars[k].o){peak=1;break;}if(peak){top=hi(120);if(b.c>top)peak=2;}
- let prior=0;for(let k=p-LOOK+1;k<=p;k++)if(k>0&&bars[k].v>=bars[k-1].vol20*3)prior++;
- let obv=0;for(let k=p;k>=Math.max(0,i-LOOK)&&bars[k].obv<b.obv;k--)obv++;
- return {value:bars[p].value20,drop:(1-bars[low].l/hi(500))*100,bottom:i-low,range:d=>(hi(d)/lo(d)-1)*100,width:n>=60?less/n*100:null,mesh:(Math.max(...m)/Math.min(...m)-1)*100,align:now[0]>now[1]&&now[1]>now[2]&&now[2]>now[3]?1:0,start,peak,prior,vol:bars[p].vol20>0?b.v/bars[p].vol20:0,close:b.h>b.l?(b.c-b.l)/(b.h-b.l)*100:100,obv,breadth:breadth?.get(b.t)??null};}
-// 조건마다 맞는지. 사는 방법과 파는 방법은 빼고
-function conds(f,r){const out=[],add=(k,ok)=>{if(r[k]!=null)out.push([k,!!ok]);};add('value',f.value>=r.value);add('drop',f.drop>=r.drop);add('bottom',f.bottom>=r.bottom);if(r.baseRange!=null)out.push(['baseRange',f.range(r.baseDays)<=r.baseRange]);
- add('width',f.width!=null&&f.width<=r.width);add('mesh',f.mesh<=r.mesh);add('align',r.align===1?f.align:f.start);add('peak',f.peak>=r.peak);add('prior',f.prior>=r.prior);add('vol',f.vol>=r.vol);add('close',f.close>=r.close);add('obv',f.obv>=r.obv);add('breadth',f.breadth!=null&&f.breadth>=r.breadth);return out;}
-const days=(a,b)=>{const d=s=>Date.UTC(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6));return Math.round((d(b)-d(a))/864e5);};
-// 신호 다음 날 시가부터 한 번의 매매. end: 볼 수 있는 마지막 봉. 끝까지 들고 있으면 그 종가로 셈
-function trade(bars,s,i,r,end){const level=bars[i].upper,legs=[];let stop=bars[i].l;if(r.stop===2){stop=Infinity;for(let k=i-60;k<i;k++)stop=Math.min(stop,bars[k].l);}
- const buy=(j,w)=>{const b=bars[j];if(b.dataBreak)return false;if(b.o===b.h&&b.o===b.l&&b.o/bars[j-1].c>1.25)return false;legs.push({w,px:b.o,t:b.t,j});return true;};// 상한가로 시작해 묶이면 살 수 없음
- if(r.buy!==3&&!buy(i+1,r.buy===2?r.first/100:1))return null;let cash=0,held=legs.reduce((a,l)=>a+l.w,0),paid=0,touch=false,halved=false,done=null,cost=0;
- const mean=()=>legs.reduce((a,l)=>a+l.w*l.px,0)/legs.reduce((a,l)=>a+l.w,0),sell=(px,w,j)=>{cash+=w*(px*(1-COST.sell)/(mean()*(1+COST.buy))-1);paid+=w*days(legs[0].t,bars[j].t)/365*CREDIT;held-=w;};
- for(let j=i+1;j<=end;j++){const b=bars[j];if(b.dataBreak){if(held>0){sell(bars[j-1].c,held,j-1);done=j-1;}break;}
-  if(held>0&&r.half&&!halved&&j>legs[0].j&&b.h>=mean()*(1+r.half/100)){halved=true;sell(Math.max(b.o,mean()*(1+r.half/100)),held/2,j);stop=Math.max(stop,mean());}
-  const line=avgAt(s,r.ma,j),out=b.c<stop||held>0&&j>legs[0].j&&b.c<line||held>0&&r.hold&&j-legs[0].j+1>=r.hold;
-  if(out){if(held>0){const k=Math.min(j+1,end);sell(j+1<=end?bars[k].o:b.c,held,k);done=k;}break;}
-  if(b.l<=level*1.03)touch=true;
-  if(r.buy!==1&&!halved&&touch&&j>i+1&&j-i<=RETEST&&j+1<=end&&b.c>=level&&b.c>b.o&&b.c>bars[j-1].h&&(r.buy===2?legs.length===1:!legs.length)){const w=r.buy===2?1-r.first/100:1;if(buy(j+1,w))held+=w;}
-  if(r.buy===3&&!legs.length&&j-i>RETEST)break;}
- if(!legs.length)return null;const open=held>1e-9;if(open){sell(bars[end].c,held,end);done=end;}
- return {sig:bars[i].t,t:legs[0].t,exit:bars[done].t,ret:cash*100,credit:(cash-paid)*100,hold:done-legs[0].j+1,legs:legs.length,open};}
 // 한 종목에서 여러 기준을 한꺼번에. from·to: 신호가 난 날의 범위, last: 이 날까지의 봉만 씀
 function simulate(code,bars,rules,{from='',to='99999999',last='99999999',breadth}={}){const out=rules.map(()=>[]),free=rules.map(()=>0),s=sums(bars);let end=bars.length-1;while(end>=0&&bars[end].t>last)end--;let broke=-1;
  for(let i=1;i<end;i++){if(bars[i].dataBreak)broke=i;if(!crossed(bars,i)||broke>i-LOOK||bars[i].t<from||bars[i].t>to)continue;const f=features(bars,s,i,breadth);
@@ -92,6 +45,8 @@ const SEED=[
  ['q-market','시장이 약할 때 쉬어야 하나',[['시장 체력 40% 이상',{breadth:40}],['시장 체력 50% 이상',{breadth:50}]]]];
 const id=()=>'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const fresh=()=>({v:1,base:clean(BASE),cuts:null,ask:SEED.map(([i,text,,note])=>({id:i,text,note:note||''})),tries:SEED.flatMap(([q,,list])=>list.map(([name,r],k)=>({id:q+k,q,name,why:'',by:'처음 후보',rule:clean({...BASE,...r}),at:''}))),adopt:null});
+// 지금 쓰는 매매 기준: 검증을 거쳐 올린 것이 있으면 그것, 없으면 대표가 말한 처음 기준
+function live(store,mode){let a=null;try{a=JSON.parse(store.getItem(mode==='demo'?KEY+'.demo':KEY)||'null')?.adopt;}catch(_){}return a?.rule?{name:String(a.name||'올린 기준'),rule:clean(a.rule)}:{name:'처음 기준',rule:clean(BASE)};}
 /* h: {store, E, esc, notify, request, now, closed(), quiet(), connected, items(), mode(), pick(id), need, cost, rate, name, report, visible, changed, open(code), worker} */
 function create(h){const $=i=>document.getElementById(i),esc=h.esc,MIN=100,LOAD='partisan.study.load';let S,mine='',stale=false,busy='',who='',job=null,stat={n:0,at:'',first:''},loading=false,halt=false,q='',ai='',watch={},note='',bad=0,left=0;
  const slot=()=>h.mode()==='demo'?KEY+'.demo':KEY,read=()=>{let d=null;mine=slot();try{d=JSON.parse(h.store.getItem(mine)||'null');}catch(_){}S=d&&d.v===1&&Array.isArray(d.tries)&&Array.isArray(d.ask)?d:fresh();S.base=clean(S.base);S.tries=S.tries.filter(t=>t&&t.rule).map(t=>({...t,rule:clean(t.rule)}));if(!S.ask.some(x=>x.id===q))q=S.ask[0]?.id||'';};read();
@@ -142,18 +97,18 @@ function create(h){const $=i=>document.getElementById(i),esc=h.esc,MIN=100,LOAD=
   put('studyBase',words(S.base).map(w=>`<li>${esc(w)}</li>`).join(''));$('studyTest').disabled=!!busy||!todo.length;$('studyTest').textContent=todo.length?`후보 ${todo.length}개 시험`:'시험할 후보 없음';
   $('studyHole').hidden=!Q?.hole;if(Q?.hole)put('studyHole',`<b>허점</b> <small>${esc(Q.hole.by)}</small><p>${esc(Q.hole.text)}</p>`);
   const sel=$('studyAi'),opt=has.map(a=>`<option value="${a}">${esc(AIS.find(x=>x[0]===a)[1])}</option>`).join('');if(sel.dataset.html!==opt){sel.innerHTML=opt;sel.dataset.html=opt;}if(ai)sel.value=ai;$('studyThink').disabled=!!busy||!ai||!Q;$('studyCost').textContent=ai?`약 ${h.cost.won(price())} · 허점은 ${AIS.find(x=>x[0]===other())[1]}`:'AI를 연결하면 후보를 더 찾을 수 있습니다';
-  $('studyWatch').closest('section').hidden=!W.length&&!S.adopt;$('studyWatch').innerHTML=(S.adopt?`<div class="study-on"><b>직원들이 보는 기준: ${esc(S.adopt.name)}</b><small>${esc(S.adopt.at)}</small><button type="button" class="button" data-study="off">그만 쓰기</button></div>`:'')+W.map(t=>{const w=t.w,ready=w?.n>=20&&w.credit>0;return `<article class="study-watch"><div><b>${esc(t.name)}</b><small>${d8(t.watch)}부터 · ${w?`${d8(w.at)}까지 신호 ${w.n}건${w.n?`, 거래당 ${sg(w.avg,2)}`:''}`:'확인 전'}</small><p>${ready?'20건이 넘었고 이익입니다.':`신호 20건이 쌓이고 이익이면 직원 기준으로 올릴 수 있습니다.`}</p>${(watch[t.id]||[]).map(x=>`<button type="button" class="button" data-open="${esc(x.code)}">${esc(h.name(x.code))}<small>${d8(x.sig)} ${sg(x.ret)}</small></button>`).join('')}</div>${ready&&S.adopt?.name!==t.name?`<button type="button" class="button primary" data-study="adopt" data-id="${t.id}">직원 기준으로</button>`:''}</article>`;}).join('');}
+  $('studyWatch').innerHTML=(S.adopt?`<div class="study-on"><b>지금 쓰는 매매 기준: ${esc(S.adopt.name)}</b><small>${esc(S.adopt.at)}</small><button type="button" class="button" data-study="off">처음 기준으로</button></div>`:'<div class="study-on"><b>지금 쓰는 매매 기준: 처음 기준</b><small>조건검색, 차트, 안건, 직원이 모두 이 기준으로 판단합니다</small></div>')+W.map(t=>{const w=t.w,ready=w?.n>=20&&w.credit>0;return `<article class="study-watch"><div><b>${esc(t.name)}</b><small>${d8(t.watch)}부터 · ${w?`${d8(w.at)}까지 신호 ${w.n}건${w.n?`, 거래당 ${sg(w.avg,2)}`:''}`:'확인 전'}</small><p>${ready?'20건이 넘었고 이익입니다.':`신호 20건이 쌓이고 이익이면 매매 기준으로 쓸 수 있습니다.`}</p>${(watch[t.id]||[]).map(x=>`<button type="button" class="button" data-open="${esc(x.code)}">${esc(h.name(x.code))}<small>${d8(x.sig)} ${sg(x.ret)}</small></button>`).join('')}</div>${ready&&S.adopt?.name!==t.name?`<button type="button" class="button primary" data-study="adopt" data-id="${t.id}">매매 기준으로</button>`:''}</article>`;}).join('');}
  async function show(){paint();await count();if(h.connected()){try{has=(await h.pick('')).ok;has=AIS.map(a=>a[0]).filter(a=>has.includes(a));if(!has.includes(ai))ai=has.includes('claude-opus-5-6')?'claude-opus-5-6':has[0]||'';}catch(_){}paint();}}
  $('studyLoad').addEventListener('click',()=>{if(loading){halt=true;h.store.setItem(LOAD,'0');}else collect();});$('studyStop').addEventListener('click',()=>job?.stop());$('studyTest').addEventListener('click',()=>test(S.tries.filter(t=>t.q===q&&!t.a)));$('studyLook').addEventListener('click',look);$('studyThink').addEventListener('click',think);$('studyAi').addEventListener('change',e=>{ai=e.target.value;paint();});
  $('studyAsks').addEventListener('click',e=>{const b=e.target.closest('[data-ask]');if(b){q=b.dataset.ask;paint();}});$('studyDrop').addEventListener('click',()=>{S.ask=S.ask.filter(x=>x.id!==q);S.tries=S.tries.filter(t=>t.q!==q);q=S.ask[0]?.id||'';save();paint();});
  $('studyForm').addEventListener('submit',e=>{e.preventDefault();const t=$('studyText').value.trim().slice(0,120);if(!t)return;q=id();S.ask.push({id:q,text:t,note:''});$('studyText').value='';save();paint();});
- $('studyRoot').parentElement.addEventListener('click',e=>{const b=e.target.closest('[data-study]');if(!b)return;const t=S.tries.find(x=>x.id===b.dataset.id),k=b.dataset.study;if(k==='test')test([t]);if(k==='last')last(t);if(k==='del'){S.tries=S.tries.filter(x=>x!==t);save();paint();}if(k==='base'){S.base=clean(t.rule);S.baseAt=null;save();h.notify('출발 기준을 바꿨습니다. 새 후보는 이 기준과 견줍니다');paint();}if(k==='adopt'){S.adopt={name:t.name,rule:t.rule,at:h.now().text.slice(0,10)};save();h.report('lead',`「${t.name}」을 직원들이 보는 기준으로 올렸습니다.`);paint();}if(k==='off'){S.adopt=null;save();paint();}});
+ $('studyRoot').parentElement.addEventListener('click',e=>{const b=e.target.closest('[data-study]');if(!b)return;const t=S.tries.find(x=>x.id===b.dataset.id),k=b.dataset.study;if(k==='test')test([t]);if(k==='last')last(t);if(k==='del'){S.tries=S.tries.filter(x=>x!==t);save();paint();}if(k==='base'){S.base=clean(t.rule);S.baseAt=null;save();h.notify('출발 기준을 바꿨습니다. 새 후보는 이 기준과 견줍니다');paint();}if(k==='adopt'){S.adopt={name:t.name,rule:t.rule,at:h.now().text.slice(0,10)};save();h.adopted();h.report('lead',`매매 기준을 「${t.name}」으로 바꿨습니다.`);paint();}if(k==='off'){S.adopt=null;save();h.adopted();paint();}});
+ // 백테스트가 넘보면 안 되는 마지막 기간의 첫날. 아직 정하지 않았으면 받은 자료의 뒤 20%
+ const sealed=series=>{if(S.cuts?.last)return S.cuts.last;const d=[...new Set(Object.values(series).flatMap(b=>b.map(x=>String(x.t))))].sort();return d[Math.floor(d.length*.8)]||'99999999';};
  // 새 후보를 손으로 만들기
  $('studyNew').addEventListener('click',()=>{const c=clean(S.base);$('studyFields').innerHTML=Object.entries(FIELDS).map(([k,[n,lo,hi,u]])=>`<label>${esc(n)}${Array.isArray(u)?`<select name="${k}"><option value="">보지 않음</option>${u.map((x,i)=>x&&`<option value="${i}" ${c[k]===i?'selected':''}>${esc(x)}</option>`).join('')}</select>`:`<span><input name="${k}" type="number" min="${lo}" max="${hi}" step="any" value="${c[k]??''}" placeholder="보지 않음">${esc(u)}</span>`}</label>`).join('');$('studyName').value='';$('studyDialog').showModal();});
  $('studyMake').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target),rule=clean(Object.fromEntries(Object.keys(FIELDS).map(k=>[k,f.get(k)])));if([sign(S.base),...S.tries.map(t=>sign(t.rule))].includes(sign(rule))){h.notify('이미 있는 기준입니다');return;}S.tries.push({id:id(),q,name:$('studyName').value.trim().slice(0,40)||diff(rule,S.base)[0].slice(0,40),why:'',by:'대표',rule,at:''});save();$('studyDialog').close();paint();});
- return {show,paint,reload(){if(busy)stale=true;else{read();paint();}},resume(){if(!loading&&h.connected()&&h.items().length&&h.store.getItem(LOAD)==='1')collect();},busy:id=>!!busy&&who===id,now:id=>busy&&who===id?`전략 연구 · ${busy}`:id==='audit'&&loading&&left?`전략 연구 자료 ${left.toLocaleString()}종목 남음`:'',
-  // 직원에게 주는 것: 올린 기준과 이 종목이 조건마다 맞는지
-  facts(bars){if(!S.adopt)return null;const i=bars.length-1,r=clean(S.adopt.rule);if(i<=LOOK)return null;const f=features(bars,sums(bars),i,null),c=conds(f,{...r,breadth:null});return {이름:S.adopt.name,'200일상단':bars[i].c>bars[i].upper?crossed(bars,i)?'오늘 넘음':'위에 있음':'아래',맞는조건:c.filter(x=>x[1]).map(x=>say(x[0],r[x[0]])),안맞는조건:c.filter(x=>!x[1]).map(x=>say(x[0],r[x[0]])),운용:['buy','first','stop','ma','half','hold'].filter(k=>r[k]!=null).map(k=>say(k,r[k]))};},
-  summary:()=>({출발기준:words(S.base),시험:past().slice(-15),직원기준:S.adopt?.name||'아직 없음',지켜보는기준:S.tries.filter(t=>t.watch).map(t=>({이름:t.name,부터:t.watch,신호:t.w?.n??'확인 전'}))})};}
-return {KEY,DB,FIELDS,BASE,SEED,clean,sign,words,diff,sums,features,conds,trade,simulate,stats,judge,judgeLast,bar,split,pack,unpack,join,parse,crossed,open,wrap,create};
+ return {sealed,show,paint,reload(){if(busy)stale=true;else{read();paint();}},resume(){if(!loading&&h.connected()&&h.items().length&&h.store.getItem(LOAD)==='1')collect();},busy:id=>!!busy&&who===id,now:id=>busy&&who===id?`전략 연구 · ${busy}`:id==='audit'&&loading&&left?`전략 연구 자료 ${left.toLocaleString()}종목 남음`:'',
+  summary:()=>({출발기준:words(S.base),시험:past().slice(-15),지금쓰는매매기준:S.adopt?.name||'처음 기준',지켜보는기준:S.tries.filter(t=>t.watch).map(t=>({이름:t.name,부터:t.watch,신호:t.w?.n??'확인 전'}))})};}
+return {KEY,DB,FIELDS,BASE,SEED,live,clean,sign,words,diff,sums,features,conds,trade,simulate,stats,judge,judgeLast,bar,split,pack,unpack,join,parse,crossed,open,wrap,create};
 });

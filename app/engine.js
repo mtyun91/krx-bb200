@@ -1,9 +1,9 @@
 /* Partisan 2 — pure, causal strategy engine. No I/O, orders, ticker exceptions or future labels. */
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanEngine=api;})(globalThis,function(){
+(function(root,factory){const node=typeof module==='object'&&module.exports,api=factory(node?require('./rule.js'):root.PartisanRule);if(node)module.exports=api;else root.PartisanEngine=api;})(globalThis,function(RULE){
 'use strict';
-const VERSION='2.0';
+const VERSION='3.0';// 매수 신호는 rule.js(대표 매매 기준) 하나. 여기의 단계·지지·저항은 흐름 설명과 보유 대응에 씀
 const DEFAULTS=Object.freeze({capital:10000000,riskPct:.5,totalRiskPct:2,maxPositionPct:20,maxPositions:5,minValue:10,feePct:.01,taxPct:.2,slipPct:.05,confirmation:2,minuteRequired:true});
-const PHASES=Object.freeze({DATA:{name:'자료 부족',color:'#94a3b8',action:'200일 이상 시세를 먼저 확보하세요'},BASE:{name:'기반 형성',color:'#8b97a7',action:'가격 정리와 이전 상승 흔적을 관찰하세요'},WAIT:{name:'첫 시도 · 대기',color:'#b48239',action:'상단 접근만으로 진입하지 말고 지지·재돌파를 기다리세요'},READY:{name:'준비된 돌파',color:'#087f77',action:'분봉과 구조 손절 거리로 진입 가격을 점검하세요'},HOLD:{name:'추세 유지',color:'#358a94',action:'5일선 이탈만으로 팔지 말고 지지 구조와 거래량을 함께 점검하세요'},PULLBACK:{name:'정상 눌림 후보',color:'#738ac1',action:'줄어든 매도 거래량과 지지 회복을 확인하세요'},WEAK:{name:'힘 약화',color:'#c78040',action:'추가 매수를 멈추고 반등 실패 여부를 확인하세요'},FAIL:{name:'구조 훼손',color:'#b85b63',action:'보유분의 축소·청산 계획을 확인하세요'}});
+const PHASES=Object.freeze({DATA:{name:'자료 부족',color:'#94a3b8',action:'200일 이상 시세를 먼저 확보하세요'},BASE:{name:'기반 형성',color:'#8b97a7',action:'가격 정리와 이전 상승 흔적을 관찰하세요'},WAIT:{name:'첫 시도 · 대기',color:'#b48239',action:'상단 접근만으로 진입하지 말고 지지·재돌파를 기다리세요'},READY:{name:'매수 기준 맞음',color:'#087f77',action:'분봉과 손절 거리로 진입 가격을 점검하세요'},HOLD:{name:'추세 유지',color:'#358a94',action:'5일선 이탈만으로 팔지 말고 지지 구조와 거래량을 함께 점검하세요'},PULLBACK:{name:'정상 눌림 후보',color:'#738ac1',action:'줄어든 매도 거래량과 지지 회복을 확인하세요'},WEAK:{name:'힘 약화',color:'#c78040',action:'추가 매수를 멈추고 반등 실패 여부를 확인하세요'},FAIL:{name:'구조 훼손',color:'#b85b63',action:'보유분의 축소·청산 계획을 확인하세요'}});
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
 const min=a=>a.length?Math.min(...a):null,max=a=>a.length?Math.max(...a):null;
@@ -67,7 +67,7 @@ function context(bars,i){
  const quality=clamp((priceHeld?25:0)+(small?15:0)+(compact?10:0)+(flowHeld?25:0)+(compressed?15:0)+(volumeAttempt?10:0),0,100);
  return {resistance,peakIndex,holdRatio,retention,small,compact,compressed,percentile,flowHeld,volumeAttempt,priceHeld,matured,quality,decline,baseSupport,atr,baseRange};
 }
-// Recovery is a new causal trigger, not an instruction to rebuy a losing position.
+// 돌파 뒤 회복. 흐름 설명에만 쓰고 매수 신호로 보지 않음
 function recovery(bars,i){
  if(i<220)return null;const b=bars[i],p=bars[i-1];
  if(!(b.c>b.ma5&&p.c<=p.ma5&&b.c>p.h&&b.c>b.o))return null;
@@ -90,11 +90,10 @@ function analyze(bars,i,settings=DEFAULTS){
  const b=bars[i],p=bars[i-1],x=context(bars,i);
  if(!x)return {phase:'DATA',signal:false,reasons:['BB200 계산을 위한 과거 자료가 부족합니다'],action:PHASES.DATA.action};
  if(bars.slice(Math.max(1,i-200),i+1).some(z=>z.dataBreak))return {phase:'DATA',signal:false,reasons:['가격 단절이 있어 수정주가 확인이 필요합니다'],action:PHASES.DATA.action};
- const above=b.c>b.upper,trigger=above&&b.c>b.o&&(p.c<=p.upper||(b.c>x.resistance&&p.c<=x.resistance));
+ const above=b.c>b.upper;
  const recentCross=bars.slice(Math.max(200,i-20),i).some((z,n)=>z.c>z.upper&&bars[Math.max(200,i-20)+n-1].c<=bars[Math.max(200,i-20)+n-1].upper);
  const liquidity=b.value20>=(settings.minValue??DEFAULTS.minValue);
- const rebound=recovery(bars,i);
- const signal=(trigger&&x.matured&&(x.compressed||x.compact)||!!rebound)&&liquidity;
+ const rebound=recovery(bars,i),buy=liquidity?RULE.signal(bars,i,settings.rule):null,signal=!!buy;
  const supportBroken=b.c<x.baseSupport;
  const selling=b.v>p.vol20*1.2&&b.c<p.c&&b.cmf!=null&&b.cmf<0;
  const lower=b.h<p.h&&b.l<p.l;
@@ -105,7 +104,7 @@ function analyze(bars,i,settings=DEFAULTS){
  else if(recentCross&&b.c<b.ma5&&b.c>=x.baseSupport&&b.v<p.vol20&&!selling)phase='PULLBACK';
  else if(above&&x.flowHeld&&b.c>=b.ma20)phase='HOLD';
  else if(above||b.h>=b.upper*.97)phase='WAIT';
- const reasons=[...(rebound?[rebound.reason+' — 신규 회복 신호']:[]),x.peakIndex==null?'앞선 상단 부근 상승 시도가 뚜렷하지 않음':`이전 상승 시도 후 ${i-x.peakIndex}거래일 경과`,
+ const reasons=[...(rebound?[rebound.reason]:[]),x.peakIndex==null?'앞선 상단 부근 상승 시도가 뚜렷하지 않음':`이전 상승 시도 후 ${i-x.peakIndex}거래일 경과`,
   x.priceHeld?'이전 상승 이후 가격대 유지':'이전 상승 이후 가격 유지가 충분하지 않음',
   x.small?'최근 봉 몸통이 변동폭 대비 작음':'최근 봉의 변동폭이 아직 큼',
   x.flowHeld?'거래량 누적·자금 흐름 유지 근거 있음':'거래량 누적 유지 근거 부족',
@@ -113,7 +112,7 @@ function analyze(bars,i,settings=DEFAULTS){
   x.compressed?'장기 밴드 폭이 상대적으로 좁음':'밴드 수축 확인 부족'];
  if(!liquidity)reasons.push('평균 거래대금이 검색 기준 미달');
  const risk=b.c>x.baseSupport?(b.c-x.baseSupport)/b.c*100:null;
- return {phase,signal,recovery:rebound,context:x,reasons,action:PHASES[phase].action,support:x.baseSupport,resistance:x.resistance,riskPct:risk,ma5Distance:(b.c-b.ma5)/b.c*100,
+ return {phase,signal,buy,recovery:rebound,context:x,reasons,action:PHASES[phase].action,support:x.baseSupport,resistance:x.resistance,riskPct:risk,ma5Distance:(b.c-b.ma5)/b.c*100,
   ma5Meaning:b.c>=b.ma5?'5일선 위':phase==='PULLBACK'?'5일선 아래지만 지지 유지·거래량 감소':phase==='WEAK'?'5일선 아래 + 낮아지는 고저점·매도 거래량':'5일선 이탈만으로 매도 확정하지 않음'};
 }
 function segments(analysis,start=0){const out=[];for(let i=start;i<analysis.length;i++){const phase=analysis[i].phase,last=out.at(-1);if(last&&last.phase===phase)last.end=i;else out.push({phase,start:i,end:i});}return out;}
@@ -166,9 +165,10 @@ function sizeOrder({equity,cash,price,stop,positions=[],settings=DEFAULTS}){
  const qty=Math.max(0,Math.floor(Math.min(budget/perShare,cash/(price*(1+buyCost)),equity*settings.maxPositionPct/100/(price*(1+buyCost)))));
  return {qty,stop,price,perShare,risk:qty*perShare,budget,cost:qty*price*(1+buyCost),riskPct:(price-stop)/price*100,reason:qty?'구조 손절 거리·계좌 위험 예산으로 산정':'위험 예산 또는 현금 부족'};
 }
-function backtest(series,settings=DEFAULTS){
+// until: 이 날부터는 보지 않음 (전략 연구가 닫아 둔 마지막 기간)
+function backtest(series,settings=DEFAULTS,until='99999999'){
  const c={...DEFAULTS,...settings},prepared={},lookup={},dates=new Set();
- for(const [code,rows] of Object.entries(series)){const bars=indicators(rows);if(bars.length<202)continue;prepared[code]={bars,analysis:timeline(bars,c)};lookup[code]=new Map(bars.map((b,i)=>[b.t,i]));bars.slice(200).forEach(b=>dates.add(b.t));}
+ for(const [code,rows] of Object.entries(series)){const bars=indicators(rows.filter(b=>String(b.t)<until));if(bars.length<202)continue;prepared[code]={bars,analysis:timeline(bars,c)};lookup[code]=new Map(bars.map((b,i)=>[b.t,i]));bars.slice(200).forEach(b=>dates.add(b.t));}
  let cash=c.capital,peak=c.capital,mdd=0;const positions={},pending={},trades=[],curve=[],lastExit={};const sellCost=(c.feePct+c.taxPct+c.slipPct)/100;
  for(const day of [...dates].sort()){
   // 1. Yesterday's exits execute at today's open; no today's closing information is used.
@@ -181,9 +181,9 @@ function backtest(series,settings=DEFAULTS){
   const equityOpen=cash+Object.values(positions).reduce((sum,q)=>{const i=lookup[q.code].get(day);return sum+q.qty*(i!=null?prepared[q.code].bars[i].o:q.lastPrice);},0);
   // 2. Prior close signals enter at today's open with risk budget based only on known open prices.
   const entries=[];
-  for(const code of Object.keys(prepared)){const {bars,analysis}=prepared[code],i=lookup[code].get(day);if(i==null||i<201||positions[code]||lastExit[code]===day)continue;if(analysis[i-1].signal)entries.push({code,i,quality:analysis[i-1].context.quality});}
-  entries.sort((a,b)=>b.quality-a.quality||a.code.localeCompare(b.code));
-  for(const {code,i} of entries){const {bars,analysis}=prepared[code],b=bars[i],a=analysis[i-1];const sizing=sizeOrder({equity:equityOpen,cash,price:b.o,stop:a.support,positions:Object.values(positions),settings:c});
+  for(const code of Object.keys(prepared)){const {bars,analysis}=prepared[code],i=lookup[code].get(day);if(i==null||i<201||positions[code]||lastExit[code]===day)continue;if(analysis[i-1].signal)entries.push({code,i,vol:analysis[i-1].buy.vol});}
+  entries.sort((a,b)=>b.vol-a.vol||a.code.localeCompare(b.code));
+  for(const {code,i} of entries){const {bars,analysis}=prepared[code],b=bars[i],a=analysis[i-1];const sizing=sizeOrder({equity:equityOpen,cash,price:b.o,stop:a.buy.stop,positions:Object.values(positions),settings:c});
    if(!sizing.qty)continue;const q=createPosition(code,bars,i-1,b.o,sizing.qty);if(!q)continue;q.entryT=b.t;q.cost=sizing.cost;q.lastPrice=b.o;cash-=q.cost;positions[code]=q;
   }
   // 3. Now the close is observable: update structural stops and queue next session's exits.

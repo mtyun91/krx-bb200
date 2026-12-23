@@ -13,7 +13,7 @@ function risks(x){const out=[],ch=x.prev>0?(x.price/x.prev-1)*100:0,own=x.hold?`
  for(const f of x.flags||[])if(+f.level>=2)out.push({key:'flag:'+f.text,text:`${f.text} 상태입니다.${own}`});
  for(const d of new Set(x.hold?.due||[]))if(/^\d{8}$/.test(d)){const n=days(x.day,d);if(n>=0&&n<=7)out.push({key:'due:'+d,text:`신용 만기가 ${n?n+'일 뒤':'오늘'}입니다 (${+d.slice(4,6)}월 ${+d.slice(6)}일).`});}
  return out;}
-// 오늘 봉에서 새로 맞은 정밀 신호. now·was: PartisanSignals.check 결과
+// 오늘 봉에서 새로 맞은 매매 기준과 이탈 신호. now·was: {items:[{id,hit,name,entry,stop}]}
 function signs(now,was){return (now?.items||[]).filter(s=>s.hit&&!was?.items.find(p=>p.id===s.id)?.hit).map(s=>({key:'sig:'+s.id,text:`${s.name} 조건이 맞았습니다.${s.id!=='EXIT'&&s.entry>0?` 진입 ${won(s.entry)}원 · 손절 ${won(s.stop)}원.`:''} 종가까지 유지돼야 확정입니다.`}));}
 const flat=s=>String(s).toLowerCase().replace(/[^0-9a-z가-힣]/g,''),pairs=s=>{s=flat(s);return new Set(Array.from({length:Math.max(0,s.length-1)},(_,i)=>s.slice(i,i+2)));};
 const alike=(a,b)=>{const x=pairs(a),y=pairs(b);let n=0;for(const p of x)n+=y.has(p);return n/Math.max(1,Math.min(x.size,y.size))>.6;};

@@ -11,14 +11,14 @@ function trades(rows){const open={},out=[];let orphan=0;
   if(!t){orphan++;continue;}const n=Math.min(q,t.left);if(n<q)orphan++;t.sells.push([r.date,p,n]);t.left-=n;if(!t.left){t.to=r.date;delete open[r.code];}}
  return {list:out,orphan};}
 const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0),avgOf=a=>sum(a,x=>x[1]*x[2])/sum(a,x=>x[2]);
-// 거래 하나 채점. bars: 확정된 일봉, support(i): i봉까지의 구조 지지, signal(i): 맞은 진입 신호 이름들, meet: 사기 전 2주 안의 회의, flow: 수급 표
+// 거래 하나 채점. bars: 확정된 일봉, support(i): i봉까지의 구조 지지, signal(i): 그날이나 전날 종가에 맞은 매매 기준 이름, meet: 사기 전 2주 안의 회의, flow: 수급 표
 function judge(t,{bars,support,signal,meet,flow}){const at=d=>bars.findIndex(b=>b.t===d),last=bars.length-1,i=at(t.from),buy=avgOf(t.buys),out={...t,buy,notes:[]};
  const now=bars[last]?.c,sellAmt=sum(t.sells,x=>x[1]*x[2]),qty=sum(t.buys,x=>x[2]);
  if(i<1)return {...out,skip:'산 날 일봉 없음'};const b=bars[i],p0=avgOf(t.buys.filter(x=>x[0]===t.from));
  if(p0>b.h*1.02||p0<b.l*.98)return {...out,skip:'주가 조정으로 비교 못 함'};
  out.pnl=sellAmt+t.left*now-buy*qty;out.ret=(out.pnl/(buy*qty))*100;out.done=!!t.to;
  // 차트: 산 자리
- const why=signal(i);out.signal=why;const sup=support(i-1),far=sup>0?(buy/sup-1)*100:null;out.notes.push(['chart',`${why.length?`산 날 ${why.join('·')} 신호가 맞음`:'산 날 맞은 진입 신호 없음'}${far==null?'':far>=0?`. 지지에서 ${far.toFixed(1)}% 위`:'. 지지 아래에서 삼'}`,why.length?'good':'mid']);
+ const why=signal(i);out.signal=why;const sup=support(i-1),far=sup>0?(buy/sup-1)*100:null;out.notes.push(['chart',`${why.length?`매매 기준(${why.join('·')})에 맞는 자리`:'매매 기준에 없는 자리'}${far==null?'':far>=0?`. 지지에서 ${far.toFixed(1)}% 위`:'. 지지 아래에서 삼'}`,why.length?'good':'mid']);
  // 수급: 산 날까지 5거래일
  const f=(flow||[]).filter(r=>r.date<=t.from).slice(0,5);if(f.length===5){const n=sum(f,r=>(+r.foreign||0)+(+r.inst||0));out.notes.push(['flow',`사기 전 5거래일 외국인·기관 ${n>=0?'순매수':'순매도'} ${won(Math.abs(n))}주`,n>=0?'good':'bad']);}
  // 위험: 손절. 회의에서 고른 손절이 있으면 그 가격, 없으면 사기 전날의 구조 지지

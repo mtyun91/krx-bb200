@@ -110,12 +110,11 @@ class TVChart{
  }
  signs(){const [bars,analysis,opts]=this.args,marks=[],daily=opts.tf==='D';this.signAt=Date.now();this.lastT=bars.at(-1)?.t;
   if(daily&&this.cfg.style.marks){
-   // 정밀 신호(숫자 조건) 표시 — 계산할 수 없으면 엔진 단계 표시
    const SG=root.PartisanSignals;
-   if(SG&&bars.length&&bars[bars.length-1].ma60!==undefined)for(const x of SG.scan(bars,opts.settings||{})){const r=SG.RULES[x.id];marks.push({time:ts(x.t),position:r.kind==='exit'?'aboveBar':'belowBar',shape:r.kind==='exit'?'arrowDown':'arrowUp',color:r.color,text:r.mark});}
-   else bars.forEach((b,i)=>{const a=analysis[i];if(a?.signal)marks.push({time:ts(b.t),position:'belowBar',shape:'arrowUp',color:'#19c3a0',text:a.recovery?'회복':'돌파'});else if(a?.phase==='FAIL'&&analysis[i-1]?.phase!=='FAIL')marks.push({time:ts(b.t),position:'aboveBar',shape:'arrowDown',color:'#f0a83a',text:'지지 이탈'});});
+   if(SG&&bars.length&&bars[bars.length-1].ma60!==undefined)for(const x of SG.scan(bars,opts.settings||{}))if(x.id==='EXIT')marks.push({time:ts(x.t),position:'aboveBar',shape:'arrowDown',color:SG.RULES.EXIT.color,text:SG.RULES.EXIT.mark});
+   bars.forEach((b,i)=>{const a=analysis[i];if(a?.buy)marks.push({time:ts(b.t),position:'belowBar',shape:'arrowUp',color:'#19c3a0',text:a.buy.kind==='retest'?'지지 확인':'상단 돌파'});else if(!SG&&a?.phase==='FAIL'&&analysis[i-1]?.phase!=='FAIL')marks.push({time:ts(b.t),position:'aboveBar',shape:'arrowDown',color:'#f0a83a',text:'지지 이탈'});});
   }
-  this.markers.setMarkers(marks);
+  this.markers.setMarkers(marks.sort((a,b)=>a.time<b.time?-1:a.time>b.time?1:0));
   for(const l of this.lines)this.candle.removePriceLine(l);this.lines=[];
   const last=analysis.at(-1);if(!daily||!this.cfg.style.marks)return;
   if(last?.support)this.lines.push(this.candle.createPriceLine({price:last.support,color:'#d79b4a',lineWidth:1,lineStyle:2,axisLabelVisible:true,title:'구조 지지'}));

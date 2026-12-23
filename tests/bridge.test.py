@@ -197,6 +197,19 @@ long = IDX + [{"t": f"202612{d:02d}", "c": 110} for d in range(1, 20)]
 assert B.staff_grade(meet, PX[:3], long, "20261230") == {"void": "그 기간 종가 없음"} and B.staff_grade(meet, PX[:3], IDX, "20261113") is None
 B.market_index = lambda sym, rng="": {"bars": IDX}
 asked = []
+# 501~1000봉: 오래된 봉은 그날 한 번만 받고, 다음부터는 최근 500봉만. 새 봉이 생겨도 빈 날이 없어야 함
+real_rows, pages, hist = B._period_rows, [], [{"bsop_date": str(20230000 + i), "stck_oprc": 100 + i, "stck_hgpr": 102 + i, "stck_lwpr": 99 + i, "stck_prpr": 101 + i, "vol": 10 + i} for i in range(1000, 1900)]
+B._period_rows = lambda inp, count: (pages.append(count), (hist[::-1][:count], {"iem_nm": "가"}))[1]
+want = B.nh_daily("111111", 720)["bars"]
+hist = hist + [{**hist[-1], "bsop_date": "20239999", "vol": 7}]
+again = B.nh_daily("111111", 720)["bars"]
+assert pages == [720, 500] and len(want) == len(again) == 720 and again == want[1:] + [again[-1]] and again[-1]["v"] == 7
+B.nh_daily("111111", 500), B.nh_daily("111111", 3000)
+assert pages[2:] == [500, 3000]
+B._OLD_BARS["111111"] = ("20000101", 720, B._OLD_BARS["111111"][2])
+B.nh_daily("111111", 720)
+assert pages[-1] == 720, "어제 기억한 봉은 쓰지 않음 (수정주가가 바뀔 수 있음)"
+B._period_rows = real_rows
 B.nh_daily = lambda code, n: (asked.append(code), {"bars": PX})[1]
 r = B.staff_settle()
 assert r["graded"] == 2 and asked == ["111111"] and all(m["grade"]["to"] == "20261112" for m in r["items"])
@@ -250,16 +263,19 @@ B._last_call = 0
 names = [["000001", "가", "코스피"], ["000002", "나", "코스닥"], ["000003", "정지", "코스피"], ["000004", "무신호", "코스피"], ["000005", "KODEX 200", "ETF"], ["000006", "오류", "코스피"], ["000007", "다", "코스피"]]
 B.krx_master = lambda: {"items": names}
 flat = [{**b, "o": 100, "h": 101, "l": 99, "c": 100} for b in rows]
-loads, asks, orders, real_ask = [], [], [], B.ai_ask
+loads, counts, asks, orders, real_ask = [], [], [], [], B.ai_ask
 
 
 def daily(code, n):
     loads.append(code)
+    counts.append((code, n))
     if code == "000006":
         raise RuntimeError("없음")
     return {"bars": rows[:-1] if code == "000003" else flat if code == "000004" else rows, "quote": {}}
 
 
+real_daily = daily
+daily = lambda code, n: (lambda r: {**r, "bars": r["bars"][-n:]})(real_daily(code, n))
 B.nh_daily = daily
 B.news_search = lambda q, n: [{"title": "가상 뉴스", "source": "가상", "at": 1793000000000}]
 B.quote_info = lambda c: {"flags": [], "cap": 1e12, "sector": "가상", "per": 1, "pbr": 1, "creditRate": 1}
@@ -276,9 +292,11 @@ try:
 except RuntimeError as err:
     assert "AI 키" in str(err)
 B.duty_ai = lambda p: True
-r = B.staff_duty({"on": True, "minValue": 0, "view": "지지 우선", "signal": {"brkLook": 30, "x": 1}})["duty"]
+r = B.staff_duty({"on": True, "minValue": 0, "view": "지지 우선", "signal": {"brkLook": 30, "x": 1}, "rule": {**B.RULE_BASE, "vol": 2, "x": 1, "drop": 999}})["duty"]
 assert r["on"] and "limit" not in r and r["minValue"] == 0 and r["provider"] == "gemini"
 assert B._staff_read()["duty"]["signal"] == {"brkLook": 30.0}
+assert B._staff_read()["duty"]["rule"] == {**B.RULE_BASE, "vol": 2, "drop": 90}, "범위 밖은 자르고 모르는 값은 버림"
+assert B.staff_duty({"rule": B.RULE_BASE})["duty"]["on"] and B._staff_read()["duty"]["rule"] == B.RULE_BASE, "켜 둔 채로 기준만 바꿈"
 B.staff_note({"op": "boss", "who": "chart", "text": "지시"})
 assert duty.step(at(KEY + " 10:00")) == 30 and not loads and duty.status == "장 마감 뒤 시작", "장중에는 조회하지 않음"
 real_duty, B.DUTY, seen_work = B.DUTY, duty, set()
@@ -292,11 +310,12 @@ assert seen_work == {"scan", "meet", ""} and duty.work is None
 assert [(w["who"], w["said"]) for w in work][1] == ("flow", {"scout": "찬성", "chart": "찬성"}) and len(work[3]["said"]) == 4
 B.DUTY = real_duty
 got = B.staff_list()["items"]
+assert [n for c, n in counts if c == "000004"] == [500] and [n for c, n in counts if c == "000001"] == [500, 720, 720], "맞을 수 있는 종목만 더 받음"
 assert loads.count("000006") == 2 and "000005" not in loads 
 assert len(got) == 3 and got[-1]["auto"] == KEY and got[-1]["code"] == "000001" and [o["stance"] for o in got[-1]["items"]] == ["찬성"] * 5, "찾은 종목은 모두 회의"
 assert len(asks) == 12 and [a[0] for a in asks[:4]] == ["staff_chart", "staff_flow", "staff_risk", "staff_lead"]
 chart, flow, risk, lead = [a[1] for a in asks[:4]]
-assert chart["업무수첩"]["대표지시"] == ["지시"] and "뉴스" not in chart and "거래량 돌파" in chart["정밀신호"] and chart["내관점"] == "지지 우선"
+assert chart["업무수첩"]["대표지시"] == ["지시"] and "뉴스" not in chart and chart["매매기준"]["매수신호"] == "상단 돌파" and not chart["매매기준"]["안맞는조건"] and list(chart["이탈신호"]) == ["추세 이탈"] and chart["내관점"] == "지지 우선"
 assert flow["투자자순매수"] == "받지 못함" and flow["뉴스"][0].startswith("2026-10-2") and "최근30봉" not in flow
 assert len(risk["앞선의견"]) == 3 and len(lead["직원의견"]) == 4 and lead["직원성적"]["차트"] == "표본 부족" and "보지 않음" in lead["보유"]
 json.dumps(lead)
