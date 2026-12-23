@@ -6,6 +6,7 @@
   "scripts": {
     "test": "node tests/engine.test.cjs",
     "test:rule": "node tests/rule.test.cjs",
+    "test:chief": "node tests/chief.test.cjs",
     "test:ui": "node tests/ui.test.cjs",
     "test:trading": "node tests/trading.test.cjs",
     "test:legacy": "node tools/test_strategy.cjs",

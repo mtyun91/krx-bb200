@@ -122,6 +122,7 @@
 63. **바로 답하기**: 글 대화와 대신 참석은 `quick`(생각 단계 최소)으로 보내고 답을 오는 대로 보여 준다. 부서 화면의 대화는 고른 직원 한 명만 답한다. 전원 보고는 `부서 전체 보고`. 시험은 `node tests/proxy.test.cjs`.
 64. **부서 위는 직원 프로필** (2026-12-23 사용자 결정): 부서 화면 위에는 방 그림을 두지 않고 직원 사진, 지금 하는 일, 마지막 보고, 시킬 수 있는 일을 한 줄로 놓는다(`depts.js`의 `man`). 단추는 `staff.js`의 `CAN`을 그대로 쓰므로 새 기능은 `CAN`에만 넣는다. 말로 답하는 일은 그 부서 대화에 답이 나온다. 방 그림은 사옥에만 있다.
 65. 매매 기준은 하나다(2026-12-23 사용자 결정, `app/rule.js`). 조건검색·실시간 조건검색·차트 표시와 오른쪽 판단·매수 안건·직원 회의와 보고·상시 근무·매매 채점·전략 연구가 모두 `PartisanRule`(파이썬은 `rule_*`)로 판정한다. 다른 파일에 매수 조건을 새로 만들지 않는다. 쓰는 기준은 `PartisanStudy.live`: 전략 연구에서 검증을 거쳐 대표가 올린 기준(`adopt`), 없으면 대표가 말한 처음 기준(`BASE`)이다. 출발 기준(`base`)을 바꿔도 매매 기준은 바뀌지 않는다. `state.settings.rule`은 여기서 읽어 넣은 값이라 저장하지 않는다. 신호는 넘은 날(`breakout`)과, 사는 방법이 2·3일 때 지지를 확인한 날(`retest`)이고 연구의 `trade`와 같은 식을 쓴다. 손절은 기준의 손절 가격이다. 보유 종목 대응(지지선 이탈, `E.manage`)과 이탈 신호는 매수 기준과 따로 둔다. 판정에는 720봉이 필요하고 한 번에 500봉까지 받으므로, 500봉으로 이미 안 되는 종목은 더 받지 않는다(`fetchBars`, `Duty.scan`). 시장 체력은 한 종목 자료로 잴 수 없어 `확인 못 함`으로 보인다. `signals.js`의 거래량 돌파·추세 눌림은 예전 성적표에만 남기고 판단에 쓰지 않는다. 관심 종목 일봉 검증은 연구가 닫아 둔 마지막 기간을 보지 않는다(`sealed`). JS와 파이썬을 같이 고치고 `npm run test:rule`, `npm run test:duty`로 대조한다.
+66. 비서실장은 Claude다(2026-12-23 사용자 결정). 사용자가 휴대폰 등 어디서든 Claude와 말하면 프로그램과 이어진다. 길은 노션 `파르티잔 회의록` 하나다: 회의는 `Notion.upload`가 올리고, Claude가 `구분=비서실장`, `처리=대기`로 적은 줄을 `Notion.inbox`가 1분마다 가져온다. 받는 것은 `CHIEF_KIND`(의견·지시·회의) 셋뿐이다. 주문·주문 허용·설정·계좌로 이어지는 종류를 더하지 않는다. 의견은 본부장에게만 `비서실장의견`으로 7일 동안 보내며 `staff.js`의 `chiefOf`와 `staff_chief`를 같이 바꾼다. 지시는 업무 수첩에 바로 적히므로 Claude는 대표가 직접 말한 것만 적는다. 회의 요청(`Errand`)은 상시 근무가 꺼져 있어도, 장중에도 그 종목 하나만 조회한다. 처리한 줄은 PC에 먼저 적어 두 번 하지 않고, 회의 도중 꺼진 요청은 다시 열지 않는다. 노션 칸 이름을 바꾸면 `chief_read`도 바꾼다. 비서실장 칸은 실제로 오간 말과 연결 상태만 보인다. 시험은 `npm run test:chief`, `npm run test:bridge`.
 
 ## 5. 구현 원칙
 
@@ -402,7 +403,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/staff.js
 
-396줄
+403줄
 
 - `parse`: 15
 - `score`: 19
@@ -429,55 +430,56 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `hangUp`: 126
 - `company`: 135
 - `paintDeal`: 142
-- `targets`: 150
-- `openCard`: 153
-- `paintOffice`: 154
-- `paintDuty`: 156
-- `dutySet`: 159
-- `dutyPoll`: 161
-- `news`: 163
-- `scanned`: 168
-- `render`: 169
-- `runBrief`: 182
-- `briefView`: 193
-- `says`: 217
-- `canDo`: 218
-- `whoIs`: 219
-- `did`: 220
-- `tasks`: 222
-- `dayOf`: 231
-- `card`: 232
-- `card0`: 233
-- `found`: 238
-- `decide`: 241
-- `manager`: 247
-- `byManager`: 248
-- `managerBox`: 249
-- `quickAi`: 251
-- `stock`: 253
-- `proxy`: 257
-- `redo`: 266
-- `lab`: 271
-- `note`: 274
-- `review`: 275
-- `settle`: 279
-- `load`: 280
-- `paintAsk`: 282
-- `paintProxy`: 284
-- `reply`: 285
-- `answer`: 286
-- `autoSet`: 290
-- `tallyBy`: 291
-- `tally`: 292
-- `autoStep`: 293
-- `deskState`: 307
-- `deskShow`: 308
-- `deskAsk`: 309
-- `runClaude`: 314
-- `trialFacts`: 321
-- `trial`: 322
-- `run`: 324
-- `deptFacts`: 375
+- `paintChief`: 151
+- `targets`: 156
+- `openCard`: 159
+- `paintOffice`: 160
+- `paintDuty`: 162
+- `dutySet`: 165
+- `dutyPoll`: 167
+- `news`: 169
+- `scanned`: 174
+- `render`: 175
+- `runBrief`: 188
+- `briefView`: 199
+- `says`: 223
+- `canDo`: 224
+- `whoIs`: 225
+- `did`: 226
+- `tasks`: 228
+- `dayOf`: 237
+- `card`: 238
+- `card0`: 239
+- `found`: 244
+- `decide`: 247
+- `manager`: 253
+- `byManager`: 254
+- `managerBox`: 255
+- `quickAi`: 257
+- `stock`: 259
+- `proxy`: 263
+- `redo`: 272
+- `lab`: 277
+- `note`: 280
+- `review`: 281
+- `settle`: 285
+- `load`: 286
+- `paintAsk`: 288
+- `paintProxy`: 290
+- `reply`: 291
+- `answer`: 292
+- `autoSet`: 296
+- `tallyBy`: 297
+- `tally`: 298
+- `autoStep`: 299
+- `deskState`: 313
+- `deskShow`: 314
+- `deskAsk`: 315
+- `runClaude`: 320
+- `trialFacts`: 327
+- `trial`: 328
+- `run`: 330
+- `deptFacts`: 382
 
 ## app/art.js
 
@@ -843,12 +845,12 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/style.css
 
-298줄
+300줄
 
 
 ## nh_bridge_core.py
 
-4,316줄
+4,458줄
 
 - `_load_token`: 43
 - `origin_allowed`: 76
@@ -1036,50 +1038,59 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `duty_universe`: 3694
 - `duty_ai`: 3700
 - `DutyStop`: 3704
-- `Duty`: 3708
-- `__init__`: 3709
-- `begin`: 3715
-- `run`: 3720
-- `finish`: 3730
-- `step`: 3737
-- `_step`: 3744
-- `load`: 3773
-- `scan`: 3785
-- `meet`: 3817
-- `staff_meet`: 3845
-- `get`: 3853
-- `ask`: 3883
-- `staff_duty`: 3911
-- `NotionError`: 3951
-- `__init__`: 3952
-- `notion_call`: 3957
-- `staff_kind`: 3977
-- `notion_issues`: 3990
-- `_nt`: 4004
-- `_nb`: 4011
-- `_notion_day`: 4015
-- `notion_props`: 4019
-- `_notion_body`: 4034
-- `notion_blocks`: 4049
-- `notion_review`: 4074
-- `notion_day_props`: 4082
-- `notion_brief_props`: 4096
-- `notion_brief_blocks`: 4105
-- `notion_line`: 4124
-- `Notion`: 4130
-- `__init__`: 4131
-- `status`: 4136
-- `read`: 4139
-- `write`: 4147
-- `call`: 4152
-- `find`: 4156
-- `make`: 4163
-- `patch`: 4170
-- `push`: 4180
-- `sig`: 4206
-- `step`: 4209
-- `run`: 4256
-- `main`: 4270
+- `Errand`: 3708
+- `load`: 3712
+- `Duty`: 3728
+- `__init__`: 3731
+- `begin`: 3737
+- `run`: 3742
+- `finish`: 3752
+- `step`: 3759
+- `_step`: 3766
+- `load`: 3795
+- `scan`: 3807
+- `meet`: 3839
+- `staff_meet`: 3867
+- `get`: 3875
+- `ask`: 3908
+- `staff_duty`: 3938
+- `NotionError`: 3978
+- `__init__`: 3979
+- `notion_call`: 3984
+- `staff_kind`: 4004
+- `notion_issues`: 4017
+- `_nt`: 4031
+- `_nb`: 4038
+- `_notion_day`: 4042
+- `notion_props`: 4046
+- `_notion_body`: 4061
+- `notion_blocks`: 4076
+- `notion_review`: 4101
+- `notion_day_props`: 4109
+- `notion_brief_props`: 4123
+- `notion_brief_blocks`: 4132
+- `notion_line`: 4151
+- `chief_read`: 4162
+- `chief_stock`: 4171
+- `staff_chief`: 4179
+- `Notion`: 4185
+- `__init__`: 4186
+- `status`: 4192
+- `read`: 4195
+- `write`: 4203
+- `call`: 4208
+- `find`: 4212
+- `make`: 4219
+- `patch`: 4226
+- `push`: 4236
+- `sig`: 4262
+- `step`: 4265
+- `mark`: 4279
+- `inbox`: 4294
+- `take`: 4315
+- `upload`: 4353
+- `run`: 4398
+- `main`: 4412
 
 ## 이전 버전
 
