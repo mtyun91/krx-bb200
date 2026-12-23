@@ -1,0 +1,13 @@
+/* 돌파 유형마다 들어가는 때와 나오는 법이 달라야 하는지.  node tools/plan_check.cjs <일봉 폴더> [일꾼 일꾼수] > 결과   그다음 --sum [--final] 결과…
+   유형: 덜 준비(전날 준비도 54 아래), 벌어짐(모은 선에서 하루 움직임의 4배+), 조임(둘 다 아님). 들어감: 바로(다음 날 시가), 눌림(열흘 안에 상단선 1.5% 안까지 내려왔다가 상단선 위에서 끝난 날 다음 시가), 버팀(닷새째에도 상단선 위면 다음 시가)
+   나옴: 경고(이탈 경고까지), 저가(돌파봉 저가를 깨거나 경고). 비용 .35% */
+const fs=require('fs'),path=require('path'),mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0,TY=['조임','덜 준비','벌어짐'],IN=['바로','눌림','버팀'],EX=['경고','저가'];
+if(process.argv[2]==='--sum'){const final=process.argv.includes('--final'),D=process.argv.slice(3).filter(f=>f!=='--final').flatMap(f=>JSON.parse(fs.readFileSync(f))).filter(r=>final?r.t>='20220101':r.t<'20220101').sort((a,b)=>a.t<b.t?-1:1),pf=v=>v.filter(x=>x>0).reduce((a,b)=>a+b,0)/(-v.filter(x=>x<=0).reduce((a,b)=>a+b,0)||1),bad=v=>[...v].sort((a,b)=>a-b)[Math.floor(v.length/10)]??0;
+ for(const [k,n] of TY.entries()){const L=D.filter(r=>r.k===k),cut=L[L.length>>1]?.t;console.log(`\n[${n}] ${L.length}건 · 열흘 안에 되밀림 ${(mean(L.map(r=>r.fake))*100).toFixed(1)}%`);for(let i=0;i<3;i++)for(let j=0;j<2;j++){const g=q=>q.map(r=>r.v[i]?.[j]).filter(x=>x!=null),v=g(L);console.log(`${IN[i]} · ${EX[j]}`.padEnd(10),String(v.length).padStart(5),`이김 ${(v.filter(x=>x>0).length/v.length*100).toFixed(0)}% 평균 ${mean(v).toFixed(2)} 손익비합 ${pf(v).toFixed(2)} (${pf(g(L.filter(r=>r.t<cut))).toFixed(2)}/${pf(g(L.filter(r=>r.t>=cut))).toFixed(2)}) 나쁜10% ${bad(v).toFixed(1)}`);}}process.exit();}
+const E=require('../app/engine.js'),C=require('../app/core.js'),T=require('../app/start.js'),S=require('../app/shadow.js'),[dir,me='0',all='1']=process.argv.slice(2),out=[];
+for(const f of require('./stock_files.cjs')(dir).filter((_,i)=>i%+all===+me)){const b=E.indicators(JSON.parse(fs.readFileSync(path.join(dir,f))).r.map(r=>({t:r[0],o:r[1],h:r[2],l:r[3],c:r[4],v:r[5]})));if(b.length<500)continue;const x=C.read(b,{fast:true});
+ for(let i=C.NEED+1;i<b.length-70;i++){if(!T.crossed(b,i)||!x.sc[i-1]||b[i].value20<10||b[i+1].h===b[i+1].l||b.slice(i-60,i+60).some(q=>q.dataBreak))continue;const L=C.lean(x,b,i);if(!L)continue;
+  const at=[i,null,b[i+5].c>b[i+5].upper?i+5:null];for(let j=i+1;j<=i+10;j++){if(b[j].c<b[i].l)break;if(b[j].l<=b[j].upper*1.015&&b[j].c>b[j].upper){at[1]=j;break;}}
+  const run=(a,g)=>{const e=b[a+1].o||b[a].c;for(let j=a+1;j<b.length-1;j++)if(g(j))return +(((b[j+1].o||b[j].c)/e-1)*100-.35).toFixed(2);return null;};
+  out.push({t:b[i].t,k:L.gap>=C.FAR?2:x.sc[i-1].all<C.THIN?1:0,fake:T.broke(b,i)?1:0,v:at.map(a=>a==null?null:[run(a,j=>S.OUT.quick(b,j)),run(a,j=>b[j].c<b[i].l||S.OUT.quick(b,j))])});}}
+process.stdout.write(JSON.stringify(out));

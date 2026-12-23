@@ -1519,7 +1519,7 @@ def in_character(purpose: str, text: str) -> str:
 
 
 STAFF_STYLE = (
-    "회사의 매매 방식은 이렇다. 많이 내렸던 종목이 바닥을 확인하고 옆으로 움직이며 이동평균선이 모인 뒤, 200일 밴드 상단을 많은 거래량으로 넘을 때 산다. 보통 3~10일 들고 가는 단기 매매라 위험은 5일선을 먼저 보고, 지지선을 마지막 선으로 본다. "
+    "회사의 매매 방식은 이렇다. 많이 내렸던 종목이 바닥을 확인하고 옆으로 움직이며 이동평균선이 모인 뒤, 200일 밴드 상단을 많은 거래량으로 넘을 때 산다. 회사의 목표는 하나다. 많이 내린 종목이 매집을 끝내고 200일 밴드가 좁아졌다가 터지는 때를 너무 이르지 않게 잡아 추세가 끝날 때까지 타는 것이다. 데이터에 한눈결론이 있으면 차트의 여러 기법을 하나로 모은 것이니 그 결론을 네 부서의 눈으로 확인하거나 반박한다. 준비도는 추정이고 추세 시작 표시는 나쁜 자리를 거르는 것일 뿐 그것만으로 사지 않는다. 이탈 경고가 있으면 가볍게 넘기지 않는다. 보통 3~10일 들고 가는 단기 매매라 위험은 5일선을 먼저 보고, 지지선을 마지막 선으로 본다. "
     "기술 매매가 중심이고 리서치는 보조하며, 리스크관리는 얼마나 살지와 어디서 나올지를 정한다. 이 방식은 전고점 가까이에서 사게 되므로 전고점이 가깝다는 것만으로 반대하지 않는다. 각자 자기 부서 일만 판단하고 다른 부서가 볼 위험을 대신 걱정해 의견을 낮추지 않는다. "
 )
 STAFF_FIRM += "회사기조가 있으면 대표가 전 직원에게 정한 생각이다. 같은 목표를 두되 네 부서의 눈으로 따로 보는 것이 이 회사의 정체성이다. 기조를 그대로 옮기지 말고 네 일에서 무엇을 봐야 하는지로 풀어 적용하고, 자료가 기조와 다르게 말하면 다르다고 밝힌다. 전문가나 다수가 같은 말을 한다는 것은 찬성의 근거도 반대의 근거도 되지 않는다. 남들이 놓친 점이 자료에 있으면 그것을 먼저 말한다. 복기사례가 있으면 대표가 지난 차트를 두고 왜 사야 했는지, 왜 사지 말았어야 했는지 적은 것이다. 지금 종목이 그때와 같은 점이나 다른 점을 네 분야에서 한 번만 짚는다. 사례의 그뒤는 결과를 알고 적은 것이라 지금의 근거로 쓰지 않고, 사례 한둘로 매매 기준을 바꾸지 않는다. "
@@ -1715,7 +1715,7 @@ STAFF_KEEP = 2000
 # 화면 설정 — 화면이 바꾼 설정을 저절로 내보내는 파일. 토큰·AI 키·주문 잠금은 받지 않음
 SETTINGS_FILE = os.environ.get("NH_SETTINGS_FILE") or os.path.join(os.path.expanduser("~"), ".partisan_settings.json")
 SETTINGS_KEYS = {"partisan.v2.real", "partisan.v2.alerts", "partisan.v2.chart", "partisan.v2.tf", "partisan.v2.chartind", "partisan.v2.drawings", "partisan.v2.askcfg", "partisan.v2.aiview",
-                 "partisan.v2.sigreport", "partisan.staff", "partisan.texts", "partisan.ui", "partisan.plans", "partisan.themes", "partisan.trend", "partisan.crew", "partisan.looks", "partisan.study", "partisan.clients", "partisan.accounts", "partisan.house", "partisan.music", "partisan.checkup", "partisan.pay", "partisan.work"}
+                 "partisan.v2.sigreport", "partisan.staff", "partisan.texts", "partisan.ui", "partisan.plans", "partisan.themes", "partisan.trend", "partisan.crew", "partisan.looks", "partisan.study", "partisan.clients", "partisan.accounts", "partisan.house", "partisan.music", "partisan.checkup", "partisan.pay", "partisan.work", "partisan.shadow"}
 _settings_lock = threading.Lock()
 
 
@@ -2586,6 +2586,100 @@ def state_backup(out):
         print(f"[백업] 저장 실패: {e}")
 
 
+# 모든 기록 백업 — 회의·업무수첩, 화면 설정과 일지·결산·그림자 기록, AI 사용량을 하루 한 파일로 묶어 같은 폴더에 둠 (최근 60일)
+#  앱키·토큰·휴대폰·노션 연결 파일은 넣지 않음. 되돌리기 전에는 지금 것을 먼저 따로 남김
+FULL_KEEP = 60
+_backup_lock = threading.Lock()
+
+
+def _backup_parts():
+    return {"staff": STAFF_FILE, "settings": SETTINGS_FILE, "usage": USAGE_FILE}
+
+
+def _backup_files():
+    try:
+        return sorted((x for x in os.listdir(BACKUP_DIR) if re.fullmatch(r"partisan-\d{8}(-\d{6})?\.json", x)), reverse=True)
+    except OSError:
+        return []
+
+
+def full_backup(name=""):
+    """지금 기록을 한 파일로. name 이 없으면 오늘 날짜 파일을 새로 씀"""
+    with _backup_lock:
+        out, have = {"version": 1, "at": datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S"), "parts": {}}, 0
+        for k, path in _backup_parts().items():
+            try:
+                with open(path, encoding="utf-8") as f:
+                    out["parts"][k] = json.load(f)
+                have += 1
+            except FileNotFoundError:
+                continue
+            except ValueError:   # 깨진 파일로 좋은 백업을 덮지 않음
+                raise RuntimeError(f"읽을 수 없는 기록이 있어 백업하지 않았습니다: {os.path.basename(path)}")
+        if not have:
+            return None
+        os.makedirs(BACKUP_DIR, exist_ok=True)
+        path = os.path.join(BACKUP_DIR, name or f"partisan-{datetime.now(KST).strftime('%Y%m%d')}.json")
+        with open(path + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(out, f, ensure_ascii=False)
+        os.replace(path + ".tmp", path)
+        for x in _backup_files()[FULL_KEEP:]:
+            os.remove(os.path.join(BACKUP_DIR, x))
+        return os.path.basename(path)
+
+
+def backup_run(req):
+    """do: list 목록, now 지금 백업, restore 되돌리기(file)"""
+    if DEMO:
+        return {"off": True}
+    do, saved = req.get("do") or "list", None
+    if do == "now":
+        saved = full_backup()
+    elif do == "restore":
+        name = str(req.get("file") or "")
+        if name not in _backup_files():
+            raise RuntimeError("그 백업 파일이 없습니다")
+        with open(os.path.join(BACKUP_DIR, name), encoding="utf-8") as f:
+            d = json.load(f)
+        if d.get("version") != 1 or not isinstance(d.get("parts"), dict) or not all(isinstance(x, dict) for x in d["parts"].values()):
+            raise RuntimeError("백업 파일의 모양이 다릅니다")
+        full_backup(f"partisan-{datetime.now(KST).strftime('%Y%m%d-%H%M%S')}.json")
+        with _settings_lock, _staff_lock:
+            for k, path in _backup_parts().items():
+                if k not in d["parts"] or k == "usage":   # 쓴 양은 되돌리지 않음. 줄어 보이면 한도를 넘길 수 있음
+                    continue
+                part = d["parts"][k]
+                if k == "settings":   # 새 판으로 알려 모든 화면이 다시 받게 함
+                    part = {**part, "id": secrets.token_hex(6)}
+                with open(path + ".tmp", "w", encoding="utf-8") as f:
+                    json.dump(part, f, ensure_ascii=False)
+                os.replace(path + ".tmp", path)
+        saved = name
+    files = []
+    for x in _backup_files()[:FULL_KEEP]:
+        try:
+            files.append({"file": x, "kb": round(os.path.getsize(os.path.join(BACKUP_DIR, x)) / 1024)})
+        except OSError:
+            pass
+    return {"dir": BACKUP_DIR, "files": files, "saved": saved, "error": BACKUP["error"]}
+
+
+BACKUP = {"error": ""}
+
+
+def backup_loop():
+    """켜고 1분 뒤, 그 뒤 여섯 시간마다 그날 파일을 새로 씀"""
+    time.sleep(60)
+    while True:
+        try:
+            full_backup()
+            BACKUP["error"] = ""
+        except Exception as e:
+            BACKUP["error"] = str(e)
+            print(f"[백업] 저장 실패: {e}")
+        time.sleep(6 * 3600)
+
+
 # ---- 실계좌 주문 ----
 #  계좌번호·서버는 실행기(nh_bridge.py --ask --trade)에서만 정하고 환경변수로 받는다 — 화면(브라우저)에서는 못 바꿈
 #  중계기를 켤 때마다 '정지' 상태로 시작, 화면에서 '주문 허용'을 켜야 주문을 받는다. 정지 중에도 취소·조회는 됨
@@ -3423,7 +3517,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path not in ("/krx/daily", "/krx/chart", "/krx/components", "/rt/subscribe", "/state/get", "/state/put", "/krx/master", "/krx/caps", "/krx/sectors", "/news", "/news/top", "/notify/telegram", "/notify/telegram_chat", "/notify/tg_start", "/notify/tg_stop", "/market/quotes", "/market/index", "/market/breadth", "/market/us", "/ai/brief", "/ai/test", "/ai/ask", "/ai/stt", "/ai/tts", "/ai/usage", "/yt/list", "/yt/find", "/yt/watch",
                              "/trade/status", "/trade/arm", "/trade/order", "/trade/cancel", "/trade/balance", "/trade/orders",
-                             "/broker/list", "/broker/view", "/broker/window", "/trade/modify", "/trade/capacity", "/trade/pnl", "/trade/history", "/update/check", "/update/apply", "/update/log", "/update/propose", "/staff/list", "/staff/add", "/staff/settle", "/staff/note", "/staff/trial", "/staff/duty", "/settings/sync", "/krx/book", "/krx/info", "/krx/flow", "/krx/trades"):
+                             "/broker/list", "/broker/view", "/broker/window", "/trade/modify", "/trade/capacity", "/trade/pnl", "/trade/history", "/update/check", "/update/apply", "/update/log", "/update/propose", "/staff/list", "/staff/add", "/staff/settle", "/staff/note", "/staff/trial", "/staff/duty", "/settings/sync", "/backup/run", "/krx/book", "/krx/info", "/krx/flow", "/krx/trades"):
             return self._json(404, {"error": "not found"})
         if not self._guard():
             return
@@ -3517,6 +3611,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, staff_list())
             if self.path == "/settings/sync":
                 return self._json(200, settings_sync(req))
+            if self.path == "/backup/run":
+                return self._json(200, backup_run(req))
             if self.path == "/staff/duty":
                 return self._json(200, staff_duty(req))
             if self.path == "/staff/settle":
@@ -5066,6 +5162,8 @@ def main():
     RT.start()
     DUTY.start()
     NOTE_BOOK.start()
+    if not DEMO:
+        threading.Thread(target=backup_loop, daemon=True).start()
     print(f"나무 PLUG 중계기 실행 중: http://{HOST}:{PORT}  {'[데모 모드 — 가짜 시세]' if DEMO else '[실제 시세]'}  · 실시간 체결·호가 포함")
     if os.environ.get("NH_BG"):   # 뒤에서 돌 때는 기록 파일(logs/bridge.log)에 토큰을 남기지 않음
         print(f"중계기 토큰: 끝 4자리 …{TOKEN[-4:]} (전체는 {TOKEN_FILE if not os.environ.get('BRIDGE_TOKEN') else '환경변수'})")

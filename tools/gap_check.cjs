@@ -1,0 +1,5 @@
+/* 메워지지 않은 갭이 지지선이 되는지. node tools/gap_check.cjs <일봉 폴더> [train|test]
+   전날 고가보다 하루 움직임의 .3배 넘게 떠서 끝까지 메우지 않은 날(거래량 1.5배+). 60일 안에 처음 갭 위 끝에 닿았을 때 5일 뒤 종가가 갭 아래 끝 위면 지킴. 견줄 것: 같은 날, 같은 폭의 띠를 하루 움직임만큼 올리고 내린 가짜 자리의 가운데(낮은 자리일수록 원래 더 지키므로 위아래를 함께 봄) */
+const fs=require('fs'),path=require('path'),E=require('../app/engine.js'),[dir,part='train']=process.argv.slice(2),o={갭:[0,0],'위 가짜':[0,0],'아래 가짜':[0,0]};
+for(const f of require('./stock_files.cjs')(dir)){const b=E.indicators(JSON.parse(fs.readFileSync(path.join(dir,f))).r.map(r=>({t:r[0],o:r[1],h:r[2],l:r[3],c:r[4],v:r[5]})));for(let i=250;i<b.length-70;i++){const g=b[i],p=b[i-1];if((part==='train')!==(g.t<'20220101')||g.value20<10||!(g.l>p.h+.3*g.atr)||g.v<1.5*p.vol20||b.slice(i-5,i+66).some(x=>x.dataBreak))continue;if(g.c<=g.l+g.atr)continue;for(const [k,d] of [['갭',0],['위 가짜',g.atr],['아래 가짜',-g.atr]]){const hi=g.l+d,lo=p.h+d;for(let j=i+1;j<=i+60;j++)if(b[j].l<=hi){o[k][0]++;if(b[j+5].c>=lo)o[k][1]++;break;}}}}
+for(const k in o)console.log(part,k,o[k][0],(o[k][1]/o[k][0]*100).toFixed(1)+'%');

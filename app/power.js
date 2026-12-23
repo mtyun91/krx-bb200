@@ -72,8 +72,14 @@ function cling(bars,look=60){const N=bars.length;if(N<40)return null;const all=[
   const side=up>=down?1:-1,touch=side>0?ut:dt,held=side>0?uh:dh,stay=Math.max(up,down)/count,last=bars[N-1],m=ma[N-1],gap=(last.c/m-1)*100,off=side>0?m-last.c:last.c-m;if(touch<TOUCH||held/touch<.7||stay<.7)continue;
   all.push({n,side,touch,held,stay,line:m,gap,score:held/(touch+3)*stay,state:off>tol?'깨짐':Math.abs(last.c-m)<=tol?'닿음':Math.abs(last.c-m)>=span*3?'멀어짐':'타는 중'});}
  return all.sort((a,b)=>b.score-a.score)[0]||null;}
+/* 붙는 선을 믿어도 되는지: 그때까지로 고른 선이 다음에 닿았을 때(20봉 안) 지켰는지를, 받아 둔 봉에서 앞에서부터 되풀이해 셈 */
+const SURE=12;function trust(bars){let n=0,ok=0,base=0,hit=0;const N=bars.length,A=(m,j)=>{let s=0;for(let k=j-m+1;k<=j;k++)s+=bars[k].c;return s/m;},next=(m,side,i,tol)=>{for(let j=i+1;j<=i+20&&j+3<N;j++){const v=A(m,j);if((bars[j-1].c-A(m,j-1))*side<=0)return null;if(side>0?bars[j].l<=v+tol:bars[j].h>=v-tol)return (bars[j].c-v)*side>=-tol&&(bars[j+3].c-A(m,j+3))*side>0;}return null;};
+ for(let i=Math.max(80,N-400);i<N-5;i+=7){const c=cling(bars.slice(Math.max(0,i-200),i+1));if(!c)continue;let span=0;for(let k=i-19;k<=i;k++)span+=(bars[k].h-bars[k].l)/20;const r=next(c.n,c.side,i,span*.35);if(r==null)continue;n++;if(r)ok++;}
+ return {n,ok};}
+// 여러 봉 가운데 가장 잘 붙는 것. 지난번에 고른 선이 다음에도 지킨 비율로 무게를 줌
+function hug(list){return list.filter(x=>x.bars.length>=40).map(x=>{const c=cling(x.bars);if(!c)return null;const t=trust(x.bars);return {...x,...c,trust:t,rank:c.score*(t.ok+3)/(t.n+6)};}).filter(Boolean).sort((a,b)=>b.rank-a.rank)[0]||null;}
 // 차트를 보며 하는 한마디. 정해진 계산이라 AI를 쓰지 않음
 const COACH={1:{'타는 중':'타고 오르는 중. 지켜지는 동안은 들고 볼 자리','닿음':'가까이 내려옴. 여기서 지키는지 볼 때','멀어짐':'위로 멀어짐. 따라 사기보다 다시 붙기를 기다릴 때','깨짐':'아래로 내려옴. 다음 봉에서 되찾는지 볼 때'},'-1':{'타는 중':'눌려 내리는 중. 넘기 전에는 서두르지 않을 자리','닿음':'가까이 올라옴. 넘는지 볼 때','멀어짐':'아래로 많이 벌어짐. 되돌림이 나올 수 있는 자리','깨짐':'위로 넘음. 다음 봉에서 지키는지 볼 때'}};
 const coach=c=>c?COACH[c.side][c.state]:'';
-return {cling,coach,LINES,TOUCH,runs,frames,FEW,cloud,exits,rank,EXITS,MAX,SPAN,LOOK,HOT,HIGH,read,edges,say,band,supports,high,guard,past};
+return {cling,trust,hug,SURE,coach,LINES,TOUCH,runs,frames,FEW,cloud,exits,rank,EXITS,MAX,SPAN,LOOK,HOT,HIGH,read,edges,say,band,supports,high,guard,past};
 });

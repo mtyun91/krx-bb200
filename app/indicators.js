@@ -37,7 +37,7 @@ const DEFS={
  atr:{name:'ATR',pane:'sub',p:[['기간',14,1,200]],c:[['ATR','#f0a83a']],calc:(b,p,c)=>[{v:sma(b.map((x,i)=>i?Math.max(x.h-x.l,Math.abs(x.h-b[i-1].c),Math.abs(x.l-b[i-1].c)):x.h-x.l),p[0]),c:c[0]}]},
  disp:{name:'이격도',pane:'sub',p:[['기간',20,2,400]],c:[['이격도','#c77dff']],guide:[100],calc:(b,p,c)=>{const v=get(b,'c');return [{v:zip(v,sma(v,p[0]),(x,y)=>x/y*100),c:c[0]}];}}
 };
-const STYLE={up:'#f04452',down:'#3d8bfd',grid:true,log:false,marks:true,power:true};
+const STYLE={up:'#f04452',down:'#3d8bfd',grid:true,log:false,marks:true,power:true,core:true};
 const hex=c=>/^#[0-9a-f]{6}$/i.test(c);
 let seq=0;
 function make(k,over={}){const d=DEFS[k];if(!d)return null;
@@ -47,7 +47,7 @@ function defaults(old={}){return {v:2,style:{...STYLE},ind:[
  make('mesh',{id:'mesh'}),make('bb',{id:'bb200',on:old.bb!==false}),make('ma',{id:'ma5',p:[5],c:['#b48cf2'],on:old.ma!==false}),make('ma',{id:'ma20',p:[20],on:old.ma!==false}),
  make('volume',{id:'volume',on:old.volume!==false}),...(old.rsi?[make('rsi',{id:'rsi'})]:[]),...(old.macd?[make('macd',{id:'macd'})]:[])]};}
 function clean(d){if(!d||d.v!==2||!Array.isArray(d.ind))return null;const seen=new Set();
- const style={...STYLE};for(const k of ['grid','log','marks','power'])if(typeof d.style?.[k]==='boolean')style[k]=d.style[k];for(const k of ['up','down'])if(hex(d.style?.[k]))style[k]=d.style[k];
+ const style={...STYLE};for(const k of ['grid','log','marks','power','core'])if(typeof d.style?.[k]==='boolean')style[k]=d.style[k];for(const k of ['up','down'])if(hex(d.style?.[k]))style[k]=d.style[k];
  return {v:2,style,ind:d.ind.slice(0,MAX).map(x=>x&&make(x.k,x)).filter(x=>x&&!seen.has(x.id)&&seen.add(x.id))};}
 function load(store){const read=k=>{try{return JSON.parse(store.getItem(k)||'null');}catch(_){return null;}};return clean(read(KEY))||defaults(read(OLD_KEY)||{});}
 function save(store,cfg){try{store.setItem(KEY,JSON.stringify(cfg));}catch(_){}}

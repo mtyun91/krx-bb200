@@ -30,6 +30,7 @@
     "test:house": "node tests/house.test.cjs",
     "test:sync": "node tests/sync.test.cjs",
     "test:livescan": "node tests/livescan.test.cjs",
+    "test:core": "node tests/core.test.cjs",
     "test:flow": "node tests/flow.test.cjs",
     "test:pay": "node tests/pay.test.cjs",
     "test:works": "node tests/works.test.cjs",

@@ -715,4 +715,21 @@ try:
 finally:
     B._period_rows = real_rows
 assert len(B.demo_chart("111111", "T30", 50)["bars"]) == 50
+# 기록 백업: 목록·저장·되돌리기. 키와 토큰 파일은 담지 않고, 되돌리기 전에 지금 기록을 따로 남김
+if not B.DEMO:
+    parts = B._backup_parts()
+    assert set(parts) == {"staff", "settings", "usage"} and not any(w in p for p in parts.values() for w in ("key", "token", "phone", "notion"))
+    with open(parts["staff"], "w", encoding="utf-8") as f:
+        json.dump({"mark": 1}, f)
+    name = B.backup_run({"do": "now"})["saved"]
+    assert name in B._backup_files()
+    with open(parts["staff"], "w", encoding="utf-8") as f:
+        json.dump({"mark": 2}, f)
+    try:
+        B.backup_run({"do": "restore", "file": "../" + name})
+        raise SystemExit("목록에 없는 파일을 받음")
+    except (ValueError, RuntimeError):
+        pass
+    B.backup_run({"do": "restore", "file": name})
+    assert json.load(open(parts["staff"], encoding="utf-8"))["mark"] == 1 and len(B._backup_files()) >= 2
 print("BRIDGE PASS")

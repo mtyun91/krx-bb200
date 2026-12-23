@@ -1,0 +1,8 @@
+/* 붙는 선이 앞으로도 붙는지. node tools/cling_check.cjs <일봉 폴더> [train|test]
+   그날까지로 고른 선이 다음에 닿았을 때 지키는 비율을, 늘 같은 선을 쓸 때와 견줌. 지킴: 다음 20봉 안 첫 닿음에서 종가가 선에서 하루 움직임 0.35배 넘게 벗어나지 않고, 3봉 뒤에도 같은 쪽 */
+const fs=require('fs'),path=require('path'),E=require('../app/engine.js'),P=require('../app/power.js'),[dir,part='train']=process.argv.slice(2),out={},add=(k,ok,mv)=>{const t=out[k]??=[0,0,0];t[0]++;if(ok)t[1]++;t[2]+=mv;};
+for(const f of require('./stock_files.cjs')(dir)){const b=E.indicators(JSON.parse(fs.readFileSync(path.join(dir,f))).r.map(r=>({t:r[0],o:r[1],h:r[2],l:r[3],c:r[4],v:r[5]})));if(b.length<700)continue;
+ const avg=(n,j)=>{let s=0;for(let k=j-n+1;k<=j;k++)s+=b[k].c;return s/n;},next=(n,side,i)=>{for(let j=i+1;j<=i+20;j++){const m=avg(n,j),w=avg(n,j-1),tol=b[j].atr*.35;if((b[j-1].c-w)*side<=0)return null;if(side>0?b[j].l<=m+tol:b[j].h>=m-tol){const e=avg(n,j+3);return [(b[j].c-m)*side>=-tol&&(b[j+3].c-e)*side>0,(b[j+3].c/b[j].c-1)*side*100/(b[j].atr/b[j].c*100)];}}return null;};
+ for(let i=300;i<b.length-25;i+=7){if(b[i].value20<10||(part==='train'?b[i+23].t>='20220101':b[i].t<'20220101'))continue;const c=P.cling(b.slice(i-200,i+1)),side=c?.side||0;if(!side)continue;const g=next(c.n,side,i);if(g){add('고른 선',...g);const r=c.held/c.touch;add(`고른 ${c.n}일선`,...g);add(`고른 ${c.n}일선 ${c.touch>=8&&r>=.9?'단단':'보통'}`,...g);}
+  for(const n of P.LINES){const m=avg(n,i);if((b[i].c-m)*side<=0)continue;const q=next(n,side,i);if(q)add(`늘 ${n}일선`,...q);}}}
+for(const [k,v] of Object.entries(out).sort())console.log(k.padEnd(20),String(v[0]).padStart(7),`지킴 ${(v[1]/v[0]*100).toFixed(1)}%`,`3봉 뒤 ${(v[2]/v[0]).toFixed(3)}`);

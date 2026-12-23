@@ -26,6 +26,7 @@ class FlowChart{
  draw(){
  const rect=this.el.getBoundingClientRect(),w=rect.width,h=rect.height;if(!w||!h)return;
  const dpr=devicePixelRatio||1;this.el.width=Math.round(w*dpr);this.el.height=Math.round(h*dpr);const g=this.ctx;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);if(!this.bars.length)return;
+ if(this.cfg.style.core&&root.PartisanCoreChart?.prepare(this)){root.PartisanCoreChart.draw(this);return;}
  const subs=this.layers.filter(l=>l.def.pane!=='price'),room=Math.min(76,(h-34-23-110)/Math.max(1,subs.length)),{up:UPC,down:DOWNC,grid,log}=this.cfg.style;
  const end=Math.min(this.end||this.bars.length,this.bars.length),start=Math.max(0,end-this.count),visible=this.bars.slice(start,end),left=6,right=w<500?49:62,top=34,bottom=h-23-subs.length*room,plot=w-left-right,step=plot/visible.length;
  const low=Math.min(...visible.map(b=>b.l)),high=Math.max(...visible.map(b=>b.h)),padding=Math.max((high-low)*.11,high*(this.intraday?.001:.015)),ymin=low-padding,ymax=high+padding;
