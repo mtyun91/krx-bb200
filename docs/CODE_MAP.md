@@ -674,7 +674,7 @@
 
 ## nh_bridge_core.py
 
-4,612줄
+4,636줄
 
 - `_load_token`: 43
 - `origin_allowed`: 76
@@ -899,30 +899,32 @@
 - `chief_read`: 4230
 - `chief_stock`: 4239
 - `staff_chief`: 4247
-- `FireError`: 4260
-- `__init__`: 4261
-- `phone_fire`: 4266
-- `phone_rows`: 4285
-- `Notion`: 4301
-- `__init__`: 4302
-- `status`: 4309
-- `read`: 4313
-- `write`: 4321
-- `call`: 4326
-- `find`: 4330
-- `make`: 4337
-- `patch`: 4344
-- `push`: 4354
-- `sig`: 4380
-- `step`: 4383
-- `phone`: 4398
-- `phone_save`: 4428
-- `mark`: 4433
-- `inbox`: 4448
-- `take`: 4469
-- `upload`: 4507
-- `run`: 4552
-- `main`: 4566
+- `FireError`: 4261
+- `__init__`: 4262
+- `phone_fire`: 4267
+- `phone_rows`: 4286
+- `phone_hide`: 4305
+- `phone_body`: 4310
+- `Notion`: 4325
+- `__init__`: 4326
+- `status`: 4333
+- `read`: 4337
+- `write`: 4345
+- `call`: 4350
+- `find`: 4354
+- `make`: 4361
+- `patch`: 4368
+- `push`: 4378
+- `sig`: 4404
+- `step`: 4407
+- `phone`: 4422
+- `phone_save`: 4452
+- `mark`: 4457
+- `inbox`: 4472
+- `take`: 4493
+- `upload`: 4531
+- `run`: 4576
+- `main`: 4590
 
 ## 이전 버전
 

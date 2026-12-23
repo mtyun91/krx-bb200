@@ -492,6 +492,11 @@ os.environ.update(CLAUDE_FIRE_URL="https://api.anthropic.com/v1/claude_code/rout
 assert P("20261105 12:01") == 0 and os.path.exists(B.PHONE_FILE), "지난 회의는 알리지 않음"
 meet("ph1", "2026-11-05 12:02:00", boss=True); assert P("20261105 12:03") == 1 and "알림주 · 괜찮음 · 대표 참석" in fired[0] and "회의번호 ph1" in fired[0] and "notion.so/pph1" in fired[0], fired
 assert P("20261105 12:04") == 1
+assert "회의 본문" in fired[0] and "## 직원 의견" in fired[0] and "### " in fired[0], "알림 대화에 노션이 없어도 읽을 수 있게 본문도 보냄"
+sent_ = B._staff_read(); big = {"meetings": [{**sent_["meetings"][0], "id": f"b{i}", "brief": "가" * 9000} for i in range(20)], "briefs": [{"id": "br", "kind": next(iter(B.BRIEF_NAME)), "day": "20261105", "items": [], "own": {"cash": "비밀자금"}}]}
+out_ = B.phone_body(big, {x["id"] for x in big["meetings"]} | {"br"}); assert len(out_) < B.PHONE_TEXT + 5000 and out_.count("(뒤는 노션에 있음)") == 20 and "비밀자금" not in out_, "길이 한도 · 회사 자금은 빠짐"
+assert B.phone_body(big, {"b1"}).count("[회의번호") == 1
+hid_ = B.phone_hide("손익비가 0.5로 불리하다. 이미 가나다로 자금이 쏠린 상태에서 신용 비중 10%를 안고 있다.\n신용잔고율은 1%로 낮다. 외국인이 100주 샀다."); assert hid_ == "손익비가 0.5로 불리하다.\n신용잔고율은 1%로 낮다. 외국인이 100주 샀다.", hid_
 meet("ph2", "2026-11-05 12:05:00"); meet("ph3", "2026-11-05 12:06:00"); meet("ph4", "2026-11-05 12:07:00", stopped=True); assert P("20261105 12:30") == 1 and P("20261105 13:04") == 2 and fired[1].startswith("끝난 회의 2건") and "ph4" not in fired[1], fired
 meet("ph5", "2026-11-05 22:10:00"); assert P("20261105 23:00") == 2 and P("20261106 07:01") == 3, "밤에는 모아 둠"
 fire.err = B.FireError(429, "한도", 600); meet("ph6", "2026-11-06 09:00:00", boss=True); assert P("20261106 09:01") == 4 and B.NOTE_BOOK.status()["phoneError"] == "한도" and P("20261106 09:05") == 4; fire.err = None; assert P("20261106 09:12") == 5 and not B.NOTE_BOOK.status()["phoneError"], "거절되면 쉬었다 다시"

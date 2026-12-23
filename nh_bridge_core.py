@@ -4254,6 +4254,7 @@ def staff_chief(mail, code, now):
 # 주소와 토큰은 실행기가 CLAUDE_FIRE_URL · CLAUDE_FIRE_TOKEN 으로만 넘김. 그 토큰으로는 그 예약 작업을 깨우는 일만 됨
 PHONE_FILE = os.environ.get("NH_PHONE_FILE") or os.path.join(os.path.expanduser("~"), ".partisan_phone.json")
 PHONE_DAY = 12   # 깨울 때마다 Claude 구독 사용량이 듦
+PHONE_TEXT = 40000   # 한 번에 보내는 글자 (예약 작업이 받는 한도는 65536)
 FIRE_URL = re.compile(r"https://api\.anthropic\.com/v1/claude_code/routines/trig_[A-Za-z0-9]+/fire")
 
 
@@ -4267,7 +4268,7 @@ def phone_fire(url, token, text):
     """예약 작업을 한 번 깨움. 같은 요청을 두 번 보내면 대화도 두 개 생기므로 다시 보내지 않음"""
     if not FIRE_URL.fullmatch(url):
         raise FireError(400, "휴대폰 알림 주소가 맞지 않습니다")
-    req = urllib.request.Request(url, method="POST", data=json.dumps({"text": text[:20000]}).encode("utf-8"),
+    req = urllib.request.Request(url, method="POST", data=json.dumps({"text": text[:PHONE_TEXT + 10000]}).encode("utf-8"),
                                  headers={"Authorization": "Bearer " + token, "anthropic-version": "2023-06-01", "anthropic-beta": "experimental-cc-routine-2026-04-01", "Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
@@ -4296,6 +4297,29 @@ def phone_rows(d, up, told, now):
         if ok(b):
             out.append((b["id"], b["at"], True, " · ".join((BRIEF_NAME[b["kind"]], b["at"][5:16], "회의번호 " + b["id"], link(b["id"])))))
     return sorted(out, key=lambda x: x[1])
+
+
+PHONE_HIDE = re.compile(r"신용\s*(비중|비율|융자|금액|이자)|쏠[려린림]|평단|평균\s*단가|매입가|잔고(?!율)|예수금|계좌|보유\s*(수량|비중|종목|주식|중)|이미\s*보유|\d\s*주\s*보유")
+
+
+def phone_hide(text):
+    """직원이 의견에 적은 대표의 보유·신용 이야기는 그 문장째 뺌"""
+    return "\n".join(" ".join(x for x in re.split(r"(?<=[.!?])\s+", line) if not PHONE_HIDE.search(x)) for line in text.split("\n"))
+
+
+def phone_body(d, ids):
+    """알림 대화에 노션이 없어도 답할 수 있게 노션에 올린 본문을 글로 같이 보냄. 회사 자금·일정은 노션과 같이 빠져 있음"""
+    size, out = min(8000, PHONE_TEXT // max(1, len(ids))), []
+    for x, make in [*((m, notion_blocks) for m in d["meetings"]), *((b, notion_brief_blocks) for b in d.get("briefs") or [])]:
+        if x["id"] not in ids:
+            continue
+        lines = [f"[회의번호 {x['id']}] {x.get('name') or BRIEF_NAME.get(x.get('kind'), '')}"]
+        for b in make(x):
+            text = "".join(t["text"]["content"] for t in b[b["type"]]["rich_text"])
+            lines.append({"heading_2": "## ", "heading_3": "### ", "bulleted_list_item": "- "}.get(b["type"], "") + phone_hide(text))
+        text = "\n".join(lines)
+        out.append(text if len(text) <= size else text[:size] + "\n(뒤는 노션에 있음)")
+    return "\n\n".join(out)
 
 
 class Notion(threading.Thread):
@@ -4412,7 +4436,7 @@ class Notion(threading.Thread):
         calm = (now - timedelta(minutes=5)).strftime("%Y-%m-%d %H:%M:%S")
         if not rows or n >= PHONE_DAY or not any(r[2] for r in rows) and (not 7 <= now.hour < 22 or now.timestamp() - st["last"] < 3600 or rows[-1][1] > calm):
             return
-        text = f"끝난 회의 {len(rows)}건\n" + "\n".join(r[3] for r in rows[-20:])
+        text = f"끝난 회의 {len(rows)}건\n" + "\n".join(r[3] for r in rows[-20:]) + "\n\n회의 본문\n\n" + phone_body(d, {r[0] for r in rows[-20:]})
         # 보내기 전에 적어 둠: 답을 못 받아도 같은 알림을 두 번 보내지 않음
         self.phone_save({"told": [r[0] for r in rows] + st["told"][:1000], "last": now.timestamp(), "day": day, "n": n + 1})
         try:
