@@ -20,6 +20,7 @@
     "test:briefing": "node tests/briefing.test.cjs",
     "test:compare": "node tests/compare.test.cjs",
     "test:kpi": "node tests/kpi.test.cjs",
+    "test:audit": "node tests/audit.test.cjs",
     "test:patrol": "node tests/patrol.test.cjs",
     "test:proxy": "node tests/proxy.test.cjs",
     "test:sync": "node tests/sync.test.cjs",

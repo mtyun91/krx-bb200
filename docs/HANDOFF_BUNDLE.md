@@ -129,6 +129,7 @@
 불필요 기능을 다시 얹지 않는다. 새 조건은 공통 엔진·시각화·실계좌 안건·백테스트의 적용 범위를 명시한다. 기본 규칙을 바꾸기 전에는 가설과 독립 검증을 분리하고 테스트한다. UI는 입력 중인 값을 주기 렌더링으로 지우지 않는다. 실제 시장 데이터가 없는 테스트는 반드시 가상 자료 검증이라고 보고한다.
 
 현재 HTS 안내: `docs/HTS.md`. 과거 문서의 “새 화면 실주문 없음”은 HTS 개편 이전 설명이다.
+67. 업무 순서 점검(2026-12-23 사용자 요청, `app/audit.js`): 성과평가부가 준비 → 찾기 → 따지기 → 정하기 → 대표 결정 → 확인 → 돌아보기 → 다음에 반영의 여덟 단계마다 최근 30일 기록에서 빠진 것을 세고 추가할 일을 보인다. 모두 정해진 계산이고 AI를 부르지 않는다. 지시와 할 일은 대표가 누를 때만 들어간다. 기록이 없는 날은 휴장인지 알 수 없어 세지 않고, 자료가 없으면 이상 없음이라고 쓰지 않는다. 평일 16시 뒤 하루 한 번 빠진 것이 있을 때만 보고한다. 시험은 `npm run test:audit`.
 
 
 ---
@@ -234,7 +235,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/app.js
 
-659줄
+661줄
 
 - `now`: 10
 - `notify`: 12
@@ -332,45 +333,45 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `staffFacts`: 424
 - `themeSet`: 448
 - `themeNews`: 449
-- `aiPick`: 483
-- `aiHide`: 489
-- `askSave`: 490
-- `sideTab`: 491
-- `askSetup`: 492
-- `askShow`: 493
-- `askClear`: 497
-- `askFacts`: 498
-- `chartShot`: 504
-- `askSplit`: 506
-- `askRun`: 509
-- `askUndoRun`: 521
-- `askStream`: 523
-- `talkPick`: 529
-- `askSend`: 530
-- `voiceToggle`: 550
-- `sigFresh`: 556
-- `sigStat`: 557
-- `ruleSection`: 560
-- `ruleTicket`: 566
-- `ruleFacts`: 569
-- `ruleLine`: 571
-- `signalSection`: 574
-- `sigFacts`: 577
-- `runSignalReport`: 579
-- `renderSigReport`: 586
-- `sigParamsFill`: 596
-- `sigParamsDialog`: 597
-- `sigFormValues`: 598
-- `sigPreview`: 599
-- `brokerSync`: 602
-- `tradeLines`: 607
-- `updateTrade`: 612
-- `clockTick`: 614
-- `init`: 617
-- `showVersion`: 624
-- `checkUpdate`: 625
-- `checkRemote`: 631
-- `runUpdate`: 632
+- `aiPick`: 485
+- `aiHide`: 491
+- `askSave`: 492
+- `sideTab`: 493
+- `askSetup`: 494
+- `askShow`: 495
+- `askClear`: 499
+- `askFacts`: 500
+- `chartShot`: 506
+- `askSplit`: 508
+- `askRun`: 511
+- `askUndoRun`: 523
+- `askStream`: 525
+- `talkPick`: 531
+- `askSend`: 532
+- `voiceToggle`: 552
+- `sigFresh`: 558
+- `sigStat`: 559
+- `ruleSection`: 562
+- `ruleTicket`: 568
+- `ruleFacts`: 571
+- `ruleLine`: 573
+- `signalSection`: 576
+- `sigFacts`: 579
+- `runSignalReport`: 581
+- `renderSigReport`: 588
+- `sigParamsFill`: 598
+- `sigParamsDialog`: 599
+- `sigFormValues`: 600
+- `sigPreview`: 601
+- `brokerSync`: 604
+- `tradeLines`: 609
+- `updateTrade`: 614
+- `clockTick`: 616
+- `init`: 619
+- `showVersion`: 626
+- `checkUpdate`: 627
+- `checkRemote`: 633
+- `runUpdate`: 634
 
 ## app/chart.js
 
@@ -612,6 +613,16 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `run`: 64
 - `paint`: 78
 
+## app/audit.js
+
+61줄
+
+- `check`: 11
+- `create`: 45
+- `paint`: 48
+- `run`: 52
+- `daily`: 54
+
 ## app/compare.js
 
 53줄
@@ -845,7 +856,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/style.css
 
-300줄
+303줄
 
 
 ## nh_bridge_core.py

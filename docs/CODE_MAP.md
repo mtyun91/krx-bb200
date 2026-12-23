@@ -40,7 +40,7 @@
 
 ## app/app.js
 
-659줄
+661줄
 
 - `now`: 10
 - `notify`: 12
@@ -138,45 +138,45 @@
 - `staffFacts`: 424
 - `themeSet`: 448
 - `themeNews`: 449
-- `aiPick`: 483
-- `aiHide`: 489
-- `askSave`: 490
-- `sideTab`: 491
-- `askSetup`: 492
-- `askShow`: 493
-- `askClear`: 497
-- `askFacts`: 498
-- `chartShot`: 504
-- `askSplit`: 506
-- `askRun`: 509
-- `askUndoRun`: 521
-- `askStream`: 523
-- `talkPick`: 529
-- `askSend`: 530
-- `voiceToggle`: 550
-- `sigFresh`: 556
-- `sigStat`: 557
-- `ruleSection`: 560
-- `ruleTicket`: 566
-- `ruleFacts`: 569
-- `ruleLine`: 571
-- `signalSection`: 574
-- `sigFacts`: 577
-- `runSignalReport`: 579
-- `renderSigReport`: 586
-- `sigParamsFill`: 596
-- `sigParamsDialog`: 597
-- `sigFormValues`: 598
-- `sigPreview`: 599
-- `brokerSync`: 602
-- `tradeLines`: 607
-- `updateTrade`: 612
-- `clockTick`: 614
-- `init`: 617
-- `showVersion`: 624
-- `checkUpdate`: 625
-- `checkRemote`: 631
-- `runUpdate`: 632
+- `aiPick`: 485
+- `aiHide`: 491
+- `askSave`: 492
+- `sideTab`: 493
+- `askSetup`: 494
+- `askShow`: 495
+- `askClear`: 499
+- `askFacts`: 500
+- `chartShot`: 506
+- `askSplit`: 508
+- `askRun`: 511
+- `askUndoRun`: 523
+- `askStream`: 525
+- `talkPick`: 531
+- `askSend`: 532
+- `voiceToggle`: 552
+- `sigFresh`: 558
+- `sigStat`: 559
+- `ruleSection`: 562
+- `ruleTicket`: 568
+- `ruleFacts`: 571
+- `ruleLine`: 573
+- `signalSection`: 576
+- `sigFacts`: 579
+- `runSignalReport`: 581
+- `renderSigReport`: 588
+- `sigParamsFill`: 598
+- `sigParamsDialog`: 599
+- `sigFormValues`: 600
+- `sigPreview`: 601
+- `brokerSync`: 604
+- `tradeLines`: 609
+- `updateTrade`: 614
+- `clockTick`: 616
+- `init`: 619
+- `showVersion`: 626
+- `checkUpdate`: 627
+- `checkRemote`: 633
+- `runUpdate`: 634
 
 ## app/chart.js
 
@@ -418,6 +418,16 @@
 - `run`: 64
 - `paint`: 78
 
+## app/audit.js
+
+61줄
+
+- `check`: 11
+- `create`: 45
+- `paint`: 48
+- `run`: 52
+- `daily`: 54
+
 ## app/compare.js
 
 53줄
@@ -651,7 +661,7 @@
 
 ## app/style.css
 
-300줄
+303줄
 
 
 ## nh_bridge_core.py
