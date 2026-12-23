@@ -476,6 +476,32 @@ real_box = B.NOTE_BOOK.inbox; B.NOTE_BOOK.inbox = lambda: boom(B.NotionError(400
 js = json.loads(subprocess.run(["node", "-e", "const s=require('fs').readFileSync('app/staff.js','utf8'),f=/const chiefOf=(.*?);\\n/.exec(s)[1];const h={now:()=>({day:'20261105'})},mail=JSON.parse(require('fs').readFileSync(0));console.log(JSON.stringify(eval(f)('028050')))"], input=json.dumps(B.staff_list()["mail"]), capture_output=True, text=True, check=True, cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).stdout)
 Clock.at = "20261105 12:00"; assert js == B.staff_chief(B.staff_list()["mail"], "028050", Clock.now()) and js, js
 assert not orders, "비서실장이 적은 것은 주문으로 이어지지 않음"
+# 휴대폰 알림: 처음에는 지난 회의를 알리지 않음 · 대표 회의는 바로 · 직원 회의는 묶음 · 밤에는 모음 · 두 번 보내지 않음
+fired, real_fire = [], B.phone_fire
+def fire(url, token, text):
+    fired.append(text)
+    if fire.err: raise fire.err
+fire.err, B.phone_fire, B.PHONE_FILE = None, fire, os.path.join(tempfile.mkdtemp(), "p.json")
+P = lambda at: (setattr(Clock, "at", at), B.NOTE_BOOK.step(), len(fired))[2]
+def meet(i, at, **k):
+    with B._staff_lock:
+        d = B._staff_read(); d["meetings"].insert(0, M(i, "111111", "알림주", ("찬성",) * 4, at=at, **k)); B._staff_write(d)
+assert P("20261105 12:00") == 0 and not os.path.exists(B.PHONE_FILE), "토큰이 없으면 아무 일도 없음"
+B.datetime = Clock
+os.environ.update(CLAUDE_FIRE_URL="https://api.anthropic.com/v1/claude_code/routines/trig_1/fire", CLAUDE_FIRE_TOKEN="sk-ant-oat01-FAKE")
+assert P("20261105 12:01") == 0 and os.path.exists(B.PHONE_FILE), "지난 회의는 알리지 않음"
+meet("ph1", "2026-11-05 12:02:00", boss=True); assert P("20261105 12:03") == 1 and "알림주 · 괜찮음 · 대표 참석" in fired[0] and "회의번호 ph1" in fired[0] and "notion.so/pph1" in fired[0], fired
+assert P("20261105 12:04") == 1
+meet("ph2", "2026-11-05 12:05:00"); meet("ph3", "2026-11-05 12:06:00"); meet("ph4", "2026-11-05 12:07:00", stopped=True); assert P("20261105 12:30") == 1 and P("20261105 13:04") == 2 and fired[1].startswith("끝난 회의 2건") and "ph4" not in fired[1], fired
+meet("ph5", "2026-11-05 22:10:00"); assert P("20261105 23:00") == 2 and P("20261106 07:01") == 3, "밤에는 모아 둠"
+fire.err = B.FireError(429, "한도", 600); meet("ph6", "2026-11-06 09:00:00", boss=True); assert P("20261106 09:01") == 4 and B.NOTE_BOOK.status()["phoneError"] == "한도" and P("20261106 09:05") == 4; fire.err = None; assert P("20261106 09:12") == 5 and not B.NOTE_BOOK.status()["phoneError"], "거절되면 쉬었다 다시"
+fire.err = B.FireError(0, "모름"); meet("ph7", "2026-11-06 09:13:00", boss=True); assert P("20261106 09:14") == 6; fire.err = None; assert P("20261106 09:15") == 6, "보냈는지 모르면 다시 보내지 않음"
+st_ = json.load(open(B.PHONE_FILE)); assert "FAKE" not in json.dumps(st_); B.NOTE_BOOK.phone_save({**st_, "n": B.PHONE_DAY}); meet("ph8", "2026-11-06 09:16:00", boss=True); assert P("20261106 09:17") == 6, "하루 한도"
+for bad in ("http://api.anthropic.com/v1/claude_code/routines/trig_1/fire", "https://evil.com/v1/claude_code/routines/trig_1/fire", "https://api.anthropic.com/v1/claude_code/routines/trig_1/fire@evil.com"):
+    try: real_fire(bad, "x", "y"); raise SystemExit("막지 않음")
+    except B.FireError: pass
+for k in ("CLAUDE_FIRE_URL", "CLAUDE_FIRE_TOKEN"): del os.environ[k]
+assert B.NOTE_BOOK.status()["phone"] is False; B.datetime, B.phone_fire, Clock.at = old[0], real_fire, "20261105 12:00"
 del os.environ["NOTION_TOKEN"]; assert B.NOTE_BOOK.step() == 3600 and B.staff_duty({})["notion"]["on"] is False
 # AI 사용량: 회의 하나로 묶임 · 깨진 파일은 옆에 남김 · 기록 실패가 답을 막지 않음 · 질문 글은 남기지 않음
 old_demo, B.DEMO, B.USAGE_FILE = B.DEMO, False, os.path.join(tempfile.mkdtemp(), "u.json"); B.USD.update(at=B.time.time(), rate=1400)

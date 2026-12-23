@@ -57,7 +57,7 @@ def hidden_input(prompt):
 
 
 # ── 키 저장 (사용자가 고른 경우에만) ─────────────────────────────────────────
-KEY_FIELDS = ("NH_APPKEY", "NH_APPSECRET", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "NOTION_TOKEN", "NH_ACCT_NO", "NH_TRADE_ENV", "NH_MAX_ORDER", "NH_MAX_DAY")
+KEY_FIELDS = ("NH_APPKEY", "NH_APPSECRET", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "NOTION_TOKEN", "CLAUDE_FIRE_URL", "CLAUDE_FIRE_TOKEN", "NH_ACCT_NO", "NH_TRADE_ENV", "NH_MAX_ORDER", "NH_MAX_DAY")
 KEY_FILE = os.path.join(os.path.expanduser("~"), ".partisan_keys")
 MAC_SERVICE, MAC_ACCOUNT = "partisan-bridge", "keys"
 
@@ -355,7 +355,7 @@ def open_app():
 def main():
     if "--open" in sys.argv:
         sys.exit(open_app())
-    flags = ("--ask", "--trade", "--background", "--auto", "--serve", "--forget", "--setup-autostart", "--remove-autostart", "--new-keys", "--link-account", "--link-claude", "--link-gemini", "--link-notion", "--open", "--keys")
+    flags = ("--ask", "--trade", "--background", "--auto", "--serve", "--forget", "--setup-autostart", "--remove-autostart", "--new-keys", "--link-account", "--link-claude", "--link-gemini", "--link-notion", "--link-phone", "--open", "--keys")
     args = [a for a in sys.argv[1:] if a not in flags]
     env = os.environ.copy()
     env["PYTHONIOENCODING"] = "utf-8"
@@ -428,6 +428,29 @@ def main():
         print(f"  → 노션 키를 이 PC에 암호화해서 저장했어요 ({len(k)}자).", flush=True)
         print("  → '파르티잔 회의록'을 찾았어요. 회의가 끝날 때마다 올라가요." if seen else
               "  → 아직 '파르티잔 회의록'이 보이지 않아요. 노션에서 그 페이지를 열고 오른쪽 위 ··· → 연결에서 방금 만든 이름을 추가하세요. 추가하면 저절로 올라가요.", flush=True)
+        return
+    if "--link-phone" in sys.argv:   # 회의가 끝나면 휴대폰에 알림 (윈도우_휴대폰알림_연결.bat)
+        saved = load_keys() or {}
+        if not saved.get("NOTION_TOKEN"):
+            print("노션이 아직 연결되지 않았어요. 윈도우_노션_연결.bat 을 먼저 실행하세요.", flush=True)
+            sys.exit(1)
+        import nh_bridge_core as core
+        url = input("Fire URL 붙여넣고 Enter: ").strip()
+        if not core.FIRE_URL.fullmatch(url):
+            print("  → Fire URL 이 아닌 것 같아요 (https://api.anthropic.com 으로 시작하고 /fire 로 끝나요). 저장하지 않았어요.", flush=True)
+            sys.exit(1)
+        k = hidden_input("Token 붙여넣고 Enter (화면에 안 보임 · sk-ant-oat01- 로 시작): ").strip()
+        if not k.startswith("sk-ant-oat") or not k.isascii() or any(c.isspace() for c in k):
+            print("  → 알림 토큰이 아닌 것 같아요. 저장하지 않았어요.", flush=True)
+            sys.exit(1)
+        try:
+            core.phone_fire(url, k, "연결 확인")
+        except core.FireError as err:
+            print(f"  → {err}. 저장하지 않았어요.", flush=True)
+            sys.exit(1)
+        saved.update(CLAUDE_FIRE_URL=url, CLAUDE_FIRE_TOKEN=k)
+        save_keys(saved)
+        print("  → 토큰을 이 PC에 암호화해서 저장했어요. 1~2분 안에 휴대폰에 연결 확인 알림이 오는지 보세요.", flush=True)
         return
     setup = "--setup-autostart" in sys.argv
     if setup and os.name != "nt":

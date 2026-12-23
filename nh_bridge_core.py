@@ -4250,15 +4250,65 @@ def staff_chief(mail, code, now):
     return [{"날짜": x["at"], "내용": x["text"]} for x in mail or [] if x["kind"] in ("의견", "회의") and x["text"] and x["state"] != "거절" and x["code"] in ("", code) and x["at"][:10] >= week][:3]
 
 
+# 휴대폰 알림: 회의가 노션에 올라가면 Claude 예약 작업 '파르티잔 회의 알림'을 깨움. 알림을 누르면 그 회의를 읽은 비서실장과 대화가 열림
+# 주소와 토큰은 실행기가 CLAUDE_FIRE_URL · CLAUDE_FIRE_TOKEN 으로만 넘김. 그 토큰으로는 그 예약 작업을 깨우는 일만 됨
+PHONE_FILE = os.environ.get("NH_PHONE_FILE") or os.path.join(os.path.expanduser("~"), ".partisan_phone.json")
+PHONE_DAY = 12   # 깨울 때마다 Claude 구독 사용량이 듦
+FIRE_URL = re.compile(r"https://api\.anthropic\.com/v1/claude_code/routines/trig_[A-Za-z0-9]+/fire")
+
+
+class FireError(RuntimeError):
+    def __init__(self, code, msg, wait=3600):
+        super().__init__(msg)
+        self.code, self.wait = code, wait
+
+
+def phone_fire(url, token, text):
+    """예약 작업을 한 번 깨움. 같은 요청을 두 번 보내면 대화도 두 개 생기므로 다시 보내지 않음"""
+    if not FIRE_URL.fullmatch(url):
+        raise FireError(400, "휴대폰 알림 주소가 맞지 않습니다")
+    req = urllib.request.Request(url, method="POST", data=json.dumps({"text": text[:20000]}).encode("utf-8"),
+                                 headers={"Authorization": "Bearer " + token, "anthropic-version": "2023-06-01", "anthropic-beta": "experimental-cc-routine-2026-04-01", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            r.read()
+    except urllib.error.HTTPError as err:
+        try:
+            wait = min(7200, max(60, int(err.headers.get("Retry-After") or 3600)))
+        except ValueError:
+            wait = 3600
+        raise FireError(err.code, {401: "휴대폰 알림 토큰이 맞지 않습니다", 403: "휴대폰 알림 권한이 없습니다", 404: "휴대폰 알림 예약 작업이 없습니다", 429: "휴대폰 알림이 사용 한도에 걸렸습니다"}.get(err.code, f"휴대폰 알림 오류 {err.code}"), wait) from None
+    except OSError:
+        raise FireError(0, "휴대폰 알림을 보냈는지 확인하지 못했습니다") from None
+
+
+def phone_rows(d, up, told, now):
+    """아직 알리지 않은 회의 [(번호, 끝난 때, 바로 알릴지, 한 줄)]. 하루가 지난 것과 도중에 멈춘 것은 뺌"""
+    since, out = (now - timedelta(days=1)).strftime("%Y-%m-%d %H:%M:%S"), []
+    page = lambda i: (up.get(i) or {}).get("p") or ""
+    ok = lambda x: x["id"] not in told and x["at"] >= since and page(x["id"]) and not x.get("stopped")
+    link = lambda i: "https://www.notion.so/" + page(i).replace("-", "")
+    for m in d["meetings"]:
+        if ok(m):
+            head = "비서실장 요청" if m.get("chief") else "대표 참석" if m.get("boss") else ""
+            out.append((m["id"], m["at"], bool(head), " · ".join(x for x in (m["name"] or m["code"], staff_kind(m) or "결론 없음", head, m["at"][5:16], "회의번호 " + m["id"], link(m["id"])) if x)))
+    for b in d.get("briefs") or []:
+        if ok(b):
+            out.append((b["id"], b["at"], True, " · ".join((BRIEF_NAME[b["kind"]], b["at"][5:16], "회의번호 " + b["id"], link(b["id"])))))
+    return sorted(out, key=lambda x: x[1])
+
+
 class Notion(threading.Thread):
     def __init__(self):
         super().__init__(daemon=True)
         self.wake = threading.Event()
         self.error, self.left, self.ds = "", 0, ""
         self.first, self.seen, self.mail_error = True, "", ""
+        self.phone_error, self.phone_hold = "", 0
 
     def status(self):
-        return {"on": bool(os.environ.get("NOTION_TOKEN")) and not DEMO, "left": self.left, "error": self.error, "seen": self.seen, "mailError": self.mail_error}
+        return {"on": bool(os.environ.get("NOTION_TOKEN")) and not DEMO, "left": self.left, "error": self.error, "seen": self.seen, "mailError": self.mail_error,
+                "phone": bool(os.environ.get("CLAUDE_FIRE_TOKEN")), "phoneError": self.phone_error}
 
     def read(self):
         try:
@@ -4337,12 +4387,48 @@ class Notion(threading.Thread):
         wait = self.upload()
         if self.error:
             return wait
+        self.phone()
         try:
             return self.inbox() or wait
         except NotionError as err:
             # 회의록에 '전달' 칸이 없으면 400. 회의 올리기는 그대로 됨
             self.mail_error = "노션 회의록에 비서실장 칸이 없습니다" if err.code == 400 else str(err)
             return err.wait
+
+    def phone(self):
+        """끝난 회의를 휴대폰에 알림. 대표나 비서실장이 연 회의와 전체 회의는 바로, 직원끼리 한 회의는 한 시간에 한 번 묶어서. 밤 10시~아침 7시에는 직원끼리 한 회의를 모아 둠"""
+        url, token, now = os.environ.get("CLAUDE_FIRE_URL", ""), os.environ.get("CLAUDE_FIRE_TOKEN", ""), datetime.now(KST)
+        if not token or now.timestamp() < self.phone_hold:
+            return
+        with _staff_lock:
+            d = _staff_read()
+        try:
+            with open(PHONE_FILE, encoding="utf-8") as f:
+                st = json.load(f)
+        except (OSError, ValueError):   # 처음 연결했을 때 지난 회의는 알리지 않음
+            return self.phone_save({"told": [x["id"] for x in [*d["meetings"], *(d.get("briefs") or [])]][:1000], "last": 0, "day": "", "n": 0})
+        rows, day = phone_rows(d, self.read()["m"], set(st["told"]), now), now.strftime("%Y%m%d")
+        n = st["n"] if st["day"] == day else 0
+        calm = (now - timedelta(minutes=5)).strftime("%Y-%m-%d %H:%M:%S")
+        if not rows or n >= PHONE_DAY or not any(r[2] for r in rows) and (not 7 <= now.hour < 22 or now.timestamp() - st["last"] < 3600 or rows[-1][1] > calm):
+            return
+        text = f"끝난 회의 {len(rows)}건\n" + "\n".join(r[3] for r in rows[-20:])
+        # 보내기 전에 적어 둠: 답을 못 받아도 같은 알림을 두 번 보내지 않음
+        self.phone_save({"told": [r[0] for r in rows] + st["told"][:1000], "last": now.timestamp(), "day": day, "n": n + 1})
+        try:
+            phone_fire(url, token, text)
+            self.phone_error = ""
+        except FireError as err:
+            self.phone_error = str(err)
+            if err.code:   # 거절이 분명한 것만 되돌려 나중에 다시
+                self.phone_save(st)
+                self.phone_hold = now.timestamp() + err.wait
+
+    @staticmethod
+    def phone_save(st):
+        with open(PHONE_FILE + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(st, f, ensure_ascii=False)
+        os.replace(PHONE_FILE + ".tmp", PHONE_FILE)
 
     def mark(self, mail, state, out=""):
         """이 PC에 먼저 적고 노션에 알림. 노션에 못 알려도 같은 일을 두 번 하지 않음"""
