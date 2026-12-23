@@ -430,7 +430,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/chart.js
 
-87줄
+88줄
 
 - `FlowChart`: 3
 
