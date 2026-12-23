@@ -119,6 +119,7 @@
 61. **장이 닫힌 동안 결론 고정** (2026-12-23): 장 시작 전과 휴장일에 오늘 날짜로 온 일봉·현재가는 예상 가격일 수 있어 쓰지 않는다(`installData`). 회의 기록의 `base`(기준일|종가)가 같으면 AI를 다시 부르지 않고 그 결론을 보여 준다. `다시 회의`를 누르면 `같은시세내의견`을 같이 보내고, 새 자료가 있을 때만 바꾸고 까닭을 밝힌다. 직원 대화에도 `종목결론`을 보낸다.
 62. **본부장이 대신 참석** (2026-12-23 사용자 요청): 회의 기본값 `mgr`. 직원 셋에게 동시에 묻고 본부장(지안)이 `staff_report`로 누가 어떻게 보는지 보고한 뒤 대표 뜻을 묻는다. 대표 말은 `staff_relay`의 `전달: 차트 | …` 줄로 맡은 직원에게만 가고, `이대로 마무리`를 고르면 결론을 낸다. 직원에게 찬반을 바꾸라고 시키지 않으며 주문과 이어지지 않는다. 본부장만 `cfg.manager`의 Claude(기본 Opus 5.6)를 쓰고, 대표가 연 회의·대화가 아니면(자동 검토·상시 근무) 팀 AI를 쓴다. Claude가 막히면 팀 AI로 이어 간다.
 63. **바로 답하기**: 글 대화와 대신 참석은 `quick`(생각 단계 최소)으로 보내고 답을 오는 대로 보여 준다. 부서 화면의 대화는 고른 직원 한 명만 답한다. 전원 보고는 `부서 전체 보고`. 시험은 `node tests/proxy.test.cjs`.
+64. **부서 위는 직원 프로필** (2026-12-23 사용자 결정): 부서 화면 위에는 방 그림을 두지 않고 직원 사진, 지금 하는 일, 마지막 보고, 시킬 수 있는 일을 한 줄로 놓는다(`depts.js`의 `man`). 단추는 `staff.js`의 `CAN`을 그대로 쓰므로 새 기능은 `CAN`에만 넣는다. 말로 답하는 일은 그 부서 대화에 답이 나온다. 방 그림은 사옥에만 있다.
 
 ## 5. 구현 원칙
 
@@ -380,7 +381,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/staff.js
 
-394줄
+396줄
 
 - `parse`: 15
 - `score`: 19
@@ -418,44 +419,44 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `render`: 169
 - `runBrief`: 182
 - `briefView`: 193
-- `says`: 215
-- `canDo`: 216
-- `whoIs`: 217
-- `did`: 218
-- `tasks`: 220
-- `dayOf`: 229
-- `card`: 230
-- `card0`: 231
-- `found`: 236
-- `decide`: 239
-- `manager`: 245
-- `byManager`: 246
-- `managerBox`: 247
-- `quickAi`: 249
-- `stock`: 251
-- `proxy`: 255
-- `redo`: 264
-- `lab`: 269
-- `note`: 272
-- `review`: 273
-- `settle`: 277
-- `load`: 278
-- `paintAsk`: 280
-- `paintProxy`: 282
-- `reply`: 283
-- `answer`: 284
-- `autoSet`: 288
-- `tallyBy`: 289
-- `tally`: 290
-- `autoStep`: 291
-- `deskState`: 305
-- `deskShow`: 306
-- `deskAsk`: 307
-- `runClaude`: 312
-- `trialFacts`: 319
-- `trial`: 320
-- `run`: 322
-- `deptFacts`: 373
+- `says`: 217
+- `canDo`: 218
+- `whoIs`: 219
+- `did`: 220
+- `tasks`: 222
+- `dayOf`: 231
+- `card`: 232
+- `card0`: 233
+- `found`: 238
+- `decide`: 241
+- `manager`: 247
+- `byManager`: 248
+- `managerBox`: 249
+- `quickAi`: 251
+- `stock`: 253
+- `proxy`: 257
+- `redo`: 266
+- `lab`: 271
+- `note`: 274
+- `review`: 275
+- `settle`: 279
+- `load`: 280
+- `paintAsk`: 282
+- `paintProxy`: 284
+- `reply`: 285
+- `answer`: 286
+- `autoSet`: 290
+- `tallyBy`: 291
+- `tally`: 292
+- `autoStep`: 293
+- `deskState`: 307
+- `deskShow`: 308
+- `deskAsk`: 309
+- `runClaude`: 314
+- `trialFacts`: 321
+- `trial`: 322
+- `run`: 324
+- `deptFacts`: 375
 
 ## app/art.js
 
@@ -656,7 +657,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/depts.js
 
-126줄
+132줄
 
 - `clean`: 18
 - `create`: 20
@@ -669,17 +670,19 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `grid`: 52
 - `outside`: 60
 - `facade`: 61
-- `bar`: 67
-- `talk`: 71
-- `paint`: 74
-- `put`: 75
-- `meet`: 77
-- `chat`: 88
-- `manage`: 96
-- `research`: 103
-- `readAll`: 107
-- `risk`: 111
-- `check`: 114
+- `man`: 67
+- `stocks`: 70
+- `bar`: 71
+- `talk`: 75
+- `paint`: 78
+- `put`: 79
+- `meet`: 81
+- `chat`: 92
+- `manage`: 100
+- `research`: 107
+- `readAll`: 111
+- `risk`: 115
+- `check`: 118
 
 ## app/patrol.js
 
@@ -823,7 +826,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/style.css
 
-292줄
+298줄
 
 
 ## nh_bridge_core.py

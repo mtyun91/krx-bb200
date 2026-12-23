@@ -190,7 +190,7 @@
 
 ## app/staff.js
 
-394줄
+396줄
 
 - `parse`: 15
 - `score`: 19
@@ -228,44 +228,44 @@
 - `render`: 169
 - `runBrief`: 182
 - `briefView`: 193
-- `says`: 215
-- `canDo`: 216
-- `whoIs`: 217
-- `did`: 218
-- `tasks`: 220
-- `dayOf`: 229
-- `card`: 230
-- `card0`: 231
-- `found`: 236
-- `decide`: 239
-- `manager`: 245
-- `byManager`: 246
-- `managerBox`: 247
-- `quickAi`: 249
-- `stock`: 251
-- `proxy`: 255
-- `redo`: 264
-- `lab`: 269
-- `note`: 272
-- `review`: 273
-- `settle`: 277
-- `load`: 278
-- `paintAsk`: 280
-- `paintProxy`: 282
-- `reply`: 283
-- `answer`: 284
-- `autoSet`: 288
-- `tallyBy`: 289
-- `tally`: 290
-- `autoStep`: 291
-- `deskState`: 305
-- `deskShow`: 306
-- `deskAsk`: 307
-- `runClaude`: 312
-- `trialFacts`: 319
-- `trial`: 320
-- `run`: 322
-- `deptFacts`: 373
+- `says`: 217
+- `canDo`: 218
+- `whoIs`: 219
+- `did`: 220
+- `tasks`: 222
+- `dayOf`: 231
+- `card`: 232
+- `card0`: 233
+- `found`: 238
+- `decide`: 241
+- `manager`: 247
+- `byManager`: 248
+- `managerBox`: 249
+- `quickAi`: 251
+- `stock`: 253
+- `proxy`: 257
+- `redo`: 266
+- `lab`: 271
+- `note`: 274
+- `review`: 275
+- `settle`: 279
+- `load`: 280
+- `paintAsk`: 282
+- `paintProxy`: 284
+- `reply`: 285
+- `answer`: 286
+- `autoSet`: 290
+- `tallyBy`: 291
+- `tally`: 292
+- `autoStep`: 293
+- `deskState`: 307
+- `deskShow`: 308
+- `deskAsk`: 309
+- `runClaude`: 314
+- `trialFacts`: 321
+- `trial`: 322
+- `run`: 324
+- `deptFacts`: 375
 
 ## app/art.js
 
@@ -466,7 +466,7 @@
 
 ## app/depts.js
 
-126줄
+132줄
 
 - `clean`: 18
 - `create`: 20
@@ -479,17 +479,19 @@
 - `grid`: 52
 - `outside`: 60
 - `facade`: 61
-- `bar`: 67
-- `talk`: 71
-- `paint`: 74
-- `put`: 75
-- `meet`: 77
-- `chat`: 88
-- `manage`: 96
-- `research`: 103
-- `readAll`: 107
-- `risk`: 111
-- `check`: 114
+- `man`: 67
+- `stocks`: 70
+- `bar`: 71
+- `talk`: 75
+- `paint`: 78
+- `put`: 79
+- `meet`: 81
+- `chat`: 92
+- `manage`: 100
+- `research`: 107
+- `readAll`: 111
+- `risk`: 115
+- `check`: 118
 
 ## app/patrol.js
 
@@ -633,7 +635,7 @@
 
 ## app/style.css
 
-292줄
+298줄
 
 
 ## nh_bridge_core.py
