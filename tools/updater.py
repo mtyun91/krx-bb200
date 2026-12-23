@@ -5,6 +5,7 @@
 import glob
 import json
 import os
+import re
 import shutil
 import subprocess
 import threading
@@ -83,6 +84,19 @@ def check():
         n = int(git("rev-list", "--count", "HEAD..origin/main").stdout.strip() or 0)
         return {"state": "available" if n else "latest", "version": _version(), "next": _version("origin/main") if n else "",
                 "notes": git("log", "-10", "--format=%s", "HEAD..origin/main").stdout.splitlines() if n else []}
+
+
+def log(n=6):
+    """최근 버전마다 바뀐 것. 커밋 글의 꼬리표(이름: 값)는 뺌"""
+    if not linked():
+        return []
+    out = []
+    for row in git("log", f"-{n}", "--format=%H%x1f%s%x1f%b%x1e").stdout.split("\x1e"):
+        part = row.strip("\n").split("\x1f")
+        if len(part) == 3:
+            lines = [x.strip().removeprefix("- ") for x in part[2].splitlines() if x.strip() and not re.match(r"[A-Za-z][A-Za-z-]*: ", x)]
+            out.append({"version": _version(part[0]), "title": part[1][:200], "lines": [x[:300] for x in lines[:12]]})
+    return out
 
 
 def _link():

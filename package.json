@@ -20,6 +20,7 @@
     "test:briefing": "node tests/briefing.test.cjs",
     "test:compare": "node tests/compare.test.cjs",
     "test:kpi": "node tests/kpi.test.cjs",
+    "test:checkup": "node tests/checkup.test.cjs",
     "test:audit": "node tests/audit.test.cjs",
     "test:patrol": "node tests/patrol.test.cjs",
     "test:proxy": "node tests/proxy.test.cjs",
@@ -29,6 +30,8 @@
     "test:house": "node tests/house.test.cjs",
     "test:sync": "node tests/sync.test.cjs",
     "test:livescan": "node tests/livescan.test.cjs",
+    "test:flow": "node tests/flow.test.cjs",
+    "test:pay": "node tests/pay.test.cjs",
     "test:bridge": "python3 tests/bridge.test.py",
     "test:update": "python3 tests/update.test.py"
   },

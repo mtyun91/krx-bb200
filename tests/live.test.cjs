@@ -47,7 +47,7 @@ console.log('INDICATORS PASS');
  });
  await Promise.all([page0,mock].map(s=>new Promise(r=>s.listen(0,'127.0.0.1',r))));const browser=await chromium.launch();
  try{
-  const page=await browser.newPage({viewport:{width:1600,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.clock.install({time:new Date('2026-11-05T00:40:00Z')});await page.addInitScript(()=>sessionStorage.setItem('partisan.page','screener'));
+  const page=require('./hall.cjs')(await browser.newPage({viewport:{width:1600,height:1000}}),true),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.clock.install({time:new Date('2026-11-05T00:40:00Z')});await page.addInitScript(()=>localStorage.setItem('partisan.checkup.auto','0'));await page.addInitScript(()=>sessionStorage.setItem('partisan.page','screener'));
   await page.addInitScript(()=>localStorage.setItem('partisan.staff.auto','0'));await page.addInitScript(()=>{   // 가짜 음성 인식·읽기
    window.__said=[];window.__recs=[];window.SpeechRecognition=window.webkitSpeechRecognition=class{start(){window.__recs.push(this);}abort(){this.dead=true;}};
    window.SpeechSynthesisUtterance=class{constructor(t){this.text=t;}};Object.defineProperty(window,'speechSynthesis',{value:{cancel(){},getVoices:()=>[],speak(u){if(u.text.trim())window.__said.push(u.text);if(!window.__hold)setTimeout(()=>u.onend?.(),30);}}});
@@ -55,7 +55,7 @@ console.log('INDICATORS PASS');
   await page.addInitScript(u=>{if(!localStorage.getItem('partisan.v2.bridge'))localStorage.setItem('partisan.v2.bridge',JSON.stringify({url:u,token:'MOCK'}));},`http://127.0.0.1:${mock.address().port}`);
   const send=m=>{for(const s of streams)s.write('data: '+JSON.stringify(m)+'\n\n');},tick=(price,x={})=>send({type:'tick',code:'111111',time:'094100',price,open:11275,high:Math.max(11360,price),low:11235,qty:7,vol:3000100,mkt:'1',...x});
   const text=(sel,t)=>page.waitForFunction(([s,t])=>document.querySelector(s)?.textContent.includes(t),[sel,t],{timeout:9000});
-  await page.goto(`http://127.0.0.1:${page0.address().port}/partisan_investment.html`);await text('#connectionStatus','시세 연결됨');await page.locator('[data-page=workspace]').click();await page.locator('.watch-item[data-code="111111"]').click();await text('#stockPrice','11,300');
+  await page.goto(`http://127.0.0.1:${page0.address().port}/partisan_investment.html`);await text('#connectionStatus','시세 연결됨');await page.locator('[data-fund=workspace]').click();await page.locator('.watch-item[data-code="111111"]').click();await text('#stockPrice','11,300');
   // 체결 → 현재가 · 관심 종목 · 연결 표시
   await page.waitForFunction(()=>true);for(let i=0;i<40&&!subs.length;i++)await page.waitForTimeout(100);assert(subs.at(-1).codes.includes('111111'));assert(subs.at(-1).client,'device id sent');
   tick(11420);await text('#stockPrice','11,420');await text('.watch-item[data-code="111111"] [data-live-price]','11,420');await text('#liveStat','실시간 09:41:00');
@@ -108,7 +108,7 @@ console.log('INDICATORS PASS');
   await page.locator('[data-side2=decide]').click();await page.locator('#chartBuy').click();await page.waitForFunction(()=>document.querySelector('#bookTable .book-row'));for(let i=0;i<50&&subs.at(-1).book!=='111111';i++)await page.waitForTimeout(100);assert.equal(subs.at(-1).book,'111111');
   tick(11500);await text('#brokerHoldings','11,500');await text('#brokerHoldings','15,000');send({type:'book',code:'111111',time:'094200',asks:[[11510,777]],bids:[[11500,888]],totalAsk:777,totalBid:888});await text('#bookTable','777');
   // 스트림이 끊기면 3초 조회로 이어지고 다시 붙음
-  await page.locator('[data-page=workspace]').click();const n=opened;for(const s of streams)s.end();streams=[];bookPrice=11620;await text('#stockPrice','11,620');for(let i=0;i<60&&opened===n;i++)await page.waitForTimeout(100);assert(opened>n,'reconnects');await text('#liveStat','3초 조회');assert(bookCalls>0);
+  await page.locator('[data-fund=workspace]').click();const n=opened;for(const s of streams)s.end();streams=[];bookPrice=11620;await text('#stockPrice','11,620');for(let i=0;i<60&&opened===n;i++)await page.waitForTimeout(100);assert(opened>n,'reconnects');await text('#liveStat','3초 조회');assert(bookCalls>0);
   await page.setViewportSize({width:390,height:844});await page.waitForTimeout(200);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no overflow on phone');await page.screenshot({path:artifacts+'/live-mobile.png'});
   assert(!(await page.evaluate(()=>localStorage.getItem('partisan.v2.ask')||'')).includes('MOCK'));assert.deepEqual(odd,[]);assert.deepEqual(errors,[]);
   console.log('LIVE PASS: ticks update price/list/chart/balance/book, view kept, typed periods on both charts, indicators edited and saved, AI chat with chart image, chart commands and undo, voice talk, polling fallback and reconnect');

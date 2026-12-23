@@ -5,20 +5,23 @@ class FlowChart{
  this.observer=new ResizeObserver(()=>this.schedule());this.observer.observe(canvas.parentElement);
  canvas.addEventListener('wheel',e=>{e.preventDefault();this.zoom(e.deltaY<0?-.15:.15);},{passive:false});
  canvas.addEventListener('pointerdown',e=>{if(!this.bars.length)return;canvas.setPointerCapture(e.pointerId);const i=this.index(e);this.drag={x:e.clientX,end:this.end,a:i,b:i,mark:e.shiftKey||this.markMode,moved:false};});
- canvas.addEventListener('pointermove',e=>{if(this.drag){const d=this.drag;d.moved=d.moved||Math.abs(e.clientX-d.x)>4;if(d.mark)d.b=this.index(e);else this.end=Math.max(Math.min(this.count,this.bars.length),Math.min(this.bars.length,d.end-Math.round((e.clientX-d.x)/this.geom.step)));this.schedule();}else this.options.hover?.(this.index(e),e);});
+ canvas.addEventListener('pointermove',e=>{if(this.drag){const d=this.drag;d.moved=d.moved||Math.abs(e.clientX-d.x)>4;if(d.mark)d.b=this.index(e);else this.end=Math.max(Math.min(this.count,this.bars.length),Math.min(this.bars.length,d.end-Math.round((e.clientX-d.x)/this.geom.step)));this.schedule();}else {const r=canvas.getBoundingClientRect();this.at={x:e.clientX-r.left,y:e.clientY-r.top};this.options.hover?.(this.inside()?this.index(e):null,this.at);this.schedule();}});
  canvas.addEventListener('pointerup',e=>{const d=this.drag;this.drag=null;if(!d)return;if(d.mark&&Math.abs(d.b-d.a)>=1)this.options.range?.(Math.min(d.a,d.b),Math.max(d.a,d.b));else if(!d.moved){this.selected=this.index(e);this.options.select?.(this.selected);}this.schedule();});
- canvas.addEventListener('pointerleave',()=>this.options.hover?.(null));canvas.addEventListener('pointercancel',()=>{this.drag=null;this.schedule();});
+ canvas.addEventListener('pointerleave',()=>{this.at=null;this.options.hover?.(null);this.schedule();});canvas.addEventListener('pointercancel',()=>{this.drag=null;this.schedule();});
  canvas.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();this.selected=Math.max(0,Math.min(this.bars.length-1,(this.selected??this.bars.length-1)+(e.key==='ArrowLeft'?-1:1)));if(this.selected>=this.end)this.end=this.selected+1;if(this.selected<this.end-this.count)this.end=Math.min(this.bars.length,this.selected+this.count);this.options.select?.(this.selected);this.schedule();});
  }
  setConfig(cfg){this.cfg=cfg;this.compute();this.schedule();}
  compute(){this.layers=this.bars.length?this.cfg.ind.filter(x=>x.on).map(x=>({x,def:IN.DEFS[x.k],lines:IN.compute(this.bars,x)})):[];}
  // 같은 종목·주기면 보던 위치와 고른 봉을 유지 (실시간 갱신)
- setData(bars,analysis=[],opts={}){const same=!!opts.key&&opts.key===this.key,follow=this.end>=this.bars.length;this.bars=bars;this.analysis=analysis;this.annotations=opts.annotations||[];this.tf=opts.tf||'D';this.minute=this.tf!=='D';this.intraday=IN.isMinute(this.tf);this.key=opts.key||'';
+ setData(bars,analysis=[],opts={}){const same=!!opts.key&&opts.key===this.key,follow=this.end>=this.bars.length;this.bars=bars;this.analysis=analysis;this.annotations=opts.annotations||[];this.tf=opts.tf||'D';this.prev=opts.prev;this.flow=this.tf==='D'&&this.cfg.style.marks&&bars.length?root.PartisanFlow.join(root.PartisanFlow.read(bars,analysis,opts.settings||{}),bars,opts.cases):null;this.minute=this.tf!=='D';this.intraday=IN.isMinute(this.tf);this.key=opts.key||'';
   if(!same){this.end=bars.length;this.selected=null;}else{if(follow)this.end=bars.length;this.end=Math.min(this.end,bars.length);if(this.selected>=bars.length)this.selected=null;}this.compute();this.schedule();}
  focus(from,to){const a=this.bars.findIndex(b=>b.t>=from),b=this.bars.findIndex(b=>b.t>to);if(a<0)return;const end=b<0?this.bars.length:b;this.count=Math.max(50,Math.min(700,end-a+35));this.end=Math.min(this.bars.length,end+12);this.selected=a;this.schedule();this.options.select?.(a);}
  latest(){this.end=this.bars.length;this.selected=null;this.schedule();this.options.select?.(null);}
  zoom(delta){this.count=Math.round(Math.max(35,Math.min(700,this.count*(1+delta))));this.schedule();}
  index(e){if(!this.geom)return 0;const r=this.el.getBoundingClientRect();return Math.max(0,Math.min(this.bars.length-1,Math.floor((e.clientX-r.left-this.geom.left)/this.geom.step)+this.geom.start));}
+ inside(){const g=this.geom,a=this.at;return !!(g&&a&&a.x>=g.left&&a.x<=g.right&&a.y>=g.top&&a.y<=g.floor);}
+ // 커서 높이의 가격. 가격 칸 밖이면 0
+ priceAt(){const g=this.geom,a=this.at;return this.inside()&&a.y<=g.bottom?g.priceOf(a.y):0;}
  schedule(){if(this.frame)return;this.frame=requestAnimationFrame(()=>{this.frame=null;this.draw();});}
  draw(){
  const rect=this.el.getBoundingClientRect(),w=rect.width,h=rect.height;if(!w||!h)return;
@@ -26,7 +29,7 @@ class FlowChart{
  const subs=this.layers.filter(l=>l.def.pane!=='price'),room=Math.min(76,(h-34-23-110)/Math.max(1,subs.length)),{up:UPC,down:DOWNC,grid,log}=this.cfg.style;
  const end=Math.min(this.end||this.bars.length,this.bars.length),start=Math.max(0,end-this.count),visible=this.bars.slice(start,end),left=6,right=w<500?49:62,top=34,bottom=h-23-subs.length*room,plot=w-left-right,step=plot/visible.length;
  const low=Math.min(...visible.map(b=>b.l)),high=Math.max(...visible.map(b=>b.h)),padding=Math.max((high-low)*.11,high*.015),ymin=low-padding,ymax=high+padding;
- const lg=log&&ymin>0?Math.log:v=>v,x=i=>left+(i-start+.5)*step,y=p=>p<=0&&lg!==Math.log?top+(ymax-p)/(ymax-ymin)*(bottom-top):top+(lg(ymax)-lg(Math.max(p,1e-9)))/(lg(ymax)-lg(ymin))*(bottom-top);this.geom={start,end,left,step,x,y,bottom};g.font='10px Partisan Mono, Malgun Gothic';
+ const lg=log&&ymin>0?Math.log:v=>v,x=i=>left+(i-start+.5)*step,y=p=>p<=0&&lg!==Math.log?top+(ymax-p)/(ymax-ymin)*(bottom-top):top+(lg(ymax)-lg(Math.max(p,1e-9)))/(lg(ymax)-lg(ymin))*(bottom-top);this.geom={start,end,left,step,x,y,bottom,top,right:w-right,floor:h-23,priceOf:v=>{const k=(v-top)/(bottom-top);return lg===Math.log?Math.exp(Math.log(ymax)-k*(Math.log(ymax)-Math.log(ymin))):ymax-k*(ymax-ymin);}};g.font='10px Partisan Mono, Malgun Gothic';
  const E=root.PartisanEngine;
  if(this.zones&&!this.minute){
   const segs=E.segments(this.analysis,start).filter(s=>s.start<end);
@@ -41,17 +44,13 @@ class FlowChart{
  g.save();g.beginPath();g.rect(left,top,plot,bottom-top);g.clip();
  for(const layer of this.layers)if(layer.def.pane==='price')for(const l of layer.lines)path(l,y);
  const candleWidth=Math.max(1,Math.min(8,step*.64));visible.forEach((b,j)=>{g.strokeStyle=g.fillStyle=b.c>=b.o?UPC:DOWNC;const xx=x(start+j);g.beginPath();g.moveTo(xx,y(b.h));g.lineTo(xx,y(b.l));g.stroke();g.fillRect(xx-candleWidth/2,Math.min(y(b.o),y(b.c)),candleWidth,Math.max(1,Math.abs(y(b.o)-y(b.c))));
-  if(!this.minute&&this.analysis[start+j]?.signal){g.fillStyle='#19c3a0';g.beginPath();g.moveTo(xx,y(b.l)+6);g.lineTo(xx-4,y(b.l)+13);g.lineTo(xx+4,y(b.l)+13);g.closePath();g.fill();}
  });
  const selected=this.selected??end-1,a=this.analysis[selected];
  if(!this.minute&&selected>=start&&selected<end&&a?.support){g.strokeStyle='#d79b4a';g.setLineDash([3,4]);g.beginPath();g.moveTo(x(Math.max(start,selected-15)),y(a.support));g.lineTo(x(selected),y(a.support));g.stroke();g.setLineDash([]);g.fillStyle='#d79b4a';g.font='9px Partisan Mono, Malgun Gothic';g.fillText('구조 지지',x(Math.max(start,selected-15)),y(a.support)-5);}
  g.restore();
  // Sparse action labels explain the chart without covering every candle.
- if(!this.minute){const signals=[];for(let i=start;i<end;i++)if(this.analysis[i]?.signal)signals.push(i);
-  for(const i of signals.slice(-3)){const label=this.analysis[i].buy.kind==='retest'?'매매 기준 · 지지 확인':'매매 기준 · 상단 돌파';g.font='10px Partisan Mono, Malgun Gothic';const width=g.measureText(label).width+16,xx=Math.min(w-right-width,Math.max(left,x(i)-width/2)),yy=Math.max(top+12,y(this.bars[i].h)-38);
-   g.fillStyle='#19c3a0';g.fillRect(xx,yy,width,21);g.fillStyle='#0c0c0c';g.fillText(label,xx+8,yy+14);g.strokeStyle='#19c3a0';g.beginPath();g.moveTo(x(i),yy+21);g.lineTo(x(i),y(this.bars[i].h)-4);g.stroke();
-  }
- }
+ if(this.flow){const K=root.PartisanFlow.KIND;let edge=-1e9;g.font='10px Partisan Mono, Malgun Gothic';for(const m of this.flow.marks){if(m.i<start||m.i>=end)continue;const [,col,s]=K[m.k],xx=x(m.i),b=this.bars[m.i],down=s==='down',yy=down?y(b.h)-9:y(b.l)+9;g.fillStyle=col;g.beginPath();if(s==='dot')g.arc(xx,yy,3,0,7);else{const d=down?1:-1,z=m.k==='buy'?6:4;g.moveTo(xx,yy+d*4);g.lineTo(xx-z,yy-d*3);g.lineTo(xx+z,yy-d*3);}g.fill();const wide=g.measureText(m.text).width;if(m.k==='buy'||xx-wide/2>edge+6){edge=xx+wide/2;g.fillText(m.text,Math.max(left,Math.min(w-right-wide,xx-wide/2)),down?yy-9:yy+15);}}
+  g.fillStyle='#aab3be';g.fillText(this.flow.now,left,bottom-6,plot);}
  // User ranges are references, never strategy labels.
  for(const note of this.annotations){const a=this.bars.findIndex(b=>b.t>=note.from),b=this.bars.findIndex(b=>b.t>=note.to);if(a<0||b<start||a>=end)continue;const xx=x(Math.max(a,start))-step/2,ww=(Math.min(end-1,b)-Math.max(a,start)+1)*step;g.fillStyle='#9b7be018';g.fillRect(xx,top,ww,bottom-top);g.strokeStyle='#a08bd6';g.setLineDash([3,3]);g.strokeRect(xx,top,ww,bottom-top);g.setLineDash([]);}
  // 아래 칸: 거래량·RSI·MACD 등 켜 둔 순서대로
@@ -62,9 +61,11 @@ class FlowChart{
   for(const l of layer.lines){if(!l.bar){path(l,yy);continue;}for(let i=start;i<end;i++){const v=l.v[i],b=this.bars[i];if(v==null)continue;g.fillStyle=((l.bar==='dir'?b.c>=b.o:v>=0)?UPC:DOWNC)+'80';g.fillRect(x(i)-candleWidth/2,Math.min(yy(v),yy(0)),candleWidth,Math.max(.5,Math.abs(yy(v)-yy(0))));}}g.restore();
   const last=layer.lines.find(l=>!l.bar)?.v[end-1]??layer.lines[0].v[end-1];if(last!=null){g.fillStyle='#aab3be';g.fillText(Math.abs(last)>=1000?(Math.abs(last)>=1e6?(last/1e6).toFixed(1)+'M':Math.round(last).toLocaleString()):last.toFixed(1),w-right+7,Math.max(t+4,Math.min(bt,yy(last)+3)));}});
  // 현재가 선
- {const p=this.bars.at(-1),yy=y(p.c);if(yy>=top&&yy<=bottom){const col=p.c>=p.o?UPC:DOWNC;g.strokeStyle=col;g.setLineDash([2,3]);g.beginPath();g.moveTo(left,yy);g.lineTo(w-right,yy);g.stroke();g.setLineDash([]);g.fillStyle=col;g.fillRect(w-right+2,yy-8,right-2,16);g.fillStyle='#fff';g.font='10px Partisan Mono, Malgun Gothic';g.fillText(Math.round(p.c).toLocaleString(),w-right+7,yy+4);}}
+ {const p=this.bars.at(-1),yy=y(p.c);if(yy>=top&&yy<=bottom){const col=p.c>=p.o?UPC:DOWNC;g.strokeStyle=col;g.setLineDash([2,3]);g.beginPath();g.moveTo(left,yy);g.lineTo(w-right,yy);g.stroke();g.setLineDash([]);g.fillStyle=col;g.fillRect(w-right+2,yy-8,right-2,16);g.fillStyle='#fff';g.font='10px Partisan Mono, Malgun Gothic';g.fillText(Math.round(p.c).toLocaleString(),w-right+7,yy+4);if(this.prev>0){const v=(p.c/this.prev-1)*100,t=`${v>0?'+':''}${v.toFixed(2)}%`,k=g.measureText(t).width+10;g.fillStyle=v>=0?UPC:DOWNC;g.fillRect(w-right-k,yy-8,k,16);g.fillStyle='#fff';g.fillText(t,w-right-k+5,yy+4);}}}
  g.fillStyle='#7d8794';g.font='9px Partisan Mono, Malgun Gothic';for(let j=0;j<visible.length;j+=Math.ceil(visible.length/6)){const t=visible[j].t,txt=this.intraday?t.slice(4,6)+'/'+t.slice(6,8)+' '+t.slice(8,10)+':'+t.slice(10,12):t.slice(2,4)+'.'+t.slice(4,6)+'.'+t.slice(6,8);g.fillText(txt,Math.max(left,x(start+j)-(this.intraday?28:16)),h-5);}
  if(this.selected!=null&&this.selected>=start&&this.selected<end){g.strokeStyle='#6b7a8c';g.setLineDash([3,4]);g.beginPath();g.moveTo(x(this.selected),top);g.lineTo(x(this.selected),volumeBottom);g.stroke();g.setLineDash([]);g.fillStyle='#e6ebf1';g.beginPath();g.arc(x(this.selected),y(this.bars[this.selected].c),3,0,Math.PI*2);g.fill();}
+ // 십자선: 커서를 움직이는 동안 늘 보임
+ if(this.inside()&&!this.drag){const i=Math.max(start,Math.min(end-1,Math.floor((this.at.x-left)/step)+start)),xx=x(i),yy=this.at.y,v=this.priceAt();g.strokeStyle='#c3ccd6';g.lineWidth=1;g.setLineDash([2,3]);g.beginPath();g.moveTo(xx,top);g.lineTo(xx,volumeBottom);g.moveTo(left,yy);g.lineTo(w-right,yy);g.stroke();g.setLineDash([]);if(v){g.fillStyle='#4a4a4a';g.fillRect(w-right+2,yy-8,right-2,16);g.fillStyle='#fff';g.font='10px Partisan Mono, Malgun Gothic';g.fillText(Math.round(v).toLocaleString(),w-right+7,yy+4);}}
  if(this.drag?.mark){const a=Math.min(this.drag.a,this.drag.b),b=Math.max(this.drag.a,this.drag.b);g.fillStyle='#19c3a025';g.fillRect(x(a)-step/2,top,(b-a+1)*step,bottom-top);}
  }
 }

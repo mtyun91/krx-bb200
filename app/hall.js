@@ -2,7 +2,7 @@
    매매 흐름과 결재할 것은 이미 있는 안건 · 회의 · 보유 · 관심 종목을 모아 보이기만 함. 새 매수 기준을 만들지 않고, 버튼은 주문창을 채우는 데까지만 함 */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanHall=api;})(globalThis,function(){
 'use strict';
-const TABS=[['meet','회의'],['flow','매매 흐름'],['sign','결재할 것'],['work','업무 지시'],['log','기록']],KEY='partisan.hall',MAX=12;
+const TABS=[['meet','회의'],['flow','매매 흐름'],['sign','결재할 것'],['work','업무 지시'],['taught','기조 · 복기'],['log','기록']],KEY='partisan.hall',MAX=12;
 /* 종목마다 지금 어느 단계인지. 한 종목은 한 칸에만 놓음: 매도 > 보유 > 매수 > 후보
    x: {watch:[{code,section,label}], scan:[code], held:{code:{rate}}, risk:{code:riskFacts}, agendas:[{id,code,side,reason}], decided:[{code,meet,side,entry,stop}], open} */
 function flow(x){const out={cand:[],buy:[],hold:[],sell:[]},put=new Set(),add=(k,o)=>{if(!put.has(o.code)){put.add(o.code);out[k].push({...o,risk:x.risk[o.code]||null});}};

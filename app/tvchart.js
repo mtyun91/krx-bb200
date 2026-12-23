@@ -13,7 +13,7 @@ const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(_){}};
 class TVChart{
  constructor(el,options={}){this.el=el;this.options=options;this.chart=null;this.key='';this.times=new Map();this.lines=[];this.drawn=[];this.intraday=false;
   this.cfg=IN.defaults();this.mode=null;this.pending=null;this.args=null;this.trade=[];this.tradeLines=[];
-  this.legend=document.createElement('div');this.legend.className='tv-legend';el.appendChild(this.legend);}
+  this.legend=document.createElement('div');this.legend.className='tv-legend';el.appendChild(this.legend);this.card=document.createElement('div');this.card.className='bar-card';this.card.hidden=true;el.appendChild(this.card);}
  ready(){return !!LW;}
  // 지표·모양 설정이 바뀌면 보던 위치를 유지한 채 다시 그림
  setConfig(cfg){this.cfg=cfg;this.rebuild();}
@@ -25,7 +25,7 @@ class TVChart{
   const c=LW.createChart(this.el,{autoSize:true,
    layout:{background:{type:'solid',color:'#000000'},textColor:'#8a94a0',fontSize:11,fontFamily:"'Noto Sans KR','Malgun Gothic',sans-serif",panes:{separatorColor:'#2b2b2b',separatorHoverColor:'#383838'}},
    grid:{vertLines:{color:'#191919',visible:this.cfg.style.grid},horzLines:{color:'#191919',visible:this.cfg.style.grid}},
-   crosshair:{mode:LW.CrosshairMode.Normal,vertLine:{color:'#5b6573',labelBackgroundColor:'#333333'},horzLine:{color:'#5b6573',labelBackgroundColor:'#333333'}},
+   crosshair:{mode:LW.CrosshairMode.Normal,vertLine:{color:'#c3ccd6',width:1,style:3,labelBackgroundColor:'#4a4a4a'},horzLine:{color:'#c3ccd6',width:1,style:3,labelBackgroundColor:'#4a4a4a'}},
    rightPriceScale:{borderColor:'#2b2b2b',mode:this.cfg.style.log?LW.PriceScaleMode.Logarithmic:LW.PriceScaleMode.Normal,scaleMargins:{top:.08,bottom:.08}},
    timeScale:{borderColor:'#2b2b2b',rightOffset:6,barSpacing:7,minBarSpacing:1},
    localization:{locale:'ko-KR',priceFormatter:p=>Math.abs(p)>=1000?Math.round(p).toLocaleString('ko-KR'):String(Math.round(p*100)/100),timeFormatter:t=>label(t,this.intraday)}});
@@ -39,8 +39,8 @@ class TVChart{
    for(const g of d.guide||[])series.at(-1).createPriceLine({price:g,color:'#4a4a4a',lineStyle:2,axisLabelVisible:false});
    this.layers.push({x,series});}
   try{heights.forEach((h,i)=>c.panes()[i+1].setHeight(h));}catch(_){}
-  this.markers=LW.createSeriesMarkers(this.candle,[]);
-  c.subscribeCrosshairMove(p=>{this.hover=p.time!=null?this.times.get(p.time):null;this.showLegend(this.hover);});
+  this.markers=LW.createSeriesMarkers(this.candle,[],{zOrder:'top'});
+  c.subscribeCrosshairMove(p=>{this.hover=p.time!=null?this.times.get(p.time):null;this.showLegend(this.hover);this.showCard(p);});
   c.subscribeClick(p=>this.click(p));
   // 지표 선을 두 번 누르면 그 지표 설정이 열림
   c.subscribeDblClick?.(p=>{const hit=p.hoveredSeries&&this.layers.find(l=>l.series.includes(p.hoveredSeries));if(hit)this.options.edit?.(hit.x.id);});
@@ -80,11 +80,15 @@ class TVChart{
    const i=this.times.get(x),j=this.times.get(y),n=times.length-1,slope=(b.price-a.price)/(j-i);
    s.setData([{time:x,value:a.price},{time:y,value:b.price},...(n>j?[{time:times[n],value:b.price+slope*(n-j)}]:[])]);this.drawn.push({series:s});}
  }
+ // 십자선이 가리키는 봉의 정보. 봉이 없는 자리에서는 숨김
+ showCard(p){const F=root.PartisanFlow,i=this.hover,b=this.bars;if(i==null||!p?.point||this.mode){this.card.hidden=true;return;}const html=F.card({bars:b,i,marks:this.flow?.marks,label:label(ts(b[i].t),this.intraday),price:this.candle.coordinateToPrice(p.point.y)||0,close:b.at(-1).c});if(this.card.dataset.html!==html){this.card.innerHTML=html;this.card.dataset.html=html;}F.place(this.card,p.point.x,p.point.y,this.el.clientWidth,this.el.clientHeight);}
+ // 오른쪽 현재가 이름표 옆에 전일 종가와 견준 등락률
+ rate(){const c=this.bars?.at(-1)?.c,p=this.args?.[2].prev,v=c>0&&p>0?(c/p-1)*100:null,t=v==null?'':`${v>0?'+':''}${v.toFixed(2)}%`,{up,down}=this.cfg.style,k=t+(v>=0);if(this.candle&&this.rated!==k){this.rated=k;this.candle.applyOptions({title:t,priceLineColor:v==null?'#6b7a8c':v>=0?up:down});}}
  showLegend(i){
   const b=this.bars?.[i??this.bars.length-1];if(!b){this.legend.textContent='';return;}
   const p=this.bars[(i??this.bars.length-1)-1],chg=p?(b.c/p.c-1)*100:null;
   const cls=b.c>=b.o?'up':'down';
-  this.legend.innerHTML=`<b>${label(ts(b.t),this.intraday)}</b> 시 <i class="${cls}">${fmt(b.o)}</i> 고 <i class="${cls}">${fmt(b.h)}</i> 저 <i class="${cls}">${fmt(b.l)}</i> 종 <i class="${cls}">${fmt(b.c)}</i>${chg==null?'':` <i class="${chg>=0?'up':'down'}">${chg>=0?'+':''}${chg.toFixed(2)}%</i>`} · 거래량 ${fmt(b.v)}`;
+  this.legend.innerHTML=`<b>${label(ts(b.t),this.intraday)}</b> 시 <i class="${cls}">${fmt(b.o)}</i> 고 <i class="${cls}">${fmt(b.h)}</i> 저 <i class="${cls}">${fmt(b.l)}</i> 종 <i class="${cls}">${fmt(b.c)}</i>${chg==null?'':` <i class="${chg>=0?'up':'down'}">${chg>=0?'+':''}${chg.toFixed(2)}%</i>`} · 거래량 ${fmt(b.v)}${this.flow?.now?`<span>${this.flow.now}</span>`:''}`;
  }
  point(l,b,i){const v=l.v[i],time=ts(b.t),{up,down}=this.cfg.style;if(v==null||!Number.isFinite(v))return {time};
   return l.bar?{time,value:v,color:(l.bar==='dir'?b.c>=b.o:v>=0)?up+'77':down+'77'}:{time,value:v};}
@@ -95,7 +99,7 @@ class TVChart{
   this.candle.setData(bars.map(b=>({time:ts(b.t),open:b.o,high:b.h,low:b.l,close:b.c})));
   for(const {x,series} of this.layers)IN.compute(bars,x).forEach((l,k)=>series[k].setData(bars.map((b,i)=>this.point(l,b,i))));
   this.chart.applyOptions({timeScale:{timeVisible:this.intraday,secondsVisible:false}});
-  this.signs();this.drawings();this.trades();this.showLegend(null);
+  this.signs();this.drawings();this.trades();this.rated=null;this.rate();this.card.hidden=true;this.showLegend(null);
   if(key!==this.key){this.key=key;this.latest();}
  }
  // 실시간 체결: 마지막 봉(새 봉이면 하나 추가)과 그 지표값만 갱신 — 확대·이동 상태는 그대로
@@ -105,15 +109,13 @@ class TVChart{
   this.args=[bars,analysis,opts];this.bars=bars;const b=bars[n-1];this.lastT=b.t;this.times.set(ts(b.t),n-1);
   this.candle.update({time:ts(b.t),open:b.o,high:b.h,low:b.l,close:b.c});
   for(const {x,series} of this.layers)IN.compute(bars,x).forEach((l,k)=>l.late?series[k].setData(bars.map((q,i)=>this.point(l,q,i))):series[k].update(this.point(l,b,n-1)));
-  if(Date.now()-(this.signAt||0)>10000)this.signs();
+  if(Date.now()-(this.signAt||0)>10000)this.signs();this.rate();
   if(this.hover==null)this.showLegend(null);
  }
  signs(){const [bars,analysis,opts]=this.args,marks=[],daily=opts.tf==='D';this.signAt=Date.now();this.lastT=bars.at(-1)?.t;
   if(daily&&this.cfg.style.marks){
-   const SG=root.PartisanSignals;
-   if(SG&&bars.length&&bars[bars.length-1].ma60!==undefined)for(const x of SG.scan(bars,opts.settings||{}))if(x.id==='EXIT')marks.push({time:ts(x.t),position:'aboveBar',shape:'arrowDown',color:SG.RULES.EXIT.color,text:SG.RULES.EXIT.mark});
-   bars.forEach((b,i)=>{const a=analysis[i];if(a?.buy)marks.push({time:ts(b.t),position:'belowBar',shape:'arrowUp',color:'#19c3a0',text:a.buy.kind==='retest'?'지지 확인':'상단 돌파'});else if(!SG&&a?.phase==='FAIL'&&analysis[i-1]?.phase!=='FAIL')marks.push({time:ts(b.t),position:'aboveBar',shape:'arrowDown',color:'#f0a83a',text:'지지 이탈'});});
-  }
+   const F=root.PartisanFlow,q=this.flow=F.join(F.read(bars,analysis,opts.settings||{}),bars,opts.cases);for(const m of q.marks){const [,color,s]=F.KIND[m.k];marks.push({time:ts(m.t),position:s==='down'?'aboveBar':'belowBar',shape:s==='down'?'arrowDown':s==='dot'?'circle':'arrowUp',color,text:m.text,...(m.k==='buy'?{size:2}:{})});}
+  }else this.flow=null;
   this.markers.setMarkers(marks.sort((a,b)=>a.time<b.time?-1:a.time>b.time?1:0));
   for(const l of this.lines)this.candle.removePriceLine(l);this.lines=[];
   const last=analysis.at(-1);if(!daily||!this.cfg.style.marks)return;

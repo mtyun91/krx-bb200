@@ -41,23 +41,23 @@ for line in sys.stdin:
   const pc=await device({width:1600,height:1000});await pc.goto(url);await text(pc,'#connectionStatus','시세 연결됨');await pc.evaluate(()=>localStorage.setItem('krx.bb200.ai',JSON.stringify({provider:'gemini',key:'SECRET-AI'})));
   // 로고 한 번: 사무실. 메뉴에 직원 없음
   assert.equal(await pc.locator('nav [data-page=staff]').count(),0);await pc.locator('#brandBtn').click();await text(pc,'#staffPage h1','사옥');assert(await pc.locator('#textBar').isHidden());assert(await pc.locator('#staffRun').isVisible());
-  assert.deepEqual(await pc.locator('.staff-card span').allInnerTexts(),['종목발굴부 차장 · 다른 매매법 후보','종목발굴부 대리 · 종목 발굴','기술분석부 과장 · 차트 분석','리서치부장 · 기업 분석과 저평가 종목','리서치부 대리 · 수급·뉴스','리서치부 주임 · 유튜브와 테크·경제 동향','운용본부장','운용부 대리 · 주문과 체결 확인','리스크관리부장','성과평가부 차장 · 채점과 복기','IT부 대리 · AI 비교 시험과 프로그램 개선','비서실 대리 · 일정과 업무']);
+  assert.deepEqual(await pc.locator('.staff-card span').allInnerTexts(),['퀀트분석부 차장 · 부서장, 다른 매매법','퀀트분석부 과장 · 차트와 볼 가격','퀀트분석부 대리 · 실시간 종목 발굴','투자전략부장 · 기업 분석과 저평가 종목','투자전략부 대리 · 수급·뉴스','투자전략부 주임 · 유튜브와 테크·경제 동향','운용본부장','운용부 대리 · 주문과 체결 확인','리스크관리부장','성과평가부 차장 · 채점과 복기','IT부 대리 · AI 비교 시험과 프로그램 개선','비서실 대리 · 일정과 업무']);
   // 다섯 번: 글자 편집
   await pc.locator('[data-hall=work]').click();await pc.waitForTimeout(950);for(let i=0;i<5;i++)await pc.locator('#brandBtn').click();await pc.waitForFunction(()=>!document.querySelector('#textBar').hidden);
   const edit=async(sel,v)=>{await pc.locator(sel).click();await pc.locator('#textValue').fill(v);await pc.locator('#textForm .primary').click();};
   await edit('nav [data-page=portfolio]','내 전략');await text(pc,'nav [data-page=portfolio]','내 전략');assert(await pc.locator('#portfolioPage').isHidden(),'편집 중에는 눌러도 기능이 실행되지 않음');
   await edit('[data-staff-card=lead] [data-staff-name]','김본부');await text(pc,'[data-staff-card=lead]','김본부');await edit('[data-staff-card=lead] span','CIO');await text(pc,'[data-staff-card=lead]','CIO');
   await pc.locator('#globalStop').click();await text(pc,'#toast','주문 글자는');assert(await pc.locator('#textDialog').isHidden());await pc.screenshot({path:artifacts+'/text-edit.png'});
-  await edit('#dutyBtn','<b>근무</b>');assert.equal(await pc.locator('#dutyBtn b').count(),0,'글자로만 들어감');await pc.locator('#textMove').click();await pc.locator('nav [data-page=workspace]').click();assert(await pc.locator('#workspacePage').isVisible());await pc.locator('#textDone').click();
+  await edit('#dutyBtn','<b>근무</b>');assert.equal(await pc.locator('#dutyBtn b').count(),0,'글자로만 들어감');await pc.locator('#textMove').click();await pc.locator('[data-fund=workspace]').click();assert(await pc.locator('#workspacePage').isVisible());await pc.locator('#textDone').click();
   // 차트 설정을 바꾸면 PC 파일에 저절로 남음 · 토큰과 AI 키는 나가지 않음
   await pc.locator('[data-ind-del]').first().click();const chips=await pc.locator('.ind-chip').count();await pc.locator('#classicBtn').click();await pc.locator('#search').fill('111111');await pc.locator('[data-search-code="111111"]').click();
   await until(()=>disk()['partisan.v2.chart']?.v==='classic'&&P(disk()['partisan.v2.real']?.v||'{}').watch?.includes('111111')&&disk()['partisan.texts']?.v.includes('CIO'),'파일에 저장되지 않음');
   assert(!sent.join().includes('SECRET')&&!fs.readFileSync(file,'utf8').includes('SECRET'));
   // 브라우저 저장이 통째로 지워져도 마지막 설정 그대로
   await pc.close();const again=await device({width:1600,height:1000});await again.goto(url);await again.waitForFunction(()=>document.querySelector('nav [data-page=portfolio]').textContent.includes('내 전략')&&localStorage.getItem('partisan.v2.chart')==='classic');await text(again,'#connectionStatus','시세 연결됨');
-  await again.locator('nav [data-page=workspace]').click();await again.waitForFunction(()=>document.querySelector('#classicBtn').classList.contains('active'));assert.equal(await again.locator('.ind-chip').count(),chips);assert((await again.locator('#watchList').innerText()).includes('가상 알파'));
+  await again.locator('[data-fund=workspace]').click();await again.waitForFunction(()=>document.querySelector('#classicBtn').classList.contains('active'));assert.equal(await again.locator('.ind-chip').count(),chips);assert((await again.locator('#watchList').innerText()).includes('가상 알파'));
   // 휴대폰에서 더한 관심 종목이 PC에, PC에서 더한 것도 그대로
-  const phone=await device({width:390,height:844},bridge.replace('127.0.0.1','localhost'));await phone.goto(url);await phone.waitForFunction(()=>document.querySelector('nav [data-page=portfolio]').textContent.includes('내 전략'));await text(phone,'#connectionStatus','시세 연결됨');await phone.locator('nav [data-page=workspace]').click();await phone.locator('#search').fill('222222');await phone.locator('[data-search-code="222222"]').click();
+  const phone=await device({width:390,height:844},bridge.replace('127.0.0.1','localhost'));await phone.goto(url);await phone.waitForFunction(()=>document.querySelector('nav [data-page=portfolio]').textContent.includes('내 전략'));await text(phone,'#connectionStatus','시세 연결됨');await phone.locator('[data-fund=workspace]').click();await phone.locator('#search').fill('222222');await phone.locator('[data-search-code="222222"]').click();
   await text(again,'#watchList','가상 베타');assert.deepEqual([...P(disk()['partisan.v2.real'].v).watch].sort(),['111111','222222']);
   await phone.locator('#brandBtn').click();await phone.waitForTimeout(600);assert(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'mobile width');await phone.screenshot({path:artifacts+'/office-phone.png'});
   assert.deepEqual(odd,[]);assert.deepEqual(errors,[]);console.log('SYNC PASS');

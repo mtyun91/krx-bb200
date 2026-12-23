@@ -32,10 +32,10 @@ const D=require('../app/desk.js');
   case '/trade/history':hist.push(b);await new Promise(z=>setTimeout(z,b.from==='20261006'?300:10));return json({items:[{date:'20261104',no:1,code:'222222',name:b.from==='20261006'?'한달':'한주',side:'매수',qty:3,avg:1000,amount:3000}],notes:['내역 없음']});
   default:odd.push(q.url);return json({error:'x'},404);}});
  await Promise.all([web,mock].map(s=>new Promise(r=>s.listen(0,'127.0.0.1',r))));const browser=await chromium.launch();
- try{const ctx=await browser.newContext({viewport:{width:1600,height:1000}}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.clock.install({time:new Date('2026-11-05T00:40:00Z')});await page.addInitScript(()=>sessionStorage.setItem('partisan.page','screener'));
+ try{const ctx=await browser.newContext({viewport:{width:1600,height:1000}}),page=require('./hall.cjs')(await ctx.newPage(),true),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.clock.install({time:new Date('2026-11-05T00:40:00Z')});await page.addInitScript(()=>sessionStorage.setItem('partisan.page','screener'));
   await page.addInitScript(()=>localStorage.setItem('partisan.staff.auto','0'));await page.addInitScript(u=>{if(!localStorage.getItem('partisan.v2.bridge'))localStorage.setItem('partisan.v2.bridge',JSON.stringify({url:u,token:'MOCK'}));},`http://127.0.0.1:${mock.address().port}`);
   const send=m=>{for(const s of streams)s.write('data: '+JSON.stringify(m)+'\n\n');},text=(sel,t)=>page.waitForFunction(([s,t])=>document.querySelector(s)?.textContent.includes(t),[sel,t],{timeout:9000}),url=`http://127.0.0.1:${web.address().port}/partisan_investment.html`;
-  await page.goto(url);await text('#connectionStatus','시세 연결됨');await page.locator('[data-page=workspace]').click();await page.locator('.watch-item[data-code="111111"]').click();
+  await page.goto(url);await text('#connectionStatus','시세 연결됨');await page.locator('[data-fund=workspace]').click();await page.locator('.watch-item[data-code="111111"]').click();
   // 종목 상태 · 정보 · 수급 · 체결
   await text('#stockFlags','투자경고');await text('#stockFlags','VI 발동');await page.locator('[data-side2=info]').click();await text('#infoPane','1.23조');await text('#infoPane','체결강도');
   const info=await page.locator('#infoPane').innerText();assert(info.includes('가상<b>업종'),'escaped');assert(info.includes('5일 합')&&info.includes('+3,500'),info);assert(await page.locator('#infoPane td.down').count()>5);
@@ -47,7 +47,7 @@ const D=require('../app/desk.js');
   orders=[{...orders[0],filled:10,avg:11517,open:0}];streams=[];await page.reload();await text('#toast','매도 7주 11,520원');
   await page.locator('[data-page=portfolio]').click();assert.equal((await page.locator('#tradeLog').innerText()).match(/체결/g).length>=2,true);
   // 가격 알림
-  await page.locator('[data-page=workspace]').click();await page.locator('.watch-item[data-code="111111"]').click();await page.locator('#alertBtn').click();await page.locator('#alertPrice').fill('11400');await page.locator('#alertForm button[type=submit]').click();await text('#alertList','11,400원 이상');await page.locator('#alertPrice').fill('11100');await page.locator('#alertForm button[type=submit]').click();await page.screenshot({path:artifacts+'/alerts.png'});await page.locator('#alertDialog [data-close]').click();assert.equal(await page.locator('#alertBtn').innerText(),'알림 2');
+  await page.locator('[data-fund=workspace]').click();await page.locator('.watch-item[data-code="111111"]').click();await page.locator('#alertBtn').click();await page.locator('#alertPrice').fill('11400');await page.locator('#alertForm button[type=submit]').click();await text('#alertList','11,400원 이상');await page.locator('#alertPrice').fill('11100');await page.locator('#alertForm button[type=submit]').click();await page.screenshot({path:artifacts+'/alerts.png'});await page.locator('#alertDialog [data-close]').click();assert.equal(await page.locator('#alertBtn').innerText(),'알림 2');
   for(let i=0;i<50&&!streams.length;i++)await page.waitForTimeout(100);const t=(p,code='111111')=>send({type:'tick',code,time:'094200',price:p,open:11275,high:11420,low:11235,qty:1,vol:3000200,mkt:'1'});
   t(11390);await page.waitForTimeout(200);assert.equal(await page.locator('#alertBtn').innerText(),'알림 2');t(11410);await text('#toast','11,400원 이상 도달');assert.equal(await page.locator('#alertBtn').innerText(),'알림 1','fires once');
   // 다른 종목을 봐도 알림 종목은 구독 유지
@@ -63,7 +63,7 @@ const D=require('../app/desk.js');
   // PC가 꺼진 채 화면을 열어도 켜지면 붙음
   for(const s of streams)s.end();streams=[];await new Promise(z=>{mock.close(z);mock.closeAllConnections();});await page.reload();await text('#connectionStatus','PC 연결 대기');await new Promise(z=>mock.listen(port,'127.0.0.1',z));await page.clock.fastForward(10500);await text('#connectionStatus','시세 연결됨');
   // 예전 중계기: 안내만 나오고 나머지는 동작
-  old=true;await page.reload();await text('#connectionStatus','시세 연결됨');await page.locator('[data-page=workspace]').click();await page.locator('.watch-item[data-code="111111"]').click();await page.locator('[data-side2=info]').click();await text('#infoPane','중계기를 최신으로');
+  old=true;await page.reload();await text('#connectionStatus','시세 연결됨');await page.locator('[data-fund=workspace]').click();await page.locator('.watch-item[data-code="111111"]').click();await page.locator('[data-side2=info]').click();await text('#infoPane','중계기를 최신으로');
   await page.setViewportSize({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'mobile width');
   assert.deepEqual(odd,[],'no order requests');assert.deepEqual(errors,[]);console.log('DESK PASS');
  }finally{await browser.close();for(const s of streams)s.end();web.close();mock.close();mock.closeAllConnections?.();}

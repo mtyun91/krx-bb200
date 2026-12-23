@@ -1,4 +1,4 @@
-/* 리서치부 동향 — 유튜브 투자 채널의 새 영상과 분야별 뉴스. 유튜버의 말은 의견이며 뉴스·공시와 섞지 않음.
+/* 투자전략부 동향 — 유튜브 투자 채널의 새 영상과 분야별 뉴스. 유튜버의 말은 의견이며 뉴스·공시와 섞지 않음.
    채널이 공개하는 영상 목록만 읽고, 영상 요약과 동향 정리는 누를 때만 AI를 부름. 주문과 무관 */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanTrend=api;})(globalThis,function(){
 'use strict';

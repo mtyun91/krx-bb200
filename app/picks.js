@@ -1,5 +1,5 @@
 /* 관심 종목 단계와 직원 추천 — 모두 정해진 계산이고 AI를 부르지 않음. 주문과 이어지지 않음.
-   단계·섹션, 다른 매매법 후보(발굴부 차장), 저평가 후보(리서치부장), 직원마다 자기 기준으로 고른 2~3종목, 보유 종목 위험 한 줄 */
+   단계·섹션, 다른 매매법 후보(발굴부 차장), 저평가 후보(투자전략부장), 직원마다 자기 기준으로 고른 2~3종목, 보유 종목 위험 한 줄 */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanPicks=api;})(globalThis,function(){
 'use strict';
 const SECTIONS=[['hold','보유'],['good','긍정'],['mid','지켜보기'],['bad','부정']],FRESH=7,MAX=3;

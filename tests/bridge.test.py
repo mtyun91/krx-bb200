@@ -162,7 +162,7 @@ try:
 except RuntimeError:
     assert len(tries) == 2
 # 직원 회의 기록: 저장·중복 방지·형식 검사, 깨진 파일은 덮어쓰지 않음
-assert B.STAFF_FILE.startswith(os.environ["HOME"]) and B.staff_list() == {"items": [], "notes": [], "briefs": [], "mail": []}
+assert B.STAFF_FILE.startswith(os.environ["HOME"]) and B.staff_list() == {"items": [], "notes": [], "briefs": [], "mail": [], "cases": []}
 meet = {"id": "m1", "at": "2026-11-05 09:40:00", "day": "20261105", "code": "111111", "name": "가상", "price": 100, "items": [{"who": "risk", "stance": "매수!", "conf": 9, "text": "x" * 9000}]}
 B.staff_add(meet); B.staff_add(meet); B.staff_add({**meet, "id": "m2"})
 got = B.staff_list()["items"]
@@ -399,6 +399,23 @@ def nt(method, path, body=None):
     return {}
 B.notion_call, B.time.sleep = nt, lambda s: None
 B.NOTE_BOOK.call = lambda *a: nt(*a)
+# 승인한 IT부 제안: 제안함에 승인으로 올리고, 같은 제목은 두 장 만들지 않음
+got = []; had = []; shelf = [{"id": "ds-it", "title": [{"plain_text": "IT부 제안함"}]}]
+def it(method, path, body=None):
+    got.append((method, path, body))
+    return {"results": shelf} if path == "search" else {"results": had} if path.endswith("/query") else {}
+keep, B.NOTE_BOOK.call = B.NOTE_BOOK.call, it; os.environ["NOTION_TOKEN"] = "ntn_FAKE"
+P = {"version": "2.2", "kind": "grow", "title": "가상 제안", "why": "까닭", "size": "큼"}
+assert B.NOTE_BOOK.propose(P)["ok"]; pr = got[-1][2]["properties"]
+assert got[-1][:2] == ("POST", "pages") and pr["상태"]["select"]["name"] == "승인" and pr["종류"]["select"]["name"] == "새 기능" and pr["드는 일"]["select"]["name"] == "큼"
+had.append({"id": "old"}); B.NOTE_BOOK.propose(P); assert got[-1] == ("PATCH", "pages/old", {"properties": {"상태": {"select": {"name": "승인"}}}})
+for bad in ({**P, "kind": "order"}, {**P, "title": ""}):
+    try: B.NOTE_BOOK.propose(bad); raise SystemExit("막아야 함")
+    except RuntimeError: pass
+shelf.clear()
+try: B.NOTE_BOOK.propose(P); raise SystemExit("알려야 함")
+except RuntimeError as e: assert "연결을 추가" in str(e)
+B.NOTE_BOOK.call = keep
 os.environ["NOTION_TOKEN"] = "ntn_FAKE"
 with B._staff_lock:
     d = {"version": 2, "notes": []}; d["meetings"] = [M("b", "222222", "코스,B", ("중립",) * 4, at="2026-11-05 10:10:00"), M("a", "028050", "삼성E&A", ("찬성", "찬성", "중립", "찬성"), sec=True, brief="요약", news=[{"title": "대형 수주", "source": "신문", "at": 1, "link": "https://e.com", "key": "수주"}, {"title": "x", "source": "y", "at": 1, "link": "javascript:1"}])]; B._staff_write(d)
@@ -508,6 +525,24 @@ B.datetime, B.nh_daily, B.duty_ai, B.ai_ask, B.DEMO = old
 real_box = B.NOTE_BOOK.inbox; B.NOTE_BOOK.inbox = lambda: boom(B.NotionError(400, "no property"))(0); B.NOTE_BOOK.step(); s_ = B.NOTE_BOOK.status(); assert "칸이 없습니다" in s_["mailError"] and not s_["error"]; B.NOTE_BOOK.inbox = real_box
 js = json.loads(subprocess.run(["node", "-e", "const s=require('fs').readFileSync('app/staff.js','utf8'),f=/const chiefOf=(.*?);\\n/.exec(s)[1];const h={now:()=>({day:'20261105'})},mail=JSON.parse(require('fs').readFileSync(0));console.log(JSON.stringify(eval(f)('028050')))"], input=json.dumps(B.staff_list()["mail"]), capture_output=True, text=True, check=True, cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).stdout)
 Clock.at = "20261105 12:00"; assert js == B.staff_chief(B.staff_list()["mail"], "028050", Clock.now()) and js, js
+# 기조는 전 직원에게, 복기는 그날 자료를 붙여 저장하고 노션에 올림. 비서실장이 보태면 이어서 적음
+x = letter("지시", "남들이 다 좋다고 할 때를 조심", who="전 직원"); n0 = B.staff_list()["notes"][0]; assert x["state"] == "완료" and n0["who"] == "all", x
+keep = B.nh_daily; B.nh_daily = lambda c, n: {"bars": [{"t": t, "o": 100, "h": 101 + i % 7, "l": 99, "c": 100 + i % 5, "v": 10 + i % 3} for i, t in enumerate(days("20261104", n))]}
+got = B.staff_note({"op": "case", "code": "028050", "name": "삼성E&A", "day": "20261008", "kind": "skip", "why": "거래량이 없음"}); c0 = got["cases"][0]
+assert c0["id"].startswith("case-") and c0["chief"] == "" and any("200일 볼린저 상단" in v for v in c0["then"]) and c0["after"][0].startswith("5거래일 뒤") and not any("뒤" in v for v in c0["then"]), c0
+for bad in ({"day": "20261010"}, {"kind": "x"}, {"why": " "}, {"code": "../x"}):
+    try: B.staff_note({"op": "case", "code": "028050", "day": "20261008", "kind": "buy", "why": "가", **bad}); assert 0, bad
+    except RuntimeError: pass
+B.NOTE_BOOK.step(); assert c0["id"] in pages, "복기도 회의록에 올림"
+x = letter("복기", "고점을 세 번 시험했고 거래량이 줄었음", meeting=c0["id"]); assert x["state"] == "완료" and B.staff_list()["cases"][0]["chief"].startswith("고점을"); B.NOTE_BOOK.step(); assert B.NOTE_BOOK.read()["m"][c0["id"]]["chief"].startswith("고점을")
+x = letter("복기", "대표: 바닥에서 모였음\n비서실장: 이평선 간격이 좁음", code="028050", meeting="2026-10-12 사야 할 때"); c1 = B.staff_list()["cases"][0]; assert (x["state"], c1["kind"], c1["day"], c1["why"], c1["chief"]) == ("완료", "buy", "20261012", "바닥에서 모였음", "이평선 간격이 좁음"), (x, c1)
+assert letter("복기", "가", meeting="case-없음")["state"] == letter("복기", "가", code="028050")["state"] == "거절"
+near = B.case_near([{**c0, "code": "1", "name": "먼"}, {**c1, "code": "2", "name": "같은종목", "feat": [9, 9, 9, 9]}], "2", c0["feat"]); assert [v["종목"] for v in near] == ["같은종목", "먼"]
+g_ = [{"id": f"g{i}", "code": str(i), "name": f"가{i}", "day": "20260101", "items": [{"who": "chart", "stance": "찬성" if i < 12 else "반대", "conf": 5 if i % 2 else 3, "text": "의견\n다르게 보면: 생각 " + str(i)}], "grade": {"from": "20260101", "ex": 1 if i % 3 else -1 if i % 2 else 0}} for i in range(20)]
+h_ = [{**m, "code": "h" + m["code"], "grade": {**m["grade"], "ex": (1 if i % 5 == 0 else -1) * (1 if i < 12 else -1)}} for i, m in enumerate(g_)]
+js = json.loads(subprocess.run(["node", "-e", "const S=require('./app/staff.js'),[g,c,f,h]=JSON.parse(require('fs').readFileSync(0));console.log(JSON.stringify([S.grow(g,'chart'),S.caseNear(c,'028050',f),S.grow(h,'chart')]))"], input=json.dumps([g_, B.staff_list()["cases"], c1["feat"], h_]), capture_output=True, text=True, check=True, cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).stdout)
+assert js == [B.staff_grow(g_, "chart"), B.case_near(B.staff_list()["cases"], "028050", c1["feat"]), B.staff_grow(h_, "chart")] and "교육" in js[2], js
+B.staff_note({"op": "case-del", "id": c1["id"]}); assert all(v["id"] != c1["id"] for v in B.staff_list()["cases"]); B.nh_daily = keep
 assert not orders, "비서실장이 적은 것은 주문으로 이어지지 않음"
 # 휴대폰 알림: 처음에는 지난 회의를 알리지 않음 · 대표 회의는 바로 · 직원 회의는 묶음 · 밤에는 모음 · 두 번 보내지 않음
 fired, real_fire = [], B.phone_fire

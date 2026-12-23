@@ -22,10 +22,10 @@ const {fixtures}=require('./engine.test.cjs'),E=require('../app/engine.js'),L=re
   case '/krx/book':return json({code:b.code,price:0});case '/krx/info':return json({code:b.code,flags:[]});case '/krx/flow':case '/krx/trades':case '/news':return json({items:[]});
   case '/trade/status':return json({available:false});default:odd.push(q.url);return json({error:'x'},404);}});
  await Promise.all([web,mock].map(s=>new Promise(r=>s.listen(0,'127.0.0.1',r))));const browser=await chromium.launch();
- try{const page=await browser.newPage({viewport:{width:1600,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.clock.install({time:new Date('2026-11-05T00:40:00Z')});await page.addInitScript(()=>sessionStorage.setItem('partisan.page','screener'));
+ try{const page=await browser.newPage({viewport:{width:1600,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.clock.install({time:new Date('2026-11-05T00:40:00Z')});await page.addInitScript(()=>localStorage.setItem('partisan.checkup.auto','0'));await page.addInitScript(()=>sessionStorage.setItem('partisan.page','screener'));
   await page.addInitScript(()=>localStorage.setItem('partisan.staff.auto','0'));await page.addInitScript(u=>localStorage.setItem('partisan.v2.bridge',JSON.stringify({url:u,token:'MOCK'})),`http://127.0.0.1:${mock.address().port}`);
   const text=(s,t)=>page.waitForFunction(([s,t])=>document.querySelector(s)?.textContent.includes(t),[s,t],{timeout:12000}),url=`http://127.0.0.1:${web.address().port}/partisan_investment.html`;
-  await page.goto(url);await text('#connectionStatus','시세 연결됨');await page.locator('[data-page=workspace]').click();assert.equal(await page.locator('.watch-panel h2').first().innerText(),'관심 종목');
+  await page.goto(url);await text('#connectionStatus','시세 연결됨');await page.locator('[data-fund=workspace]').click();assert.equal(await page.locator('.watch-panel h2').first().innerText(),'관심 종목');
   await text('#liveScanStat','감시 2종목');await text('[data-live-tab=hit]','포착 1');await text('[data-live-tab=near]','근접 1');await text('#liveScanList','포착 종목');assert(!hits['444444'],'ETF 제외');assert.equal(hits['700001'],1);assert(hits['555555']>=1);
   await page.locator('[data-live-tab=near]').click();assert((await page.locator('#liveScanList').innerText()).includes('근접<b>종목'),'글자 그대로');
   // 가까운 종목은 체결 스트림으로 → 조건에 닿는 순간 포착
@@ -36,10 +36,10 @@ const {fixtures}=require('./engine.test.cjs'),E=require('../app/engine.js'),L=re
   await page.locator('[data-scan-code="111111"]').click();await text('#stockName','포착 종목');assert.equal(await page.locator('.watch-item').count(),0);
   await page.locator('.scan-add[data-screen-watch="222222"]').click();assert.equal(await page.locator('.watch-item').count(),1);assert(await page.locator('.scan-add[data-screen-watch="222222"]').isDisabled());
   await page.screenshot({path:artifacts+'/livescan.png'});
-  await page.locator('#marketScanBtn').click();assert.equal(await page.locator('#screenRows tr').count(),2);{const t=await page.locator('#overBox').innerText();assert(t.includes('밴드 상단을 넘었고')&&t.includes('많이 걸린 조건')&&t.includes('거래대금'),t);}assert((await page.locator('#screenStatus').innerText()).includes('실시간 · 감시'));await page.screenshot({path:artifacts+'/livescan-page.png'});await page.locator('[data-page=workspace]').click();
+  await page.locator('#marketScanBtn').click();assert.equal(await page.locator('#screenRows tr').count(),2);{const t=await page.locator('#overBox').innerText();assert(t.includes('밴드 상단을 넘었고')&&t.includes('많이 걸린 조건')&&t.includes('거래대금'),t);}assert((await page.locator('#screenStatus').innerText()).includes('실시간 · 감시'));await page.screenshot({path:artifacts+'/livescan-page.png'});await page.locator('[data-fund=workspace]').click();
   // 조건에서 벗어나면 빠짐 · 빠른 재확인 · 새로고침해도 준비를 처음부터 하지 않음
   today['111111']=calm;const n=hits['700001'];await page.clock.fastForward(16000);await text('[data-live-tab=hit]','포착 1');
-  await page.reload();await text('#connectionStatus','시세 연결됨');await page.locator('[data-page=workspace]').click();await text('#liveScanStat','감시');await text('[data-live-tab=hit]','포착 1');assert.equal(hits['700001'],n,'오늘 불가능한 종목은 다시 받지 않음');
+  await page.reload();await text('#connectionStatus','시세 연결됨');await page.locator('[data-fund=workspace]').click();await text('#liveScanStat','감시');await text('[data-live-tab=hit]','포착 1');assert.equal(hits['700001'],n,'오늘 불가능한 종목은 다시 받지 않음');
   // 끄면 멈춤
   await page.locator('#liveScanBtn').click();await text('#liveScanBtn','실시간 꺼짐');await page.waitForTimeout(500);const off={...hits};await page.clock.fastForward(20000);await page.waitForTimeout(500);assert.equal(hits['111111'],off['111111']);
   await page.setViewportSize({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'mobile width');

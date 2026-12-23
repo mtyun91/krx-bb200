@@ -29,6 +29,9 @@ assert U.check()["state"] == "latest" and U.apply()["state"] == "latest"
 release("1.1", other="x=1"); r = U.check()
 assert r["state"] == "available" and r["next"] == "1.1" and r["notes"] == ["버전 1.1"] and U._version() == "1.0", r
 r = U.apply(); assert r["state"] == "updated" and r["version"] == "1.1" and r["restart"] is False
+# 버전 점검이 읽는 바뀐 것: 커밋 글의 꼬리표는 빼고 버전마다
+put(dev, "version.json", json.dumps({"version": "1.15"})); g(dev, "add", "-A"); g(dev, "commit", "-qm", "제목\n\n- 첫째\n- 둘째: 설명\n\nCo-Authored-By: a <a@a>\nClaude-Session: https://x"); g(dev, "push", "-q", "origin", "HEAD:main"); U.apply()
+L = U.log(2); assert L[0] == {"version": "1.15", "title": "제목", "lines": ["첫째", "둘째: 설명"]} and L[1]["version"] == "1.1", L
 release("1.2", nh_bridge_core="a=2"); assert U.apply()["restart"] is True
 # 고친 파일은 덮어쓰지 않음
 put(pc, "other.py", "mine"); release("1.3", other="x=3"); fails("other.py"); assert open(pc + "/other.py").read() == "mine"

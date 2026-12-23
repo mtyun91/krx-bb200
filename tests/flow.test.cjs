@@ -1,0 +1,20 @@
+// 차트 흐름 표시와 봉 정보, 복기 표시 — 가상 일봉으로만 검증
+const assert=require('node:assert/strict'),E=require('../app/engine.js'),F=require('../app/flow.js'),S=require('../app/staff.js');
+let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;let p=10000;const raw=[];
+for(let i=0;i<900;i++){const t=new Date(Date.UTC(2023,0,2)+i*864e5).toISOString().slice(0,10).replace(/-/g,''),o=p,c=p*(1+(r()-.49)*.05+Math.sin(i/70)*.004);raw.push({t,o,h:Math.max(o,c)*(1+r()*.01),l:Math.min(o,c)*(1-r()*.01),c,v:1e6*(.5+r()*2)});p=c;}
+const go=n=>{const b=E.indicators(raw.slice(0,n));return [b,F.read(b,E.timeline(b),{})];},[bars,all]=go(900);
+for(const n of [450,700,899])assert.deepEqual(go(n)[1].marks,all.marks.filter(m=>m.i<n),'뒤 날짜가 앞의 표시를 바꾸지 않음');
+assert(['cross','wait','start','exit'].every(k=>all.marks.some(m=>m.k===k)));assert(all.marks.every(m=>F.KIND[m.k]&&m.why&&m.text));
+let on=false;for(const m of all.marks){if(m.k==='exit'){assert(on,'추세가 있을 때만 이탈');on=false;}else if(['buy','cross','start'].includes(m.k))on=true;}
+for(const m of all.marks.filter(m=>m.k==='cross'))assert(bars[m.i].c>bars[m.i].upper&&bars[m.i-1].c<=bars[m.i-1].upper);
+for(const m of all.marks.filter(m=>m.k==='exit'))assert(/10일 저가|20일선/.test(m.why)&&/부터 [+-]/.test(m.why),m.why);
+assert.deepEqual(F.read([],[],{}).marks,[]);assert.equal(F.read(bars.slice(0,50),[],{}).marks.length,0);
+const c={id:'case-1',day:bars[600].t,kind:'skip',why:'<b>거래량</b> 없음',chief:'근거'},j=F.join(all,bars,[c,{...c,day:'19990101'}]);
+assert.equal(j.marks.length,all.marks.length+1);assert.equal(all.marks.filter(m=>m.k==='study').length,0,'처음 자료는 그대로');assert.equal(F.join(all,bars,[]),all);
+{const h=F.card({bars,i:600,marks:j.marks,label:'2024.08.24',price:bars.at(-1).c*1.1,close:bars.at(-1).c});assert(h.includes('+10.00%')&&h.includes('&lt;b&gt;거래량')&&!h.includes('<b>거래량</b> 없음')&&h.includes('비서실장: 근거'));assert.equal(F.card({bars,i:-1,label:''}),'');}
+// 복기 사례: 같은 종목 먼저, 그다음 닮은 모양
+{const f=S.caseFeat(bars[599],bars[600]);assert.equal(f.length,4);const x=(id,code,feat)=>({id,code,name:id,day:'20240101',kind:'buy',why:'w',chief:'',then:['a'],after:['b'],feat});assert.deepEqual(S.caseNear([x('far','A',[1,1,1,1]),x('near','B',f),x('same','C',[1,1,1,1])],'C',f,2).map(q=>q.종목),['same','near']);assert.deepEqual(S.caseNear([],'C',null),[]);assert.equal(S.caseFeat(null,{c:1}),null);}
+// 직원 역량: 20번 전에는 비율을 말하지 않음
+{const m=(i,stance,ex,text='')=>({id:'m'+i,code:String(i),name:'가상'+i,day:'20260101',items:[{who:'chart',stance,conf:i%2?5:3,text}],grade:{from:'20260101',ex}}),l=[m(1,'찬성',2,'가\n다르게 보면: 거래량이 준 것은 팔 사람이 없는 것'),m(2,'반대',1)];assert.deepEqual(S.grow(l,'chart'),{채점:2,다른생각:[{종목:'가상1',날짜:'20260101',생각:'거래량이 준 것은 팔 사람이 없는 것','코스피대비%p':2}]});
+ const many=Array.from({length:20},(_,i)=>m(i,i<12?'찬성':'반대',i%3?1:-1)),g=S.grow(many,'chart');assert.equal(g.채점,20);assert.equal(g.찬성,'12번 가운데 8번 맞음');assert.equal(g.반대,'8번 가운데 3번 맞음'.replace('3',String(many.slice(12).filter(x=>x.grade.ex<0).length)));assert(g.확신높음);assert(!g.교육,'절반 넘게 맞히면 교육하지 않음');const bad=Array.from({length:24},(_,i)=>m(i,'찬성',i%4?-1:1)),t=S.grow(bad,'chart');assert.equal(t.교육.약한점,'확신이 높을 때');const back=[...Array.from({length:10},(_,i)=>m(50+i,'찬성',1)),...bad];assert(!S.grow(back,'chart').교육,'최근 10번이 좋아지면 마침');}
+console.log('flow: 차트 흐름·복기·역량 통과');

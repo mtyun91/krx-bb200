@@ -3,26 +3,30 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanDepts=api;})(globalThis,function(){
 'use strict';
 const DEPTS=[
- {id:'find',name:'종목발굴부',page:'screener',sub:'조건검색',lead:'hunt',also:['scout'],work:'전 종목 조건검색, 다른 매매법 후보와 근거, 미국 강한 업종 정리'},
- {id:'tech',name:'기술분석부',page:'workspace',sub:'차트',lead:'chart',work:'추세·지지·저항, 신호 확인, 다음 거래일 가격'},
- {id:'research',name:'리서치부',page:'research',sub:'국내 증시 · 기업 분석',lead:'value',also:['flow','trend'],work:'국내 증시 흐름, 기업 분석과 저평가 종목, 뉴스와 수급, 유튜브 동향'},
+ {id:'tech',name:'퀀트분석부',page:'screener',pages:['workspace'],sub:'종목 찾기 · 차트',lead:'hunt',also:['chart','scout'],work:'조건검색과 다른 매매법으로 종목을 찾고, 추세·지지·저항과 볼 가격까지 확인'},
+ {id:'research',name:'투자전략부',page:'mood',pages:['research'],sub:'국내 증시 · 기업 분석',lead:'value',also:['flow','trend'],work:'국내 증시 흐름, 기업 분석과 저평가 종목, 뉴스와 수급, 유튜브 동향'},
  {id:'fund',name:'운용부',page:'portfolio',pages:['terminal','clients'],sub:'보유 · 주문 · 계좌',lead:'lead',also:['trade'],work:'회의 결론과 종목별 할 일, 주문과 체결 확인, 회사·고객 계좌'},
  {id:'risk',name:'리스크관리부',page:'risk',sub:'위험 · 손절',lead:'risk',work:'5일선 이격과 지지 이탈 감시, 회사 자금과 신용 비중 점검'},
+ {id:'find',name:'종목 발굴실',part:'tech',page:'screener',sub:'퀀트분석부 · 조건검색',lead:'hunt',also:['scout'],work:'전 종목 조건검색, 다른 매매법 후보와 근거'},
  {id:'trade',name:'매매실',part:'fund',page:'terminal',sub:'운용부 · 주문',lead:'trade',work:'미체결과 체결 확인. 주문은 대표가 직접'},
  {id:'review',name:'성과평가부',page:'lab',sub:'검증 · 기록',lead:'audit',work:'회의 채점과 복기, 신호 검증'},
- {id:'it',name:'IT부',page:'it',sub:'AI 비교',lead:'tester',work:'같은 회의를 여러 AI로 시험하고 시간과 비용 비교'},
+ {id:'it',name:'IT부',page:'it',sub:'점검 · AI 비교',lead:'tester',work:'새 버전마다 문제와 고칠 점 찾기, 발전 방향 제안, AI 비교 시험'},
  {id:'sec',name:'비서실',page:'',sub:'일정 · 업무',lead:'sec',work:'일정 관리, 회의 대신 참석'}];
-const KEY='partisan.crew',LOG='partisan.depts.log',FOLD='partisan.depts.fold',MAX=3;
+const KEY='partisan.crew',LOG='partisan.depts.log',MAX=3;
 const text=(v,n)=>String(v??'').replace(/[\u0000-\u001f]+/g,' ').trim().slice(0,n);
-// 대표가 더한 직원. 깨진 항목은 버리고 부서마다 3명까지
-function clean(a){const n={},ids=new Set();return (Array.isArray(a)?a:[]).filter(x=>x&&DEPTS.some(d=>d.id===x.dept)&&/^c-[0-9a-z]{4,12}$/.test(x.id)&&text(x.name,10)&&text(x.job,300)&&!ids.has(x.id)&&(n[x.dept]=(n[x.dept]||0)+1)<=MAX&&ids.add(x.id)).map(x=>({id:x.id,dept:x.dept,name:text(x.name,10),job:text(x.job,300),...(text(x.trait,200)?{trait:text(x.trait,200)}:{})}));}
+// 합친 부서의 옛 이름을 지금 부서로
+const HOME=Object.fromEntries(DEPTS.map(d=>[d.id,d.part||d.id])),room=d=>DEPTS.some(x=>x.part===d)?MAX*2:MAX;
+// 대표가 더한 직원. 깨진 항목은 버리고 부서마다 3명까지. 두 부서를 합친 곳은 있던 직원이 빠지지 않게 6명까지
+function clean(a){const n={},ids=new Set();return (Array.isArray(a)?a:[]).map(x=>x&&HOME[x.dept]?{...x,dept:HOME[x.dept]}:x).filter(x=>x&&DEPTS.some(d=>d.id===x.dept)&&/^c-[0-9a-z]{4,12}$/.test(x.id)&&text(x.name,10)&&text(x.job,300)&&!ids.has(x.id)&&(n[x.dept]=(n[x.dept]||0)+1)<=room(x.dept)&&ids.add(x.id)).map(x=>({id:x.id,dept:x.dept,name:text(x.name,10),job:text(x.job,300),...(text(x.trait,200)?{trait:text(x.trait,200)}:{})}));}
+// 합치기 전 두 부서의 대화는 시간 순서로 이어 붙임
+function joined(l){if(!l||typeof l!=='object'||Array.isArray(l))return {};const out={};for(const [k,v] of Object.entries(l))if(Array.isArray(v))out[HOME[k]||k]=[...(out[HOME[k]||k]||[]),...v];for(const k in out)if(Object.keys(l).some(x=>x!==k&&HOME[x]===k))out[k]=out[k].sort((a,b)=>(a.day+a.at).localeCompare(b.day+b.at)).slice(-40);return out;}
 /* h: {staff:직원 쪽 함수, pixels(id), sprite(id), selected(), lookOpen(id), esc, notify, request, ai, need, connected, goto(page), rows(), refresh(code), codes(), name, money, fund(), flowSum, now} */
 function create(h){
  const $=id=>document.getElementById(id),esc=h.esc,S=h.staff,read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??d;}catch(_){return d;}},store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(_){h.notify('저장 공간이 부족합니다');}};
- let crew=clean(read(KEY,[])),log=read(LOG,{}),fold=read(FOLD,{}),now=null,at='',busy=null,desk=null,toWho={},adding=null;if(!fold||typeof fold!=='object')fold={};if(!log||typeof log!=='object'||Array.isArray(log))log={};
+ let crew=clean(read(KEY,[])),log=joined(read(LOG,{})),sel={},stage=null,now=null,at='',busy=null,desk=null,toWho={},adding=null;
  const of=d=>crew.filter(c=>c.dept===d.id),byLead=id=>DEPTS.find(d=>staffOf(d).includes(id)),staffOf=d=>[d.lead,...(d.also||[])],saved=()=>{store(KEY,crew);paint();};
- const foldId=d=>d.id==='fund'&&at==='terminal'?'trade':d.id,isOpen=d=>fold[foldId(d)]===undefined?!['tech','trade'].includes(foldId(d)):fold[foldId(d)]===0,setOpen=(d,on)=>{fold[foldId(d)]=on?0:1;store(FOLD,fold);},working=(d,id)=>busy?.dept===(d.part||d.id)&&busy.who===id||staffOf(d).includes(id)&&S.working(id);
- const people=(d,hq)=>[...staffOf(d).filter(id=>!hq||d.part||!DEPTS.some(x=>x.part===d.id&&x.lead===id)).map(id=>({id,px:h.pixels(id),name:S.label(id),work:working(d,id),...(hq&&S.down(id)?{away:true}:{})})),...of(d).map(c=>({id:c.id,px:h.pixels(c.id),name:c.name,work:working(d,c.id)}))];
+ const working=(d,id)=>busy?.dept===(d.part||d.id)&&busy.who===id||staffOf(d).includes(id)&&S.working(id);
+ const people=(d,hq)=>[...staffOf(d).filter(id=>!hq||d.part||!DEPTS.some(x=>x.part===d.id&&staffOf(x).includes(id))).map(id=>({id,px:h.pixels(id),name:S.label(id),work:working(d,id),...(hq&&S.down(id)?{away:true}:{})})),...of(d).map(c=>({id:c.id,px:h.pixels(c.id),name:c.name,work:working(d,c.id)}))];
  const doing=(d,id)=>busy?.dept===d.id&&(!busy.one||busy.who===id)?busy.one?'대표와 이야기하는 중':busy.who===id?'부서 회의에서 답하는 중':'부서 회의 중':staffOf(d).includes(id)?S.doing(id):'맡은 업무 대기';
  // 그 부서가 마지막으로 낸 의견: 부서 회의와 직원 보고 중 늦은 것
  function last(d){const a=(log[d.id]||[]).filter(m=>!m.me&&!m.error).at(-1),b=S.lastSaid(d.lead);if(!a)return b;return b&&b.day+b.at>a.day+a.at?b:a;}
@@ -43,7 +47,7 @@ function create(h){
  function bring(id,text){const to=BRING[id];if(!house||!to||S.meeting()||busy||document.hidden||$('staffPage').hidden||$('staffPage').classList.contains('outside')||Date.now()-(went[id]||0)<240000)return;if(house.bring(id,to,text))went[id]=Date.now();}
  $('staffTeam').innerHTML=DEPTS.filter(d=>!d.part).map(d=>`<article class="dept-card" data-dept-card="${d.id}"><button type="button" class="dept-door" data-dept="${d.id}" aria-label="${d.name} 들어가기"><b>${d.name}</b><small>${d.sub}</small></button><div class="dept-body"></div></article>`).join('');
  // 대표실 말풍선: 일하는 부서 수
- const onNow=()=>DEPTS.filter(d=>people(d).some(p=>p.work)),saying=d=>{if(d===BOSS){const n=onNow();return S.meeting()?'2층 회의 중':n.length?`일하는 중: ${n.map(x=>x.name).join(', ')}`:'지금 일하는 부서 없음';}const id=staffOf(d).find(x=>working(d,x)&&!S.down(x))||d.lead;return S.down(id)?S.meeting()?'2층 회의 테이블에 있음':'2층에서 보고 기다림':doing(d,id);};
+ const onNow=()=>DEPTS.filter(d=>people(d).some(p=>p.work)),saying=d=>{if(d===BOSS){const n=onNow().filter(x=>!x.part);return S.meeting()?'2층 회의 중':n.length?`일하는 중: ${n.map(x=>x.name).join(', ')}`:'지금 일하는 부서 없음';}const id=staffOf(d).find(x=>S.meeting()&&S.down(x))||staffOf(d).find(x=>working(d,x)&&!S.down(x))||staffOf(d).find(x=>S.down(x))||d.lead;return S.down(id)?S.meeting()?'2층 회의 테이블에 있음':'2층에서 보고 기다림':doing(d,id);};
  // 말풍선: 방금 한 보고가 있으면 그 말, 아니면 지금 하는 일
  const line=(d,p)=>{const b=S.bubble();return {id:p.id,name:p.name,on:!!p.work||b?.id===p.id,text:b?.id===p.id?b.text:doing(d,p.id)};};
  function grid(){if(house){const L=AR.light(),m=h.now().min,noon=m>=720&&m<760&&!S.meeting()&&!busy;$('hqFloors').style.setProperty('--sky1',AR.css(L.top));$('hqFloors').style.setProperty('--sky2',AR.css(L.low));
@@ -56,17 +60,21 @@ function create(h){
  function facade(){if(!$('staffPage').classList.contains('outside')||$('staffPage').hidden)return;if(scene){scene.wake();return;}if(!rooms.length)return;const o={night:S.night(),month:+h.now().day.slice(4,6),working:onNow().map(d=>d.id)},k=JSON.stringify(o);if(k!==front){front=k;$('hqFront').innerHTML=HQ.svg(o);}}
  const inside=()=>{try{sessionStorage.setItem(IN,'1');}catch(_){}outside(false);};$('hqOut').addEventListener('click',inside);$('hqBack').addEventListener('click',()=>{outside(true);scrollTo(0,0);});
  $('hqFloors').addEventListener('click',e=>{if(house||document.body.classList.contains('text-edit'))return;const id=e.target.closest('[data-dept]')?.dataset.dept;if(id==='boss')h.hall?.('work'),$('situation').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});else if(id)enter(deptOf(id));});
- const enter=d=>{if(!d.page)S.open(d.lead);else{if(!d.part)setOpen(d,true);h.goto(d.page);scrollTo(0,0);}};
- // ── 부서 안: 화면 위에 직원 프로필을 한 줄로. 사진과 이름은 직원 창, 아래 단추는 바로 시키기
+ const enter=d=>{if(!d.page)S.open(d.lead);else{h.goto(d.page);scrollTo(0,0);}};
+ // ── 부서 안: 직원 프로필은 한 줄로 짧게. 누른 직원 한 명만 아래에 펼쳐 움직임과 하는 일, 시킬 일을 보임
  let picked='',seen='';
- function man(d,id,open){const c=crew.find(x=>x.id===id),m=c?(log[d.id]||[]).findLast(x=>!x.me&&!x.error&&x.name===c.name):S.lastSaid(id),jobs=c?[{name:'업무 보고',what:c.job,ai:true}]:S.cans(id);
-  return `<article class="dept-man ${working(d,id)?'on':''}"><button type="button" class="man-face" data-face="${id}" aria-label="${esc(c?c.name:S.label(id))} 보기">${h.sprite(id)}</button><div><header><b ${c?'':`data-staff-name="${id}"`}>${esc(c?c.name:S.label(id))}</b><small>${esc(c?c.job:S.person(id).title)}</small></header><i>${esc(doing(d,id))}</i>${open?`${m?`<p><small>${esc(when(m))}</small>${esc(m.text.split('\n').find(x=>x.trim())||'')}</p>`:''}<div class="man-can"><button type="button" class="talk" data-man-talk="${id}">대화</button>${jobs.map((x,n)=>`<button type="button" data-man-do="${id}" data-n="${n}" title="${esc(x.what)}">${esc(x.name)}${x.ai?'<em>AI</em>':''}</button>`).join('')}${c?`<button type="button" data-man-edit="${id}">업무 바꾸기</button>`:''}</div>`:''}</div></article>`;}
+ function man(d,id){const c=crew.find(x=>x.id===id),on=sel[d.id]===id;return `<article class="dept-man ${working(d,id)?'on':''} ${on?'open':''}"><button type="button" class="man-face" data-face="${id}" aria-expanded="${on}">${h.sprite(id)}<span><b ${c?'':`data-staff-name="${id}"`}>${esc(c?c.name:S.label(id))}</b><small>${esc(c?c.job:S.person(id).title)}</small><i>${esc(doing(d,id))}</i></span></button></article>`;}
+ // 역량: 채점된 의견과 남과 다르게 본 점의 결과
+ const skill=g=>!g?'':`<div class="man-skill"><h3>역량</h3>${['찬성','반대','확신높음'].filter(k=>g[k]).map(k=>`<span>${k==='확신높음'?'확신 높을 때':k} ${esc(g[k])}</span>`).join('')||`<span>채점 ${g.채점} / 20</span>`}${g.교육?`<p class="train"><b>교육 중</b> ${esc(g.교육.약한점)} 자주 틀림. ${esc(g.교육.최근)}. ${esc(g.교육.마침)} 마침</p>`:''}${g.다른생각.map(x=>`<p><b>${esc(x.종목)}</b> ${esc(x.생각)} <em class="${x['코스피대비%p']>0?'up':'down'}">코스피보다 ${x['코스피대비%p']>0?'+':''}${x['코스피대비%p'].toFixed(1)}%p</em></p>`).join('')}</div>`;
+ function more(d,id){const c=crew.find(x=>x.id===id),m=c?(log[d.id]||[]).findLast(x=>!x.me&&!x.error&&x.name===c.name):S.lastSaid(id),jobs=c?[{name:'업무 보고',what:c.job,ai:true}]:S.cans(id),day=c?null:S.day(id),list=(t,l)=>`<section><h3>${t}</h3>${l.slice(0,4).map(x=>`<p>${esc(x)}</p>`).join('')||'<p class="none">없음</p>'}</section>`;
+  return `<div class="man-info"><p class="man-bubble">${m?`<small>${esc(when(m))}</small>${esc(m.text.split('\n').filter(x=>x.trim()).slice(0,2).join(' ').slice(0,160))}`:esc(doing(d,id))}</p>${day?`<div class="man-day">${list(day.title,day.did)}${list('할 일',day.todo)}${day.kpi}</div>`:''}</div>${c?'':(h.pay()?.line(id)||'')+skill(S.grow(id))}<div class="man-can"><button type="button" class="talk" data-man-talk="${id}">대화</button>${!c&&S.brings(id)?`<button type="button" class="talk" data-man-meet="${id}">개별 면담</button>`:''}${jobs.map((x,n)=>`<button type="button" data-man-do="${id}" data-n="${n}"><b>${esc(x.name)}${x.ai?'<em>AI</em>':''}</b><small>${esc(x.what)}</small></button>`).join('')}${c?`<button type="button" data-man-edit="${id}">업무 바꾸기</button>`:`<button type="button" data-man-more="${id}">수첩과 성적 자세히</button>`}</div>`;}
  // 시킬 종목: 차트에서 보는 종목을 따라가고, 고르면 다음에 종목을 바꿔 볼 때까지 그대로
  function stocks(show){$('deptPick').hidden=!show;if(!show)return;const sel=h.selected();if(sel!==seen){seen=sel;picked=sel;}const l=S.targets(),all=l.flatMap(x=>x[1]);if(picked&&!all.includes(picked))l.unshift(['보는 종목',[picked]]);const html=l.map(([n,a])=>`<optgroup label="${esc(n)}">${a.map(c=>`<option value="${esc(c)}">${esc(h.name(c))}</option>`).join('')}</optgroup>`).join('')||'<option value="">종목 없음</option>',el=$('deptStock');if(el.dataset.html!==html){el.innerHTML=html;el.dataset.html=html;}if(picked&&el.value!==picked)el.value=picked;}
- function bar(){const d=now;$('deptBar').hidden=!d;if(!d)return;const open=isOpen(d),chatOn=desk??open;
-  $('deptName').textContent=d.name;$('deptSub').textContent=d.work;stocks(open&&staffOf(d).some(id=>S.cans(id).some(x=>x.stock)));
-  const html=[...staffOf(d),...of(d).map(c=>c.id)].map(id=>man(d,id,open)).join('');if($('deptPeople').dataset.html!==html){$('deptPeople').innerHTML=html;$('deptPeople').dataset.html=html;}
-  $('deptBar').classList.toggle('folded',!open);$('deptFold').textContent=open?'접기':'펼치기';$('deptMeet').textContent=chatOn?'대화 닫기':'대화';$('deptMeet').classList.toggle('primary',!chatOn);$('deptDesk').hidden=!chatOn;$('deptBar').classList.toggle('talking',chatOn);$('deptAll').disabled=!!busy;if(chatOn)talk();}
+ function bar(){const d=now;$('deptBar').hidden=!d;if(!d)return;const ids=[...staffOf(d),...of(d).map(c=>c.id)],id=ids.includes(sel[d.id])?sel[d.id]:'',chatOn=!!desk;
+  $('deptName').textContent=d.name;$('deptSub').textContent=d.work;stocks(!!id&&staffOf(d).includes(id)&&S.cans(id).some(x=>x.stock));
+  const html=ids.map(x=>man(d,x)).join('');if($('deptPeople').dataset.html!==html){$('deptPeople').innerHTML=html;$('deptPeople').dataset.html=html;}
+  $('manMore').hidden=!id;if(id){const t=more(d,id);if($('manText').dataset.html!==t&&document.activeElement?.tagName!=='SELECT'){$('manText').innerHTML=t;$('manText').dataset.html=t;}stage??=globalThis.PartisanStage?.create({state:x=>busy&&busy.who===x||S.bubble()?.id===x?'say':DEPTS.some(q=>working(q,x))?'work':'idle'});stage?.show($('manStage'),id);}
+  $('deptMeet').textContent=chatOn?'대화 닫기':'대화';$('deptDesk').hidden=!chatOn;$('deptAll').disabled=!!busy;if(chatOn)talk();}
  function talk(){const men=[...staffOf(now).map(id=>[id,S.label(id)]),...of(now).map(c=>[c.id,c.name])],sel=$('deptTo'),opts=men.map(([id,n])=>`<option value="${id}">${esc(n)}</option>`).join('');if(sel.dataset.html!==opts){sel.innerHTML=opts;sel.dataset.html=opts;sel.value=men.some(m=>m[0]===toWho[now.id])?toWho[now.id]:now.lead;}sel.hidden=men.length<2;
   const el=$('deptLog'),list=log[now.id]||[],html=list.map(m=>`<div class="dept-msg ${m.me?'me':''} ${m.error?'error':''}"><small>${esc(when(m))}</small><b>${m.me?'나':esc(m.name)}</b><p>${esc(m.text)}</p></div>`).join('')+(busy?.dept===now.id?busy.text?`<div class="dept-msg"><small></small><b>${esc(busy.name)}</b><p>${esc(busy.text)}</p></div>`:`<p class="meet-wait">${esc(busy.name)} 답하는 중…</p>`:'');
   if(el.dataset.html!==html||el.dataset.d!==now.id){el.innerHTML=html;el.dataset.html=html;el.dataset.d=now.id;el.scrollTop=el.scrollHeight;}$('deptSend').disabled=!!busy;$('deptStop').hidden=busy?.dept!==now.id;}
@@ -93,10 +101,10 @@ function create(h){
   finally{busy=null;paint();if(now?.id===d.id&&!$('deptDesk').hidden&&matchMedia('(hover:hover)').matches)$('deptSay').focus();}}
  // ── 직원 추가
  function manage(d){if(!d)return;adding=d;$('crewTitle').textContent=`${d.name} 직원`;$('crewList').innerHTML=staffOf(d).map(id=>`<p><b>${esc(S.label(id))}</b> ${esc(S.person(id).title)}</p>`).join('')+`<p><small>${esc(d.work)}</small></p>`+of(d).map(c=>`<article class="note"><div><b>${esc(c.name)}</b><p>${esc(c.job)}</p>${c.trait?`<small>${esc(c.trait)}</small>`:''}</div><div class="button-row"><button type="button" class="button" data-look="${c.id}">캐릭터</button><button type="button" class="button" data-crew-del="${c.id}">지우기</button></div></article>`).join('');
-  const full=of(d).length>=MAX;$('crewNew').hidden=full;$('crewFull').hidden=!full;if(!$('crewDialog').open){$('crewName').value=$('crewJob').value=$('crewTrait').value='';$('crewDialog').showModal();}}
+  const full=of(d).length>=room(d.id);$('crewNew').hidden=full;$('crewFull').hidden=!full;if(!$('crewDialog').open){$('crewName').value=$('crewJob').value=$('crewTrait').value='';$('crewDialog').showModal();}}
  $('crewForm').addEventListener('submit',e=>{e.preventDefault();const next=clean([...crew,{id:'c-'+crypto.randomUUID().slice(0,8),dept:adding.id,name:$('crewName').value,job:$('crewJob').value,trait:$('crewTrait').value}]);if(next.length===crew.length){h.notify('이름과 맡길 업무를 적어 주세요');return;}crew=next;$('crewDialog').close();saved();h.notify(`${adding.name}에 ${crew.at(-1).name} 직원을 추가했습니다`);});
  $('crewList').addEventListener('click',e=>{const who=e.target.closest('[data-look]')?.dataset.look;if(who){$('crewDialog').close();h.lookOpen(who);return;}const id=e.target.closest('[data-crew-del]')?.dataset.crewDel;if(id){crew=crew.filter(c=>c.id!==id);saved();manage(adding);}});
- // ── 새 화면: 리서치부, 리스크관리부
+ // ── 새 화면: 투자전략부, 리스크관리부
  const flows={};let us=null,usAt=0,reading=false,checking=false;
  const pct=v=>v==null?'—':`<b class="${v>0?'up':v<0?'down':''}">${v>0?'+':''}${(+v).toFixed(2)}%</b>`,streak=n=>!n?'—':`${Math.abs(n)}일째 ${n>0?'순매수':'순매도'}`,link=n=>/^https?:/.test(n.link)?`<a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a>`:esc(n.title);
  function research(){if($('researchPage').hidden)return;const codes=h.codes().slice(0,12);
@@ -114,14 +122,16 @@ function create(h){
  $('researchLoad').addEventListener('click',()=>readAll(true));$('riskLoad').addEventListener('click',()=>check(true));
  // ── 누르기
  $('staffTeam').addEventListener('click',e=>{const a=e.target.closest('[data-dept]')?.dataset.dept,c=e.target.closest('[data-crew]')?.dataset.crew;if(c)manage(DEPTS.find(d=>d.id===c));else if(a)enter(deptOf(a));});
- $('deptPeople').addEventListener('click',e=>{const x=e.target.closest('button')?.dataset;if(!x||document.body.classList.contains('text-edit'))return;if(x.face){if(crew.some(c=>c.id===x.face))manage(now);else S.open(x.face);return;}if(x.manEdit){manage(now);return;}
-  if(x.manTalk){toWho[now.id]=x.manTalk;desk=true;bar();$('deptTo').value=x.manTalk;$('deptSay').focus();return;}if(!x.manDo)return;const id=x.manDo,own=crew.some(c=>c.id===id),job=own?null:S.cans(id)[+x.n],code=job?.stock?$('deptStock').value:'';
+ $('deptPeople').addEventListener('click',e=>{const x=e.target.closest('button')?.dataset;if(!x||document.body.classList.contains('text-edit'))return;if(x.face){sel[now.id]=sel[now.id]===x.face?'':x.face;bar();return;}});
+ $('manText').addEventListener('change',e=>{if(sel[now.id]&&h.pay()?.act(sel[now.id],e))bar();});
+ $('manText').addEventListener('click',e=>{if(!document.body.classList.contains('text-edit')&&h.pay()?.act(sel[now.id],e)){bar();return;}const x=e.target.closest('button')?.dataset;if(!x||document.body.classList.contains('text-edit'))return;if(x.manMore){S.open(x.manMore);return;}if(x.manEdit){manage(now);return;}
+  if(x.manMeet){S.meet1(x.manMeet);return;}if(x.manTalk){toWho[now.id]=x.manTalk;desk=true;bar();$('deptTo').value=x.manTalk;$('deptSay').focus();return;}if(!x.manDo)return;const id=x.manDo,own=crew.some(c=>c.id===id),job=own?null:S.cans(id)[+x.n],code=job?.stock?$('deptStock').value:'';
   if(job?.stock&&!code){h.notify('종목이 없습니다. 관심 종목을 먼저 넣어 주세요');return;}if(busy){h.notify('앞의 답이 끝난 뒤에 시켜 주세요');return;}const q=own?'맡은 업무를 보고해 줘':S.doCan(id,+x.n,code);if(q){desk=true;chat(now,q,id);}else bar();});
- $('deptFold').addEventListener('click',()=>{setOpen(now,!isOpen(now));bar();});$('deptAdd').addEventListener('click',()=>manage(now));$('deptStock').addEventListener('change',e=>{picked=e.target.value;});
+ $('manClose').addEventListener('click',()=>{sel[now.id]='';bar();});$('deptAdd').addEventListener('click',()=>manage(now));$('deptStock').addEventListener('change',e=>{picked=e.target.value;});
  $('deptMeet').addEventListener('click',()=>{desk=$('deptDesk').hidden;bar();if(desk)$('deptSay').focus();});$('deptAll').addEventListener('click',()=>{desk=true;meet(now,'');});$('deptTo').addEventListener('change',e=>{toWho[now.id]=e.target.value;});$('deptAsk').addEventListener('submit',e=>{e.preventDefault();if(busy)return;const q=$('deptSay').value;$('deptSay').value='';chat(now,q);});
  $('deptStop').addEventListener('click',()=>{if(busy?.one){busy.ctrl.abort();return;}if(busy){busy.stop=true;h.notify('지금 답이 끝나면 멈춥니다');}});
  new ResizeObserver(()=>document.body.style.setProperty('--dept',$('deptBar').offsetHeight+'px')).observe($('deptBar'));setInterval(()=>{if(!document.hidden)paint();},2000);
- return {house:()=>house,seatNames,outside,inside,bring,nameOf:id=>crew.find(c=>c.id===id)?.name||'',show(page){at=page;const d=DEPTS.find(x=>!x.part&&(x.page===page||x.pages?.includes(page)))||null;if(d!==now)desk=busy?.dept===d?.id?true:null;now=d;bar();if(page==='staff')outside(art&&!entered());if(page==='research'){research();readAll();}if(page==='risk'){risk();check();}},paint,busy:()=>!!busy,crewOf:lead=>of(byLead(lead)||{}).map(c=>({이름:c.name,업무:c.job})),flows:()=>Object.entries(flows).filter(([,f])=>f.sum).map(([c,f])=>({code:c,종목:h.name(c),...f.sum,뉴스:(f.news||[]).map(n=>n.title)})),reload(){crew=clean(read(KEY,[]));paint();}};
+ return {cheer:id=>stage?.cheer(id),show1(id){const d=DEPTS.find(d=>!d.part&&staffOf(d).includes(id));if(d){sel[d.id]=id;enter(d);}},house:()=>house,seatNames,outside,inside,bring,nameOf:id=>crew.find(c=>c.id===id)?.name||'',show(page){at=page;const d=DEPTS.find(x=>!x.part&&(x.page===page||x.pages?.includes(page)))||null;if(d!==now)desk=busy?.dept===d?.id?true:null;now=d;bar();if(page==='staff')outside(art&&!entered());if(page==='research'){research();readAll();}if(page==='risk'){risk();check();}},paint,busy:()=>!!busy,crewOf:lead=>of(byLead(lead)||{}).map(c=>({이름:c.name,업무:c.job})),flows:()=>Object.entries(flows).filter(([,f])=>f.sum).map(([c,f])=>({code:c,종목:h.name(c),...f.sum,뉴스:(f.news||[]).map(n=>n.title)})),reload(){crew=clean(read(KEY,[]));paint();}};
 }
 return {DEPTS,KEY,MAX,clean,create};
 });
