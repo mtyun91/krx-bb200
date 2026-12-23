@@ -25,7 +25,7 @@ const REVIEW={'차트':'chart','수급뉴스':'flow','수급·뉴스':'flow','�
 const PART={scout:20,chart:40,flow:20,risk:20};
 function weigh(items){const v=w=>{const o=items.find(x=>x.who===w&&!x.error);return o?PART[w]*({찬성:1,반대:-1}[o.stance]||0)*(o.conf&&o.conf<=2?.5:1):0;},r={기술:v('scout')+v('chart'),리서치:v('flow'),리스크:v('risk')};return {...r,합:r.기술+r.리서치+r.리스크};}
 // 리스크관리부가 혼자 막는 경우. 이 밖의 위험은 크기로 답함
-const block=f=>/거래정지|정리매매|관리종목/.exec(f.종목상태||'')?.[0]||(typeof f.손절계산==='string'?'손절가를 정할 수 없음':'');
+const block=f=>/거래정지|정리매매|관리종목/.exec(f.종목상태||'')?.[0]||(typeof f.손절계산==='string'&&!(f.리스크점검?.['5일선거리%']>0)?'손절가를 정할 수 없음':'');
 // 회의 결과 분류 — 정해진 기준. way 가 없는 예전 회의는 그때 기준 그대로: 본부장이 찬성하고 찬성이 2명 이상이며 위험 담당이 강하게 반대하지 않으면 괜찮음
 const CLASS=['괜찮음','지켜보기','제외'];
 function classify(m){const ai=m.items.filter(o=>o.who!=='scout'&&!o.error),n=s=>ai.filter(o=>o.stance===s).length,at=w=>ai.find(o=>o.who===w),lead=at('lead')?.stance,risk=at('risk');if(!lead)return '';
@@ -236,7 +236,7 @@ function create(h){
  function tasks(id){const k=h.now(),out=[],week=h.weekday(),n=waiting(id).length,brief=kind=>briefOn&&week&&!briefs.some(b=>b.day===k.day&&b.kind===kind)&&k.min<=B.WINDOW[kind][1];
   if(['chart','flow','risk','lead','scout'].includes(id)){if(brief('pre'))out.push('장 전 회의에서 보고');if(brief('close'))out.push('장 마감 회의에서 보고');}
   if(id==='scout'){const s=h.scan(),f=fresh().length;if(f)out.push(`새로 찾은 종목 ${f}개 보고`);if(s.near.length)out.push(`조건에 가까운 종목 ${s.near.length}개 다시 확인`);if(!s.on)out.push('검색 시작 지시 기다림');}
-  if(id==='chart'||id==='risk'){const r=h.rows();if(id==='risk'){const low=r.filter(x=>x.sup>0&&typeof x.stop==='string');if(low.length)out.push(`지지 아래 종목 확인: ${low.slice(0,4).map(x=>x.name).join(', ')}`);const near=r.filter(x=>x.stop&&typeof x.stop==='object'&&x.stop['지지까지%']>-3);if(near.length)out.push(`지지 3% 안 종목 지켜보기: ${near.slice(0,4).map(x=>x.name).join(', ')}`);}else{const l=[...r].sort((a,b)=>Math.abs(b.chg)-Math.abs(a.chg)).filter(x=>Math.abs(x.chg)>=3);if(l.length)out.push(`3% 넘게 움직인 종목 차트 확인: ${l.slice(0,4).map(x=>x.name).join(', ')}`);}}
+  if(id==='chart'||id==='risk'){const r=h.rows();if(id==='risk'){const low=r.filter(x=>x.sup>0&&typeof x.stop==='string');const over=r.filter(x=>x.risk?.걸리는것?.length>1);if(over.length)out.push(`위험이 겹친 종목 확인: ${over.slice(0,4).map(x=>`${x.name}(${x.risk.걸리는것.join(', ')})`).join(', ')}`);if(low.length)out.push(`지지 아래 종목 확인: ${low.slice(0,4).map(x=>x.name).join(', ')}`);const near=r.filter(x=>x.stop&&typeof x.stop==='object'&&x.stop['지지까지%']>-3);if(near.length)out.push(`지지 3% 안 종목 지켜보기: ${near.slice(0,4).map(x=>x.name).join(', ')}`);}else{const l=[...r].sort((a,b)=>Math.abs(b.chg)-Math.abs(a.chg)).filter(x=>Math.abs(x.chg)>=3);if(l.length)out.push(`3% 넘게 움직인 종목 차트 확인: ${l.slice(0,4).map(x=>x.name).join(', ')}`);}}
   if(id==='lead'){const left=h.reviewCodes().filter(c=>!list.some(m=>m.day===k.day&&m.code===c));if(left.length)out.push(`오늘 아직 회의하지 않은 종목 ${left.length}개`);if(live?.wait)out.push('대표 답 기다림');}
   if(id==='trade'){const m=/미체결 (\d+)건/.exec(h.deskNow());out.push(m?`미체결 ${m[1]}건 지켜보기`:/조회 전/.test(h.deskNow())?'실계좌 조회 기다림':'새 주문이 들어오면 체결 확인');}
   if(id==='audit'){const wait=list.filter(m=>!m.grade).length,miss=list.filter(m=>m.grade?.ex!=null&&!m.reviewed).length;if(wait)out.push(`회의 ${wait}건 채점. 5거래일 뒤 종가로 계산`);if(miss)out.push(`채점 끝난 회의 ${miss}건 복기`);const g=h.audit()?.left();if(g)out.push(`업무 순서에서 빠진 것 ${g}가지 보고`);}
@@ -391,7 +391,7 @@ function create(h){
  async function deptFacts(d,q){const s=h.scan(),id=d.lead,named=inText(q),code=named||(['chart','flow','risk'].includes(id)&&(id==='chart'||/(이 ?종목|이거|이 ?차트|지금 자리|여기)/.test(q))?h.selected():''),b=briefs[0],f={지금시각:h.now().text,지금하는일:doing(id)};
   if(b)f.최근전체회의={회의:B.NAME[b.kind],날짜:b.day,내용:(b.items.find(o=>o.who===id)||b.items.find(o=>o.who==='lead'))?.text||''};
   if(id==='scout'||id==='hunt')Object.assign(f,{찾은종목:s.hits.slice(0,20).map(x=>`${x.name} · ${x.why}`),가까운종목:s.near.slice(0,10).map(x=>`${x.name} · ${x.why}`),검색상태:s.status});
-  if(id==='chart'||id==='risk')f.우리종목=h.rows().slice(0,12).map(r=>({종목:r.name,현재가:r.price,'등락%':r.chg,손절계산:r.stop,...(id==='chart'?r.fig:{})}));if(id==='flow'||id==='value'){f.우리종목=h.flows();await h.trend.ready();f.동향=h.trend.facts();}
+  if(id==='chart'||id==='risk')f.우리종목=h.rows().slice(0,12).map(r=>({종목:r.name,현재가:r.price,'등락%':r.chg,손절계산:r.stop,...(id==='chart'?r.fig:{리스크점검:r.risk})}));if(id==='flow'||id==='value'){f.우리종목=h.flows();await h.trend.ready();f.동향=h.trend.facts();}
   if(id==='lead')Object.assign(f,{오늘검토:tally()||'없음',최근회의:list.slice(0,8).map(m=>({종목:m.name,때:m.at.slice(0,16),분류:classify(m),결론:first(V.split(m.items.find(o=>o.who==='lead')?.text).text)}))});
   if(id==='trade')f.주문상황=h.deskFacts();if(id==='audit')f.성과=marks();if(['audit','lead'].includes(id)&&h.study())f.전략연구=h.study().summary();if(id==='tester')f.비교시험=await h.trial().facts();if(id==='hunt'||id==='value')Object.assign(f,h.found(id));if(id==='risk'||id==='lead'){const m=h.fund();if(m)f.회사자금=m;}
   if(code){const x=await h.facts(code);f.종목자료=id==='flow'?x.flow:id==='chart'?x.chart:id==='scout'?{...x.chart,조건검색:x.scout.text}:x.all;}return f;}

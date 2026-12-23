@@ -7,7 +7,7 @@ const DEPTS=[
  {id:'tech',name:'기술분석부',page:'workspace',sub:'차트',lead:'chart',work:'추세·지지·저항, 신호 확인, 다음 거래일 가격'},
  {id:'research',name:'리서치부',page:'research',sub:'국내 증시 · 기업 분석',lead:'value',also:['flow','trend'],work:'국내 증시 흐름, 기업 분석과 저평가 종목, 뉴스와 수급, 유튜브 동향'},
  {id:'fund',name:'운용부',page:'portfolio',sub:'전략 · 보유',lead:'lead',work:'회의 진행과 결론, 종목별 할 일'},
- {id:'risk',name:'리스크관리부',page:'risk',sub:'위험 · 손절',lead:'risk',work:'지지 이탈 감시, 회사 자금과 신용 비중 점검'},
+ {id:'risk',name:'리스크관리부',page:'risk',sub:'위험 · 손절',lead:'risk',work:'5일선 이격과 지지 이탈 감시, 회사 자금과 신용 비중 점검'},
  {id:'trade',name:'매매부',page:'terminal',sub:'주문 · 잔고',lead:'trade',work:'미체결과 체결 확인. 주문은 대표가 직접'},
  {id:'review',name:'성과평가부',page:'lab',sub:'검증 · 기록',lead:'audit',work:'회의 채점과 복기, 신호 검증'},
  {id:'it',name:'IT부',page:'it',sub:'AI 비교',lead:'tester',work:'같은 회의를 여러 AI로 시험하고 시간과 비용 비교'},
@@ -112,9 +112,9 @@ function create(h){
   if(force||Date.now()-usAt>600000){const a=await h.request('/market/us',{}).catch(()=>null);if(a){us=a;usAt=Date.now();}research();}
   for(const c of h.codes().slice(0,12)){if($('researchPage').hidden)break;if(!force&&Date.now()-(flows[c]?.at||0)<600000)continue;const [f,n]=await Promise.all([h.request('/krx/flow',{code:c}).catch(()=>null),h.request('/news',{q:h.name(c),n:10}).catch(()=>null)]);flows[c]={at:Date.now(),sum:f?.items?.length?h.flowSum(f.items):null,news:n?(n.items||[]).filter(x=>x.title.includes(h.name(c))).slice(0,2):null};research();}
  }finally{reading=false;research();}}
- function risk(){if($('riskPage').hidden)return;const rows=h.rows(),rank=r=>typeof r.stop==='string'?-99:-r.stop['지지까지%'];
+ function risk(){if($('riskPage').hidden)return;const rows=h.rows(),rank=r=>-(r.risk?.걸리는것?.length||0),k5='5일선거리%',k20='20일선거리%';
   $('riskFund').textContent=h.fund()||'계좌를 조회하면 회사 자금을 계산합니다.';$('riskStat').textContent=checking?'확인 중':'';$('riskLoad').disabled=checking;
-  $('riskRows').innerHTML=[...rows].sort((a,b)=>rank(a)-rank(b)).map(r=>{const s=r.stop,ok=s&&typeof s==='object';return `<tr><td><button type="button" class="symbol-link" data-screen-open="${esc(r.code)}"><b>${esc(r.name)}</b>${r.hold?'<small>보유</small>':''}</button></td><td>${h.money(r.price)}원<small>${pct(r.chg)}</small></td><td>${r.sup>0?h.money(r.sup)+'원':'—'}</td><td>${ok?pct(s['지지까지%']):r.sup>0?'<b class="down">지지 아래</b>':'—'}</td><td>${ok&&s.지지까지_하루변동폭배수!=null?s.지지까지_하루변동폭배수.toFixed(1)+'배':'—'}</td><td>${ok&&s.손익비!=null?s.손익비.toFixed(1):'—'}</td></tr>`;}).join('')||'<tr><td colspan="6">시세를 받은 종목이 없습니다.</td></tr>';}
+  $('riskRows').innerHTML=[...rows].sort((a,b)=>rank(a)-rank(b)).map(r=>{const s=r.stop,ok=s&&typeof s==='object',k=r.risk||{};return `<tr><td><button type="button" class="symbol-link" data-screen-open="${esc(r.code)}"><b>${esc(r.name)}</b>${r.hold?'<small>보유</small>':''}</button></td><td>${h.money(r.price)}원<small>${pct(r.chg)}</small></td><td>${pct(k[k5])}<small>${k['5일선']?h.money(k['5일선'])+'원':'—'}</small></td><td>${pct(k[k20])}<small>${esc(k.배열||'—')}</small></td><td>${k['최근5일거래량_그전20일대비배수']!=null?k['최근5일거래량_그전20일대비배수'].toFixed(1)+'배':'—'}</td><td>${k.걸리는것?k.걸리는것.map(esc).join('<br>')||'없음':'—'}</td><td>${r.sup>0?h.money(r.sup)+'원':'—'}</td><td>${ok?pct(s['지지까지%']):r.sup>0?'<b class="down">지지 아래</b>':'—'}</td></tr>`;}).join('')||'<tr><td colspan="8">시세를 받은 종목이 없습니다.</td></tr>';}
  async function check(force){if(checking||!h.connected())return;checking=true;risk();try{const have=new Set(h.rows().map(r=>r.code));for(const c of h.codes().slice(0,30)){if($('riskPage').hidden)break;if(!force&&have.has(c))continue;try{await h.refresh(c);}catch(_){}risk();}}finally{checking=false;risk();}}
  $('researchLoad').addEventListener('click',()=>readAll(true));$('riskLoad').addEventListener('click',()=>check(true));
  // ── 누르기

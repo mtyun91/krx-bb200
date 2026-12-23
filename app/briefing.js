@@ -14,6 +14,11 @@ function figures(bars){if(!bars||bars.length<21)return {};const c=bars.map(b=>b.
 function flowSum(rows){rows=(rows||[]).filter(r=>r.foreign!=null&&r.inst!=null);if(!rows.length)return {};const out={};
  for(const [key,name] of [['foreign','외국인'],['inst','기관']]){const a=rows.map(r=>r[key]);let n=0;while(n<a.length&&a[n]&&a[n]>0===a[0]>0)n++;out[name+'5일합']=a.slice(0,5).reduce((s,x)=>s+x,0);out[name+'연속일']=a[0]>0?n:n?-n:0;}
  const vol=rows.slice(0,5).reduce((s,r)=>s+(r.vol||0),0);if(vol>0)out['외국인기관5일합_거래량대비%']=r2((out.외국인5일합+out.기관5일합)/vol*100);return out;}
+// 리스크관리부 기준(2026-12-23 대표 결정): 5일선과의 거리를 먼저, 이어 20일선·배열·거래량. 중계기의 staff_check 와 같은 식. value: 20일 평균 거래대금(억)
+const NEAR={gap:2,vol:.7,value:30};
+function riskFacts(bars,value){if(!bars||bars.length<61)return {};const c=bars.map(b=>b.c),last=c.at(-1),ma=n=>avg(c.slice(-n)),[a,b,d]=[5,20,60].map(ma),swing=figures(bars)['하루평균변동폭%'],gap=(last/a-1)*100,far=(last/b-1)*100,v=(x,y)=>avg(bars.slice(x,y).map(q=>q.v)),was=v(-25,-5),v20=v(-21,-1),line=a>b&&b>d?'정배열':a<b&&b<d?'역배열':'섞임',out={'5일선':Math.round(a),'5일선거리%':r2(gap),'20일선거리%':r2(far),배열:line},see=[];
+ if(swing>0)out['5일선거리_하루변동폭배수']=r2(gap/swing);if(was>0)out['최근5일거래량_그전20일대비배수']=r2(v(-5)/was);if(v20>0)out['당일거래량_20일평균대비배수']=r2(bars.at(-1).v/v20);if(value!=null)out['평균거래대금억']=r2(value);
+ if(last<a)see.push('5일선 아래');else if(swing>0&&gap>NEAR.gap*swing)see.push('5일선에서 멂');if(last<b)see.push('20일선 아래');if(line==='역배열')see.push('역배열');if(was>0&&v(-5)<NEAR.vol*was)see.push('거래량이 그전보다 적음');if(value!=null&&value<NEAR.value)see.push('거래대금 적음');out.걸리는것=see;return out;}
 function stopFacts(price,support,resistance,fig){if(!(support>0&&support<price))return '지지 아래이거나 지지를 계산하지 못함';const loss=(support/price-1)*100,swing=fig['하루평균변동폭%'],out={'지지까지%':r2(loss),'신용이자14일%':.35};
  if(swing)out['지지까지_하루변동폭배수']=r2(-loss/swing);if(resistance>price){out['저항까지%']=r2((resistance/price-1)*100);out.손익비=r2((resistance-price)/(price-support));}return out;}
 // 첫 줄 "판단: 긍정 | 결론" 과 "주목: 이름 | 재료 | 이유" 를 읽음. 형식이 다르면 짐작하지 않고 비워 둠
@@ -37,7 +42,7 @@ async function run(kind,rec,h){const pre=kind==='pre',now=h.clock(),day=h.now().
  const usRows=us?.items||[],good=g=>usRows.filter(x=>x.group===g&&!x.error);
  // 종목 자료: 보유·관심, 자리가 남으면 조건검색에서 찾은 종목
  const codes=[...new Set([...h.codes(),...scan.hits.map(x=>x.code)])].slice(0,MAX),stocks=[];
- for(const code of codes){stop();const x=await soft(h.look(code));if(!x)continue;const [f,i,n]=await Promise.all([soft(h.request('/krx/flow',{code})),soft(h.request('/krx/info',{code})),news(h.name(code),10)]);stocks.push({code,name:h.name(code),x,fig:figures(x.bars),flow:f?.items||null,info:i,news:n===null?null:recent(n.filter(t=>t.title.includes(h.name(code))),pre?hours+15:hours,now,4)});}
+ for(const code of codes){stop();const x=await soft(h.look(code));if(!x)continue;const [f,i,n]=await Promise.all([soft(h.request('/krx/flow',{code})),soft(h.request('/krx/info',{code})),news(h.name(code),10)]);stocks.push({code,name:h.name(code),x,fig:figures(x.bars),risk:riskFacts(x.bars,x.bars?.at(-1)?.value20),flow:f?.items||null,info:i,news:n===null?null:recent(n.filter(t=>t.title.includes(h.name(code))),pre?hours+15:hours,now,4)});}
  stop();if(!pre&&stocks.length&&!stocks.some(s=>s.x.today)&&kospi?.bars?.at(-1)?.t!==day)throw Error('오늘 시세가 없습니다. 휴장일이면 회의를 열지 않습니다');
  const index=[['코스피',kospi],['코스닥',kosdaq]].filter(([,d])=>d?.bars?.length>21).map(([name,d])=>{const b=d.bars,c=b.at(-1).c;return {name,day:b.at(-1).t,price:c,chg:r2((c/b.at(-2).c-1)*100),fig:figures(b)};});
  rec.market=[...index.map(x=>['국내',x.name,x.price,x.chg]),...usRows.filter(x=>!x.error).map(x=>[x.group==='위험'?'위험 지표':'미국 '+x.group,x.sym==='^TNX'?`${x.name} ${x.price}% (${pc(x.diff)}p)`:x.name,x.price,x.sym==='^TNX'?null:x.chg])];rec.usDay=us?.day||'';
@@ -54,11 +59,11 @@ async function run(kind,rec,h){const pre=kind==='pre',now=h.clock(),day=h.now().
   ask('flow',{...(pre?{미국지수:row(good('지수'),false),미국업종:row(good('업종'),false),미국종목:row(good('종목'),false),원달러:row(good('위험').filter(x=>x.sym==='KRW=X'),false)}:{국내지수:row(index,false)}),시장뉴스:heads.every(x=>x===null)?'받지 못함':title(market),우리종목:list(s=>({업종:s.info?.sector||'받지 못함',핵심재료:h.themes(s.code,s.info?.sector),뉴스:title(s.news),수급기준일:s.flow?.[0]?.date||'',수급:s.flow?flowSum(s.flow):'받지 못함'}))})]);
  if(!rec.items.some(o=>o.who!=='scout'&&!o.error)){if(h.stopped())throw Error('회의 중단');throw Error(rec.items.find(o=>o.error)?.error||'직원 답이 없습니다');}
  const fund=h.fund();if(fund)rec.own.push({who:'risk',text:fund});
- await ask('risk',{...(pre?{위험지표:good('위험').length?good('위험').map(x=>({이름:x.name,값:x.price,...(x.sym==='^TNX'?{'변화%p':x.diff}:{'등락%':x.chg}),'5일수익률%':x.fig['5일수익률%'],'20일수익률%':x.fig['20일수익률%'],'52주고점거리%':x.fig['52주고점거리%']})):'받지 못함'}:{}),국내지수:row(index),우리종목:list(s=>({...sup(s),종목상태:(s.info?.flags||[]).map(f=>f.text),'신용잔고율%':s.info?.creditRate??null})),...before,앞선보고:said()});
+ await ask('risk',{...(pre?{위험지표:good('위험').length?good('위험').map(x=>({이름:x.name,값:x.price,...(x.sym==='^TNX'?{'변화%p':x.diff}:{'등락%':x.chg}),'5일수익률%':x.fig['5일수익률%'],'20일수익률%':x.fig['20일수익률%'],'52주고점거리%':x.fig['52주고점거리%']})):'받지 못함'}:{}),국내지수:row(index),우리종목:list(s=>({...sup(s),리스크점검:s.risk,종목상태:(s.info?.flags||[]).map(f=>f.text),'신용잔고율%':s.info?.creditRate??null})),...before,앞선보고:said()});
  await ask('lead',{우리종목:list(sup),...(pre?{}:{오늘종목회의:h.tally()||'없음'}),...before,부서보고:said()});
  const plans=h.plans();if(plans.length)rec.own.push({who:'sec',text:plans.join('\n')});
  return rec;}
 // 지금 자동으로 열 회의. 하루에 종류마다 한 번
 function due(k,weekday,done){return weekday?Object.keys(WINDOW).find(x=>k.min>=WINDOW[x][0]&&k.min<=WINDOW[x][1]&&!done(x))||'':'';}
-return {NAME,WINDOW,figures,flowSum,stopFacts,parse,recent,scoutText,run,due};
+return {NAME,WINDOW,figures,flowSum,riskFacts,stopFacts,parse,recent,scoutText,run,due};
 });

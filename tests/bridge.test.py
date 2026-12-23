@@ -367,8 +367,9 @@ import itertools
 combo = [{"way": 2, **({"block": "정리매매"} if bl else {}), "items": [{"who": w, "stance": st, "conf": cf} for w, st, cf in (("scout", a, None), ("chart", b, c1), ("flow", c, 3), ("risk", d, 4), ("lead", e, 3)) if st]}
          for a, b, c1, c, d, e, bl in itertools.product(("찬성", "중립"), ("찬성", "중립", "반대"), (2, 4), ("찬성", "중립", "반대", ""), ("찬성", "반대", ""), ("찬성", "중립", "반대", ""), (0, 1))]
 pairs = [{"종목상태": "투자경고", "손절계산": {}}, {"종목상태": "투자유의, 정리매매", "손절계산": {}}, {"종목상태": "없음", "손절계산": "지지 아래이거나 지지를 계산하지 못함"}]
+pairs += [{"종목상태": "없음", "손절계산": "지지를 계산하지 못함", "리스크점검": {"5일선거리%": g}} for g in (1.2, -1.2)]   # 5일선 위면 5일선이 나올 자리
 js = json.loads(subprocess.run(["node", "-e", "const S=require('./app/staff.js');let s='';process.stdin.on('data',x=>s+=x).on('end',()=>{const [c,p]=JSON.parse(s);console.log(JSON.stringify([c.map(m=>[S.classify(m),S.weigh(m.items)]),p.map(S.block)]))})"], input=json.dumps([combo, pairs]), capture_output=True, text=True, check=True).stdout)
-assert js == [[[B.staff_kind(m), B.staff_weigh(m["items"])] for m in combo], [B.staff_block(f) for f in pairs]] and js[1] == ["", "정리매매", "손절가를 정할 수 없음"]
+assert js == [[[B.staff_kind(m), B.staff_weigh(m["items"])] for m in combo], [B.staff_block(f) for f in pairs]] and js[1] == ["", "정리매매", "손절가를 정할 수 없음", "", "손절가를 정할 수 없음"]
 V = lambda *st, **k: B.staff_kind({"way": 2, "items": [{"who": w, "stance": s, "conf": 4} for w, s in zip(("scout", "chart", "flow", "risk", "lead"), st)], **k})
 assert [V("찬성", "찬성", "중립", "반대", "찬성"), V("찬성", "찬성", "반대", "반대", "찬성"), V("중립", "중립", "찬성", "찬성", "찬성"), V("중립", "반대", "중립", "중립", "중립"), V("찬성", "찬성", "찬성", "찬성", "찬성", block="정리매매")] == ["괜찮음", "지켜보기", "지켜보기", "제외", "제외"], "리스크 반대 하나로는 막지 못하고, 기술 근거 없이 괜찮음이 되지 않음"
 # 노션 회의록: 제목 · 분류 · 한 번만 올리기 · 결정과 복기 이어 적기 (가짜 노션)
@@ -433,6 +434,13 @@ js = json.loads(subprocess.run(["node", "-e", "const B=require('./app/briefing.j
 c, f = bars[-1]["c"], B.staff_figures(bars); py = [f, B.staff_flow_sum(fl), B.staff_stop(c, c * .93, c * 1.2, f), B.staff_stop(c, c * 1.1, 0, f)]
 assert js == py, (js, py)
 assert js[1]["외국인연속일"] == 3 and js[1]["기관연속일"] == -2 and js[1]["외국인5일합"] == 33
+# 리스크 점검(5일선 이격·20일선·배열·거래량): 화면과 같고, 걸리는 것이 맞게 나옴
+def shape(closes, vols): return [{"o": c, "h": c * 1.01, "l": c * .99, "c": c, "v": v} for c, v in zip(closes, vols)]
+up, dn, flat = [1000 + 3 * i for i in range(80)], [2000 - 8 * i for i in range(80)], [1000] * 80
+cases = [[bars, 55.5], [shape(up, [1000] * 80), 100], [shape(up[:-1] + [up[-2] * 1.25], [1000] * 80), 100], [shape(dn, [1000] * 75 + [400] * 5), 12], [shape(flat, [0] * 80), None], [shape(up[:40], [1] * 40), 9]]
+js = json.loads(subprocess.run(["node", "-e", "const B=require('./app/briefing.js');let s='';process.stdin.on('data',x=>s+=x).on('end',()=>console.log(JSON.stringify(JSON.parse(s).map(([b,v])=>B.riskFacts(b,v)))))"], input=json.dumps(cases), capture_output=True, text=True, check=True).stdout)
+assert js == [B.staff_check(b, v) for b, v in cases], js
+assert [x.get("걸리는것") for x in js[1:]] == [[], ["5일선에서 멂"], ["5일선 아래", "20일선 아래", "역배열", "거래량이 그전보다 적음", "거래대금 적음"], [], None] and js[1]["배열"] == "정배열", js
 # 미국 자료: 일부가 막혀도 나머지는 줌
 def yahoo(sym, rng, iv):
     if sym == "XLK": raise OSError("막힘")
