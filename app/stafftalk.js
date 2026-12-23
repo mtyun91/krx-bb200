@@ -1,16 +1,20 @@
 /* 직원에게 말로 시키기 — 누구에게 한 말인지, 무엇을 시켰는지, 어느 종목인지 읽음. 주문은 하지 않음 */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanStaffTalk=api;})(globalThis,function(){
 'use strict';
-const CALL='(?:씨|님|아|야|이|대리|과장|차장|부장|팀장|본부장)',TITLE={부장:'risk',리스크부장:'risk',차장:'audit',종목발굴부:'scout',기술분석부:'chart',리서치부:'flow',주임:'trend',유튜브담당:'trend',운용부:'lead',리스크관리부:'risk',매매부:'trade',성과평가부:'audit',IT부:'tester',아이티부:'tester',비서실:'sec',본부장:'lead',운용본부장:'lead',팀장:'risk',리스크팀장:'risk',리스크관리부장:'risk',과장:'chart',비서:'sec'};
+const CALL='(?:씨|님|아|야|이|주임|대리|과장|차장|부장|팀장|본부장)',RANK=/^(주임|대리|과장|차장|부장|본부장)(님|씨)?$/,TITLE={리서치부장:'value',애널리스트:'value',종목발굴부차장:'hunt',부장:'risk',리스크부장:'risk',차장:'audit',종목발굴부:'scout',기술분석부:'chart',리서치부:'flow',주임:'trend',유튜브담당:'trend',운용부:'lead',리스크관리부:'risk',매매부:'trade',성과평가부:'audit',IT부:'tester',아이티부:'tester',비서실:'sec',본부장:'lead',운용본부장:'lead',팀장:'risk',리스크팀장:'risk',리스크관리부장:'risk',과장:'chart',비서:'sec'};
 const jamo=s=>[...s.normalize('NFD')];
 function far(a,b){a=jamo(a);b=jamo(b);let row=b.map((_,i)=>i+1);row.unshift(0);for(let i=1;i<=a.length;i++){let prev=row[0];row[0]=i;for(let j=1;j<=b.length;j++){const t=row[j];row[j]=Math.min(row[j]+1,row[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=t;}}return row[b.length];}
 // 부른 직원. 받아쓰기가 비슷한 소리로 적은 이름(태오 → 태호)은 부르는 말이 붙었을 때만 알아들음. team:[{id,name}]
-function who(text,team){
+function who(text,people){
+ // 성을 붙인 이름은 이름만 불러도 알아들음
+ const team=people.flatMap(m=>[m,...(m.name.length===3?[{...m,name:m.name.slice(1)}]:[])]),kin=s=>{const a=people.filter(m=>m.name.length===3&&m.name[0]===s);return a.length===1?a[0]:null;};
  const words=String(text).trim().split(/\s+/);
  for(let i=0;i<Math.min(3,words.length);i++){const w=words[i].replace(/[,.!?~]+$/,''),next=(words[i+1]||'').replace(/[,.!?~]+$/,''),spaced=new RegExp(`^${CALL}님?$`).test(next)&&next!=='이';
   const rest=n=>[...words.slice(0,i),...words.slice(i+1+(n?1:0))].join(' ').replace(/^[,\s]+/,'');
   const own=team.find(m=>w===m.name||w.startsWith(m.name)&&new RegExp(`^${CALL}{1,2}님?$`).test(w.slice(m.name.length)));if(own)return {id:own.id,rest:rest(spaced)};
-  const near=team.map(m=>{const head=w.slice(0,m.name.length),tail=w.slice(m.name.length);return {id:m.id,ok:m.name.length>1&&head.length===m.name.length&&(tail?new RegExp(`^${CALL}{1,2}님?$`).test(tail):spaced),d:far(head,m.name)};}).filter(x=>x.ok&&x.d===1);if(near.length===1)return {id:near[0].id,rest:rest(spaced)};
+  const near=team.map(m=>{const head=w.slice(0,m.name.length),tail=w.slice(m.name.length);return {id:m.id,ok:m.name.length>1&&head.length===m.name.length&&(tail?new RegExp(`^${CALL}{1,2}님?$`).test(tail):spaced),d:far(head,m.name)};}).filter(x=>x.ok&&x.d===1);if(new Set(near.map(x=>x.id)).size===1)return {id:near[0].id,rest:rest(spaced)};
+  // 김 대리님, 김대리님
+  const split=RANK.test(next)&&w.length===1,kinOf=split?kin(w):w.length>2&&RANK.test(w.slice(1))&&!TITLE[w.replace(/(님|씨)$/,'')]?kin(w[0]):null;if(kinOf)return {id:kinOf.id,rest:rest(split)};
   const t=TITLE[w.replace(/(님|야|씨)$/,'')];if(t)return {id:t,rest:rest(false)};}
  return {id:'',rest:String(text).trim()};}
 // 말로 부른 이름은 글자가 달라도 소리가 같으면 같은 종목. 삼성E&A = 삼성 이앤에이 = 삼성 이엔에이 = 삼성 ENA
