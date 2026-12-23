@@ -453,6 +453,41 @@ def _yahoo_chart(sym, rng, interval):
         return json.load(res)["chart"]["result"][0]
 
 
+def yahoo_days(sym, rng):
+    """(meta, 일봉, 받지 못한 날). 야후 일봉은 전 거래일이 빈 값으로 올 때가 있어, 최근에 빠진 평일은 분봉으로 채움.
+    건너뛰면 이틀 전 값과 견주게 됨. 채우지 못한 날은 셋째 값으로 알림"""
+    def read(d):
+        off, q = d["meta"].get("gmtoffset", 0), d["indicators"]["quote"][0]
+        cols = [q.get(k) or [] for k in ("open", "high", "low", "close", "volume")]
+        for i, ts in enumerate(d.get("timestamp") or []):
+            row = [a[i] if i < len(a) else None for a in cols]
+            yield datetime.fromtimestamp(ts + off, timezone.utc).strftime("%Y%m%d"), None if None in row[:4] else row
+    d = _yahoo_chart(sym, rng, "1d")
+    days, empty = {}, set()
+    for t, row in read(d):   # 같은 날이 두 번 오면 마지막 값만
+        if row:
+            days[t] = dict(zip("tohlcv", (t, *row[:4], row[4] or 0)))
+        else:
+            empty.add(t)
+    last = max([*days, *empty], default="")
+    empty = {t for t in empty if t not in days}
+    if last:
+        end = datetime.strptime(last, "%Y%m%d")
+        week = {(end - timedelta(days=n)).strftime("%Y%m%d") for n in range(6) if (end - timedelta(days=n)).weekday() < 5}
+        empty = {t for t in empty if t >= min(week)}
+        if len(days) > 5 and week - set(days):
+            try:
+                more = {}
+                for t, row in read(_yahoo_chart(sym, "5d", "5m")):
+                    if row and t in week and t not in days:
+                        b = more.setdefault(t, {"t": t, "o": row[0], "h": row[1], "l": row[2], "c": row[3], "v": 0})
+                        b.update(h=max(b["h"], row[1]), l=min(b["l"], row[2]), c=row[3], v=b["v"] + (row[4] or 0))
+                days.update(more)
+            except Exception as e:
+                print(f"[{time.strftime('%H:%M:%S')}] {sym} 빠진 날을 채우지 못했습니다: {str(e)[:80]}")
+    return d["meta"], [days[t] for t in sorted(days)], sorted(empty - set(days))
+
+
 def market_index(sym, rng="10y"):
     if sym not in MARKET_NAMES:
         raise RuntimeError("모르는 지수입니다")
@@ -460,27 +495,14 @@ def market_index(sym, rng="10y"):
     key = ("idx", sym, rng)
     with MARKET_LOCK:
         hit = MARKET_CACHE.get(key)
-        if hit and time.time() - hit[0] < 600:
+        if hit and time.time() - hit[0] < 120:   # 마감 회의가 마감 전 값을 쓰지 않게 짧게
             return hit[1]
     if DEMO:
         out = {"sym": sym, "name": MARKET_NAMES[sym], "bars": demo_daily(sym, 2500)["bars"], "demo": True}
     else:
-        d = _yahoo_chart(sym, rng, "1d")
-        off = d["meta"].get("gmtoffset", 0)
-        q = d["indicators"]["quote"][0]
-        cols = [q.get(k) or [] for k in ("open", "high", "low", "close", "volume")]
-        bars = []
-        for i, ts in enumerate(d.get("timestamp") or []):
-            o, h, l, c, v = (a[i] if i < len(a) else None for a in cols)
-            if None in (o, h, l, c):
-                continue
-            t = datetime.fromtimestamp(ts + off, timezone.utc).strftime("%Y%m%d")
-            bar = {"t": t, "o": round(o, 2), "h": round(h, 2), "l": round(l, 2), "c": round(c, 2), "v": int(v or 0)}
-            if bars and bars[-1]["t"] == t:
-                bars[-1] = bar
-            else:
-                bars.append(bar)
-        out = {"sym": sym, "name": MARKET_NAMES[sym], "bars": bars, "price": d["meta"].get("regularMarketPrice")}
+        meta, bars, gap = yahoo_days(sym, rng)
+        bars = [{"t": b["t"], **{k: round(b[k], 2) for k in "ohlc"}, "v": int(b["v"])} for b in bars]
+        out = {"sym": sym, "name": MARKET_NAMES[sym], "bars": bars, "price": meta.get("regularMarketPrice"), "gap": gap}
     with MARKET_LOCK:
         MARKET_CACHE[key] = (time.time(), out)
     return out
@@ -594,15 +616,9 @@ def market_us():
             if DEMO:
                 bars, live = demo_daily(sym, 300)["bars"], False
             else:
-                d = _yahoo_chart(sym, "1y", "1d")
-                meta, q, bars = d["meta"], d["indicators"]["quote"][0], []
-                cols = [q.get(k) or [] for k in ("open", "high", "low", "close", "volume")]
-                for i, ts in enumerate(d.get("timestamp") or []):
-                    o, h, l, c, v = (a[i] if i < len(a) else None for a in cols)
-                    if None not in (o, h, l, c):
-                        bars.append({"t": datetime.fromtimestamp(ts + meta.get("gmtoffset", 0), timezone.utc).strftime("%Y%m%d"), "o": o, "h": h, "l": l, "c": c, "v": v or 0})
-                if len(bars) > 1 and bars[-1]["t"] == bars[-2]["t"]:   # 같은 날이 두 번 오면 마지막 값만
-                    del bars[-2]
+                meta, bars, gap = yahoo_days(sym, "1y")
+                if gap:
+                    raise RuntimeError("최근 거래일 값을 받지 못했습니다")
                 reg = (meta.get("currentTradingPeriod") or {}).get("regular") or {}
                 live = reg.get("start", 0) <= time.time() < reg.get("end", 0)
             c, p = bars[-1]["c"], bars[-2]["c"]

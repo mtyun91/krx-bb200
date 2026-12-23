@@ -195,7 +195,7 @@ assert B.staff_grade({**meet, "at": "2026-11-05 15:35:00"}, PX, IDX, "20261113")
 assert B.staff_grade({**meet, "day": "20261107", "at": "2026-11-07 10:00:00"}, PX, IDX, "20261130") is None
 long = IDX + [{"t": f"202612{d:02d}", "c": 110} for d in range(1, 20)]
 assert B.staff_grade(meet, PX[:3], long, "20261230") == {"void": "그 기간 종가 없음"} and B.staff_grade(meet, PX[:3], IDX, "20261113") is None
-B.market_index = lambda sym, rng="": {"bars": IDX}
+real_index = B.market_index; B.market_index = lambda sym, rng="": {"bars": IDX}
 asked = []
 # 501~1000봉: 오래된 봉은 그날 한 번만 받고, 다음부터는 최근 500봉만. 새 봉이 생겨도 빈 날이 없어야 함
 real_rows, pages, hist = B._period_rows, [], [{"bsop_date": str(20230000 + i), "stck_oprc": 100 + i, "stck_hgpr": 102 + i, "stck_lwpr": 99 + i, "stck_prpr": 101 + i, "vol": 10 + i} for i in range(1000, 1900)]
@@ -446,7 +446,23 @@ def yahoo(sym, rng, iv):
     if sym == "XLK": raise OSError("막힘")
     t0 = 1761917400; return {"meta": {"gmtoffset": -18000}, "timestamp": [t0 + i * 86400 for i in range(30)], "indicators": {"quote": [{k: [100 + i for i in range(30)] for k in ("open", "high", "low", "close", "volume")}]}}
 old_demo, old_y, B.DEMO, B._yahoo_chart = B.DEMO, B._yahoo_chart, False, yahoo
-us = B.market_us(); B.DEMO, B._yahoo_chart = old_demo, old_y
+us = B.market_us()
+# 지수 일봉에서 전 거래일이 비어 오면 분봉으로 채우고, 못 채우면 그날을 알림. 이틀 전과 견주지 않음
+def hole(fill):
+    at = lambda day, h=0: int(datetime(2026, 11, day, h, tzinfo=timezone.utc).timestamp())
+    def get(sym, rng, iv):
+        if iv == "5m":
+            if not fill: raise OSError("막힘")
+            return {"meta": {}, "timestamp": [at(11, 1), at(11, 2), at(11, 3), at(12, 1)], "indicators": {"quote": [{"open": [101, 103, None, 1], "high": [104, 109, None, 1], "low": [99, 102, None, 1], "close": [103, 107, None, 1], "volume": [5, 6, None, 1]}]}}
+        v = [100, 101, 102, 103, 104, 105, 106, None, 110]
+        return {"meta": {"regularMarketPrice": 110}, "timestamp": [at(d) for d in (2, 3, 4, 5, 6, 9, 10, 11, 12)], "indicators": {"quote": [{k: v for k in ("open", "high", "low", "close", "volume")}]}}
+    return get
+from datetime import datetime, timezone
+for fill in (True, False):
+    B._yahoo_chart = hole(fill); B.MARKET_CACHE.clear(); x = real_index("^KS11", "1y")
+    assert ([b["c"] for b in x["bars"][-3:]], x["gap"]) == (([106, 107, 110], []) if fill else ([105, 106, 110], ["20261111"])), x
+    assert not fill or x["bars"][-2] == {"t": "20261111", "o": 101, "h": 109, "l": 99, "c": 107, "v": 11}
+B.MARKET_CACHE.clear(); B.DEMO, B._yahoo_chart = old_demo, old_y
 assert len(us["items"]) == 35 and sum("error" in x for x in us["items"]) == 1 and us["items"][0]["chg"] == 0.78 and us["items"][0]["diff"] == 1 and us["items"][0]["fig"]["연속상승하락일"] == 29 and us["day"] and us["live"] is False
 # 비서실장(Claude): 의견 · 지시 · 회의 요청만 받고, 한 번만 처리하고, 결과를 노션에 적음
 def letter(kind, text="", who="", code="", name="", meeting=""):
