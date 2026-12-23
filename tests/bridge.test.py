@@ -614,7 +614,7 @@ def toss(req, timeout=0):
     return io.BytesIO(json.dumps({"result": out}).encode())
 real_open, B.urllib.request.urlopen = B.urllib.request.urlopen, toss
 try:
-    assert B.broker_links("깨짐") == {} and B.broker_links('[{"kind":"none","key":"a","secret":"b"},5,{"kind":"toss"}]') == {}
+    assert B.broker_links("깨짐") == [] and B.broker_links('[{"kind":"none","key":"a","secret":"b"},5,{"kind":"toss"}]') == []
     B.LINKS = B.broker_links(json.dumps([{"kind": "toss", "key": "KEYKEYKEY", "secret": "SECRETSECRET"}]))
     got = B.broker_list()
     assert got["items"] == [{"id": "toss-6789", "broker": "토스증권", "tail": "6789"}], got
@@ -631,6 +631,44 @@ try:
     state["deny"], B.LINKS = True, B.broker_links('[{"kind":"toss","key":"KEYKEYKEY","secret":"SECRETSECRET"}]')
     assert "허용 IP" in B.broker_list()["items"][0]["error"]
 finally:
-    B.urllib.request.urlopen, B.LINKS = real_open, {}
+    B.urllib.request.urlopen, B.LINKS = real_open, []
+# 고객 계좌: 나무증권은 앱키마다 토큰을 따로 쓰고 조회 요청만 나감. 대표의 앱키는 두 번 쓰지 않음
+nh_sent, blocked = [], set()
+class NhRes(io.BytesIO):
+    headers = {}
+def nh(req, timeout=0):
+    path, body, auth = req.full_url.split(":8443")[1], req.data.decode(), {k.lower(): v for k, v in req.header_items()}.get("authorization", "")
+    nh_sent.append((path, auth))
+    if path == "/oauth2/token":
+        key = urllib.parse.parse_qs(body)["appkey"][0]
+        if key in blocked: raise urllib.error.HTTPError(req.full_url, 401, "", {}, io.BytesIO(b"{}"))
+        return NhRes(json.dumps({"access_token": "TOK-" + key, "expires_in": 86400}).encode())
+    no = "20100001111" if "CUSTOMERONE" in auth else "20100002222"
+    if path != "/n2/acctinfo": assert json.loads(body)["Input_0"]["act_no"] == no
+    out = {"/n2/acctinfo": {"Output_0": [{"acct_no": no, "acct_type": "01"}, {"acct_no": "99900009999", "acct_type": "03"}]},
+           "/krstock/inquiry/v1/balance": {"Output_0": {"tot_eal_amt": "1100000", "nas_amt": "1500000", "tot_eal_pls": "100000", "orr_pbl_amt4": "400000"}, "Output_1": [{"iem_cd": "A111111", "iem_nm": "가상전자", "itg_bnc_qty": "10", "phs_pr": "100000", "now_pr": "110000", "eal_amt": "1100000", "eal_pls_amt": "100000", "pft_rt": "10"}]},
+           "/krstock/inquiry/v1/dailyOrderExecution": {"Output_0": [{"iem_cd": "A111111", "sby_dit_cd_nm": "매수", "orr_qty": "3", "ny_cns_qty": "2", "orr_pr": "99000", "tot_cns_qty": "1"}, {"iem_cd": "A111111", "orr_qty": "1", "ny_cns_qty": "0"}]}}[path]
+    return NhRes(json.dumps(out).encode())
+old_key, B.APPKEY, B.urllib.request.urlopen = B.APPKEY, "BOSSKEYBOSS", nh
+try:
+    rows = [{"kind": "nh", "key": k, "secret": "SECRETSECRET", "who": w} for k, w in (("CUSTOMERONE", "가상 고객"), ("CUSTOMERTWO", "가상 둘"), ("BOSSKEYBOSS", ""))]
+    B.LINKS = B.broker_links(json.dumps(rows))
+    got = B.broker_list()["items"]
+    assert got == [{"id": "nh-1111", "broker": "나무증권", "tail": "1111", "who": "가상 고객"}, {"id": "nh-2222", "broker": "나무증권", "tail": "2222", "who": "가상 둘"}], got
+    v = B.broker_view("nh-1111")
+    assert (v["balance"]["net"], v["balance"]["pnl"], v["balance"]["holdings"][0]["rate"]) == (1500000, 100000, 10) and [o["filled"] for o in v["orders"]] == [1], v
+    B.broker_view("nh-2222")
+    assert {p for p, _ in nh_sent} == {"/oauth2/token", *B.Namu.PATHS} and not any("BOSSKEY" in a for _, a in nh_sent)
+    try: B.LINKS[0]._post("/krstock/order/v1/buy", {}); assert 0
+    except B.BrokerError: pass
+    assert not any(w in json.dumps([got, v], ensure_ascii=False) for w in ("CUSTOMER", "SECRET", "2010000", "TOK-"))
+    blocked.add("CUSTOMERTWO"); B.LINKS = B.broker_links(json.dumps(rows))
+    got = B.broker_list()["items"]
+    assert got[0]["tail"] == "1111" and "앱키" in got[1]["error"] and B.broker_view("nh-1111")["balance"]["net"] == 1500000
+    if os.name != "nt":
+        try: B.broker_window(); assert 0
+        except RuntimeError as e: assert "윈도우 PC" in str(e)
+finally:
+    B.APPKEY, B.urllib.request.urlopen, B.LINKS = old_key, real_open, []
 assert "partisan.accounts" in B.SETTINGS_KEYS and "PARTISAN_BROKERS" not in os.environ
 print("BRIDGE PASS")

@@ -18,7 +18,8 @@ const occ3=[{p:[[446,412],[440,400],[560,455],[690,533],[812,603],[822,598],[834
  {p:[[629,284],[801,379],[812,386],[878,425],[880,522],[865,528],[755,458],[740,365],[620,292]],a:[640,420],b:[865,528]},{p:[[878,545],[985,462],[998,470],[998,563],[895,650],[880,642]],a:[895,650],b:[998,563]},
  {p:[[1037,420],[1058,404],[1136,448],[1427,610],[1462,580],[1476,588],[1415,640],[1418,760],[1335,695],[1133,583],[1133,500],[1060,520],[1037,520]],a:[1048,520],b:[1420,735]},
  {p:[[305,735],[600,825],[602,915],[322,845]],a:[322,848],b:[602,918],glass:1},{p:[[600,818],[745,868],[890,995],[735,970],[602,915]],a:[602,918],b:[890,1000]},{p:[[1475,585],[1668,395],[1650,490],[1480,630]],a:[1475,632],b:[1655,490],glass:1},{p:[[943,248],[983,262],[983,362],[945,345]],a:[945,350],b:[983,362]},vanity,bathwall];
-const TERRACE=[['round',440,893,1,{r:.27}],['round',1640,565,1,{r:.4}]],TUB=[[902,988],[1024,876],[1111,929],[980,1041]];
+const MOVED={2:[[['round',440,893,1,{r:.27}],['round',434,889,0,{r:.27}]]],3:[[['round',440,893,1,{r:.27}],['round',434,889,0,{r:.27}]],[['bench',572,696,1,{w:4.2,n:3}],['bench',552,684,1,{w:4.2,n:3}]]]};
+const TERRACE=[['round',434,889,0,{r:.27}],['round',1640,565,1,{r:.4}]],TUB=[[902,988],[1024,876],[1111,929],[980,1041]];
 // 2층과 3층은 같은 자리에 변기·욕조가 있음
 const wet=[{kind:'toilet',x:948,y:874,d:1,door:[898,912],h:.42},{kind:'tub',x:1036,y:926,d:1,door:[905,966]}],SUN3=[{a:[322,848],b:[602,918],n:3,side:'s'},{a:[1475,632],b:[1655,490],n:3,side:'e'}];
 const NO3={1:[719,435],2:[960,622],3:[1178,681],4:[985,414],5:[812,330],6:[932,222],7:[1160,262],8:[1072,320],9:[1290,560],10:[1650,520],11:[560,690],12:[452,893],13:[868,900],14:[985,972],15:[1170,1034],16:[720,920]};
@@ -52,7 +53,7 @@ const FLOORS=[
   area:[...HALL,BIG,...BATH,[[800,272],[940,345],[945,362],[920,397],[915,322],[860,360],[800,395],[715,335]],[[1030,392],[1118,442],[1200,398],[1240,395],[1285,392],[1338,415],[1465,480],[1470,512],[1500,535],[1472,578],[1427,625],[1060,440]],RIGHT,RIGHT2,FRONT,FRONT2,[[850,290],[835,272],[945,188],[1036,216],[985,248],[985,345],[945,345]]],
   block:[SLAB],
   occ:[...occ3,{...stall,glass:1},{p:[[801,379],[908,304],[921,310],[921,404],[865,440],[812,385]],a:[865,440],b:[921,404]},{p:[[828,180],[945,245],[945,345],[828,278]],a:[828,280],b:[945,346],glass:1}],
-  items:[['bench',572,696,1,{w:4.2,n:3}],['desk',800,340,1,{w:1.1,k:'pink',fix:'risk',chair:'pink'}],['desk',1296,484,1,{w:1.5,c:'oak',k:'green',fix:'lead',chair:'black'}],['round',936,226,1,{r:.3}],...TERRACE,['shower',872,922,3],['floorlamp',1150,470,0,{c:'cream'}]],
+  items:[['bench',552,684,1,{w:4.2,n:3}],['desk',800,340,1,{w:1.1,k:'pink',fix:'risk',chair:'pink'}],['desk',1296,484,1,{w:1.5,c:'oak',k:'green',fix:'lead',chair:'black'}],['round',936,226,1,{r:.3}],...TERRACE,['shower',872,922,3],['floorlamp',1150,470,0,{c:'cream'}]],
   spots:[[1410,414],[1476,446]].map(([x,y])=>({x,y,d:1,h:.42,use:'rest'})),
   places:[...wet,{kind:'nap',x:1345,y:384,d:1,h:.42},{kind:'garden',x:856,y:290,d:3},{kind:'view',x:1610,y:596,d:0},{kind:'view',x:522,y:908,d:1}],water:[{p:TUB,sit:1}],sun:SUN3,slide:SLIDE},
  {id:4,name:'옥상',pic:'floor_4.webp',ax:TOP,doors:[[966,778],[760,424]],
@@ -67,11 +68,13 @@ const behind=(o,x,y)=>{const [a,b]=[o.a,o.b],t=(x-a[0])/(b[0]-a[0]||1);return y<
 const r2=x=>Math.round(x*100)/100,local=(u,v,d,x,y)=>{const [a,b]=DIR[d];return [r2(u+a*x-b*y),r2(v+b*x+a*y)];};
 for(const f of FLOORS){f.at=(u,v,z=0)=>F().P(f.ax,u,v,z);f.uv=(x,y)=>toUV(f.ax,x,y);f.zones=Object.entries(f.no).map(([n,[name,...p]])=>{const q=typeof p[0]==='number'?[[p[0],p[1]],...p.slice(2)]:[NO3[n]];return {no:`${f.id}-${n}`,name,x:q[0][0],y:q[0][1],pts:q};});
  // 처음 배치: 책상 하나에 의자·컴퓨터·스탠드까지 낱개로 풀어 둠
- f.first=f.items.flatMap(([n,x,y,d,o={}])=>{const [u,v]=f.uv(x,y).map(r2),out=[],put=(name,x,y,q,more={})=>out.push([name,...local(u,v,d,x,y),q,more]);
+ const spread=items=>items.flatMap(([n,x,y,d,o={}])=>{const [u,v]=f.uv(x,y).map(r2),out=[],put=(name,x,y,q,more={})=>out.push([name,...local(u,v,d,x,y),q,more]);
   if(n==='desk'){put('desk',0,0,d,{w:o.w,c:o.c||'white'});put('office',-.62,0,d,{c:o.chair,fix:o.fix});put('imac',.06,0,d,{c:o.k});put('lamp',.06,o.w/2-.12,d,{c:'cream'});return out;}
   if(n==='bench'){put('bench',0,0,d,{w:o.w,c:'white'});for(let i=0;i<o.n;i++)for(const s of [-1,1]){const y=(i-(o.n-1)/2)*o.w/o.n,q=s<0?d:(d+2)%4;put('cane',s*.8,y,q,{c:'black'});put('imac',s*.1,y,q,{c:['blue','green','pink','yellow'][(i*2+(s>0))%4]});put('lamp',s*.2,y+(y>.01||(Math.abs(y)<.01&&s>0)?.46:-.46),q,{c:'cream'});}return out;}
   if(n==='round'){put('round',0,0,0,{w:o.r*2,c:'white'});for(const s of [-1,1])put('wood',s*(o.r+.32),0,s<0?d:(d+2)%4,{c:'oak'});return out;}
-  const {up,...q}=o;return [[n,u,v,d,q]];});}
+  const {up,...q}=o;return [[n,u,v,d,q]];});f.first=spread(f.items);f.moved=(MOVED[f.id]||[]).map(([a,b])=>[spread([a]),spread([b])]);}
+// 기본 배치를 옮긴 가구. 저장해 둔 배치에서도 손대지 않은 것이면 새 자리로 옮김
+function moved(f,list){for(const [was,now] of f.moved){const at=was.map(w=>list.findIndex(i=>i[0]===w[0]&&Math.abs(i[1]-w[1])<.02&&Math.abs(i[2]-w[2])<.02&&i[3]===w[3]));if(at.includes(-1))continue;at.forEach((n,k)=>{list[n][1]=r2(now[k][1]);list[n][2]=r2(now[k][2]);list[n][3]=now[k][3];});}return list;}
 const floorOf=id=>FLOORS[id-1],SEATS=[],PLACES=[];
 // 구역: 가장 가까운 번호. 밖에서 보이는 창과 이어지는 이름은 예전 구역 이름을 그대로 씀
 const zoneAt=(f,x,y)=>f.zones.map(z=>[Math.min(...z.pts.map(([a,b])=>Math.hypot(a-x,(b-y)*1.3))),z]).sort((a,b)=>a[0]-b[0])[0][1];
@@ -82,7 +85,7 @@ let saved={};
 function parse(t){try{const d=JSON.parse(t||'null');if(d?.v!==1)return {};const floors={};for(const f of FLOORS)if(Array.isArray(d.floors?.[f.id]))floors[f.id]=clean(d.floors[f.id]);const fix={};for(const [k,v] of Object.entries(d.fix||{}))if(/^\d-s\d{1,2}$/.test(k)&&typeof v==='string'&&v.length<25)fix[k]=v;return {floors,fix};}catch(_){return {};}}
 const tableUnder=(f,u,v)=>{const C=F().CATALOG,i=f.items.findIndex(t=>C[t[0]].top&&!C[t[0]].on&&(([a,b,c,d])=>u>a-.02&&u<b+.02&&v>c-.02&&v<d+.02)(F().foot(t)));if(i>=0)return {i,z:C[f.items[i][0]].top,work:C[f.items[i][0]].work,foot:F().foot(f.items[i])};const t=(f.tops||[]).find(t=>inside(t.p,...f.at(u,v,t.z)));return t?{top:t,z:t.z,work:t.work,foot:null}:null;};
 /* 배치를 바꾸면 자리·길을 새로 만듦. 의자 앞에 책상과 컴퓨터가 있으면 일하는 자리, 나머지는 쉬는 자리 */
-function layout(data=saved){saved=data||{};SEATS.length=PLACES.length=0;const C=F().CATALOG;for(const f of FLOORS){f.items=saved.floors?.[f.id]||clean(f.first);f.grid=null;f.seats=[];f.places=[];
+function layout(data=saved){saved=data||{};SEATS.length=PLACES.length=0;const C=F().CATALOG;for(const f of FLOORS){f.items=saved.floors?.[f.id]?moved(f,saved.floors[f.id]):clean(f.first);f.grid=null;f.seats=[];f.places=[];
   const seat=s=>{const [x,y]=f.at(s.u,s.v),z=zoneAt(f,x,y);f.seats.push({h:.44,...s,floor:f.id,no:z.no,zone:room(f,z.no)});};
   f.items.forEach((it,i)=>{const [n,u,v,d,o]=it,S=C[n];if(!S.seat||n==='toilet')return;const wide=F().SIZE(it)[1],many=S.soft&&wide>.6?Math.max(1,Math.round(wide*2/.8)):1;for(let k=0;k<many;k++){const y=(k-(many-1)/2)*wide*1.7/many,[U,V]=local(u,v,d,0,y),t=[.5,.62,.4].map(r=>tableUnder(f,...local(U,V,d,r,0))).find(Boolean),pc=t?f.items.findIndex(([m,a,b,q])=>C[m].pc&&q===d&&(([e,h])=>e>.15&&e<1.15&&Math.abs(h)<.4)((([X,Y])=>[(a-U)*X+(b-V)*Y,-(a-U)*Y+(b-V)*X])(DIR[d]))):-1;
    seat({u:U,v:V,d,h:S.seat,item:i,id:`${f.id}-i${i}${many>1?'.'+k:''}`,fix:k?undefined:o.fix,use:pc>=0||t?.work?'work':'rest',pc:pc>=0?pc:undefined,table:t?.i??(t?-1-f.tops.indexOf(t.top):undefined),desk:t?.z});}});
@@ -100,34 +103,41 @@ const dump=()=>JSON.stringify({v:1,floors:Object.fromEntries(FLOORS.map(f=>[f.id
 function assign(id,who){const fix={...(saved.fix||{})},floors=Object.fromEntries(FLOORS.map(f=>[f.id,f.items.map(i=>[i[0],i[1],i[2],i[3],{...i[4]}])]));for(const s of SEATS){if(s.id!==id&&(!who||s.fix!==who))continue;const w=s.id===id?who:'';if(s.spot)fix[s.id]=w;else if(w)floors[s.floor][s.item][4].fix=w;else delete floors[s.floor][s.item][4].fix;}layout({floors,fix});return dump();}
 // ── 길: 막힌 칸을 피해 가장 짧은 길을 찾고 곡선으로 다듬음
 const G=.17;
-function grid(f){if(f.grid)return f.grid;const C=F().CATALOG,P=f.area.flat().map(([x,y])=>f.uv(x,y)),u0=Math.min(...P.map(p=>p[0]))-G,v0=Math.min(...P.map(p=>p[1]))-G,n=Math.ceil((Math.max(...P.map(p=>p[0]))-u0)/G)+2,m=Math.ceil((Math.max(...P.map(p=>p[1]))-v0)/G)+2,ok=new Uint8Array(n*m),feet=f.items.filter(i=>{const s=C[i[0]];return !s.on&&!s.flat&&!s.wall;}).map(i=>{const e=C[i[0]].seat?.02:.1;return F().foot(i).map((x,k)=>x+(k%2?e:-e));});
+function grid(f){if(f.grid)return f.grid;const C=F().CATALOG,P=f.area.flat().map(([x,y])=>f.uv(x,y)),u0=Math.min(...P.map(p=>p[0]))-G,v0=Math.min(...P.map(p=>p[1]))-G,n=Math.ceil((Math.max(...P.map(p=>p[0]))-u0)/G)+2,m=Math.ceil((Math.max(...P.map(p=>p[1]))-v0)/G)+2,ok=new Uint8Array(n*m),feet=f.items.filter(i=>{const s=C[i[0]];return !s.on&&!s.flat&&!s.wall;}).map(i=>{const e=.1;return F().foot(i).map((x,k)=>x+(k%2?e:-e));});
  for(let i=0;i<n;i++)for(let j=0;j<m;j++){const u=u0+(i+.5)*G,v=v0+(j+.5)*G,[x,y]=f.at(u,v);if(f.area.some(p=>inside(p,x,y))&&!f.block.some(p=>inside(p,x,y))&&!feet.some(([a,b,c,d])=>u>a&&u<b&&v>c&&v<d))ok[i*m+j]=1;}
- return f.grid={u0,v0,n,m,ok};}
+ // 가구와 벽에 바짝 붙은 칸은 값을 더 매겨, 넓은 데로 돌아가게 함
+ const pen=new Float32Array(n*m);for(let i=0;i<n;i++)for(let j=0;j<m;j++)if(ok[i*m+j]){let k=0;for(let x=-2;x<3;x++)for(let y=-2;y<3;y++)if(!ok[(i+x)*m+j+y]||i+x<0||j+y<0||i+x>=n||j+y>=m)k=Math.max(k,Math.max(Math.abs(x),Math.abs(y))<2?2.2:.7);pen[i*m+j]=k;}
+ return f.grid={u0,v0,n,m,ok,pen};}
+// 두 점을 곧게 이은 길이 막힌 칸을 지나지 않는지. 지나지 않으면 값, 막히면 Infinity
+function line(g,p,q){const L=Math.hypot(p[0]-q[0],p[1]-q[1]),k=Math.ceil(L/.05);let c=0;for(let t=0;t<=k;t++){const [i,j]=cell(g,lerp(p[0],q[0],t/k||0),lerp(p[1],q[1],t/k||0));if(!free(g,i,j))return Infinity;c+=1+g.pen[i*g.m+j];}return c/(k+1)*L/G;}
+// 앉는 자리와 문 사이에 다른 가구가 끼어 있는지. 제 의자는 빼고 봄
+function between(f,s,u,v){const C=F().CATALOG,k=Math.ceil(Math.hypot(u-s.u,v-s.v)/.05);for(let i=0;i<f.items.length;i++){const S=C[f.items[i][0]];if(i===s.item||S.on||S.flat||S.wall)continue;const [a,b,c,d]=F().foot(f.items[i]);for(let t=1;t<=k;t++){const x=lerp(s.u,u,t/k),y=lerp(s.v,v,t/k);if(x>a&&x<b&&y>c&&y<d&&!(s.u>a&&s.u<b&&s.v>c&&s.v<d))return true;}}return false;}
 const cell=(g,u,v)=>[Math.floor((u-g.u0)/G),Math.floor((v-g.v0)/G)],free=(g,i,j)=>i>=0&&j>=0&&i<g.n&&j<g.m&&g.ok[i*g.m+j]===1,mid=(g,i,j)=>[g.u0+(i+.5)*G,g.v0+(j+.5)*G];
 function near(g,u,v,max=14){const [a,b]=cell(g,u,v);if(free(g,a,b))return [a,b];for(let r=1;r<max;r++){let best=null,bd=1e9;for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)if(Math.max(Math.abs(i),Math.abs(j))===r&&free(g,a+i,b+j)){const d=i*i+j*j;if(d<bd){bd=d;best=[a+i,b+j];}}if(best)return best;}return null;}
 // 이어진 바닥에 번호를 매겨 갈 수 있는지 미리 앎
 function island(g){if(g.isle)return g.isle;const s=g.isle=new Int16Array(g.n*g.m);let k=0;for(let p=0;p<s.length;p++){if(!g.ok[p]||s[p])continue;k++;const L=[p];s[p]=k;while(L.length){const q=L.pop(),i=q/g.m|0,j=q%g.m;for(const [x,y] of DIR)if(free(g,i+x,j+y)){const r=(i+x)*g.m+j+y;if(!s[r]){s[r]=k;L.push(r);}}}}return s;}
 const hub=f=>f.well?f.uv(...f.well):f.doors?null:f.uv(...f.up[0]);
 // 의자에 앉으러 들어가는 곳: 옆이나 뒤의 빈 바닥 가운데 계단에서 갈 수 있는 곳
-function doorOf(f,g,s){if(s.stand)return undefined;const I=island(g),home=hub(f),main=home?(c=>c&&I[c[0]*g.m+c[1]])(near(g,...home)):0,ok=c=>c&&(!main||I[c[0]*g.m+c[1]]===main);let best=null;for(const [x,y,w] of [[0,.5,0],[0,-.5,0],[-.3,.5,.1],[-.3,-.5,.1],[-.6,0,.25],[.3,.5,.1],[.3,-.5,.1],[-.6,.5,.3],[-.6,-.5,.3],[0,.75,.3],[0,-.75,.3],[-.85,0,.4]]){const c=cell(g,...local(s.u,s.v,s.d,x,y));if(!free(g,...c)||!ok(c))continue;const [u,v]=mid(g,...c),k=Math.hypot(u-s.u,v-s.v)+w;if(!best||k<best[0])best=[k,u,v];}
- if(best)return [best[1],best[2]];for(let r=1;r<7;r++)for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){const [a,b]=cell(g,s.u,s.v),c=[a+i,b+j];if(Math.max(Math.abs(i),Math.abs(j))===r&&free(g,...c)&&ok(c))return mid(g,...c);}s.off=1;return undefined;}
+function doorOf(f,g,s){if(s.stand)return undefined;const I=island(g),home=hub(f),main=home?(c=>c&&I[c[0]*g.m+c[1]])(near(g,...home)):0,ok=c=>c&&(!main||I[c[0]*g.m+c[1]]===main);let best=null;for(const [x,y,w] of [[0,.5,0],[0,-.5,0],[-.3,.5,.1],[-.3,-.5,.1],[-.6,0,.25],[.3,.5,.1],[.3,-.5,.1],[-.6,.5,.3],[-.6,-.5,.3],[0,.75,.3],[0,-.75,.3],[-.85,0,.4]]){const c=cell(g,...local(s.u,s.v,s.d,x,y));if(!free(g,...c)||!ok(c))continue;const [u,v]=mid(g,...c),k=Math.hypot(u-s.u,v-s.v)+w+(between(f,s,u,v)?3:0);if(!best||k<best[0])best=[k,u,v];}
+ if(best&&best[0]<3)return [best[1],best[2]];for(let r=1;r<7;r++)for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){const [a,b]=cell(g,s.u,s.v),c=[a+i,b+j];if(Math.max(Math.abs(i),Math.abs(j))===r&&free(g,...c)&&ok(c)&&!between(f,s,...mid(g,...c)))return mid(g,...c);}if(best)return [best[1],best[2]];s.off=1;return undefined;}
 function route(f,a,z){const g=grid(f),s=near(g,...a),e=near(g,...z);if(!s||!e)return null;const {m}=g,I=island(g),S=s[0]*m+s[1],E=e[0]*m+e[1];if(I[S]!==I[E])return null;const cost=new Float32Array(g.n*m).fill(1e9),from=new Int32Array(g.n*m).fill(-1),heap=[],h=p=>Math.hypot((p/m|0)-e[0],p%m-e[1]);
  const push=(p,k)=>{let i=heap.push([k,p])-1;while(i){const q=(i-1)>>1;if(heap[q][0]<=heap[i][0])break;[heap[q],heap[i]]=[heap[i],heap[q]];i=q;}},pop=()=>{const r=heap[0],l=heap.pop();if(heap.length){heap[0]=l;for(let i=0;;){let c=2*i+1;if(c>=heap.length)break;if(c+1<heap.length&&heap[c+1][0]<heap[c][0])c++;if(heap[i][0]<=heap[c][0])break;[heap[c],heap[i]]=[heap[i],heap[c]];i=c;}}return r[1];};
- cost[S]=0;push(S,h(S));while(heap.length){const p=pop();if(p===E)break;const i=p/m|0,j=p%m;for(let x=-1;x<2;x++)for(let y=-1;y<2;y++)if((x||y)&&free(g,i+x,j+y)&&(!x||!y||free(g,i+x,j)&&free(g,i,j+y))){const q=(i+x)*m+j+y,d=cost[p]+Math.hypot(x,y);if(d<cost[q]-1e-4){cost[q]=d;from[q]=p;push(q,d+h(q));}}}
- if(cost[E]>1e8)return null;const pts=[];for(let p=E;p>=0;p=from[p])pts.unshift(mid(g,p/m|0,p%m));
- const see=(p,q)=>{const k=Math.ceil(Math.hypot(p[0]-q[0],p[1]-q[1])/.07);for(let t=0;t<=k;t++)if(!free(g,...cell(g,lerp(p[0],q[0],t/k||0),lerp(p[1],q[1],t/k||0))))return false;return true;};
- const out=[pts[0]];for(let i=0;i<pts.length-1;){let j=pts.length-1;while(j>i+1&&!see(pts[i],pts[j]))j--;out.push(pts[j]);i=j;}
+ cost[S]=0;push(S,h(S));while(heap.length){const p=pop();if(p===E)break;const i=p/m|0,j=p%m;for(let x=-1;x<2;x++)for(let y=-1;y<2;y++)if((x||y)&&free(g,i+x,j+y)&&(!x||!y||free(g,i+x,j)&&free(g,i,j+y))){const q=(i+x)*m+j+y,d=cost[p]+Math.hypot(x,y)*(1+g.pen[q]);if(d<cost[q]-1e-4){cost[q]=d;from[q]=p;push(q,d+h(q));}}}
+ if(cost[E]>1e8)return null;const pts=[],sum=[];for(let p=E;p>=0;p=from[p]){pts.unshift(mid(g,p/m|0,p%m));sum.unshift(cost[p]);}
+ const see=(p,q)=>line(g,p,q)<1e9;
+ const out=[pts[0]];for(let i=0;i<pts.length-1;){let j=pts.length-1;while(j>i+1&&line(g,pts[i],pts[j])>sum[j]-sum[i]+.8)j--;out.push(pts[j]);i=j;}
  // 칸 가운데로 되돌아갔다 가지 않도록 바로 갈 수 있으면 첫 점과 끝 점은 뺌
  if(out.length>2&&see(a,out[1]))out.shift();if(out.length>2&&see(z,out.at(-2)))out.pop();return out;}
-function track(way,soft=0){way=way.filter((p,i)=>!i||Math.hypot(p[0]-way[i-1][0],p[1]-way[i-1][1])>.03);
+function track(way,soft=0,g=null){way=way.filter((p,i)=>!i||Math.hypot(p[0]-way[i-1][0],p[1]-way[i-1][1])>.03);
  // 칸 가운데로 잠깐 되돌아가는 첫 걸음과 끝 걸음은 뺌
  for(const e of [1,-1]){const w=e>0?way:[...way].reverse();if(w.length>2){const [a,b,c]=w,l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.3&&(b[0]-a[0])*(c[0]-b[0])+(b[1]-a[1])*(c[1]-b[1])<0)way.splice(e>0?1:way.length-2,1);}}
- if(way.length<2)way=[way[0],[way[0][0]+.001,way[0][1]]];for(let r=0;r<soft;r++)way=way.flatMap((p,i)=>i===0||i===way.length-1?[p]:[[lerp(p[0],way[i-1][0],.2),lerp(p[1],way[i-1][1],.2)],[lerp(p[0],way[i+1][0],.2),lerp(p[1],way[i+1][1],.2)]]);
+ if(way.length<2)way=[way[0],[way[0][0]+.001,way[0][1]]];// 모서리는 조금만 둥글리고, 둥글린 자리가 가구나 벽에 걸리면 덜 둥글림
+ for(let r=0;r<soft;r++)way=way.flatMap((p,i)=>{if(!i||i===way.length-1)return [p];const a=way[i-1],b=way[i+1],la=Math.hypot(a[0]-p[0],a[1]-p[1]),lb=Math.hypot(b[0]-p[0],b[1]-p[1]);for(let d=.34/(r+1);d>.03;d/=2){const x=Math.min(.4,d/la),y=Math.min(.4,d/lb),q=[lerp(p[0],a[0],x),lerp(p[1],a[1],x)],w=[lerp(p[0],b[0],y),lerp(p[1],b[1],y)];if(!g||line(g,q,w)<1e9)return [q,w];}return [p];});
  const len=[0];for(let i=1;i<way.length;i++)len.push(len[i-1]+Math.hypot(way[i][0]-way[i-1][0],way[i][1]-way[i-1][1]));return {way,len,all:len.at(-1),i:0};}
 const along=(r,s)=>{while(r.i<r.len.length-2&&r.len[r.i+1]<s)r.i++;const i=r.i,t=Math.max(0,Math.min(1,(s-r.len[i])/Math.max(1e-6,r.len[i+1]-r.len[i])));return [lerp(r.way[i][0],r.way[i+1][0],t),lerp(r.way[i][1],r.way[i+1][1],t)];};
 // 층을 넘는 길: 계단까지 걷고, 오르거나 내려가고, 다음 층에서 다시 걸음. 자리의 문(door)을 거쳐 나가고 들어감. 못 가면 null
 function journey(a,z){if(z.off)return null;const legs=[];let n=a.floor,at=[a.u,a.v],pre=a.door&&Math.hypot(a.door[0]-a.u,a.door[1]-a.v)>.05?[at]:[];if(a.door)at=a.door;if(a.kind==='pool'&&z.kind==='pool')return [{floor:n,r:track([[a.u,a.v],[z.u,z.v]]),slow:1}];
- const walk=(to,o={},end=[])=>{const p=route(floorOf(n),at,to);if(!p)return false;legs.push({floor:n,r:track([...pre,at,...p,to,...end],2),...o});pre=[];at=to;return true;},door=t=>{const f=floorOf(4);return f.doors.map(p=>f.uv(...p)).sort((p,q)=>Math.hypot(p[0]-t[0],p[1]-t[1])-Math.hypot(q[0]-t[0],q[1]-t[1]))[0];},gate=z.door||[z.u,z.v];let into=false;
+ const walk=(to,o={},end=[])=>{const p=route(floorOf(n),at,to);if(!p)return false;legs.push({floor:n,r:track([...pre,at,...p,to,...end],2,grid(floorOf(n))),...o});pre=[];at=to;return true;},door=t=>{const f=floorOf(4);return f.doors.map(p=>f.uv(...p)).sort((p,q)=>Math.hypot(p[0]-t[0],p[1]-t[1])-Math.hypot(q[0]-t[0],q[1]-t[1]))[0];},gate=z.door||[z.u,z.v];let into=false;
  while(n!==z.floor){const f=floorOf(n),climb=k=>track(floorOf(k).up.map(p=>floorOf(k).uv(...p)));
   if(n<z.floor){const s=climb(n);if(!walk(s.way[0],{into}))return null;legs.push({floor:n,r:s,stair:1,out:true});n++;at=n===4?door(gate):floorOf(n).uv(...floorOf(n).well);into=true;}
   else{if(!walk(n===4?door(at):f.uv(...f.well),{into,out:true}))return null;n--;const s=climb(n);legs.push({floor:n,r:track([...s.way].reverse()),stair:-1,into:true});at=s.way[0];into=false;}}

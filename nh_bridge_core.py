@@ -2066,6 +2066,7 @@ import queue
 import socket
 import ssl
 import struct
+import subprocess
 
 NH_WS_HOST = os.environ.get("NH_WS_HOST", "api.nhplug.com")
 NH_WS_PORT = int(os.environ.get("NH_WS_PORT", "7070"))
@@ -2959,10 +2960,14 @@ def trade_balance():
                 "loanAmt": 500_000, "margin": 210.5, "unpaid": 0, "creditProduct": "데모 신용", "holdings": [
                     {"code": "028050", "name": "데모 보유", "type": "현금", "qty": 30, "avg": 25000, "price": 26000, "eval": 780000, "pnl": 30000, "rate": 4.0, "credit": False, "loanDate": "", "due": "", "loan": 0},
                     {"code": "028050", "name": "데모 보유", "type": "유통융자", "qty": 9, "avg": 27000, "price": 26000, "eval": 234000, "pnl": -9000, "rate": -3.7, "credit": True, "loanDate": "20261201", "due": "20270531", "loan": 160000}]}
-    inp = {"act_no": ACCT_NO, "bnc_bse_cd": "1", "ltg_aot_dit_cd": "1", "aet_bse": "1", "qut_dit_cd": "KRX", "aly_qut_cd": "1"}
+    return _balance_of(nh_trade_post, ACCT_NO)
+
+
+def _balance_of(post, acct):
+    inp = {"act_no": acct, "bnc_bse_cd": "1", "ltg_aot_dit_cd": "1", "aet_bse": "1", "qut_dit_cd": "KRX", "aly_qut_cd": "1"}
     head, rows, cts = None, [], ""
     for _ in range(5):
-        data, cts = nh_trade_post("/krstock/inquiry/v1/balance", {"Input_0": inp}, cts)
+        data, cts = post("/krstock/inquiry/v1/balance", {"Input_0": inp}, cts)
         head = head or _block(data)
         rows += data.get("Output_1") or []
         if not cts:
@@ -2997,11 +3002,11 @@ def trade_orders():
     return {"items": items, "note": notes[0] if notes else ""}
 
 
-def _orders_of(day, kind, notes=None):
-    inp = {"orr_dt": day, "act_no": ACCT_NO, "orr_mkt_cd": "00", "ost_cns_dit": kind}
+def _orders_of(day, kind, notes=None, post=None, acct=None):
+    inp = {"orr_dt": day, "act_no": acct or ACCT_NO, "orr_mkt_cd": "00", "ost_cns_dit": kind}
     rows, cts = [], ""
     for _ in range(5):
-        data, cts = nh_trade_post("/krstock/inquiry/v1/dailyOrderExecution", {"Input_0": inp}, cts)
+        data, cts = (post or nh_trade_post)("/krstock/inquiry/v1/dailyOrderExecution", {"Input_0": inp}, cts)
         b = data.get("Output_0") or []
         rows += [b] if isinstance(b, dict) else b
         if not cts:
@@ -3020,8 +3025,9 @@ def _orders_of(day, kind, notes=None):
 #  키는 실행기(--link-broker)에서만 넣고 PARTISAN_BROKERS 환경변수로 받는다. 화면에는 증권사 이름과 계좌 끝 4자리만 나감
 #  증권사를 더할 때: 아래 Toss 처럼 accounts()·balance()·orders()를 가진 클래스를 만들어 BROKERS 에 넣으면 연결 창과 화면에 함께 나옴
 class Toss:
-    """토스증권 오픈 API (openapi.tossinvest.com). 본인 계좌만. 이 클래스에는 주문·정정·취소 요청이 없음"""
+    """토스증권 오픈 API (openapi.tossinvest.com). 이 클래스에는 주문·정정·취소 요청이 없음"""
     name = "토스증권"
+    where = "토스증권 PC 화면 로그인 > 설정 > Open API. 같은 화면의 허용 IP 관리에 이 PC의 인터넷 주소도 등록"
     ask = (("client_id", "key"), ("client_secret", "secret"))
     base = "https://openapi.tossinvest.com"
     help = {"ip-not-allowed": "토스증권 PC 화면의 설정 > Open API > 허용 IP 관리에 이 PC의 인터넷 주소를 등록하세요", "access_denied": "토스증권 PC 화면의 설정 > Open API > 허용 IP 관리에 이 PC의 인터넷 주소를 등록하세요",
@@ -3092,45 +3098,131 @@ class Toss:
                  "filled": _num((r.get("execution") or {}).get("filledQuantity")), "at": str(r.get("orderedAt") or "")[:16].replace("T", " ")} for r in (self._get("orders", no, status="OPEN") or {}).get("orders") or []]
 
 
+class Namu:
+    """나무증권 고객 계좌 조회. 대표 계좌(NH_APPKEY)와 키·토큰을 따로 씀. 이 클래스에는 주문·정정·취소 요청이 없음"""
+    name = "나무증권"
+    ask = (("앱키", "key"), ("앱시크릿", "secret"))
+    where = "계좌 주인이 나무증권 오픈 API(www.nhplug.com)에서 신청한 앱키와 앱시크릿"
+    PATHS = ("/n2/acctinfo", "/krstock/inquiry/v1/balance", "/krstock/inquiry/v1/dailyOrderExecution")
+
+    def __init__(self, key, secret):
+        self._key, self._secret, self._lock = key, secret, threading.Lock()
+        self._tok, self._until, self._last, self._accts, self._seen = "", 0.0, 0.0, [], 0.0
+
+    def _open(self, path, data, headers):
+        wait = 0.25 - (time.time() - self._last)
+        if wait > 0:
+            time.sleep(wait)
+        self._last = time.time()
+        try:
+            with urllib.request.urlopen(urllib.request.Request(NH_REST + path, data=data, headers=headers, method="POST"), timeout=15) as res:
+                return json.loads(res.read()), res.headers.get("cts", "") if res.headers.get("cts_flag", "N") == "Y" else ""
+        except urllib.error.HTTPError as err:
+            body = err.read()[:300].decode("utf-8", "replace")
+            if "IGW4004" in body:
+                raise BrokerError("나무증권 접근토큰이 만료됐습니다", 401)
+            raise BrokerError("나무증권이 앱키를 받아 주지 않습니다. 윈도우_증권사_연결.bat 으로 다시 넣으세요" if path == "/oauth2/token" and err.code < 500 else f"나무증권 응답 {err.code}", err.code)
+        except (OSError, ValueError):
+            raise BrokerError("나무증권에 연결하지 못했습니다", 0)
+
+    def _post(self, path, payload, cts=""):
+        if path not in self.PATHS:
+            raise BrokerError("조회만 할 수 있는 계좌입니다", 0)
+        with self._lock:
+            for last in (False, True):
+                if time.time() > self._until:
+                    form = urllib.parse.urlencode({"appkey": self._key, "appsecretkey": self._secret, "grant_type": "client_credentials", "scope": "oob"}).encode()
+                    d, _ = self._open("/oauth2/token", form, {"content-type": "application/x-www-form-urlencoded"})
+                    if not d.get("access_token"):
+                        raise BrokerError("나무증권 접근토큰을 받지 못했습니다", 0)
+                    self._tok, self._until = d["access_token"], time.time() + max(60, float(d.get("expires_in") or 0) - 3600)
+                try:
+                    return self._open(path, json.dumps(payload).encode(), {"content-type": "application/json;charset=utf-8", "Authorization": "Bearer " + self._tok, "cts_flag": "Y" if cts else "N", **({"cts": cts} if cts else {})})
+                except BrokerError as err:
+                    if err.code != 401 or last:
+                        raise
+                    self._until = 0.0
+
+    def accounts(self):
+        if not self._accts or time.time() - self._seen > 3600:
+            rows = self._post("/n2/acctinfo", {"Input_0": {}})[0].get("Output_0") or []
+            nos = [re.sub(r"\D", "", str(r.get("acct_no") or "")) for r in ([rows] if isinstance(rows, dict) else rows) if str(r.get("acct_type")) in ("01", "02")]
+            self._accts, self._seen = [{"no": n, "tail": n[-4:]} for n in nos if len(n) >= 4], time.time()
+        return self._accts
+
+    def balance(self, no):
+        b = _balance_of(self._post, no)
+        return {**{k: b[k] for k in ("total", "net", "pnl", "rate", "orderable", "loanAmt")}, "totalUsd": 0, "pnlUsd": 0, "orderableUsd": 0, "holdings": [{**{k: h[k] for k in ("code", "name", "qty", "avg", "price", "eval", "pnl", "rate")}, "currency": "KRW"} for h in b["holdings"]]}
+
+    def orders(self, no):
+        return [{"code": o["code"], "side": o["side"], "currency": "KRW", "price": o["price"], "qty": o["qty"], "filled": o["filled"], "at": ""} for o in _orders_of(datetime.now(KST).strftime("%Y%m%d"), "0", None, self._post, no) if o["open"] > 0]
+
+
 class BrokerError(RuntimeError):
     def __init__(self, text, code):
         super().__init__(text)
         self.code = code
 
 
-BROKERS = {"toss": Toss}
+BROKERS = {"toss": Toss, "nh": Namu}
 
 
-def broker_links(raw):
-    """저장된 연결 목록(JSON)을 증권사 객체로. 모르는 증권사와 깨진 값은 건너뜀"""
+def broker_rows(raw):
+    """저장된 연결 목록(JSON). 한 줄이 키 한 벌이고 who 는 계좌 주인 이름(대표 본인은 빈칸). 모르는 증권사와 깨진 값, 대표의 나무증권 키는 건너뜀"""
     try:
         rows = json.loads(raw or "[]")
     except ValueError:
-        return {}
-    return {r["kind"]: BROKERS[r["kind"]](r["key"], r["secret"]) for r in rows if isinstance(r, dict) and r.get("kind") in BROKERS and r.get("key") and r.get("secret")}
+        return []
+    ok = [r for r in rows if isinstance(r, dict) and r.get("kind") in BROKERS and r.get("key") and r.get("secret")] if isinstance(rows, list) else []
+    return [{"kind": r["kind"], "key": r["key"], "secret": r["secret"], "who": str(r.get("who") or "")[:20]} for r in ok if not (r["kind"] == "nh" and r["key"] == APPKEY)]
+
+
+def broker_links(raw):
+    out = []
+    for r in broker_rows(raw):
+        b = BROKERS[r["kind"]](r["key"], r["secret"])
+        b.kind, b.who = r["kind"], r["who"]
+        out.append(b)
+    return out
 
 
 LINKS = broker_links(os.environ.pop("PARTISAN_BROKERS", ""))
 
 
 def broker_list():
-    """연결한 증권사의 계좌. 한 곳이 막혀도 나머지는 보임. 계좌 번호는 증권사 이름과 끝 4자리로만 가리킴"""
+    """연결한 계좌. 한 곳이 막혀도 나머지는 보임. 계좌 번호는 증권사 이름과 끝 4자리로만 가리킴"""
     out = []
-    for kind, b in LINKS.items():
+    for b in LINKS:
+        row = {"id": b.kind, "broker": b.name, "tail": "", **({"who": b.who} if b.who else {})}
         try:
-            out += [{"id": f"{kind}-{a['tail']}", "broker": b.name, "tail": a["tail"]} for a in b.accounts()] or [{"id": kind, "broker": b.name, "tail": "", "error": "쓸 수 있는 계좌가 없습니다"}]
+            out += [{**row, "id": f"{b.kind}-{a['tail']}", "tail": a["tail"]} for a in b.accounts()] or [{**row, "error": "쓸 수 있는 계좌가 없습니다"}]
         except Exception as err:
-            out.append({"id": kind, "broker": b.name, "tail": "", "error": str(err) if isinstance(err, BrokerError) else "계좌를 읽지 못했습니다"})
-    return {"items": out, "kinds": [b.name for b in BROKERS.values()]}
+            out.append({**row, "error": str(err) if isinstance(err, BrokerError) else "계좌를 읽지 못했습니다"})
+    return {"items": out, "kinds": [b.name for b in BROKERS.values()], "window": os.name == "nt"}
 
 
 def broker_view(id_):
     kind, _, tail = str(id_ or "").partition("-")
-    b = LINKS.get(kind)
-    hit = [a for a in b.accounts() if a["tail"] == tail] if b and tail else []
+    hit = []
+    for b in LINKS:
+        if b.kind == kind and tail:
+            try:
+                hit += [(b, a["no"]) for a in b.accounts() if a["tail"] == tail]
+            except BrokerError:   # 다른 사람의 연결이 막혀도 이 계좌는 보여줌
+                pass
     if len(hit) != 1:
-        raise RuntimeError("연결된 계좌를 찾지 못했습니다")
-    return {"id": id_, "balance": b.balance(hit[0]["no"]), "orders": b.orders(hit[0]["no"])}
+        raise RuntimeError("끝 4자리가 같은 계좌가 둘 이상입니다" if hit else "연결된 계좌를 찾지 못했습니다")
+    b, no = hit[0]
+    return {"id": id_, "balance": b.balance(no), "orders": b.orders(no)}
+
+
+def broker_window():
+    """키를 넣는 연결 창을 이 PC에 띄움. 키는 화면이 아니라 그 창에서만 받음. 탐색기로 열어야 창이 중계기를 다시 켤 때 같이 꺼지지 않음"""
+    bat = os.path.join(os.path.dirname(os.path.abspath(__file__)), "윈도우_증권사_연결.bat")
+    if os.name != "nt" or not os.path.exists(bat):
+        raise RuntimeError("윈도우 PC에서만 열 수 있습니다. PC에서 윈도우_증권사_연결.bat 을 실행하세요")
+    subprocess.Popen(["explorer.exe", bat])
+    return {"ok": True}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -3228,7 +3320,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path not in ("/krx/daily", "/krx/chart", "/krx/components", "/rt/subscribe", "/state/get", "/state/put", "/krx/master", "/krx/caps", "/krx/sectors", "/news", "/news/top", "/notify/telegram", "/notify/telegram_chat", "/notify/tg_start", "/notify/tg_stop", "/market/quotes", "/market/index", "/market/breadth", "/market/us", "/ai/brief", "/ai/test", "/ai/ask", "/ai/stt", "/ai/tts", "/ai/usage", "/yt/list", "/yt/find", "/yt/watch",
                              "/trade/status", "/trade/arm", "/trade/order", "/trade/cancel", "/trade/balance", "/trade/orders",
-                             "/broker/list", "/broker/view", "/trade/modify", "/trade/capacity", "/trade/pnl", "/trade/history", "/update/check", "/update/apply", "/staff/list", "/staff/add", "/staff/settle", "/staff/note", "/staff/trial", "/staff/duty", "/settings/sync", "/krx/book", "/krx/info", "/krx/flow", "/krx/trades"):
+                             "/broker/list", "/broker/view", "/broker/window", "/trade/modify", "/trade/capacity", "/trade/pnl", "/trade/history", "/update/check", "/update/apply", "/staff/list", "/staff/add", "/staff/settle", "/staff/note", "/staff/trial", "/staff/duty", "/settings/sync", "/krx/book", "/krx/info", "/krx/flow", "/krx/trades"):
             return self._json(404, {"error": "not found"})
         if not self._guard():
             return
@@ -3347,8 +3439,8 @@ class Handler(BaseHTTPRequestHandler):
             if self.path in ("/krx/info", "/krx/flow", "/krx/trades"):
                 fn = {"/krx/info": quote_info, "/krx/flow": quote_flow, "/krx/trades": quote_trades}[self.path]
                 return self._json(200, fn(str(req.get("code", "")).strip()))
-            if self.path in ("/broker/list", "/broker/view"):
-                return self._json(200, broker_list() if self.path == "/broker/list" else broker_view(req.get("id")))
+            if self.path in ("/broker/list", "/broker/view", "/broker/window"):
+                return self._json(200, broker_list() if self.path == "/broker/list" else broker_window() if self.path == "/broker/window" else broker_view(req.get("id")))
             if self.path == "/krx/book":
                 return self._json(200, quote_book(str(req.get("code", "")).strip()))
             if self.path == "/krx/sectors":

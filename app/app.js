@@ -28,7 +28,7 @@ function log(kind,code,reason,extra={}){state.log.unshift({id:crypto.randomUUID(
 function db(){if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{const r=indexedDB.open('krx-bars',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('bars'))r.result.createObjectStore('bars');};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});return dbPromise;}
 async function cached(code,mode=state.mode){try{const d=await db();return await new Promise(resolve=>{const r=d.transaction('bars').objectStore('bars').get(`${mode}:${code}`);r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>resolve(null);});}catch(_){return null;}}
 async function cache(code,data,mode){try{const d=await db();await new Promise((resolve,reject)=>{const tx=d.transaction('bars','readwrite');tx.objectStore('bars').put({bars:E.normalize(data.bars),name:data.name,saved:Date.now(),count:data.bars.length},`${mode}:${code}`);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}catch(_){notify('시세 캐시 저장 실패 — 현재 화면에서는 계속 볼 수 있습니다.');}}
-const ALLOWED=new Set(['/health','/krx/master','/krx/daily','/krx/chart','/krx/book','/trade/status','/trade/balance','/trade/orders','/trade/capacity','/trade/arm','/trade/order','/trade/modify','/trade/cancel','/ai/ask','/news','/rt/subscribe','/ai/stt','/ai/tts','/krx/info','/krx/flow','/krx/trades','/trade/pnl','/trade/history','/update/check','/update/apply','/staff/list','/staff/add','/staff/settle','/staff/note','/staff/duty','/staff/trial','/settings/sync','/broker/list','/broker/view','/market/us','/market/quotes','/market/breadth','/market/index','/ai/usage','/news/top','/yt/list','/yt/find','/yt/watch']);
+const ALLOWED=new Set(['/health','/krx/master','/krx/daily','/krx/chart','/krx/book','/trade/status','/trade/balance','/trade/orders','/trade/capacity','/trade/arm','/trade/order','/trade/modify','/trade/cancel','/ai/ask','/news','/rt/subscribe','/ai/stt','/ai/tts','/krx/info','/krx/flow','/krx/trades','/trade/pnl','/trade/history','/update/check','/update/apply','/staff/list','/staff/add','/staff/settle','/staff/note','/staff/duty','/staff/trial','/settings/sync','/broker/list','/broker/view','/broker/window','/market/us','/market/quotes','/market/breadth','/market/index','/ai/usage','/news/top','/yt/list','/yt/find','/yt/watch']);
 let calls=0;   // 화면이 쓰는 시세·계좌 조회 수 — 실시간 조건검색은 이것이 비었을 때만 조회
 // 직원에게 묻는 말에는 언제나 회사 상황을 같이 보냄. 비교 시험(t-)은 AI마다 자료가 같아야 해서, 뉴스 제목 한 줄 풀이는 필요 없어 뺌
 const withCompany=b=>/^staff_(?!news)/.test(b?.purpose||'')&&b.facts&&!/^t-/.test(b.run?.id||'')?{...b,facts:{회사:staff.company(b.purpose,b.facts.직원?.이름),...b.facts}}:b;
@@ -273,7 +273,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(b.dataset.screenView){screenView=b.dataset.screenView;saveUi();screen.page=0;renderScreener();return;}
  if(b.dataset.liveTab){scanTab=b.dataset.liveTab;saveUi();renderScan();return;}
  if(b.dataset.scanCode){await select(b.dataset.scanCode,null,false);return;}
- if(b.id==='brandBtn'){const t=Date.now();brand.n=t-brand.at<900?brand.n+1:1;brand.at=t;if(state.page!=='staff')page('staff');if(brand.n===5){brand.n=0;texts.edit();}return;}
+ if(b.id==='brandBtn'){const t=Date.now();brand.n=t-brand.at<900?brand.n+1:1;brand.at=t;if(state.page!=='staff')page('staff');depts?.inside();if(brand.n===5){brand.n=0;texts.edit();}return;}
  if(b.dataset.page){page(b.dataset.page);return;}
  if(b.dataset.filter){state.filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));renderWatch();return;}
  if(b.dataset.searchCode){$('searchResults').hidden=true;$('search').value='';await select(b.dataset.searchCode);return;}
@@ -516,10 +516,10 @@ kpi=PartisanKpi.create({store:localStorage,request:bridge,escape:esc,now,weekday
 $('kpiRun').addEventListener('click',()=>kpi.run(true));
 // 성과평가부: 일의 순서마다 빠진 것과 추가할 일
 audit=PartisanAudit.create({store:localStorage,escape:esc,now,weekday:()=>![0,6].includes(new Date(Date.now()+324e5).getUTCDay()),connected:()=>state.connection.ok,loaded:()=>staff.ready(),fetch:()=>staff.fetch(),meetings:()=>staff.records(),briefs:()=>staff.briefs(),notes:()=>staff.notes(),plans:()=>staff.plans(),deals:()=>kpi.deals(),classify:PartisanStaff.classify,split:PartisanEvidence.split,label:id=>staff.label(id),note:(w,t)=>staff.order(w,t),plan:t=>staff.addPlan(t),report:(id,t)=>staff.report(id,t),notify,busy:()=>staff.meeting(),visible:()=>!$('labPage').hidden});
-accounts=PartisanAccounts.create({esc,money,notify,request:bridge,connected:()=>state.connection.ok,account,changed(){$('ownName').textContent=accounts.title();}});$('ownName').textContent=accounts.title();
-clients=PartisanClients.create({esc,money,now,notify,account,pnl:()=>desk.pnl(),changed(){}});
+accounts=PartisanAccounts.create({esc,money,notify,request:bridge,connected:()=>state.connection.ok,account,clients:()=>clients?.list()||[],enroll:x=>clients.enroll(x),go:()=>page('clients'),changed(){$('ownName').textContent=accounts.title();}});$('ownName').textContent=accounts.title();
+clients=PartisanClients.create({esc,money,now,notify,account,pnl:()=>desk.pnl(),linked:c=>accounts.of(c),link:()=>accounts.link(),changed(){accounts.repaint();}});
 // 사옥 아래 공용 메뉴
-hall=PartisanHall.create({esc,name,price,money,shown:()=>!$('staffPage').hidden,
+hall=PartisanHall.create({accounts:()=>accounts.over(),esc,name,price,money,shown:()=>!$('staffPage').hidden,
  facts(){const today=now().day,held=Object.fromEntries(holdings().map(q=>[q.code,{rate:Number.isFinite(+q.rate)?+q.rate:null,phase:state.data[q.code]?.analysis.at(-1)?.phase}])),seen=new Set(),decided=[];
   for(const m of staff.records()){if(!m.code||seen.has(m.code)||m.day<dayBack(PK.FRESH))continue;seen.add(m.code);if(m.decision)decided.push({code:m.code,meet:m.id,...m.decision});}
   const watch=watchRows(),scanned=scan.rows.map(r=>r.code),codes=new Set([...Object.keys(held),...watch.map(r=>r.code),...scanned]);

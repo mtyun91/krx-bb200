@@ -30,7 +30,7 @@ for line in sys.stdin:
  const mock=http.createServer(async(q,r)=>{r.setHeader('Access-Control-Allow-Origin','*');r.setHeader('Access-Control-Allow-Headers','*');if(q.method==='OPTIONS'){r.writeHead(204);return r.end();}let raw='';for await(const x of q)raw+=x;const b=raw?P(raw):{},json=(x,s=200)=>{r.writeHead(s,{'Content-Type':'application/json'});r.end(J(x));};
   switch(q.url){case '/health':return json({ok:true,demo:false,gemini:true});case '/update/check':return json({state:'latest',version:'t'});case '/rt/stream':return json({},404);case '/rt/subscribe':return json({ok:true});
   case '/krx/master':return json({items:[['111111','가상 알파','코스피'],['222222','가상 베타','코스닥']]});case '/trade/status':return json({available:false});
-  case '/settings/sync':sent.push(raw);{const x=await core(b);return json(x,x.error?502:200);}
+  case '/broker/list':return json({items:[]});case '/settings/sync':sent.push(raw);{const x=await core(b);return json(x,x.error?502:200);}
   case '/staff/list':return json({items:[],notes:[]});case '/staff/duty':return json({duty:{on:false,provider:'gemini',minValue:10,last:'',status:'',phase:'',work:null,progress:0,count:0}});
   case '/krx/daily':case '/krx/book':case '/krx/info':case '/krx/flow':case '/krx/trades':case '/news':case '/krx/chart':return json({error:'없음'},502);default:odd.push(q.url);return json({error:'x'},404);}});
  await Promise.all([web,mock].map(s=>new Promise(r=>s.listen(0,'127.0.0.1',r))));const browser=await chromium.launch(),errors=[];

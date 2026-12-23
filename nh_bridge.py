@@ -423,38 +423,54 @@ def main():
             print("저장된 앱키가 없어요. 먼저 윈도우_자동시작_켜기.bat 으로 키를 저장하세요.", flush=True)
             sys.exit(1)
         import nh_bridge_core as core
-        try:
-            links = [r for r in json.loads(saved.get("PARTISAN_BROKERS") or "[]") if r.get("kind") in core.BROKERS]
-        except (ValueError, AttributeError):
-            links = []
+        links = [r for r in core.broker_rows(saved.get("PARTISAN_BROKERS")) if not (r["kind"] == "nh" and r["key"] == saved["NH_APPKEY"])]
         kinds = list(core.BROKERS)
+        for i, r in enumerate(links, 1):
+            print(f"  연결됨 {i}. {r['who'] or '대표 본인'} · {core.BROKERS[r['kind']].name}", flush=True)
         for i, k in enumerate(kinds, 1):
-            print(f"  {i}. {core.BROKERS[k].name}" + (" (연결됨)" if any(r["kind"] == k for r in links) else ""), flush=True)
-        pick = input("연결할 증권사 번호 (연결을 끊으려면 번호 앞에 - ): ").strip()
-        n = pick.lstrip("-")
-        if not n.isdigit() or not 1 <= int(n) <= len(kinds):
+            print(f"  {i}. {core.BROKERS[k].name} 연결하기", flush=True)
+        pick = input("연결할 증권사 번호 (연결을 끊으려면 '연결됨' 번호 앞에 - ): ").strip()
+        n, cut = pick.lstrip("-"), pick.startswith("-")
+        if not n.isdigit() or not 1 <= int(n) <= len(links if cut else kinds):
             print("  → 번호가 맞지 않아요. 바꾼 것이 없어요.", flush=True)
             sys.exit(1)
+        if cut:
+            gone = links.pop(int(n) - 1)
+            saved["PARTISAN_BROKERS"] = json.dumps(links) if links else ""
+            save_keys(saved)
+            print(f"  → {gone['who'] or '대표 본인'} · {core.BROKERS[gone['kind']].name} 연결을 끊고 키를 지웠어요.", flush=True)
+            return
         kind = kinds[int(n) - 1]
         b = core.BROKERS[kind]
-        links = [r for r in links if r["kind"] != kind]
-        if not pick.startswith("-"):
-            row = {"kind": kind}
-            for label, field in b.ask:
-                row[field] = hidden_input(f"{b.name} {label} 붙여넣고 Enter (화면에 안 보임): ").strip()
-                if len(row[field]) < 8 or not row[field].isascii() or any(c.isspace() for c in row[field]):
-                    print(f"  → {label} 값이 아닌 것 같아요. 저장하지 않았어요.", flush=True)
-                    sys.exit(1)
-            try:
-                got = b(row["key"], row["secret"]).accounts()
-            except core.BrokerError as err:
-                print(f"  → {err}. 저장하지 않았어요.", flush=True)
+        who = " ".join(input("계좌 주인 이름 (대표 본인이면 그냥 Enter): ").split())[:20]
+        if kind == "nh" and not who:
+            print("  → 대표 본인의 나무증권 계좌는 이미 연결돼 있어요. 고객 계좌만 이름을 적고 연결하세요.", flush=True)
+            sys.exit(1)
+        if who:
+            print("  고객의 앱키는 증권사 약관에 걸릴 수 있어요. 토스증권 오픈 API 약관 5조는 앱키를 본인 아닌 사람에게 맡기거나 알리는 것을 금해요.", flush=True)
+            if input("  계좌 주인이 동의했고 약관을 확인했으면 '확인' 을 적고 Enter: ").strip() != "확인":
+                print("  → 저장하지 않았어요.", flush=True)
                 sys.exit(1)
-            print("  → 계좌를 확인했어요: " + (", ".join("끝 " + a["tail"] for a in got) or "쓸 수 있는 계좌 없음"), flush=True)
-            links.append(row)
-        saved["PARTISAN_BROKERS"] = json.dumps(links) if links else ""
+        print(f"  키 만드는 곳: {b.where}", flush=True)
+        row = {"kind": kind, "who": who}
+        for label, field in b.ask:
+            row[field] = hidden_input(f"{b.name} {label} 붙여넣고 Enter (화면에 안 보임): ").strip()
+            if len(row[field]) < 8 or not row[field].isascii() or any(c.isspace() for c in row[field]):
+                print(f"  → {label} 값이 아닌 것 같아요. 저장하지 않았어요.", flush=True)
+                sys.exit(1)
+        if row["key"] == saved["NH_APPKEY"]:   # 같은 키를 두 번 쓰면 시세·주문 토큰이 서로 끊김
+            print("  → 이미 시세와 주문에 쓰는 대표의 앱키예요. 저장하지 않았어요.", flush=True)
+            sys.exit(1)
+        try:
+            got = b(row["key"], row["secret"]).accounts()
+        except core.BrokerError as err:
+            print(f"  → {err}. 저장하지 않았어요.", flush=True)
+            sys.exit(1)
+        print("  → 계좌를 확인했어요: " + (", ".join("끝 " + a["tail"] for a in got) or "쓸 수 있는 계좌 없음"), flush=True)
+        links = [r for r in links if (r["kind"], r["who"]) != (kind, who) and r["key"] != row["key"]] + [row]
+        saved["PARTISAN_BROKERS"] = json.dumps(links)
         save_keys(saved)
-        print(f"  → {b.name} 연결을 끊었어요." if pick.startswith("-") else "  → 이 PC에 암호화해서 저장했어요.", flush=True)
+        print("  → 이 PC에 암호화해서 저장했어요.", flush=True)
         return
     if "--link-phone" in sys.argv:   # 회의가 끝나면 휴대폰에 알림 (윈도우_휴대폰알림_연결.bat)
         saved = load_keys() or {}
