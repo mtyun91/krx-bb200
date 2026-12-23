@@ -23,6 +23,8 @@
     "test:audit": "node tests/audit.test.cjs",
     "test:patrol": "node tests/patrol.test.cjs",
     "test:proxy": "node tests/proxy.test.cjs",
+    "test:picks": "node tests/picks.test.cjs",
+    "test:watch": "node tests/watch.test.cjs",
     "test:sync": "node tests/sync.test.cjs",
     "test:livescan": "node tests/livescan.test.cjs",
     "test:bridge": "python3 tests/bridge.test.py",
