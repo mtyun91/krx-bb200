@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('playwright'),C=require('../app/compare.js'),K=require('../app/cost.js'),root=path.resolve(__dirname,'..'),out=path.join(root,'work','test-output');fs.mkdirSync(out,{recursive:true});
 globalThis.PartisanEvidence=require('../app/evidence.js');globalThis.PartisanBriefing=require('../app/briefing.js');const ST=require('../app/staff.js');
 // 자료에 없는 가격
-{const f=JSON.stringify({현재가:11300,지지:10250.4,저항:'12,500'});assert.deepEqual(C.strange('11,300원에서 10,250원 지지, 12500원 저항',f),[]);assert.deepEqual(C.strange('목표 13,000원, 다시 13,000원',f),[13000]);assert.deepEqual(C.strange('500원 오르고 거래대금 1,234억 원, 3만 원, 5000주',f),[]);assert.deepEqual(C.strange(null,f),[]);}
+{const f=JSON.stringify({현재가:11300,지지:10250.4,저항:'12,500'});assert.deepEqual(ST.strange('11,300원에서 10,250원 지지, 12500원 저항',f),[]);assert.deepEqual(ST.strange('목표 13,000원, 다시 13,000원',f),[13000]);assert.deepEqual(ST.strange('500원 오르고 거래대금 1,234억 원, 3만 원, 5000주',f),[]);assert.deepEqual(ST.strange(null,f),[]);assert.deepEqual(ST.strange('선택: 매수 | 11300 | 9,900 | 12500 | 5,000주 20261105 확인',f),[9900],'선택 줄의 가격도 봄');assert.deepEqual(ST.strange('13,000원',ST.given({앞선의견:[{직원:'차트',내용:'13,000원'}]})),[13000]);}
 const it=(who,stance,x={})=>({who,stance,conf:4,text:'t',error:'',odd:[],...x}),day=n=>String(20261000+n);
 {const c=C.check({items:[it('scout','찬성',{conf:null}),it('chart','',{conf:null}),it('flow','반대',{odd:[1,2]}),it('lead','',{error:'x'})]});assert.deepEqual([c.bad,c.odd,c.fail,c.done],[1,2,1,2]);}
 // AI마다 따로 채점: 하나는 다 맞고 하나는 다 틀림

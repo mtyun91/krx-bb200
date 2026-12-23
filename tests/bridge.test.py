@@ -195,6 +195,15 @@ assert B.staff_grade({**meet, "day": "20261107", "at": "2026-11-07 10:00:00"}, P
 long = IDX + [{"t": f"202612{d:02d}", "c": 110} for d in range(1, 20)]
 assert B.staff_grade(meet, PX[:3], long, "20261230") == {"void": "그 기간 종가 없음"} and B.staff_grade(meet, PX[:3], IDX, "20261113") is None
 real_index = B.market_index; B.market_index = lambda sym, rng="": {"bars": IDX}
+# 코스닥 종목은 코스닥 지수와 비교. 목록에 없으면 코스피
+real_master = B.krx_master; B.krx_master = lambda: {"items": [["111111", "가", "코스피"], ["222222", "나", "코스닥"]]}
+assert [B.staff_index(c) for c in ("111111", "222222", "999999")] == [("^KS11", "코스피"), ("^KQ11", "코스닥"), ("^KS11", "코스피")] and g["idx"] == "코스피"
+# 자료에 없는 가격: 화면(app/staff.js strange·given)과 같은 답
+odd_in = [["11,300원에서 10,250원 지지, 12500원 저항", {"현재가": 11300, "지지": 10250.4, "저항": "12,500"}], ["목표 13,000원, 다시 13,000원", {"현재가": 11300}], ["500원 오르고 거래대금 1,234억 원, 3만 원, 5000주", {}],
+          ["정리\n- 선택: 매수 | 11300 | 9,900원 | 12500 | 5000주\n선택: 관망 | 0 | 0 | 0 | 대기", {"현재가": 11300}], ["13,000원", {"앞선의견": [{"직원": "차트", "내용": "13,000원"}, {"직원": "종목 발굴", "내용": "x"}]}], ["13,000원", {"앞선의견": "아직 없음 13,000"}]]
+import subprocess
+odd_js = json.loads(subprocess.run(["node", "-e", "const S=require('./app/staff.js');console.log(JSON.stringify(JSON.parse(require('fs').readFileSync(0)).map(([t,f])=>S.strange(t,S.given(f)))))"], input=json.dumps(odd_in), capture_output=True, text=True, check=True, cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).stdout)
+assert odd_js == [B.staff_odd(*x) for x in odd_in] == [[], [13000], [], [9900, 12500], [13000], []], odd_js
 asked = []
 # 501~1000봉: 오래된 봉은 그날 한 번만 받고, 다음부터는 최근 500봉만. 새 봉이 생겨도 빈 날이 없어야 함
 real_rows, pages, hist = B._period_rows, [], [{"bsop_date": str(20230000 + i), "stck_oprc": 100 + i, "stck_hgpr": 102 + i, "stck_lwpr": 99 + i, "stck_prpr": 101 + i, "vol": 10 + i} for i in range(1000, 1900)]
@@ -212,6 +221,9 @@ B._period_rows = real_rows
 B.nh_daily = lambda code, n: (asked.append(code), {"bars": PX})[1]
 r = B.staff_settle()
 assert r["graded"] == 2 and asked == ["111111"] and all(m["grade"]["to"] == "20261112" for m in r["items"])
+B.staff_add({**meet, "id": "odd1", "items": [{"who": "chart", "stance": "찬성", "conf": 3, "text": "x", "odd": [13000, "x"]}, {"who": "risk", "text": "y", "odd": []}]}); assert [o.get("odd") for o in B.staff_list()["items"][0]["items"]] == [[13000], None]
+with B._staff_lock:
+    d = B._staff_read(); d["meetings"] = [x for x in d["meetings"] if x["id"] != "odd1"]; B._staff_write(d)
 assert B.staff_settle()["graded"] == 0 and asked == ["111111"], "이미 채점한 회의는 다시 묻지 않음"
 B.staff_add({**meet, "id": "m5", "code": "222222"})
 B.nh_daily = lambda code, n: boom(RuntimeError("시세 오류"))(0)

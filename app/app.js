@@ -473,7 +473,7 @@ function aiFacts(code){
  const d=state.data[code],v=currentAnalysis(code)||activeAnalysis();if(!d||!v)return null;const bars=d.bars.slice(0,v.i+1),b=v.b,a=v.a;
  const ma=n=>bars.length<n?null:Math.round(bars.slice(-n).reduce((t,x)=>t+x.c,0)/n),prev=bars.slice(-21,-1),vol20=prev.length?prev.reduce((t,x)=>t+x.v,0)/prev.length:0,y=bars.slice(-250);
  const h=holding(code),q=getFreshQuote(code);
- return {종목:name(code),코드:code,현재가:price(code),실시간시세:!!q,기준일:b.t,
+ return {종목:name(code),코드:code,비교지수:/KOSDAQ|코스닥/i.test(state.master.find(x=>x.code===code)?.market||'')?'코스닥':'코스피',현재가:price(code),실시간시세:!!q,기준일:b.t,
   엔진판단:{단계:E.PHASES[a.phase]?.name,설명:a.action,근거:a.reasons,구조지지:a.support,이전저항:a.resistance,'5일선거리%':a.ma5Distance==null?null:+a.ma5Distance.toFixed(2)},
   이동평균:{ma5:ma(5),ma20:ma(20),ma60:ma(60),ma120:ma(120),ma200:ma(200)},'20일평균거래량':Math.round(vol20),'당일거래량배수':vol20?+(b.v/vol20).toFixed(2):null,
   '52주':{고가:Math.max(...y.map(x=>x.h)),저가:Math.min(...y.map(x=>x.l))},최근30봉:{열:'일자,시가,고가,저가,종가,거래량',값:bars.slice(-30).map(x=>[x.t,x.o,x.h,x.l,x.c,x.v])},
@@ -507,7 +507,7 @@ async function staffFacts(code){await loadCode(code,true);refreshBars(code);cons
  const {뉴스,투자자순매수,수급계산,손절계산,리스크점검,...chartOnly}=all,hit=scan.rows.find(r=>r.code===code),near=scan.near().find(r=>r.code===code),b=d.bars.at(-1),sup=a.support>0?`구조 지지 ${money(a.support)}원 (${pct((a.support/b.c-1)*100)})`:'';
  const lines=[a.signal?`매매 기준에 맞음 · ${S.KIND[a.buy.kind]}${hit?.at?' · '+hit.at+' 포착':''}`:near?`매매 기준에 가까움 · 약 ${near.gap}% 위에서 맞음`:'지금은 매매 기준에 맞지 않음',ruleLine(code),`단계 ${E.PHASES[a.phase]?.name||'—'}`,sup,b.value20?`20일 평균 거래대금 ${b.value20.toFixed(1)}억`:''].filter(Boolean);
  return {base:marketOpen(now())?'':`${b.t}|${b.c}`,price:price(code),news:news.error?null:news.items.slice(0,15).map(({title,source,at,link,key})=>({title,source,at,link,...(key?{key}:{})})),flow20:(flow?.items||[]).slice(0,20).map(r=>[r.date,r.foreign,r.inst]),info:info?.cap?[['업종',info.sector],['시가총액',money(info.cap/1e8)+'억원'],['PER',info.per||'—'],['PBR',info.pbr||'—'],['외국인 보유',info.foreign+'%'],['신용잔고율',info.creditRate+'%'],['52주',`${money(info.low52)} ~ ${money(info.high52)}`]].map(x=>x.map(String)):null,scout:{stance:a.signal?'찬성':'중립',conf:null,text:lines.join('\n')},chart:chartOnly,all,
-  flow:{종목:all.종목,코드:code,현재가:all.현재가,기준일:all.기준일,당일거래량배수:all.당일거래량배수,종목상태:all.종목상태,종목정보:all.종목정보,투자자순매수,수급계산,뉴스,내관점:all.내관점}};}
+  flow:{종목:all.종목,코드:code,비교지수:all.비교지수,현재가:all.현재가,기준일:all.기준일,당일거래량배수:all.당일거래량배수,종목상태:all.종목상태,종목정보:all.종목정보,투자자순매수,수급계산,뉴스,내관점:all.내관점}};}
 const staffScan=()=>{const kind=r=>`${S.KIND[r.kind]}${r.at?' · '+r.at:''} · 거래량 ${r.vol.toFixed(1)}배`,n=scan.total,left=n-scan.done.size;return {on:scan.on,busy:scan.on&&state.connection.ok&&!scan.error&&n>0&&(left>0||marketOpen(now())),progress:n?scan.done.size/n:0,status:scan.status(),hits:S.filter(scan.rows,{market:'all',kind:'all',sort:'vol'}).map(r=>({code:r.code,date:r.date,name:r.name,why:kind(r)})),near:scan.near().map(r=>({code:r.code,name:r.name,why:`약 ${r.gap}% 위에서 조건`}))};};
 // 직원 보고 (app/patrol.js)
 const patrol=new PartisanPatrol.Patrol({store:localStorage,now:()=>now(),open:()=>marketOpen(now()),ready:()=>state.connection.ok&&!link.lost&&!updating&&!terminal.isBusy()&&state.master.length>0,
