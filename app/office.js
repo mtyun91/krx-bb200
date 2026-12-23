@@ -151,8 +151,8 @@ function room(h){const cv=h.canvas;let st={people:[],meeting:false,night:false,k
    st.people.forEach((p,i)=>{L.desk[p.id]=L.desks[i];L.seat[p.id]=[{x:table-s,y:51},{x:table+s,y:51},{x:table-s*.6,y:76},{x:table+s*.6,y:76},{x:table,y:51}][i];});return dress(L,L.desks[n-1].x+12);}});
  if(h.open)cv.addEventListener('click',v=>{const id=cv.who(v);if(id)h.open(id);});cv.room=()=>({...st,people:st.people.map(p=>({id:p.id,name:p.name,work:p.work,...(p.away?{away:true}:{})})),look:e.look()});   // 시험에서 확인
  return {set(n){st={...st,...n};e.update(Object.fromEntries(st.people.map(p=>[p.id,{at:st.meeting?'seat':'desk',bubble:p.work?'work':'',work:p.work}])));}};}
-// 그림이 있으면 rooms.js 로, 없으면 위의 도트 방으로. 고르기 전에 온 지시는 모아 둠
+// 그림이 있으면 house.js 의 층 화면으로, 없으면 위의 도트 방으로. 고르기 전에 온 지시는 모아 둠
 const pick=(make,art)=>{let real=null,held={};globalThis.PartisanArt.ready.then(i=>{real=i?art():make();real.set(held);});return {set(n){held={...held,...n};real?.set(held);},looks(){real?.looks?.();}};};
-const lobby=h=>{let st={meeting:null,phase:'',waiting:{},progress:0,night:false,talk:null};const p=pick(()=>create(h),()=>globalThis.PartisanRooms.create(h,plan));return {looks:p.looks,set(n){st={...st,...n};p.set(st);},down:id=>{const g=plan(st)[id];return !!g&&g.at!=='desk';}};};
-return {IDS,ALL,layout,plan,create:lobby,room:h=>pick(()=>room(h),()=>globalThis.PartisanRooms.room(h))};
+const lobby=h=>{let st={meeting:null,phase:'',waiting:{},progress:0,night:false,talk:null};const p=pick(()=>create(h),()=>globalThis.PartisanHouse.lobby(h,plan));return {looks:p.looks,set(n){st={...st,...n};p.set(st);},down:id=>{const g=plan(st)[id];return !!g&&g.at!=='desk';}};};
+return {IDS,ALL,layout,plan,create:lobby,room:h=>pick(()=>room(h),()=>({set(){}}))};
 });

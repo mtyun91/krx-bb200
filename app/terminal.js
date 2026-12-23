@@ -42,7 +42,7 @@ root.PartisanTerminal=function(h){
   const available=status?.available,valid=available&&status.acctOk===true;
   const mode=available?`${status.envName} · ${status.armed?'주문 허용':'주문 정지'}`:'주문 서버 미확인';
   $('executionStatus').textContent=mode;
-  $('brokerCaption').textContent=available?`${status.envName} · ${status.acct}${balance?.creditProduct?' · '+balance.creditProduct:''}`:'나무증권 실계좌가 연결되지 않았습니다.';
+  $('brokerCaption').textContent=available?`${h.title?.()||'나무증권'} · ${status.envName} · ${status.acct}${balance?.creditProduct?' · '+balance.creditProduct:''}`:'나무증권 실계좌가 연결되지 않았습니다.';
   $('brokerArm').disabled=!valid||busy||status?.armed||locked;
   $('brokerReview').disabled=!valid||!status?.armed||busy||locked||!balance;
   $('brokerReconcile').hidden=!locked;

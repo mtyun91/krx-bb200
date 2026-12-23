@@ -1675,7 +1675,7 @@ STAFF_KEEP = 2000
 # 화면 설정 — 화면이 바꾼 설정을 저절로 내보내는 파일. 토큰·AI 키·주문 잠금은 받지 않음
 SETTINGS_FILE = os.environ.get("NH_SETTINGS_FILE") or os.path.join(os.path.expanduser("~"), ".partisan_settings.json")
 SETTINGS_KEYS = {"partisan.v2.real", "partisan.v2.alerts", "partisan.v2.chart", "partisan.v2.tf", "partisan.v2.chartind", "partisan.v2.drawings", "partisan.v2.askcfg", "partisan.v2.aiview",
-                 "partisan.v2.sigreport", "partisan.staff", "partisan.texts", "partisan.ui", "partisan.plans", "partisan.themes", "partisan.trend", "partisan.crew", "partisan.looks", "partisan.study", "partisan.clients"}
+                 "partisan.v2.sigreport", "partisan.staff", "partisan.texts", "partisan.ui", "partisan.plans", "partisan.themes", "partisan.trend", "partisan.crew", "partisan.looks", "partisan.study", "partisan.clients", "partisan.accounts"}
 _settings_lock = threading.Lock()
 
 
@@ -3015,6 +3015,124 @@ def _orders_of(day, kind, notes=None):
              "amount": _num(r.get("cns_amt"))} for r in rows]
 
 
+# ---------------------------------------------------------------------------
+#  더 연결한 증권사 — 조회만. 나무증권의 시세·주문과 섞이지 않음
+#  키는 실행기(--link-broker)에서만 넣고 PARTISAN_BROKERS 환경변수로 받는다. 화면에는 증권사 이름과 계좌 끝 4자리만 나감
+#  증권사를 더할 때: 아래 Toss 처럼 accounts()·balance()·orders()를 가진 클래스를 만들어 BROKERS 에 넣으면 연결 창과 화면에 함께 나옴
+class Toss:
+    """토스증권 오픈 API (openapi.tossinvest.com). 본인 계좌만. 이 클래스에는 주문·정정·취소 요청이 없음"""
+    name = "토스증권"
+    ask = (("client_id", "key"), ("client_secret", "secret"))
+    base = "https://openapi.tossinvest.com"
+    help = {"ip-not-allowed": "토스증권 PC 화면의 설정 > Open API > 허용 IP 관리에 이 PC의 인터넷 주소를 등록하세요", "access_denied": "토스증권 PC 화면의 설정 > Open API > 허용 IP 관리에 이 PC의 인터넷 주소를 등록하세요",
+            "invalid_client": "client_id 또는 client_secret 이 맞지 않습니다. 윈도우_증권사_연결.bat 으로 다시 넣으세요"}
+
+    def __init__(self, key, secret):
+        self._key, self._secret, self._lock = key, secret, threading.Lock()
+        self._tok, self._until, self._last, self._accts, self._seen = "", 0.0, 0.0, [], 0.0
+
+    def _open(self, req):
+        wait = 0.25 - (time.time() - self._last)
+        if wait > 0:
+            time.sleep(wait)
+        self._last = time.time()
+        try:
+            with urllib.request.urlopen(req, timeout=15) as res:
+                return json.loads(res.read())
+        except urllib.error.HTTPError as err:
+            try:
+                e = json.loads(err.read()).get("error")
+            except (ValueError, AttributeError):
+                e = None
+            code, text = (str(e.get("code") or ""), str(e.get("message") or "")) if isinstance(e, dict) else (str(e or ""), "")
+            raise BrokerError(self.help.get(code) or f"토스증권 응답 {err.code}: {text or code or '내용 없음'}", err.code)
+        except (OSError, ValueError):
+            raise BrokerError("토스증권에 연결하지 못했습니다", 0)
+
+    def _token(self):
+        if time.time() > self._until:   # 유효한 토큰은 하나뿐이라 만료 10분 전에만 다시 받음
+            form = urllib.parse.urlencode({"grant_type": "client_credentials", "client_id": self._key, "client_secret": self._secret}).encode()
+            d = self._open(urllib.request.Request(self.base + "/oauth2/token", data=form, headers={"Content-Type": "application/x-www-form-urlencoded"}, method="POST"))
+            self._tok, self._until = d["access_token"], time.time() + max(60, int(d.get("expires_in") or 0) - 600)
+        return self._tok
+
+    def _get(self, path, acct=None, **q):
+        url = self.base + "/api/v1/" + path + ("?" + urllib.parse.urlencode(q) if q else "")
+        with self._lock:
+            for last in (False, True):
+                head = {"Authorization": "Bearer " + self._token(), **({"X-Tossinvest-Account": str(acct)} if acct is not None else {})}
+                try:
+                    return self._open(urllib.request.Request(url, headers=head)).get("result")
+                except BrokerError as err:
+                    if err.code != 401 or last:
+                        raise
+                    self._until = 0.0
+
+    def accounts(self):
+        if not self._accts or time.time() - self._seen > 3600:
+            rows = self._get("accounts") or []
+            self._accts = [{"no": r["accountSeq"], "tail": re.sub(r"\D", "", str(r.get("accountNo") or ""))[-4:]} for r in rows]
+            self._seen = time.time()
+        return self._accts
+
+    def balance(self, no):
+        d, won, usd = self._get("holdings", no) or {}, self._get("buying-power", no, currency="KRW") or {}, self._get("buying-power", no, currency="USD") or {}
+        if not isinstance(d.get("items"), list):   # 빈 응답을 보유 없음으로 보여주지 않음
+            raise BrokerError("토스증권 잔고 응답이 비어 있습니다", 0)
+        mv, pl, buy = (d.get("marketValue") or {}).get("amount") or {}, d.get("profitLoss") or {}, d.get("totalPurchaseAmount") or {}
+        gain = pl.get("amount") or {}
+        return {"total": _num(mv.get("krw")), "buy": _num(buy.get("krw")), "pnl": _num(gain.get("krw")), "totalUsd": _num(mv.get("usd")), "pnlUsd": _num(gain.get("usd")), "rate": _r2(_num(pl.get("rate")) * 100),
+                "orderable": _num(won.get("cashBuyingPower")), "orderableUsd": _num(usd.get("cashBuyingPower")),
+                "holdings": [{"code": str(r.get("symbol") or ""), "name": str(r.get("name") or ""), "currency": str(r.get("currency") or ""), "qty": _num(r.get("quantity")), "avg": _num(r.get("averagePurchasePrice")), "price": _num(r.get("lastPrice")),
+                              "eval": _num((r.get("marketValue") or {}).get("amount")), "pnl": _num((r.get("profitLoss") or {}).get("amount")), "rate": _r2(_num((r.get("profitLoss") or {}).get("rate")) * 100)} for r in d["items"]]}
+
+    def orders(self, no):
+        side = {"BUY": "매수", "SELL": "매도"}
+        return [{"code": str(r.get("symbol") or ""), "side": side.get(r.get("side"), str(r.get("side") or "")), "currency": str(r.get("currency") or ""), "price": _num(r.get("price")), "qty": _num(r.get("quantity")),
+                 "filled": _num((r.get("execution") or {}).get("filledQuantity")), "at": str(r.get("orderedAt") or "")[:16].replace("T", " ")} for r in (self._get("orders", no, status="OPEN") or {}).get("orders") or []]
+
+
+class BrokerError(RuntimeError):
+    def __init__(self, text, code):
+        super().__init__(text)
+        self.code = code
+
+
+BROKERS = {"toss": Toss}
+
+
+def broker_links(raw):
+    """저장된 연결 목록(JSON)을 증권사 객체로. 모르는 증권사와 깨진 값은 건너뜀"""
+    try:
+        rows = json.loads(raw or "[]")
+    except ValueError:
+        return {}
+    return {r["kind"]: BROKERS[r["kind"]](r["key"], r["secret"]) for r in rows if isinstance(r, dict) and r.get("kind") in BROKERS and r.get("key") and r.get("secret")}
+
+
+LINKS = broker_links(os.environ.pop("PARTISAN_BROKERS", ""))
+
+
+def broker_list():
+    """연결한 증권사의 계좌. 한 곳이 막혀도 나머지는 보임. 계좌 번호는 증권사 이름과 끝 4자리로만 가리킴"""
+    out = []
+    for kind, b in LINKS.items():
+        try:
+            out += [{"id": f"{kind}-{a['tail']}", "broker": b.name, "tail": a["tail"]} for a in b.accounts()] or [{"id": kind, "broker": b.name, "tail": "", "error": "쓸 수 있는 계좌가 없습니다"}]
+        except Exception as err:
+            out.append({"id": kind, "broker": b.name, "tail": "", "error": str(err) if isinstance(err, BrokerError) else "계좌를 읽지 못했습니다"})
+    return {"items": out, "kinds": [b.name for b in BROKERS.values()]}
+
+
+def broker_view(id_):
+    kind, _, tail = str(id_ or "").partition("-")
+    b = LINKS.get(kind)
+    hit = [a for a in b.accounts() if a["tail"] == tail] if b and tail else []
+    if len(hit) != 1:
+        raise RuntimeError("연결된 계좌를 찾지 못했습니다")
+    return {"id": id_, "balance": b.balance(hit[0]["no"]), "orders": b.orders(hit[0]["no"])}
+
+
 class Handler(BaseHTTPRequestHandler):
     def _cors(self):
         origin = self.headers.get("Origin")
@@ -3110,7 +3228,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path not in ("/krx/daily", "/krx/chart", "/krx/components", "/rt/subscribe", "/state/get", "/state/put", "/krx/master", "/krx/caps", "/krx/sectors", "/news", "/news/top", "/notify/telegram", "/notify/telegram_chat", "/notify/tg_start", "/notify/tg_stop", "/market/quotes", "/market/index", "/market/breadth", "/market/us", "/ai/brief", "/ai/test", "/ai/ask", "/ai/stt", "/ai/tts", "/ai/usage", "/yt/list", "/yt/find", "/yt/watch",
                              "/trade/status", "/trade/arm", "/trade/order", "/trade/cancel", "/trade/balance", "/trade/orders",
-                             "/trade/modify", "/trade/capacity", "/trade/pnl", "/trade/history", "/update/check", "/update/apply", "/staff/list", "/staff/add", "/staff/settle", "/staff/note", "/staff/trial", "/staff/duty", "/settings/sync", "/krx/book", "/krx/info", "/krx/flow", "/krx/trades"):
+                             "/broker/list", "/broker/view", "/trade/modify", "/trade/capacity", "/trade/pnl", "/trade/history", "/update/check", "/update/apply", "/staff/list", "/staff/add", "/staff/settle", "/staff/note", "/staff/trial", "/staff/duty", "/settings/sync", "/krx/book", "/krx/info", "/krx/flow", "/krx/trades"):
             return self._json(404, {"error": "not found"})
         if not self._guard():
             return
@@ -3229,6 +3347,8 @@ class Handler(BaseHTTPRequestHandler):
             if self.path in ("/krx/info", "/krx/flow", "/krx/trades"):
                 fn = {"/krx/info": quote_info, "/krx/flow": quote_flow, "/krx/trades": quote_trades}[self.path]
                 return self._json(200, fn(str(req.get("code", "")).strip()))
+            if self.path in ("/broker/list", "/broker/view"):
+                return self._json(200, broker_list() if self.path == "/broker/list" else broker_view(req.get("id")))
             if self.path == "/krx/book":
                 return self._json(200, quote_book(str(req.get("code", "")).strip()))
             if self.path == "/krx/sectors":
@@ -4659,7 +4779,7 @@ def main():
     if not DEMO:
         print(f"기록 백업 폴더: {BACKUP_DIR} (하루 한 파일 · 60일 보관)")
     if trade_available():
-        print(f"실계좌 주문: {TRADE_ENV_NAME[TRADE_ENV]} · 계좌 {acct_mask()} · 1회 {MAX_ORDER:,}원 · 하루 {MAX_DAY:,}원 — 지금은 '정지' 상태 (화면에서 주문 허용을 켜야 주문 가능)")
+        print(f"실계좌 주문: {TRADE_ENV_NAME[TRADE_ENV]} · 계좌 {acct_mask()} — 지금은 '정지' 상태 (화면에서 주문 허용을 켜야 주문 가능)")
     print("종료: Ctrl+C")
     try:
         server.serve_forever()

@@ -587,4 +587,50 @@ for bad in ("https://evil.com/x", ""):
 try: B.yt_watch("../../x"); assert 0
 except RuntimeError: pass
 B.DEMO = old_demo; assert "partisan.trend" in B.SETTINGS_KEYS and {"TECHNOLOGY", "WORLD", "SCIENCE"} <= set(B.TOP_NEWS_URL) and "staff_trend" in B.ASK_PURPOSE
+
+# 더 연결한 증권사 — 토스증권 명세의 필드 이름으로 만든 가짜 응답만. 조회 요청만 나가고 주문·계좌번호 전체·키는 나오지 않음
+import urllib.error
+sent, state = [], {"tok": 0, "dead": True, "deny": False}
+def toss(req, timeout=0):
+    url, head = req.full_url, {k.lower(): v for k, v in req.header_items()}
+    sent.append((req.get_method(), url, head))
+    path = url.split("tossinvest.com")[1].split("?")[0]
+    def bad(code, body): raise urllib.error.HTTPError(url, code, "", {}, io.BytesIO(json.dumps(body).encode()))
+    if path == "/oauth2/token":
+        if state["deny"]: bad(403, {"error": "access_denied"})
+        state["tok"] += 1
+        return io.BytesIO(json.dumps({"access_token": f"T{state['tok']}", "token_type": "Bearer", "expires_in": 86400}).encode())
+    if path == "/api/v1/holdings" and state["dead"]:
+        state["dead"] = False
+        bad(401, {"error": {"code": "expired-token", "message": "만료"}})
+    amt = lambda k, u=None: {"krw": k, "usd": u}
+    out = {"/api/v1/accounts": [{"accountNo": "100-20-3456789", "accountSeq": 7, "accountType": "BROKERAGE"}],
+           "/api/v1/holdings": {"totalPurchaseAmount": amt("1000000", "100"), "marketValue": {"amount": amt("1100000", "120.5"), "amountAfterCost": amt("1090000")},
+                                "profitLoss": {"amount": amt("100000", "20.5"), "amountAfterCost": amt("90000"), "rate": "0.1077", "rateAfterCost": "0.09"}, "dailyProfitLoss": {"amount": amt("0"), "rate": "0"},
+                                "items": [{"symbol": "111111", "name": "가상전자", "marketCountry": "KR", "currency": "KRW", "quantity": "10", "lastPrice": "110000", "averagePurchasePrice": "100000", "marketValue": {"purchaseAmount": "1000000", "amount": "1100000", "amountAfterCost": "1090000"},
+                                           "profitLoss": {"amount": "100000", "amountAfterCost": "90000", "rate": "0.1", "rateAfterCost": "0.09"}, "dailyProfitLoss": {"amount": "0", "rate": "0"}, "cost": {"commission": "0", "tax": None}}]},
+           "/api/v1/buying-power": {"currency": "KRW", "cashBuyingPower": "250000"},
+           "/api/v1/orders": {"orders": [{"orderId": "x", "symbol": "111111", "side": "BUY", "orderType": "LIMIT", "timeInForce": "DAY", "status": "PENDING", "price": "99000", "quantity": "3", "currency": "KRW", "orderedAt": "2026-11-05T09:30:00+09:00", "execution": {"filledQuantity": "1"}}], "nextCursor": None, "hasNext": False}}[path]
+    return io.BytesIO(json.dumps({"result": out}).encode())
+real_open, B.urllib.request.urlopen = B.urllib.request.urlopen, toss
+try:
+    assert B.broker_links("깨짐") == {} and B.broker_links('[{"kind":"none","key":"a","secret":"b"},5,{"kind":"toss"}]') == {}
+    B.LINKS = B.broker_links(json.dumps([{"kind": "toss", "key": "KEYKEYKEY", "secret": "SECRETSECRET"}]))
+    got = B.broker_list()
+    assert got["items"] == [{"id": "toss-6789", "broker": "토스증권", "tail": "6789"}], got
+    v = B.broker_view("toss-6789")
+    b = v["balance"]
+    assert (b["total"], b["totalUsd"], b["pnl"], b["rate"], b["orderable"]) == (1100000, 120.5, 100000, 10.77, 250000), b
+    assert b["holdings"][0]["qty"] == 10 and b["holdings"][0]["rate"] == 10 and v["orders"][0]["filled"] == 1 and v["orders"][0]["side"] == "매수"
+    assert state["tok"] == 2, "만료된 토큰은 한 번만 다시 받음"
+    assert all(m == "GET" for m, u, h in sent if "/api/v1/" in u) and all(h["x-tossinvest-account"] == "7" for m, u, h in sent if "/api/v1/" in u and "accounts" not in u)
+    assert not any(w in json.dumps([got, v], ensure_ascii=False) for w in ("KEYKEY", "SECRET", "3456789", "T2"))
+    for x in ("", "toss", "toss-0000", "namu-8901", None):
+        try: B.broker_view(x); assert 0, x
+        except RuntimeError: pass
+    state["deny"], B.LINKS = True, B.broker_links('[{"kind":"toss","key":"KEYKEYKEY","secret":"SECRETSECRET"}]')
+    assert "허용 IP" in B.broker_list()["items"][0]["error"]
+finally:
+    B.urllib.request.urlopen, B.LINKS = real_open, {}
+assert "partisan.accounts" in B.SETTINGS_KEYS and "PARTISAN_BROKERS" not in os.environ
 print("BRIDGE PASS")

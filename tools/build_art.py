@@ -1,8 +1,9 @@
-"""사옥 그림 만들기 — 제미나이로 만든 원본(work/art/src/*.png, 자홍 배경)을 화면용 그림(work/art/out/*.webp)으로 바꿈
+"""직원 그림 만들기 — 제미나이로 만든 원본(work/art/src/*.png, 자홍 배경)을 화면용 그림(work/art/out/*.webp)으로 바꿈
 
   python3 tools/build_art.py        (Pillow, numpy, scipy 필요. 개발할 때만 씀)
 
-원본 이름: hq(사옥) r_*(방) hair(머리 6종 앞·뒤) prop(소품) 그리고 옷 이름마다 동작 8칸 한 장.
+원본 이름: hair(머리 6종 앞·뒤) prop(소품) 그리고 옷 이름마다 동작 8칸 한 장.
+사옥(층과 바깥)은 tools/build_house.py 가 만든다.
 옷 그림은 모두 같은 자리에 그려져 있어, 여러 벌에서 겹치는 살색으로 머리와 손 자리를 찾는다.
 """
 import json, sys
@@ -12,7 +13,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC, OUT = ROOT / "work/art/src", ROOT / "work/art/out"   # 저장소가 비공개일 때만 art/ 로 옮겨 커밋
+SRC, OUT = ROOT / "work/art/src", ROOT / "work/art/out"
 # 옷마다 색을 바꿀 겉옷과, 겉옷이 아닌 것(바지·신발·속옷·넥타이)의 대표색
 WEAR = {
     "shirt": ("eeeee9", ["5f7050", "c08850"]), "blazer": ("e2694c", ["5d7486", "4a3a3c", "fbfbfb"]),
@@ -212,87 +213,9 @@ def props():
     return res
 
 
-def tint(a, frm, to):
-    """벽 한 면의 색만 바꿈(임시로 다른 방을 만들 때)"""
-    d, f = lab(a[..., :3]), lab(hexc(frm)); ang = np.arctan2(d[..., 2], d[..., 1]) - np.arctan2(f[2], f[1])
-    ch = np.hypot(d[..., 1], d[..., 2]); m = (np.abs((ang + np.pi) % (2 * np.pi) - np.pi) < .22) & (ch > .62 * np.hypot(f[1], f[2])) & (d[..., 0] > 32)
-    m = nd.binary_opening(m, iterations=3); m = nd.binary_dilation(m, iterations=3) & (d[..., 0] > 32) & (ch > 14)
-    lum = a[..., :3].mean(-1, keepdims=True) / np.mean(hexc(frm)); out = a.copy()
-    out[..., :3] = np.where(m[..., None], np.clip(np.array(hexc(to)) * lum, 0, 255), a[..., :3]); return out
-
-
-def rooms():
-    box = (350, 100, 2146, 1612)   # 모든 방이 들어가는 자리
-    def cut(n):
-        a = key(Image.open(SRC / f"{n}.png")); hole = nd.label(a[..., 3] < 20)[0]; hole = (hole > 0) & (hole != hole[0, 0]); hole[int(a.shape[0] * .88):, int(a.shape[1] * .925):] = 0
-        hole = nd.binary_dilation(hole, iterations=3) & (a[..., 3] < 250); al = a[..., 3:] / 255
-        a = np.where(hole[..., None], np.dstack([a[..., :3] * al + np.array([196, 184, 170]) * (1 - al), np.full(a.shape[:2], 255.)]), a); return a
-    flip = lambda a: a[:, ::-1]
-    base = {n: cut("r_" + n) for n in ["red", "ochre", "kitchen", "wood", "library", "server", "stage", "green"]}
-    # 아직 그림이 없는 방 셋은 받은 방을 뒤집고 벽 색을 바꿔 임시로 만듦
-    make = dict(boss=base["wood"], fund=base["ochre"], sec=base["green"], find=base["red"], research=base["library"], risk=base["server"], lounge=base["kitchen"], meet=base["stage"],
-                tech=tint(flip(base["red"]), "c56851", "8fb4cc"), trade=tint(flip(base["ochre"]), "d8a43a", "d0763f"), review=tint(flip(base["wood"]), "c6654d", "7d8a5c"))
-    k = 1400 / (box[2] - box[0]); windows = {}
-    for n, a in make.items():
-        q = small(a[box[1]:box[3], box[0]:box[2]], k); q = open_front(q) if n == "sec" else q; save(q, "room_" + n, 88); windows[n] = glass(q, n)
-    r = cut("r_roof"); rb = (190, 220, 2306, 1520); save(small(r[rb[1]:rb[3], rb[0]:rb[2]], 1700 / (rb[2] - rb[0])), "room_roof", 88)
-    return dict(w=1400, h=round((box[3] - box[1]) * k), windows=windows, roofw=1700, roofh=round((rb[3] - rb[1]) * 1700 / (rb[2] - rb[0])))
-
-
-def open_front(a):
-    """비서실의 높은 앞벽이 방 절반을 가려서 걷어냄. 가려졌던 벽은 같은 색으로, 바닥은 왼쪽을 뒤집어 채움"""
-    h, w = a.shape[:2]; yy, xx = np.mgrid[0:h, 0:w]; o = a.copy(); m = a[:, np.clip(1400 - np.arange(w), 0, w - 1)]
-    foot = 460 + (xx - 700) * .511; hid = (xx > 646) & (yy > 691 - (xx - 653) * .504 - 20)
-    wall, floor = hid & (yy <= foot) & (xx < 1356), hid & (yy > foot)
-    o[wall] = np.median(a[360:400, 1000:1060].reshape(-1, 4), 0)
-    o[wall & (yy > foot - 14)] = [228, 213, 198, 255]; o[wall & (np.abs(yy - foot + 14) < 1.5)] = [107, 36, 39, 255]
-    o[floor] = np.median(a[800:860, 380:440].reshape(-1, 4), 0); o[floor & (np.abs(yy - foot) < 3)] = [107, 36, 39, 255]
-    ok = floor & (yy > 654 - np.abs(xx - 796) * .64) & (yy > foot + 2) & (xx > 735) | hid & ((xx >= 1356) | (yy < 48 + (xx - 700) * .511)); o[ok] = m[ok]
-    # 앞 모서리: 벽 끝이 서 있던 자리
-    im = Image.fromarray(np.clip(o, 0, 255).astype(np.uint8), "RGBA"); d = ImageDraw.Draw(im); c = tuple(int(v) for v in np.median(a[800:860, 380:440].reshape(-1, 4), 0)); y = lambda x, b: b - abs(x - 700) * .4985
-    d.polygon([(640, 690), (737, 690), (737, y(737, 1126)), (700, 1126), (640, y(640, 1126))], fill=c)
-    for x, f in ((640, (229, 212, 184, 255)), (737, (208, 188, 160, 255))):
-        d.polygon([(x, y(x, 1126)), (700, 1126), (700, 1160), (x, y(x, 1160))], fill=f)
-    for q in ([(640, y(640, 1126)), (700, 1126), (737, y(737, 1126))], [(640, y(640, 1160)), (700, 1160), (737, y(737, 1160))], [(700, 1126), (700, 1160)]):
-        d.line(q, fill=(107, 36, 39, 255), width=3)
-    o = np.asarray(im).astype(np.float32).copy(); o[(yy > 1161 - np.abs(xx - 700) * .4985) & (np.abs(xx - 690) < 52)] = 0
-    return o
-
-
-def glass(a, n):
-    """뒤쪽 두 벽의 유리 자리와, 해가 들어올 창의 크기(미터). 바닥 뒤 꼭짓점 (700,460), 1m = 가로 100.6 세로 51.4 높이 123"""
-    r, g, b = a[..., 0], a[..., 1], a[..., 2]; yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]
-    m = (a[..., 3] > 200) & (b - r > 9) & (g - r > 2) & (r > 165) & (yy < 440 + np.abs(xx - 700) * .511)
-    if n == "sec":
-        p = Image.new("L", (a.shape[1], a.shape[0])); d = ImageDraw.Draw(p); d.polygon([(60, 449), (479, 238), (479, 543), (60, 755)], fill=255)
-        for x in (198, 341):
-            d.line([(x, 0), (x, 999)], fill=0, width=3)
-        m = np.asarray(p) > 128
-    m = nd.binary_closing(nd.binary_opening(m, iterations=2), iterations=3)
-    Image.fromarray((nd.gaussian_filter(m.astype(np.float32), .8) * 255).astype(np.uint8)).save(OUT / f"g_{n}.png", optimize=True)
-    l, c = nd.label(m); out = []
-    for i, o in enumerate(nd.find_objects(l)):
-        ys, xs = np.nonzero(l[o] == i + 1); ys, xs = ys + o[0].start, xs + o[1].start
-        if len(xs) < 900:
-            continue
-        d = np.abs(xs - 700) / 100.6; z = (460 + d * 51.4 - ys) / 123; lo, hi = np.percentile(z, [6, 94]); e = np.percentile(d, [2, 98])
-        out.append([int(xs.mean() > 700), *[round(float(v), 2) for v in (e[0], e[1], lo, hi)]])
-    return out
-
-
-def building():
-    a = key(Image.open(SRC / "hq.png")); box = (360, 100, 2136, 1612); a = a[box[1]:box[3], box[0]:box[2]]
-    r, g, b = a[..., 0], a[..., 1], a[..., 2]; yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]
-    win = (a[..., 3] > 200) & (b - r > 14) & (g - r > 4) & (r > 95) & (r < 205)
-    win = nd.binary_opening(win, iterations=2); lw, _ = nd.label(win); win &= (np.bincount(lw.ravel()) < 2600)[lw]   # 넓은 파란 벽은 창이 아님
-    lit = np.zeros_like(a); s = (a[..., :3].mean(-1, keepdims=True) / 165); lit[..., :3] = np.clip(np.array([255, 214, 128]) * s, 0, 255); lit[..., 3] = win * 255
-    save(small(a, .9), "hq", 90); save(small(lit, .9), "hq_lit", 85)
-    return dict(w=round(a.shape[1] * .9), h=round(a.shape[0] * .9), k=.9, box=box)
-
-
 if __name__ == "__main__":
     from concurrent.futures import ProcessPoolExecutor
-    OUT.mkdir(exist_ok=True); steps = dict(rooms=rooms, people=people, building=building, heads=heads, props=props)
+    OUT.mkdir(exist_ok=True); steps = dict(people=people, heads=heads, props=props)
     f = OUT / "index.json"; info = json.loads(f.read_text()) if f.exists() else {}
     with ProcessPoolExecutor(3) as pool:
         for n, job in {n: pool.submit(steps[n]) for n in sys.argv[1:] or steps}.items():
