@@ -23,7 +23,7 @@ const bars=Array.from({length:260},(_,i)=>{const c=10000+Math.round(Math.sin(i/9
   await page.addInitScript(u=>{localStorage.setItem('partisan.v2.bridge',JSON.stringify({url:u,token:'MOCK'}));localStorage.setItem('partisan.staff.auto','0');localStorage.setItem('partisan.patrol.on','0');localStorage.setItem('partisan.staff.brief','0');},`http://127.0.0.1:${mock.address().port}`);
   const text=(s,t)=>page.waitForFunction(([s,t])=>document.querySelector(s)?.textContent.includes(t),[s,t],{timeout:12000}),shot=n=>page.screenshot({path:`${out}/${n}.png`}),men=()=>page.locator('#deptPeople .dept-man').count(),tick=ms=>page.clock.runFor(ms);
   await page.goto(`http://127.0.0.1:${web.address().port}/partisan_investment.html`);await text('#connectionStatus','시세 연결됨');
-  assert.deepEqual(await page.locator('nav .nav b').allInnerTexts(),['퀀트분석부','투자전략부','운용부','리스크관리부','성과평가부','IT부']);
+  assert.deepEqual(await page.locator('nav .nav b').allInnerTexts(),['대표실','퀀트분석부','투자전략부','운용부','리스크관리부','성과평가부','IT부']);
   await text('#deptName','퀀트분석부');await text('#deptPeople','도윤');await tick(400);await shot('dept-find');
   await page.locator('[data-fund=workspace]').click();await page.locator('#search').fill('111111');await page.locator('[data-search-code="111111"]').click();await page.waitForFunction(()=>document.querySelector('#stockPrice').textContent.length>3);await text('#deptPeople','서진');assert(await page.locator('#manMore').isHidden(),'프로필을 누르기 전에는 접힘');await tick(600);await shot('dept-chart');
   // 새 화면 둘

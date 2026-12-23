@@ -33,6 +33,6 @@ function create(h){const $=id=>document.getElementById(id),esc=h.esc;let d=null,
    <p class="small-note">유료 단가로 계산한 값입니다. Gemini 무료 등급 키는 청구되지 않습니다. 모델 비교는 지금 쓴 토큰 수를 그대로 넣은 어림값이고, 모델마다 토큰 세는 방식과 답 길이가 달라 실제와 차이가 납니다. ${r.month.unknown?`단가를 모르는 모델 ${tok(r.month.unknown)} 토큰은 뺐습니다. `:''}단가 ${AS_OF} 기준 · 환율 ${r.real?`1달러 ${r.rate.toLocaleString('ko-KR')}원`:`받지 못해 1달러 ${FALLBACK.toLocaleString('ko-KR')}원으로 계산`}</p>`;}
  $('costBtn').addEventListener('click',()=>{$('costDialog').showModal();paint();load();});setInterval(()=>{if(!document.hidden)load();},60000);
  // 회의 하나가 끝난 뒤 그 회의의 비용 한 줄
- return {load,rate:()=>d?.rate>0?d.rate:0,async run(id){const x=(await load())?.runs?.find(r=>r.id===id);if(!x)return '';const s=sum(x.use,d.today);return `AI ${s.calls}회 · ${tok(s.in+s.out)} 토큰 · 유료라면 ${won(s.usd*report(d).rate)}`;}};}
+ return {load,data:()=>d,rate:()=>d?.rate>0?d.rate:0,async run(id){const x=(await load())?.runs?.find(r=>r.id===id);if(!x)return '';const s=sum(x.use,d.today);return `AI ${s.calls}회 · ${tok(s.in+s.out)} 토큰 · 유료라면 ${won(s.usd*report(d).rate)}`;}};}
 return {PRICE,AS_OF,model,sum,report,tok,won,create};
 });

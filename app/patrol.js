@@ -10,6 +10,7 @@ function risks(x){const out=[],ch=x.prev>0?(x.price/x.prev-1)*100:0,own=x.hold?`
  if(x.support>0){if(x.price<x.support){if(x.prev>=x.support)out.push({key:'support',text:`구조 지지 ${won(x.support)}원이 깨졌습니다. 현재 ${won(x.price)}원 (${pc(ch)}).${own}`});else if(x.hold)out.push({key:'support',text:`어제부터 구조 지지 ${won(x.support)}원 아래입니다. 현재 ${won(x.price)}원.${own}`});}
   else if(x.hold&&(x.price/x.support-1)*100<=1)out.push({key:'near',text:`구조 지지 ${won(x.support)}원까지 ${((1-x.support/x.price)*100).toFixed(1)}% 남았습니다. 현재 ${won(x.price)}원.${own}`});}
  if(ch<=-10)out.push({key:'drop10',text:`어제보다 ${pc(ch)}입니다. 현재 ${won(x.price)}원.${own}`});else if(ch<=-5)out.push({key:'drop5',text:`어제보다 ${pc(ch)}입니다. 현재 ${won(x.price)}원.${own}`});
+ if(ch>=5&&x.hold)out.push({key:ch>=10?'jump10':'jump5',tone:'good',text:`급보. 어제보다 ${pc(ch)}입니다. 현재 ${won(x.price)}원.${own} 5일선을 기준으로 들고 갈지 정할 때입니다.`});
  for(const f of x.flags||[])if(+f.level>=2)out.push({key:'flag:'+f.text,text:`${f.text} 상태입니다.${own}`});
  for(const d of new Set(x.hold?.due||[]))if(/^\d{8}$/.test(d)){const n=days(x.day,d);if(n>=0&&n<=7)out.push({key:'due:'+d,text:`신용 만기가 ${n?n+'일 뒤':'오늘'}입니다 (${+d.slice(4,6)}월 ${+d.slice(6)}일).`});}
  return out;}
@@ -28,6 +29,8 @@ function fund(b){const rows=(b?.rows||[]).filter(r=>r.eval>0);if(!b||!rows.lengt
 const man=v=>Math.abs(v)>=1e8?(v/1e8).toFixed(2)+'억원':won(v/1e4)+'만원';
 function fundText(f){return `회사 자금 점검입니다. 순자산 ${man(f.net)} · 주식 ${man(f.stock)} (순자산의 ${f.use.toFixed(0)}%) · 신용 비중 ${f.credit.toFixed(0)}%.\n가장 큰 종목은 ${f.top} ${f.topPct.toFixed(0)}%. 지지가 모두 깨지면 약 ${man(f.loss)} 손실(순자산의 ${f.lossPct.toFixed(1)}%)입니다.${f.below.length?`\n이미 지지 아래: ${f.below.join(', ')}`:''}${f.unknown?`\n지지를 계산하지 못한 종목 ${f.unknown}개는 뺐습니다.`:''}`;}
 function fundRisks(f){const out=[];if(f.n>1&&f.topPct>=50)out.push({key:'top',text:`회사 자금이 ${f.top} 한 종목에 ${f.topPct.toFixed(0)}% 몰려 있습니다.`});if(f.credit>=50)out.push({key:'credit',text:`보유 주식의 ${f.credit.toFixed(0)}%가 신용입니다. 하락하면 담보비율이 빠르게 내려갑니다.`});if(f.lossPct>=10)out.push({key:'loss',text:`지지가 모두 깨지면 회사 순자산의 ${f.lossPct.toFixed(1)}%를 잃습니다. 줄일 종목을 먼저 정하는 것이 좋겠습니다.`});return out;}
+// 보유 종목이면 바로 알릴 공시와 큰일
+const NOTICE=/공시|유상증자|무상증자|전환사채|신주인수권|감자|합병|분할|거래정지|상장폐지|횡령|배임|최대주주|자사주|실적|수주|계약 체결|잠정/;
 class Patrol{
  // h: {store, now(), open(), ready(), codes():[], name, look(code):Promise<risks 자료+now·was>, margin():비율, request, ai():Promise, say(who,text,urgent), changed(), on}
  constructor(h){this.h=h;this.on=h.on;this.turn=0;this.i=0;this.j=0;this.at={};this.doing={};this.busy='';this.rest=0;this.flags={};this.load();}
@@ -44,7 +47,7 @@ class Patrol{
  async watch(code,n){const day=this.day,name=this.h.name(code);this.busy='watch';this.doing.risk=this.doing.chart=`${n}종목 확인 중 · ${name}`;this.h.changed();
   const x=await this.h.look(code);if(!x||day!==this.day)return;
   if(Date.now()-(this.at['info'+code]||0)>INFO_MS){this.at['info'+code]=Date.now();try{this.flags[code]=(await this.h.request('/krx/info',{code})).flags||[];}catch(_){}}
-  if(x.today){for(const o of risks({...x,day,flags:this.flags[code]}))this.tell('risk',code,{...o,tone:'bad'},!!x.hold);for(const o of signs(x.now,x.was))this.tell('chart',code,{...o,tone:o.key==='sig:EXIT'?'bad':'good'});}
+  if(x.today){for(const o of risks({...x,day,flags:this.flags[code]}))this.tell('risk',code,{tone:'bad',...o},!!x.hold||!!this.h.loud?.());for(const o of signs(x.now,x.was))this.tell('chart',code,{...o,tone:o.key==='sig:EXIT'?'bad':'good'});}
   const m=this.h.margin();if(m>0&&m<=160)this.tell('risk','',{key:'margin',tone:'bad',text:`담보비율이 ${m.toFixed(1)}%입니다. 보통 140% 아래로 내려가면 추가 담보를 요구받습니다.`},true);}
  // 회사 자금: 하루 처음과 보유가 바뀔 때, 장이 끝난 뒤 한 번 보고
  money(end=false){const f=fund(this.h.fund());if(!f)return;const sig=this.h.fund().rows.map(r=>r.name+r.qty).sort().join();this.tell('risk','',{key:(end?'fundEnd':'fund:')+(end?'':sig),text:fundText(f)});for(const o of fundRisks(f))this.tell('risk','',{...o,tone:'bad'},true);}
@@ -60,7 +63,7 @@ class Patrol{
   const m=money(f?.items,day);if(m)this.tell('flow',code,m);
   const list=fresh([...t.flatMap((r,i)=>(r?.items||[]).filter(x=>x.title.includes(words[i]))),...(n?.items||[])],name,day,this.news[code]||[]);if(!list.length)return;this.news[code]=[...(this.news[code]||[]),...list.map(x=>x.title)].slice(-40);this.save();
   let note='';if(Date.now()>this.rest)try{const ai=await this.h.ai();if(ai.ready)note=(await this.h.request('/ai/ask',{purpose:'staff_news',facts:{종목:name,제목:list.map(x=>x.title)},provider:ai.provider,key:ai.key,model:ai.model})).text.trim();}catch(_){this.rest=Date.now()+AI_REST;}
-  this.said[`${code}|news${this.news[code].length}`]='flow';this.save();this.h.say('flow',`${name} ${words.find(w=>list.some(x=>x.title.includes(w)))||''} 뉴스 · `.replace('  ',' ')+`${list.map(x=>x.title).join(' / ')}${note?'\n'+note:''}`,false,/^\W*호재/.test(note)?'good':/^\W*악재/.test(note)?'bad':'');}
+  this.said[`${code}|news${this.news[code].length}`]='flow';this.save();this.h.say('flow',`${name} ${words.find(w=>list.some(x=>x.title.includes(w)))||''} 뉴스 · `.replace('  ',' ')+`${list.map(x=>x.title).join(' / ')}${note?'\n'+note:''}`,!!this.h.held?.(code)&&list.some(x=>NOTICE.test(x.title)),/^\W*호재/.test(note)?'good':/^\W*악재/.test(note)?'bad':'');}
  close(){const v=Object.entries(this.said);if(!v.length||this.said['|close'])return;const c=w=>v.filter(([,x])=>x===w).length,names=[...new Set(v.filter(([k,w])=>w==='risk'&&k[0]!=='|').map(([k])=>this.h.name(k.split('|')[0])))];
   this.tell('lead','',{key:'close',text:`장이 끝났습니다. 오늘 장중 보고는 차트 신호 ${c('chart')}건, 위험 ${c('risk')}건, 뉴스·수급 ${c('flow')}건입니다.${names.length?` 위험이 있던 종목: ${names.slice(0,5).join(', ')}`:''}`});}
  start(){setInterval(()=>this.step(),STEP);}

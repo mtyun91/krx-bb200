@@ -128,7 +128,7 @@ function create(o){const A=root.PartisanArt,still=matchMedia('(prefers-reduced-m
  function pass(now){if(edit){last=now;return new Set();}let left=Math.min(60,(now-last)/1e3);if(last===0)left=.016;last=now;const T=Date.now(),busy=new Set();while(left>1e-4){const dt=Math.min(left>1?.12:.09,left);left-=dt;plan(T-left*1e3,dt);for(const w of Object.values(who)){const a=w.floor;if(move(w,dt)){busy.add(a);busy.add(w.floor);}}}return busy;}
  const skip=sec=>{const T=Date.now();for(let t=0;t<sec;t+=.1){plan(T+t*1e3,.1);for(const w of Object.values(who))move(w,.1);}for(const q of V)q.dirty=1;};
  function frame(){on=false;if(!seen||document.hidden)return;const now=performance.now();tick++;const busy=pass(now),L=A.light();
-  for(const q of V){if(!q.el.clientWidth||zoom&&zoom!==q.f.id)continue;if(!size(q))continue;const calm=!busy.has(q.f.id)&&!q.dirty&&edit?.floor!==q.f.id,live=Object.values(who).some(w=>w.floor===q.f.id),turn=calm?live?zoom?3:6:music&&q.f.id===1?3:30:zoom?1:2;if((tick+q.f.id)%turn)continue;q.dirty=0;floor(q,L);draw(q,(now-born)/1e3,L);words(q);}
+  for(const q of V){if(!q.el.clientWidth||zoom&&zoom!==q.f.id)continue;if(!size(q))continue;const calm=!busy.has(q.f.id)&&!q.dirty&&edit?.floor!==q.f.id,live=Object.values(who).some(w=>w.floor===q.f.id),turn=calm?live?zoom?3:10:music&&q.f.id===1?3:30:zoom?1:2;if((tick+q.f.id)%turn)continue;q.dirty=0;floor(q,L);draw(q,(now-born)/1e3,L);words(q);}
   if(!still.matches||tick<6||edit)start();else setTimeout(start,1000);}
  const start=()=>{if(!on){on=true;requestAnimationFrame(frame);}},wake=()=>{if(seen&&!document.hidden)start();};
  setInterval(()=>{if(!seen||document.hidden)pass(performance.now());},1000);

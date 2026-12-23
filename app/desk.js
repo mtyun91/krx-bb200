@@ -41,7 +41,7 @@ function PartisanDesk(h){
  let tapeTimer=0;
  function tick(m,polled){const t=trades[m.code];
   if(!polled&&t?.items&&+m.qty>0){t.items.unshift({time:m.time,price:+m.price,qty:+m.qty,offer:+m.offer,bid:+m.bid});t.items.length=Math.min(t.items.length,40);if(+m.power>0)t.power=+m.power;
-   if(m.code===h.selected()&&tab==='info'&&!tapeTimer)tapeTimer=setTimeout(()=>{tapeTimer=0;if(tab==='info'&&!h.pressed()&&h.page()==='workspace'){const s=$('infoPane').querySelector('.info-scroll')?.scrollTop||0;paintInfo();const e=$('infoPane').querySelector('.info-scroll');if(e)e.scrollTop=s;}},700);}
+   if(m.code===h.selected()&&tab==='info'&&!tapeTimer)tapeTimer=setTimeout(()=>{tapeTimer=0;if(tab==='info'&&!h.pressed()&&['workspace','boss'].includes(h.page())){const s=$('infoPane').querySelector('.info-scroll')?.scrollTop||0;paintInfo();const e=$('infoPane').querySelector('.info-scroll');if(e)e.scrollTop=s;}},700);}
   const hit=alerts.filter(a=>a.code===m.code&&(a.dir==='up'?+m.price>=a.price:+m.price<=a.price));if(!hit.length)return;
   alerts=alerts.filter(a=>!hit.includes(a));write(ALERT_KEY,alerts);for(const a of hit)tell('가격 알림',a.code,`${h.name(a.code)} ${money(a.price)}원 ${a.dir==='up'?'이상':'이하'} 도달 · 현재 ${money(+m.price)}원`);paintAlerts();h.changed();}
  // ── 알림
@@ -85,9 +85,9 @@ function PartisanDesk(h){
  function facts(code){const x=info[code],f=flow[code]?.items;return {종목상태:x&&!x.error?flagText(code)||'시장경보·VI 없음':'조회 전',...(f?.length?{투자자순매수:{열:'일자,외국인,기관,개인,프로그램 (주)',값:f.slice(0,10).map(r=>[r.date,r.foreign,r.inst,r.person,r.program])}}:{}),...(x?.cap?{종목정보:{업종:x.sector,시가총액억원:Math.round(x.cap/1e8),PER:x.per,PBR:x.pbr,'신용잔고율%':x.creditRate}}:{})};}
  $('alertForm').addEventListener('submit',addAlert);$('alertPush').addEventListener('change',e=>push(e.target.checked));
  document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='alertBtn')openAlerts();else if(b.dataset.alertDel){alerts=alerts.filter(a=>a.id!==b.dataset.alertDel);write(ALERT_KEY,alerts);paintAlerts();h.changed();}else if(b.dataset.hist!=null)loadHist(b.dataset.hist);});
- setInterval(()=>{const c=h.selected();if(!c||document.hidden||!h.connected()||h.page()!=='workspace'||!h.open())return;load(info,'/krx/info',c,30000);if(tab==='info')load(flow,'/krx/flow',c,FLOW);},5000);
+ setInterval(()=>{const c=h.selected();if(!c||document.hidden||!h.connected()||!['workspace','boss'].includes(h.page())||!h.open())return;load(info,'/krx/info',c,30000);if(tab==='info')load(flow,'/krx/flow',c,FLOW);},5000);
  paintPnl();paintHist();paintAlerts();
- return {select:()=>{select();paintAlerts();},show,paint:paintFlags,tick,notice,orders,reset,facts,status,alerts:()=>alerts,reloadAlerts(){alerts=cleanAlerts(read(ALERT_KEY,[]));paintAlerts();h.changed();},loadPnl,pnl:()=>pnl};
+ return {firm:c=>({info:info[c],flow:flow[c]?.items}),select:()=>{select();paintAlerts();},show,paint:paintFlags,tick,notice,orders,reset,facts,status,alerts:()=>alerts,reloadAlerts(){alerts=cleanAlerts(read(ALERT_KEY,[]));paintAlerts();h.changed();},loadPnl,pnl:()=>pnl};
 }
 PartisanDesk.fillDiff=fillDiff;PartisanDesk.cleanAlerts=cleanAlerts;root.PartisanDesk=PartisanDesk;
 if(typeof module!=='undefined')module.exports=PartisanDesk;

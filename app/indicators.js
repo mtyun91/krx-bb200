@@ -37,7 +37,7 @@ const DEFS={
  atr:{name:'ATR',pane:'sub',p:[['기간',14,1,200]],c:[['ATR','#f0a83a']],calc:(b,p,c)=>[{v:sma(b.map((x,i)=>i?Math.max(x.h-x.l,Math.abs(x.h-b[i-1].c),Math.abs(x.l-b[i-1].c)):x.h-x.l),p[0]),c:c[0]}]},
  disp:{name:'이격도',pane:'sub',p:[['기간',20,2,400]],c:[['이격도','#c77dff']],guide:[100],calc:(b,p,c)=>{const v=get(b,'c');return [{v:zip(v,sma(v,p[0]),(x,y)=>x/y*100),c:c[0]}];}}
 };
-const STYLE={up:'#f04452',down:'#3d8bfd',grid:true,log:false,marks:true};
+const STYLE={up:'#f04452',down:'#3d8bfd',grid:true,log:false,marks:true,power:true};
 const hex=c=>/^#[0-9a-f]{6}$/i.test(c);
 let seq=0;
 function make(k,over={}){const d=DEFS[k];if(!d)return null;
@@ -47,16 +47,16 @@ function defaults(old={}){return {v:2,style:{...STYLE},ind:[
  make('mesh',{id:'mesh'}),make('bb',{id:'bb200',on:old.bb!==false}),make('ma',{id:'ma5',p:[5],c:['#b48cf2'],on:old.ma!==false}),make('ma',{id:'ma20',p:[20],on:old.ma!==false}),
  make('volume',{id:'volume',on:old.volume!==false}),...(old.rsi?[make('rsi',{id:'rsi'})]:[]),...(old.macd?[make('macd',{id:'macd'})]:[])]};}
 function clean(d){if(!d||d.v!==2||!Array.isArray(d.ind))return null;const seen=new Set();
- const style={...STYLE};for(const k of ['grid','log','marks'])if(typeof d.style?.[k]==='boolean')style[k]=d.style[k];for(const k of ['up','down'])if(hex(d.style?.[k]))style[k]=d.style[k];
+ const style={...STYLE};for(const k of ['grid','log','marks','power'])if(typeof d.style?.[k]==='boolean')style[k]=d.style[k];for(const k of ['up','down'])if(hex(d.style?.[k]))style[k]=d.style[k];
  return {v:2,style,ind:d.ind.slice(0,MAX).map(x=>x&&make(x.k,x)).filter(x=>x&&!seen.has(x.id)&&seen.add(x.id))};}
 function load(store){const read=k=>{try{return JSON.parse(store.getItem(k)||'null');}catch(_){return null;}};return clean(read(KEY))||defaults(read(OLD_KEY)||{});}
 function save(store,cfg){try{store.setItem(KEY,JSON.stringify(cfg));}catch(_){}}
 const label=x=>{const d=DEFS[x.k];return x.k==='mesh'?`그물망 ${x.p[0]}~${x.p[1]}(${x.p[2]})`:x.k==='ma'?`이평 ${x.p[0]}`:x.k==='ema'?`지수이평 ${x.p[0]}`:x.k==='volume'?'거래량':`${d.name}${x.p.length?' '+x.p.join('·'):''}`;};
 const compute=(bars,x)=>DEFS[x.k].calc(bars,x.p,x.c).map(l=>({...l,w:x.w}));
 // ── 봉 주기 ──
-const isMinute=tf=>/^\d+$/.test(tf);
-function parseTf(text){const t=String(text??'').trim().toUpperCase().replace(/\s|분|봉/g,'');if(['D','W','M'].includes(t))return t;const n={'일':'D','주':'W','월':'M'}[t];if(n)return n;return /^\d{1,3}$/.test(t)&&+t>=1&&+t<=390?String(+t):null;}
-const tfName=tf=>isMinute(tf)?`${tf}분`:{D:'일봉',W:'주봉',M:'월봉'}[tf];
+const isMinute=tf=>/^\d+$/.test(tf),TICKS=['T30','T60','T100','T300'],isTick=tf=>TICKS.includes(tf);
+function parseTf(text){const t=String(text??'').trim().toUpperCase().replace(/\s|분|봉/g,'');if(['D','W','M'].includes(t))return t;const k=/^(?:T(\d+)|(\d+)틱)$/.exec(t);if(k){const x='T'+(k[1]||k[2]);return isTick(x)?x:null;}const n={'일':'D','주':'W','월':'M'}[t];if(n)return n;return /^\d{1,3}$/.test(t)&&+t>=1&&+t<=390?String(+t):null;}
+const tfName=tf=>isTick(tf)?`${tf.slice(1)}틱`:isMinute(tf)?`${tf}분`:{D:'일봉',W:'주봉',M:'월봉'}[tf];
 const baseOf=n=>BASES.find(b=>n%b===0);   // 증권사가 주는 분봉 중 N분을 정확히 만들 수 있는 가장 큰 것
 const mins=t=>+t.slice(8,10)*60+(+t.slice(10,12));
 const stamp=(day,m)=>day+String(Math.floor(m/60)).padStart(2,'0')+String(m%60).padStart(2,'0');
@@ -69,9 +69,11 @@ function slot(t,n){const m=mins(t);return stamp(t.slice(0,8),m<540?540:540+Math.
 function groupMinutes(bars,n){const out=[];let cur=null;for(const b of bars){const t=slot(b.t,n);if(!cur||cur.t!==t){cur={t,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v};out.push(cur);}else{cur.h=Math.max(cur.h,b.h);cur.l=Math.min(cur.l,b.l);cur.c=b.c;cur.v+=b.v;}}return out;}
 function groupDays(bars,unit){const out=[];let cur=null,key=null;for(const b of bars){const d=Date.UTC(+b.t.slice(0,4),+b.t.slice(4,6)-1,+b.t.slice(6,8)),k=unit==='M'?b.t.slice(0,6):String(Math.floor((d/864e5+3)/7));
  if(k!==key){cur={t:b.t,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v};out.push(cur);key=k;}else{cur.h=Math.max(cur.h,b.h);cur.l=Math.min(cur.l,b.l);cur.c=b.c;cur.v+=b.v;}}return out;}
+// 체결 한 건을 틱봉에 반영. x.n 은 마지막 봉에 든 체결 수(받은 직후에는 다 찬 것으로 봄. 30초마다 증권사 값으로 다시 맞춤)
+function applyTick(x,size,t,price,qty){const last=x.bars.at(-1);if(last&&t<last.t)t=last.t;if(!last||(x.n??size)>=size){if(last&&t<=last.t)t=String(Number(last.t)+1);x.bars.push({t,o:price,h:price,l:price,c:price,v:qty||0});x.n=1;return;}last.c=price;last.h=Math.max(last.h,price);last.l=Math.min(last.l,price);last.v+=qty||0;x.n++;}
 // 체결 한 건을 분봉에 반영 (day YYYYMMDD, m 자정부터 분)
 function applyMinute(bars,base,day,m,price,qty){const t=stamp(day,540+Math.floor((Math.max(540,m)-540)/base)*base),last=bars.at(-1);
  if(last&&last.t===t){last.c=price;last.h=Math.max(last.h,price);last.l=Math.min(last.l,price);last.v+=qty||0;}
  else if(!last||last.t<t)bars.push({t,o:price,h:price,l:price,c:price,v:qty||0});}
-return {KEY,OLD_KEY,MAX,BASES,DEFS,STYLE,sma,ema,rsi,make,defaults,clean,load,save,label,compute,isMinute,parseTf,tfName,baseOf,toStart,shift,slot,groupMinutes,groupDays,applyMinute};
+return {KEY,OLD_KEY,MAX,BASES,DEFS,STYLE,sma,ema,rsi,make,defaults,clean,load,save,label,compute,isMinute,TICKS,isTick,applyTick,parseTf,tfName,baseOf,toStart,shift,slot,groupMinutes,groupDays,applyMinute};
 });

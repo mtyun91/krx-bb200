@@ -34,6 +34,7 @@ console.log('INDICATORS PASS');
   case '/rt/subscribe':subs.push(b);return json({ok:true,subscribed:b.codes.length});
   case '/krx/master':return json({items:[['111111','가상 알파','코스피'],['222222','가상 베타','코스닥']]});
   case '/krx/daily':return json({name:'가상 알파',bars,quote:{date:'20261105',time:'094000',price:11300,open:11275,high:11360,low:11235,vol:3000000}});
+  case '/market/quotes':return json({items:[]});
   case '/krx/chart':charts.push(b);return json({bars:minuteBars(b.tf,b.count)});
   case '/krx/book':bookCalls++;return json({code:b.code,price:bookPrice,open:11275,high:11360,low:11235,vol:3000500,prev:11000,upper:14300,lower:7700,asks:[[bookPrice+10,10]],bids:[[bookPrice,12]],totalAsk:10,totalBid:12});
   case '/trade/status':return json({available:true,env:'live',envName:'실전',acct:'****',acctOk:true,armed:false});

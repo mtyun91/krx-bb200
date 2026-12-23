@@ -4,7 +4,7 @@
 // 상승 빨강 · 하락 파랑. 시간은 한국 시각을 그대로 축에 표시하려고 UTC 로 취급함.
 const LW=root.LightweightCharts;
 const DRAW_KEY='partisan.v2.drawings',IN=root.PartisanIndicators;
-const ts=t=>Date.UTC(+t.slice(0,4),+t.slice(4,6)-1,+t.slice(6,8),+(t.slice(8,10)||0),+(t.slice(10,12)||0))/1000;
+const ts=t=>Date.UTC(+t.slice(0,4),+t.slice(4,6)-1,+t.slice(6,8),+(t.slice(8,10)||0),+(t.slice(10,12)||0),+(t.slice(12,14)||0))/1000;
 const two=n=>String(n).padStart(2,'0');
 const label=(sec,intraday)=>{const d=new Date(sec*1000);const day=`${d.getUTCFullYear()}.${two(d.getUTCMonth()+1)}.${two(d.getUTCDate())}`;return intraday?`${day} ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}`:day;};
 const fmt=v=>v==null||!Number.isFinite(v)?'—':Math.round(v).toLocaleString('ko-KR');
@@ -95,7 +95,7 @@ class TVChart{
  setData(bars,analysis=[],opts={}){
   const {tf='D',key='',code=''}=opts;this.args=[bars,analysis,opts];
   if(!this.ensure())return;
-  this.code=code;this.bars=bars;this.tf=tf;this.intraday=/^\d+$/.test(tf);this.times=new Map(bars.map((b,i)=>[ts(b.t),i]));this.hover=null;
+  this.code=code;this.bars=bars;this.tf=tf;this.intraday=/^T?\d+$/.test(tf);this.times=new Map(bars.map((b,i)=>[ts(b.t),i]));this.hover=null;
   this.candle.setData(bars.map(b=>({time:ts(b.t),open:b.o,high:b.h,low:b.l,close:b.c})));
   for(const {x,series} of this.layers)IN.compute(bars,x).forEach((l,k)=>series[k].setData(bars.map((b,i)=>this.point(l,b,i))));
   this.chart.applyOptions({timeScale:{timeVisible:this.intraday,secondsVisible:false}});

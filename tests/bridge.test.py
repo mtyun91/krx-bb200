@@ -706,4 +706,13 @@ try:
 finally:
     B.APPKEY, B.urllib.request.urlopen, B.LINKS = old_key, real_open, []
 assert "partisan.accounts" in B.SETTINGS_KEYS and "PARTISAN_BROKERS" not in os.environ
+# 틱봉: 문서에 있는 항목(gubun 7 · xtick)만 보내고, 같은 초에 끝난 봉도 순서를 지킴
+sent, real_rows = [], B._period_rows
+try:
+    B._period_rows = lambda inp, n: (sent.append(inp) or [{"bsop_date": "20261224", "bsop_time": t, "stck_oprc": "10", "stck_hgpr": "11", "stck_lwpr": "9", "stck_prpr": "10", "vol": "5"} for t in ("090002", "090001", "090001", "90000")], {})
+    assert [b["t"][8:] for b in B.nh_chart("111111", "T100", 4)["bars"]] == ["090000", "090001", "090002", "090003"]
+    assert sent[0]["gubun"] == "7" and sent[0]["xtick"] == "100"
+finally:
+    B._period_rows = real_rows
+assert len(B.demo_chart("111111", "T30", 50)["bars"]) == 50
 print("BRIDGE PASS")
