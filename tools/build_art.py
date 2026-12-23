@@ -57,12 +57,9 @@ hexc = lambda s: [int(s[i:i + 2], 16) for i in (0, 2, 4)]
 
 
 def small(a, k):
-    """투명도를 곱해 줄여 가장자리에 색이 번지지 않게"""
-    p = a.copy(); p[..., :3] *= p[..., 3:] / 255
-    im = Image.merge("RGBA", [Image.fromarray(np.clip(p[..., i], 0, 255).astype(np.uint8)) for i in range(4)])
-    p = np.asarray(im.resize((round(a.shape[1] * k), round(a.shape[0] * k)), Image.LANCZOS)).astype(np.float32)
-    p[..., :3] = np.where(p[..., 3:] > 0, p[..., :3] * 255 / np.maximum(p[..., 3:], 1), 0)
-    return np.clip(p, 0, 255)
+    """줄이기. 투명도 곱하기는 Pillow 가 RGBA 를 줄일 때 스스로 하므로 여기서 또 하지 않음"""
+    im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA")
+    return np.asarray(im.resize((round(a.shape[1] * k), round(a.shape[0] * k)), Image.LANCZOS)).astype(np.float32)
 
 
 def save(a, name, q=90):

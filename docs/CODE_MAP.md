@@ -40,7 +40,7 @@
 
 ## app/app.js
 
-715줄
+716줄
 
 - `now`: 10
 - `notify`: 12
@@ -150,45 +150,45 @@
 - `staffFacts`: 463
 - `themeSet`: 487
 - `themeNews`: 488
-- `aiPick`: 539
-- `aiHide`: 545
-- `askSave`: 546
-- `sideTab`: 547
-- `askSetup`: 548
-- `askShow`: 549
-- `askClear`: 553
-- `askFacts`: 554
-- `chartShot`: 560
-- `askSplit`: 562
-- `askRun`: 565
-- `askUndoRun`: 577
-- `askStream`: 579
-- `talkPick`: 585
-- `askSend`: 586
-- `voiceToggle`: 606
-- `sigFresh`: 612
-- `sigStat`: 613
-- `ruleSection`: 616
-- `ruleTicket`: 622
-- `ruleFacts`: 625
-- `ruleLine`: 627
-- `signalSection`: 630
-- `sigFacts`: 633
-- `runSignalReport`: 635
-- `renderSigReport`: 642
-- `sigParamsFill`: 652
-- `sigParamsDialog`: 653
-- `sigFormValues`: 654
-- `sigPreview`: 655
-- `brokerSync`: 658
-- `tradeLines`: 663
-- `updateTrade`: 668
-- `clockTick`: 670
-- `init`: 673
-- `showVersion`: 680
-- `checkUpdate`: 681
-- `checkRemote`: 687
-- `runUpdate`: 688
+- `aiPick`: 540
+- `aiHide`: 546
+- `askSave`: 547
+- `sideTab`: 548
+- `askSetup`: 549
+- `askShow`: 550
+- `askClear`: 554
+- `askFacts`: 555
+- `chartShot`: 561
+- `askSplit`: 563
+- `askRun`: 566
+- `askUndoRun`: 578
+- `askStream`: 580
+- `talkPick`: 586
+- `askSend`: 587
+- `voiceToggle`: 607
+- `sigFresh`: 613
+- `sigStat`: 614
+- `ruleSection`: 617
+- `ruleTicket`: 623
+- `ruleFacts`: 626
+- `ruleLine`: 628
+- `signalSection`: 631
+- `sigFacts`: 634
+- `runSignalReport`: 636
+- `renderSigReport`: 643
+- `sigParamsFill`: 653
+- `sigParamsDialog`: 654
+- `sigFormValues`: 655
+- `sigPreview`: 656
+- `brokerSync`: 659
+- `tradeLines`: 664
+- `updateTrade`: 669
+- `clockTick`: 671
+- `init`: 674
+- `showVersion`: 681
+- `checkUpdate`: 682
+- `checkRemote`: 688
+- `runUpdate`: 689
 
 ## app/chart.js
 
@@ -221,7 +221,7 @@
 
 ## app/staff.js
 
-412줄
+413줄
 
 - `parse`: 15
 - `score`: 19
@@ -243,108 +243,182 @@
 - `savePlans`: 107
 - `secretary`: 109
 - `remind`: 113
-- `voiceOf`: 121
-- `callFace`: 126
-- `dial`: 127
-- `hangUp`: 132
-- `company`: 141
-- `paintDeal`: 148
-- `paintChief`: 157
-- `targets`: 162
-- `openCard`: 165
-- `paintOffice`: 166
-- `paintDuty`: 168
-- `dutySet`: 171
-- `dutyPoll`: 173
-- `news`: 175
-- `scanned`: 180
-- `render`: 181
-- `runBrief`: 194
-- `briefView`: 205
-- `says`: 231
-- `canDo`: 232
-- `whoIs`: 233
-- `did`: 234
-- `tasks`: 236
-- `dayOf`: 245
-- `card`: 246
-- `card0`: 247
-- `found`: 252
-- `decide`: 255
-- `manager`: 261
-- `byManager`: 262
-- `managerBox`: 263
-- `quickAi`: 265
-- `stock`: 267
-- `proxy`: 271
-- `redo`: 280
-- `lab`: 285
-- `note`: 288
-- `review`: 289
-- `settle`: 293
-- `load`: 294
-- `paintAsk`: 296
-- `paintProxy`: 298
-- `reply`: 299
-- `answer`: 300
-- `autoSet`: 304
-- `tallyBy`: 305
-- `tally`: 306
-- `autoStep`: 307
-- `deskState`: 321
-- `deskShow`: 322
-- `deskAsk`: 323
-- `runClaude`: 328
-- `trialFacts`: 335
-- `trial`: 337
-- `run`: 339
-- `deptFacts`: 391
+- `voiceOf`: 122
+- `callFace`: 127
+- `dial`: 128
+- `hangUp`: 133
+- `company`: 142
+- `paintDeal`: 149
+- `paintChief`: 158
+- `targets`: 163
+- `openCard`: 166
+- `paintOffice`: 167
+- `paintDuty`: 169
+- `dutySet`: 172
+- `dutyPoll`: 174
+- `news`: 176
+- `scanned`: 181
+- `render`: 182
+- `runBrief`: 195
+- `briefView`: 206
+- `says`: 232
+- `canDo`: 233
+- `whoIs`: 234
+- `did`: 235
+- `tasks`: 237
+- `dayOf`: 246
+- `card`: 247
+- `card0`: 248
+- `found`: 253
+- `decide`: 256
+- `manager`: 262
+- `byManager`: 263
+- `managerBox`: 264
+- `quickAi`: 266
+- `stock`: 268
+- `proxy`: 272
+- `redo`: 281
+- `lab`: 286
+- `note`: 289
+- `review`: 290
+- `settle`: 294
+- `load`: 295
+- `paintAsk`: 297
+- `paintProxy`: 299
+- `reply`: 300
+- `answer`: 301
+- `autoSet`: 305
+- `tallyBy`: 306
+- `tally`: 307
+- `autoStep`: 308
+- `deskState`: 322
+- `deskShow`: 323
+- `deskAsk`: 324
+- `runClaude`: 329
+- `trialFacts`: 336
+- `trial`: 338
+- `run`: 340
+- `deptFacts`: 392
 
 ## app/art.js
 
-67줄
+111줄
 
 - `sun`: 7
 - `light`: 14
-- `dye`: 25
-- `body`: 29
-- `limbs`: 37
-- `bend`: 42
-- `foot`: 44
-- `person`: 47
-- `portrait`: 65
+- `dye`: 28
+- `heads`: 38
+- `body`: 55
+- `torso`: 64
+- `still`: 78
+- `tidy`: 85
+- `bend`: 89
+- `foot`: 91
+- `person`: 94
+- `portrait`: 109
+
+## app/plan.js
+
+139줄
+
+- `parse`: 82
+- `layout`: 85
+- `assign`: 100
+- `grid`: 103
+- `near`: 107
+- `island`: 109
+- `doorOf`: 112
+- `route`: 114
+- `track`: 122
+- `journey`: 129
+
+## app/life.js
+
+36줄
+
+- `weight`: 11
+- `pick`: 15
+- `steps`: 16
 
 ## app/furniture.js
 
-38줄
+88줄
 
-- `build`: 13
+- `build`: 24
 
 ## app/house.js
 
-157줄
+156줄
 
-- `grid`: 64
-- `near`: 68
-- `route`: 69
-- `track`: 75
-- `journey`: 79
-- `talk`: 85
-- `lobby`: 89
-- `create`: 91
-- `choose`: 96
-- `beside`: 100
-- `go`: 105
-- `goalOf`: 106
-- `plan`: 107
-- `move`: 114
-- `size`: 119
-- `floor`: 125
-- `figure`: 127
-- `screen`: 133
-- `draw`: 134
-- `words`: 140
-- `frame`: 141
+- `talk`: 7
+- `lobby`: 11
+- `facing`: 15
+- `under`: 18
+- `order`: 20
+- `create`: 22
+- `choose`: 29
+- `beside`: 33
+- `go`: 37
+- `goalOf`: 38
+- `step`: 41
+- `stop`: 42
+- `begin`: 43
+- `plan`: 46
+- `move`: 56
+- `parts`: 65
+- `size`: 68
+- `sun`: 73
+- `floor`: 75
+- `figure`: 83
+- `water`: 97
+- `doors`: 107
+- `steam`: 109
+- `zzz`: 110
+- `mosaic`: 112
+- `screen`: 113
+- `notes`: 115
+- `draw`: 116
+- `words`: 126
+- `pass`: 128
+- `frame`: 130
+- `assign`: 140
+- `relay`: 143
+- `save`: 144
+
+## app/housedit.js
+
+54줄
+
+- `check`: 7
+- `create`: 11
+- `thumb`: 13
+- `group_`: 16
+- `lift`: 19
+- `take`: 20
+- `hold`: 21
+- `drop`: 22
+- `turn`: 23
+- `change`: 24
+- `remove`: 25
+- `twin`: 26
+- `show`: 34
+- `open`: 38
+- `go`: 39
+- `close`: 40
+- `pick`: 43
+
+## app/music.js
+
+35줄
+
+- `link`: 7
+- `clean`: 10
+- `after`: 12
+- `create`: 14
+- `play`: 17
+- `go`: 20
+- `build`: 22
+- `paint`: 30
 
 ## app/office.js
 
@@ -372,14 +446,25 @@
 - `create`: 142
 - `room`: 149
 
+## app/faces.js
+
+21줄
+
+- `lips`: 8
+- `create`: 12
+- `tick`: 15
+- `hush`: 16
+- `say`: 17
+
 ## app/looks.js
 
-48줄
+64줄
 
-- `base`: 29
-- `pixels`: 31
-- `create`: 37
-- `paint`: 40
+- `fill`: 24
+- `base`: 39
+- `pixels`: 41
+- `create`: 47
+- `paint`: 53
 
 ## app/hq.js
 
@@ -391,13 +476,13 @@
 
 ## app/facade.js
 
-41줄
+42줄
 
 - `face`: 9
 - `create`: 10
-- `build`: 13
-- `draw`: 25
-- `loop`: 37
+- `build`: 14
+- `draw`: 26
+- `loop`: 38
 
 ## app/persona.js
 
@@ -494,29 +579,29 @@
 
 ## app/depts.js
 
-124줄
+127줄
 
 - `clean`: 18
 - `create`: 20
 - `last`: 28
 - `raise`: 34
-- `bring`: 40
-- `grid`: 46
-- `outside`: 52
-- `facade`: 53
-- `man`: 59
-- `stocks`: 62
-- `bar`: 63
-- `talk`: 67
-- `paint`: 70
-- `put`: 71
-- `meet`: 73
-- `chat`: 84
-- `manage`: 92
-- `research`: 99
-- `readAll`: 103
-- `risk`: 107
-- `check`: 110
+- `bring`: 43
+- `grid`: 49
+- `outside`: 55
+- `facade`: 56
+- `man`: 62
+- `stocks`: 65
+- `bar`: 66
+- `talk`: 70
+- `paint`: 73
+- `put`: 74
+- `meet`: 76
+- `chat`: 87
+- `manage`: 95
+- `research`: 102
+- `readAll`: 106
+- `risk`: 110
+- `check`: 113
 
 ## app/hall.js
 
@@ -691,7 +776,7 @@
 
 ## app/style.css
 
-323줄
+337줄
 
 
 ## nh_bridge_core.py

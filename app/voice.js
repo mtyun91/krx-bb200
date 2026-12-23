@@ -10,7 +10,7 @@ function pickVoice(voices,tone){const ko=voices.filter(v=>/^ko/i.test(v.lang)),g
  const same=good(ko.filter(v=>MAN.test(v.name)===!!tone.man));return same.length?{voice:same[(tone.n||0)%same.length],fit:true}:{voice:good(ko)[0],fit:false};}
 root.PartisanVoicePick=pickVoice;if('speechSynthesis' in root)speechSynthesis.getVoices();   // 처음 부를 때는 비어 있어 미리 불러 둠
 class VoiceTalk{
- // h: {state(s), partial(text), heard(text), stop(), stt(b64,mime):Promise<text>, tts:null|(text)=>Promise<{audio,mime,rate}>, canStt():bool, notify(text)}
+ // h: {mouth(읽는 글|null, {rate, at():0~1}), state(s), partial(text), heard(text), stop(), stt(b64,mime):Promise<text>, tts:null|(text)=>Promise<{audio,mime,rate}>, canStt():bool, notify(text)}
  constructor(h){this.h=h;this.on=false;this.gen=0;this.noSR=false;this.queue=[];this.keep=null;}
  set(s){this.mode=s;this.h.state(s);}
  start(first=''){if(this.on)return;
@@ -51,15 +51,15 @@ class VoiceTalk{
   else{let part=text.slice(this.said);const m=end?part.length:(()=>{let at=0;for(const x of part.matchAll(/[.!?。…](?=\s)|\n/g))at=x.index+x[0].length;return at;})();if(m){this.said+=m;for(const s of part.slice(0,m).split(/(?<=[.!?。…])\s+|\n+/)){const t=plain(s);if(t)this.queue.push(t);}}}
   this.ended=!!end;this.pump();}
  async pump(){if(this.talking)return;const token=this.talk=(this.talk||0)+1;this.talking=true;
-  while(this.on&&token===this.talk&&this.queue.length){this.set('speak');const t=this.queue.shift();if(this.h.tts){const a=await this.fetch(t);if(token!==this.talk)return;if(a)await this.play(a,token);else{this.h.tts=null;await this.speak(t);}}else await this.speak(t);}
+  while(this.on&&token===this.talk&&this.queue.length){this.set('speak');const t=this.queue.shift();if(this.h.tts){const a=await this.fetch(t);if(token!==this.talk)return;if(a)await this.play(a,token,t);else{this.h.tts=null;await this.speak(t);}}else await this.speak(t);}
   if(token!==this.talk)return;this.talking=false;if(this.on&&this.ended&&!this.queue.length){this.idle=Date.now();this.listen();}}
  async fetch(t){try{return await this.h.tts(t);}catch(e){this.h.notify('Gemini 음성을 쓸 수 없어 기본 음성으로 읽습니다');return null;}}
  speak(t){return new Promise(res=>{if(!('speechSynthesis' in root)){res();return;}const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';const tone=this.h.tone,{voice:v,fit}=pickVoice(speechSynthesis.getVoices(),tone);u.rate=tone?.rate||1.08;u.pitch=(tone?.pitch||1)*(!fit&&tone?.man?.55:1);if(v)u.voice=v;   // 남자 목소리가 없는 PC에서는 아주 낮춰 읽음
 
-  const done=()=>{clearTimeout(w);this.finish=null;res();},w=setTimeout(done,4000+t.length*280);this.keep=u;this.finish=done;u.onend=u.onerror=done;speechSynthesis.speak(u);});}   // 브라우저가 끝났다고 알려 주지 않는 경우 대비
- play(r,token){return new Promise(res=>{const raw=atob(r.audio),n=raw.length,wav=/wav|mpeg|mp3|ogg|webm/.test(r.mime||''),b=new Uint8Array(n+(wav?0:44));for(let i=0;i<n;i++)b[i+(wav?0:44)]=raw.charCodeAt(i);
+  const done=e=>{clearTimeout(w);this.finish=null;this.h.mouth?.(null,{done:e?.type==='end'});res();},w=setTimeout(done,4000+t.length*280);this.keep=u;this.finish=done;u.onstart=()=>{if(this.finish===done)this.h.mouth?.(t,{rate:u.rate});};u.onend=u.onerror=done;speechSynthesis.speak(u);});}   // 브라우저가 끝났다고 알려 주지 않는 경우 대비
+ play(r,token,t=''){return new Promise(res=>{const raw=atob(r.audio),n=raw.length,wav=/wav|mpeg|mp3|ogg|webm/.test(r.mime||''),b=new Uint8Array(n+(wav?0:44));for(let i=0;i<n;i++)b[i+(wav?0:44)]=raw.charCodeAt(i);
   if(!wav){const v=new DataView(b.buffer),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0))),rate=r.rate||24000;w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n,true);}
-  const url=URL.createObjectURL(new Blob([b],{type:wav?r.mime.split(';')[0]:'audio/wav'})),a=new Audio(url),done=()=>{URL.revokeObjectURL(url);this.finish=null;res();};this.audio=a;this.finish=()=>{a.pause();done();};a.onended=a.onerror=done;a.play().catch(done);});}
+  const url=URL.createObjectURL(new Blob([b],{type:wav?r.mime.split(';')[0]:'audio/wav'})),a=new Audio(url),done=()=>{URL.revokeObjectURL(url);this.finish=null;this.h.mouth?.(null,{});res();};this.audio=a;this.finish=()=>{a.pause();done();};a.onended=a.onerror=done;a.onplaying=()=>this.h.mouth?.(t,{at:()=>a.duration>0&&isFinite(a.duration)?a.currentTime/a.duration:-1});a.play().catch(done);});}
  quiet(){this.talk=(this.talk||0)+1;this.talking=false;this.queue=[];const f=this.finish;this.finish=null;if('speechSynthesis' in root)speechSynthesis.cancel();f?.();}
  // 말을 끊고 바로 다시 듣기
  interrupt(){if(!this.on)return;this.quiet();this.h.stop();this.idle=Date.now();this.listen();}

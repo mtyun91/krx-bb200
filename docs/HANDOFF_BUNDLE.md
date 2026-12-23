@@ -135,8 +135,16 @@
 76. 조건검색 0종목(2026-12-23): `LiveScan.crossed()`가 그날 밴드 상단을 넘은 종목마다 안 맞은 조건을 보인다. 까닭을 보이는 자료이고 매수 신호가 아니다. 조건을 늦추는 것은 대표가 정한다. 관심 종목은 ×로 바로 지우고 되돌릴 수 있으며, 보유 종목에는 ×가 없다.
 77. 운용부와 매매부는 한 부서(2026-12-23 대표 결정): 운용부 안에 보유·전략 / 주문·잔고 / 계좌 관리. 사옥 그림의 매매실은 운용부의 방이다. 주문 금액 한도(1회·하루)는 대표 결정으로 없앴다. 확인 창·정지·응답 미확인 잠금·주문가능금액 확인은 그대로 둔다.
 78. 계좌 관리(`app/clients.js`): 회사 돈은 고유계정(프롭), 맡은 돈은 고객계정(리테일). 고객계정은 적은 거래에서 수수료·매도 세금·신용 이자를 뺀 누적 손익으로 나누고(기본 50%), 손실은 다음 수익으로 먼저 메운다. 이름·관계·메모는 AI·노션·git에 보내지 않는다. 계좌는 끝 4자리만 받는다. 앱키 칸은 없다: 토스증권 오픈 API 약관 5조가 앱키를 본인 외 사람에게 맡기거나 알리는 것을 금하므로, 다른 사람의 키를 받는 기능은 대표와 정하기 전에 만들지 않는다. 공식 명세에 입출금·이체 요청은 없다(2026-12-23 확인). 대표 본인의 키는 80번을 따른다.
-79. 층 화면(`app/house.js`, 2026-12-23 사용자 결정): 1층·2층·3층·옥상을 CCTV처럼 한꺼번에 보여 주고 누르면 한 층을 크게 본다. 부서 방은 없고 책상은 자유석이다. 책상이 하나뿐인 방만 지정석이다. 사람은 계단으로만 층을 옮기고 벽과 가구를 지나지 않는다(길은 0.17m 격자에서 찾는다). 가구와 사람의 크기는 같은 자(미터)로 정한다. 컴퓨터는 iMac이고, 테라스 탁자에서는 노트북을 쓴다. 사용자가 준 원본 그림은 커밋하지 않는다.
+79. 층 화면(`app/house.js`, 2026-12-23 사용자 결정): 1층·2층·3층·옥상을 CCTV처럼 한꺼번에 보여 주고 누르면 한 층을 크게 본다. 부서 방은 없고 책상은 자유석이다. 책상이 하나뿐인 방과 사용자가 책상을 눌러 사람을 정한 자리만 지정석이다. 사람은 계단으로만 층을 옮기고 벽과 가구를 지나지 않는다(길은 0.17m 격자에서 찾는다). 가구와 사람의 크기는 같은 자(미터)로 정한다. 컴퓨터는 iMac이고, 테라스 탁자에서는 노트북을 쓴다. 사용자가 준 원본 그림은 커밋하지 않는다.
 80. 증권사 연결(2026-12-23 사용자 결정): 나무증권은 시세·잔고·주문, 더 연결한 증권사는 조회만 하며 서로 섞지 않는다. 중계기의 `BROKERS`에 `accounts()`·`balance()`·`orders()`를 가진 클래스를 더하면 연결 창(`윈도우_증권사_연결.bat`)과 화면(`app/accounts.js`)에 같이 나온다. 대표 본인 계좌의 키만 그 창에서 넣고 `PARTISAN_BROKERS`로 다른 키와 같이 OS 암호화로 저장한다. 화면에는 증권사 이름과 계좌 끝 4자리만 보낸다. 토스증권에는 조회 요청만 만들었고, 주문은 대표가 조회를 확인하고 시킨 뒤에 만든다. 계좌 이름(`partisan.accounts`)과 잔고는 AI·노션에 보내지 않는다.
+81. 구역 번호(2026-12-23 사용자 결정, `docs/ZONES.md`): 사옥의 자리는 `층-번호`로 부른다(예: 2-9 공용 사무실, 옥상은 4). 번호와 이름은 `app/plan.js`에 있고 문서와 같이 고친다. 이미 쓰는 번호를 다른 곳에 다시 쓰지 않는다. 설계도 그림은 커밋하지 않는다.
+82. 생활 동작(`app/life.js`): 업무가 없는 직원만 휴대폰, 커피, 간식, 화장실, 욕조, 물놀이, 태닝 같은 일을 한다. 업무나 회의가 생기면 바로 그만두고 옷도 갈아입는다. 화장실·욕조·샤워 자리는 모자이크로 가린다. 회의는 2층 큰 탁자에 모인다. 사람을 세우는 자리는 걸어서 닿는지 `journey`로 먼저 확인한다. 뒷걸음과 순간이동이 없는지는 `node tests/house.test.cjs`가 한 시간치를 돌려 확인한다.
+83. 가구 배치(`app/furniture.js`, `app/housedit.js`): 로고를 다섯 번 누르면 열린다. 목록은 `CATALOG` 하나에 크기(미터)·앉는 높이·빛을 적고, 배치는 `partisan.house`에 저장한다. 바닥 그림에 그려진 벽과 붙박이는 옮길 수 없다. 겹치는 자리에는 놓이지 않고, 길이 막혀 앉을 수 없게 된 자리는 붉은 점으로 알린다.
+84. 음악(`app/music.js`): DJ 부스를 누르면 열린다. 유튜브 공식 재생기만 쓰고, 재생 중에는 재생기를 화면에서 숨기지 않는다. 받는 주소는 유튜브와 유튜브 뮤직뿐이다. 목록은 `partisan.music`에 저장한다. 직원이 음악을 듣는 모습은 실제로 재생 중일 때만 나온다.
+85. 아바타(`app/looks.js`, `tools/build_avatar.py`): 얼굴·머리·상의·하의·신발·액세서리는 층으로 나눈 그림을 같은 기준점에 맞춰 겹친다. 새 그림은 `build_art.py` 다음에 `build_avatar.py`를 돌려 만든다. 새 에셋은 구글 드라이브를 먼저 보고, 없는 것은 모양만 만들어 `docs/에셋_주문서_2.0.md`에 적는다.
+86. 해상도(2026-12-23 사용자 요청): 캔버스 배율은 `PartisanArt.ratio()` 하나로 정한다(좁은 화면 3배, 넓은 화면 2배까지). 바닥과 건물은 크게 보일 때 `fine()`이 두 배 그림(`art/*@2x.webp`)을 쓴다. 바닥이나 건물 그림을 바꾸면 `tools/sharpen_art.py`로 두 배 그림도 다시 만든다.
+87. 말하는 얼굴(`app/faces.js`): 60px 이상으로 보이는 프로필만 눈을 깜박이고, 음성으로 읽는 동안 글자의 모음에 맞춰 입을 움직인다. 소리가 없으면 입을 움직이지 않는다. 입 모양은 `app/art.js`의 `LIP`.
+88. 하루 계획: 업무와 회의가 항상 먼저다. 평일 장중(09:00~15:30)에는 짧은 휴식만 하고(`LONG`은 0) 동시에 쉬는 사람도 다섯에 하나까지다. 베란다로는 유리문 끝 칸(`SLIDE`)으로만 나가고 문은 사람이 가까울 때 열린다. 물결은 사람이 물에 있을 때만 그린다.
 
 ## 5. 구현 원칙
 
@@ -248,7 +256,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/app.js
 
-715줄
+716줄
 
 - `now`: 10
 - `notify`: 12
@@ -358,45 +366,45 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `staffFacts`: 463
 - `themeSet`: 487
 - `themeNews`: 488
-- `aiPick`: 539
-- `aiHide`: 545
-- `askSave`: 546
-- `sideTab`: 547
-- `askSetup`: 548
-- `askShow`: 549
-- `askClear`: 553
-- `askFacts`: 554
-- `chartShot`: 560
-- `askSplit`: 562
-- `askRun`: 565
-- `askUndoRun`: 577
-- `askStream`: 579
-- `talkPick`: 585
-- `askSend`: 586
-- `voiceToggle`: 606
-- `sigFresh`: 612
-- `sigStat`: 613
-- `ruleSection`: 616
-- `ruleTicket`: 622
-- `ruleFacts`: 625
-- `ruleLine`: 627
-- `signalSection`: 630
-- `sigFacts`: 633
-- `runSignalReport`: 635
-- `renderSigReport`: 642
-- `sigParamsFill`: 652
-- `sigParamsDialog`: 653
-- `sigFormValues`: 654
-- `sigPreview`: 655
-- `brokerSync`: 658
-- `tradeLines`: 663
-- `updateTrade`: 668
-- `clockTick`: 670
-- `init`: 673
-- `showVersion`: 680
-- `checkUpdate`: 681
-- `checkRemote`: 687
-- `runUpdate`: 688
+- `aiPick`: 540
+- `aiHide`: 546
+- `askSave`: 547
+- `sideTab`: 548
+- `askSetup`: 549
+- `askShow`: 550
+- `askClear`: 554
+- `askFacts`: 555
+- `chartShot`: 561
+- `askSplit`: 563
+- `askRun`: 566
+- `askUndoRun`: 578
+- `askStream`: 580
+- `talkPick`: 586
+- `askSend`: 587
+- `voiceToggle`: 607
+- `sigFresh`: 613
+- `sigStat`: 614
+- `ruleSection`: 617
+- `ruleTicket`: 623
+- `ruleFacts`: 626
+- `ruleLine`: 628
+- `signalSection`: 631
+- `sigFacts`: 634
+- `runSignalReport`: 636
+- `renderSigReport`: 643
+- `sigParamsFill`: 653
+- `sigParamsDialog`: 654
+- `sigFormValues`: 655
+- `sigPreview`: 656
+- `brokerSync`: 659
+- `tradeLines`: 664
+- `updateTrade`: 669
+- `clockTick`: 671
+- `init`: 674
+- `showVersion`: 681
+- `checkUpdate`: 682
+- `checkRemote`: 688
+- `runUpdate`: 689
 
 ## app/chart.js
 
@@ -429,7 +437,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/staff.js
 
-412줄
+413줄
 
 - `parse`: 15
 - `score`: 19
@@ -451,108 +459,182 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `savePlans`: 107
 - `secretary`: 109
 - `remind`: 113
-- `voiceOf`: 121
-- `callFace`: 126
-- `dial`: 127
-- `hangUp`: 132
-- `company`: 141
-- `paintDeal`: 148
-- `paintChief`: 157
-- `targets`: 162
-- `openCard`: 165
-- `paintOffice`: 166
-- `paintDuty`: 168
-- `dutySet`: 171
-- `dutyPoll`: 173
-- `news`: 175
-- `scanned`: 180
-- `render`: 181
-- `runBrief`: 194
-- `briefView`: 205
-- `says`: 231
-- `canDo`: 232
-- `whoIs`: 233
-- `did`: 234
-- `tasks`: 236
-- `dayOf`: 245
-- `card`: 246
-- `card0`: 247
-- `found`: 252
-- `decide`: 255
-- `manager`: 261
-- `byManager`: 262
-- `managerBox`: 263
-- `quickAi`: 265
-- `stock`: 267
-- `proxy`: 271
-- `redo`: 280
-- `lab`: 285
-- `note`: 288
-- `review`: 289
-- `settle`: 293
-- `load`: 294
-- `paintAsk`: 296
-- `paintProxy`: 298
-- `reply`: 299
-- `answer`: 300
-- `autoSet`: 304
-- `tallyBy`: 305
-- `tally`: 306
-- `autoStep`: 307
-- `deskState`: 321
-- `deskShow`: 322
-- `deskAsk`: 323
-- `runClaude`: 328
-- `trialFacts`: 335
-- `trial`: 337
-- `run`: 339
-- `deptFacts`: 391
+- `voiceOf`: 122
+- `callFace`: 127
+- `dial`: 128
+- `hangUp`: 133
+- `company`: 142
+- `paintDeal`: 149
+- `paintChief`: 158
+- `targets`: 163
+- `openCard`: 166
+- `paintOffice`: 167
+- `paintDuty`: 169
+- `dutySet`: 172
+- `dutyPoll`: 174
+- `news`: 176
+- `scanned`: 181
+- `render`: 182
+- `runBrief`: 195
+- `briefView`: 206
+- `says`: 232
+- `canDo`: 233
+- `whoIs`: 234
+- `did`: 235
+- `tasks`: 237
+- `dayOf`: 246
+- `card`: 247
+- `card0`: 248
+- `found`: 253
+- `decide`: 256
+- `manager`: 262
+- `byManager`: 263
+- `managerBox`: 264
+- `quickAi`: 266
+- `stock`: 268
+- `proxy`: 272
+- `redo`: 281
+- `lab`: 286
+- `note`: 289
+- `review`: 290
+- `settle`: 294
+- `load`: 295
+- `paintAsk`: 297
+- `paintProxy`: 299
+- `reply`: 300
+- `answer`: 301
+- `autoSet`: 305
+- `tallyBy`: 306
+- `tally`: 307
+- `autoStep`: 308
+- `deskState`: 322
+- `deskShow`: 323
+- `deskAsk`: 324
+- `runClaude`: 329
+- `trialFacts`: 336
+- `trial`: 338
+- `run`: 340
+- `deptFacts`: 392
 
 ## app/art.js
 
-67줄
+111줄
 
 - `sun`: 7
 - `light`: 14
-- `dye`: 25
-- `body`: 29
-- `limbs`: 37
-- `bend`: 42
-- `foot`: 44
-- `person`: 47
-- `portrait`: 65
+- `dye`: 28
+- `heads`: 38
+- `body`: 55
+- `torso`: 64
+- `still`: 78
+- `tidy`: 85
+- `bend`: 89
+- `foot`: 91
+- `person`: 94
+- `portrait`: 109
+
+## app/plan.js
+
+139줄
+
+- `parse`: 82
+- `layout`: 85
+- `assign`: 100
+- `grid`: 103
+- `near`: 107
+- `island`: 109
+- `doorOf`: 112
+- `route`: 114
+- `track`: 122
+- `journey`: 129
+
+## app/life.js
+
+36줄
+
+- `weight`: 11
+- `pick`: 15
+- `steps`: 16
 
 ## app/furniture.js
 
-38줄
+88줄
 
-- `build`: 13
+- `build`: 24
 
 ## app/house.js
 
-157줄
+156줄
 
-- `grid`: 64
-- `near`: 68
-- `route`: 69
-- `track`: 75
-- `journey`: 79
-- `talk`: 85
-- `lobby`: 89
-- `create`: 91
-- `choose`: 96
-- `beside`: 100
-- `go`: 105
-- `goalOf`: 106
-- `plan`: 107
-- `move`: 114
-- `size`: 119
-- `floor`: 125
-- `figure`: 127
-- `screen`: 133
-- `draw`: 134
-- `words`: 140
-- `frame`: 141
+- `talk`: 7
+- `lobby`: 11
+- `facing`: 15
+- `under`: 18
+- `order`: 20
+- `create`: 22
+- `choose`: 29
+- `beside`: 33
+- `go`: 37
+- `goalOf`: 38
+- `step`: 41
+- `stop`: 42
+- `begin`: 43
+- `plan`: 46
+- `move`: 56
+- `parts`: 65
+- `size`: 68
+- `sun`: 73
+- `floor`: 75
+- `figure`: 83
+- `water`: 97
+- `doors`: 107
+- `steam`: 109
+- `zzz`: 110
+- `mosaic`: 112
+- `screen`: 113
+- `notes`: 115
+- `draw`: 116
+- `words`: 126
+- `pass`: 128
+- `frame`: 130
+- `assign`: 140
+- `relay`: 143
+- `save`: 144
+
+## app/housedit.js
+
+54줄
+
+- `check`: 7
+- `create`: 11
+- `thumb`: 13
+- `group_`: 16
+- `lift`: 19
+- `take`: 20
+- `hold`: 21
+- `drop`: 22
+- `turn`: 23
+- `change`: 24
+- `remove`: 25
+- `twin`: 26
+- `show`: 34
+- `open`: 38
+- `go`: 39
+- `close`: 40
+- `pick`: 43
+
+## app/music.js
+
+35줄
+
+- `link`: 7
+- `clean`: 10
+- `after`: 12
+- `create`: 14
+- `play`: 17
+- `go`: 20
+- `build`: 22
+- `paint`: 30
 
 ## app/office.js
 
@@ -580,14 +662,25 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `create`: 142
 - `room`: 149
 
+## app/faces.js
+
+21줄
+
+- `lips`: 8
+- `create`: 12
+- `tick`: 15
+- `hush`: 16
+- `say`: 17
+
 ## app/looks.js
 
-48줄
+64줄
 
-- `base`: 29
-- `pixels`: 31
-- `create`: 37
-- `paint`: 40
+- `fill`: 24
+- `base`: 39
+- `pixels`: 41
+- `create`: 47
+- `paint`: 53
 
 ## app/hq.js
 
@@ -599,13 +692,13 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/facade.js
 
-41줄
+42줄
 
 - `face`: 9
 - `create`: 10
-- `build`: 13
-- `draw`: 25
-- `loop`: 37
+- `build`: 14
+- `draw`: 26
+- `loop`: 38
 
 ## app/persona.js
 
@@ -702,29 +795,29 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/depts.js
 
-124줄
+127줄
 
 - `clean`: 18
 - `create`: 20
 - `last`: 28
 - `raise`: 34
-- `bring`: 40
-- `grid`: 46
-- `outside`: 52
-- `facade`: 53
-- `man`: 59
-- `stocks`: 62
-- `bar`: 63
-- `talk`: 67
-- `paint`: 70
-- `put`: 71
-- `meet`: 73
-- `chat`: 84
-- `manage`: 92
-- `research`: 99
-- `readAll`: 103
-- `risk`: 107
-- `check`: 110
+- `bring`: 43
+- `grid`: 49
+- `outside`: 55
+- `facade`: 56
+- `man`: 62
+- `stocks`: 65
+- `bar`: 66
+- `talk`: 70
+- `paint`: 73
+- `put`: 74
+- `meet`: 76
+- `chat`: 87
+- `manage`: 95
+- `research`: 102
+- `readAll`: 106
+- `risk`: 110
+- `check`: 113
 
 ## app/hall.js
 
@@ -899,7 +992,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/style.css
 
-323줄
+337줄
 
 
 ## nh_bridge_core.py

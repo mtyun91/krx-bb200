@@ -25,6 +25,8 @@
     "test:proxy": "node tests/proxy.test.cjs",
     "test:picks": "node tests/picks.test.cjs",
     "test:watch": "node tests/watch.test.cjs",
+    "test:faces": "node tests/faces.test.cjs",
+    "test:house": "node tests/house.test.cjs",
     "test:sync": "node tests/sync.test.cjs",
     "test:livescan": "node tests/livescan.test.cjs",
     "test:bridge": "python3 tests/bridge.test.py",
