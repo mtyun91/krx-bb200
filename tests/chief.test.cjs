@@ -15,7 +15,7 @@ try{const page=await browser.newPage({viewport:{width:1500,height:1000}}),errors
   const text=(s,t)=>page.waitForFunction(([s,t])=>document.querySelector(s)?.textContent.includes(t),[s,t],{timeout:9000});
   await page.goto(`http://127.0.0.1:${web.address().port}/partisan_investment.html`);await text('#connectionStatus','시세 연결됨');await page.locator('#brandBtn').click();if(await page.locator('#hqOut').isVisible())await page.locator('#hqOut').click();
   await text('#chiefDesk','수주 규모를 더 확인할 것');for(let i=0;i<20&&!(await page.locator('#chiefDesk').innerText()).includes('회의 전달됨');i++){await page.clock.runFor(5000);await page.waitForTimeout(60);}
-  const desk=await page.locator('#chiefDesk').innerText();for(const t of ['비서실장','회의 전달됨 · 11-05 07:25','지시 · 태오','거절 · 거래가 멈춘 종목입니다'])assert(desk.includes(t),t+'\n'+desk);assert.equal(await page.locator('#chiefDesk img').count(),0);
+  const desk=await page.locator('#chiefDesk').innerText();for(const t of ['비서실장','회의 전달됨 · 11-05 07:25','지시 · 강태오','거절 · 거래가 멈춘 종목입니다'])assert(desk.includes(t),t+'\n'+desk);assert.equal(await page.locator('#chiefDesk img').count(),0);
   // 그 회의에 비서실장의 말이 붙음
   await page.locator('#chiefDesk [data-staff-meet]').first().click();await text('#staffMeeting .say.chief','수주 규모');assert((await page.locator('.meet-head small').innerText()).includes('비서실장 요청'));await page.screenshot({path:out+'/chief.png',fullPage:true});
   // 새 말이 오면 저절로 보이고 소율이 알림

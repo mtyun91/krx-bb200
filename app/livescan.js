@@ -71,7 +71,7 @@ class LiveScan{
    catch(e){if(mode!==this.h.mode())return false;if(e instanceof TypeError||/응답 지연/.test(e.message)){this.error='연결 대기';this.h.changed();return false;}
     this.checked[item.code]=Date.now();if((this.fails[item.code]=(this.fails[item.code]||0)+1)>1)this.done.add(item.code);return true;}
    if(mode!==this.h.mode()||key!==this.key||!this.on)return false;
-   const had=this.rows.length;if(r?.bars?.length)this.judge(item,this.h.E.normalize(r.bars),r.quote,r.part);
+   const had=this.rows.length;if(r?.bars?.length)this.h.extra?.(item,withToday(this.h.E.normalize(r.bars),r.quote,k.day),this.key);if(r?.bars?.length)this.judge(item,this.h.E.normalize(r.bars),r.quote,r.part);
    this.checked[item.code]=Date.now();this.done.add(item.code);
    if(this.done.size%25===0||had!==this.rows.length||this.done.size===this.total&&this.turn%25===0)this.save();
    this.h.changed();return true;

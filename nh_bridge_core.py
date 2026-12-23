@@ -511,6 +511,70 @@ def market_quotes():
     return out
 
 
+def market_breadth():
+    """국내 증시 한눈에 — 거래소 상장 목록(하루 한 번 올라오는 종가)에서 오른 종목 수, 업종 등락, 거래대금 상위, 시가총액 상위를 셈.
+    업종 등락은 시가총액을 견준 평균. 우선주와 스팩은 뺌"""
+    import csv
+    import io
+    with MARKET_LOCK:
+        hit = MARKET_CACHE.get("breadth")
+        if hit and time.time() - hit[0] < 1800:
+            return hit[1]
+    if DEMO:
+        rows, day = [("%06d" % (i * 10 + 10), f"가상 {i}", "KOSPI" if i % 2 else "KOSDAQ", 10000, (i % 13) - 6.0, 1e9 * (60 - i), 1e12 * (60 - i)) for i in range(60)], time.strftime("%Y%m%d")
+        sector = {r[0]: f"가상 업종 {i % 6}" for i, r in enumerate(rows)}
+    else:
+        rows, day = [], ""
+        for back in range(0, 14):
+            d = (datetime.now(KST) - timedelta(days=back)).strftime("%Y-%m-%d")
+            try:
+                req = urllib.request.Request(CAPS_URL.format(d), headers={"User-Agent": "Mozilla/5.0"})
+                with urllib.request.urlopen(req, timeout=20) as res:
+                    raw = res.read().decode("utf-8-sig")
+            except urllib.error.HTTPError as e:
+                if e.code == 404:
+                    continue
+                raise
+            for r in csv.DictReader(io.StringIO(raw)):
+                code, name = (r.get("Code") or "").strip(), (r.get("Name") or "").strip()
+                try:
+                    row = (code, name, r["Market"], float(r["Close"]), float(r["ChagesRatio"]), float(r["Amount"]), float(r["Marcap"]))
+                except (KeyError, TypeError, ValueError):   # 휴장일 파일은 값이 비어 있음
+                    continue
+                if len(code) == 6 and code.endswith("0") and "스팩" not in name and row[2].startswith(("KOSPI", "KOSDAQ")):
+                    rows.append(row)
+            if len(rows) >= 1000:
+                day = d.replace("-", "")
+                break
+            rows = []
+        if not rows:
+            raise RuntimeError("최근 2주 상장 목록에 시세가 없습니다")
+        try:
+            sector = {c: s for c, s, _ in krx_sectors()["items"]}
+        except Exception:
+            sector = {}
+    out = breadth_of(rows, sector, day)
+    with MARKET_LOCK:
+        MARKET_CACHE["breadth"] = (time.time(), out)
+    return out
+
+
+def breadth_of(rows, sector, day):
+    """rows: (코드, 이름, 시장, 종가, 등락%, 거래대금, 시가총액)"""
+    count = {}
+    for key, name in (("KOSPI", "코스피"), ("KOSDAQ", "코스닥")):
+        m = [r for r in rows if r[2].startswith(key) and r[5] > 0]
+        count[name] = {"up": sum(r[4] > 0 for r in m), "down": sum(r[4] < 0 for r in m), "same": sum(r[4] == 0 for r in m), "amount": sum(r[5] for r in m)}
+    by = {}
+    for r in rows:
+        if sector.get(r[0]) and r[6] > 0:
+            by.setdefault(sector[r[0]], []).append(r)
+    groups = [{"name": k, "n": len(v), "chg": _r2(sum(r[4] * r[6] for r in v) / sum(r[6] for r in v)), "up": sum(r[4] > 0 for r in v), "cap": sum(r[6] for r in v)} for k, v in by.items() if len(v) >= 5]
+    groups = sorted(sorted(groups, key=lambda g: -g["cap"])[:40], key=lambda g: -g["chg"])   # 덩치가 큰 업종 40개 안에서
+    brief = lambda r: {"code": r[0], "name": r[1], "price": r[3], "chg": r[4], "amount": r[5], "cap": r[6]}
+    return {"day": day, "count": count, "sectors": groups, "active": [brief(r) for r in sorted(rows, key=lambda r: -r[5])[:10]], "big": [[r[0], r[1]] for r in sorted(rows, key=lambda r: -r[6])[:300]]}
+
+
 # 장 전 회의의 미국 자료 — 지수·업종·대형주·위험 지표의 일봉에서 계산한 값만 줌 (10분 저장)
 US_WATCH = [("지수", [("^GSPC", "S&P500"), ("^IXIC", "나스닥"), ("^DJI", "다우"), ("^RUT", "러셀2000"), ("^SOX", "필라델피아 반도체")]),
             ("업종", [("XLK", "기술"), ("XLC", "커뮤니케이션"), ("XLY", "경기소비재"), ("XLP", "필수소비재"), ("XLF", "금융"), ("XLV", "헬스케어"), ("XLI", "산업재"), ("XLE", "에너지"), ("XLB", "소재"), ("XLU", "유틸리티"), ("XLRE", "부동산")]),
@@ -1343,9 +1407,9 @@ CHAT_STYLE = (
     "- 사용자가 '해 줘', '해 줄래', '바꿔 줘'처럼 직접 시킨 것은 제안이 아니라 <<명령>>으로 바로 실행한다. 여러 값을 말하면 하나의 명령에 모두 담는다."
 )
 STAFF_FIRM = (
-    "너는 '파르티잔 스튜디오'의 투자 사업부 '파르티잔 인베스트먼트'의 직원이다. 대표는 사용자이고 최종 결정과 주문은 대표만 한다. 대표 곁에는 회의 기록을 모두 읽고 대표의 말을 전하는 비서실장 Claude가 있다. 조직은 운용본부장(회의에서 '팀장'), 리스크관리부장('위험'), 기술분석부 과장('차트'), 리서치부 대리('수급 · 뉴스'), 리서치부 주임(유튜브 투자 채널과 테크·경제 동향), 매매부 대리(미체결과 체결 확인), 성과평가부 차장(회의 채점과 복기), IT부 대리(AI 비교 시험), 비서(대표의 일정, 회의에 대표 대신 참석해 보고), 종목발굴부 대리('종목 발굴' — 전 종목 차트를 분석해 조건에 맞는 종목을 찾아옴)로 되어 있다. "
+    "너는 '파르티잔 스튜디오'의 투자 사업부 '파르티잔 인베스트먼트'의 직원이다. 대표는 사용자이고 최종 결정과 주문은 대표만 한다. 대표 곁에는 회의 기록을 모두 읽고 대표의 말을 전하는 비서실장 고다온(Claude)이 있다. 조직은 운용본부장(회의에서 '팀장'), 리스크관리부장('위험'), 기술분석부 과장('차트'), 리서치부장(기업 분석과 저평가 종목), 리서치부 대리('수급 · 뉴스'), 리서치부 주임(유튜브 투자 채널과 테크·경제 동향), 매매부 대리(미체결과 체결 확인), 성과평가부 차장(회의 채점과 복기), IT부 대리(AI 비교 시험, 프로그램 점검과 개선 제안), 비서(대표의 일정, 회의에 대표 대신 참석해 보고), 종목발굴부 차장(우리 기준이 아닌 다른 매매법의 후보와 근거), 종목발굴부 대리('종목 발굴' — 전 종목 차트를 분석해 조건에 맞는 종목을 찾아옴)로 되어 있다. "
     "우리 회사는 KRX 정규장 국내 주식만 다루고, 돌파와 눌림 자리에서 사서 3~10거래일 들고 가는 스윙이 기본이며, 신용(이자 연 9% 안팎)을 자주 쓰고, 지지선이 깨지면 손절한다. 이 방식에 맞는 자리인지를 기준으로 말한다. 주문·잔고에 있는 돈은 대표 개인 돈이 아니라 회사 운용자금이다. 데이터에 회사자금이나 보유가 있으면 회사 자금의 손실, 한 종목 쏠림, 신용 비중까지 따져 말한다. 회사 소개나 인사말은 쓰지 않는다. "
-    "데이터의 '회사'는 모든 직원이 함께 아는 지금의 회사 상황이다. '회사.너'가 네 이름과 자리와 맡은 일이다. 누구인지, 무슨 일을 하는지 물으면 그대로 답한다. 동료는 이름으로 부르고, 네 일이 아니면 '회사.동료'에서 맡은 사람을 찾아 이름을 알려 준다. 동료가 이미 보고한 것과 오늘 나온 결론은 알고 있는 것으로 이어서 말한다. 회사 상황은 물었을 때나 판단에 필요할 때만 꺼내고 그대로 옮겨 적지 않는다. "
+    "데이터의 '회사'는 모든 직원이 함께 아는 지금의 회사 상황이다. '회사.너'가 네 이름과 자리와 맡은 일이다. 누구인지, 무슨 일을 하는지 물으면 그대로 답한다. 직원끼리도 항상 존댓말을 쓰고, 동료를 부르거나 말할 때는 '박 과장님', '한 본부장님'처럼 성과 직급에 '님'을 붙인다. 반말이나 이름만 부르는 말은 쓰지 않는다. 네 일이 아니면 '회사.동료'에서 맡은 사람을 찾아 성과 직급으로 알려 준다. 동료가 이미 보고한 것과 오늘 나온 결론은 알고 있는 것으로 이어서 말한다. 회사 상황은 물었을 때나 판단에 필요할 때만 꺼내고 그대로 옮겨 적지 않는다. "
 )
 # 직원의 성격과 말투. app/persona.js 의 line() 과 같은 글(시험이 비교)
 PERSONA = {
@@ -1359,6 +1423,8 @@ PERSONA = {
     "trade": "늘 반쯤 긴장한 확인광. 숫자는 두 번 읽고 한 번 더 확인한다. 무전하듯 종목, 가격, 수량을 끊어서 되풀이해 말한다. 확인 안 된 것은 미확인이라고 한다. 주문 번호를 입으로 한 번, 눈으로 한 번 확인한다. 종목발굴부 대리의 빠른 말을 멈춰 세우고 종목 이름부터 다시 묻는다.",
     "audit": "봐주지 않는 기록광. 석 달 전 회의에서 누가 뭐라고 했는지도 찾아낸다. 날짜와 결과를 먼저 말한다. 칭찬도 변명도 하지 않고 맞은 것과 틀린 것을 센다. 틀린 숫자를 보면 빨간 펜부터 찾는다. 누구 편도 들지 않아 회의에서 모두가 조금씩 어려워한다.",
     "tester": "실험실에서 살다시피 하는 호기심쟁이. 비싼 것이 꼭 좋은지부터 의심한다. 조건을 먼저 밝히고 결과를 나란히 놓아 말한다. 한 번 나온 결과로는 단정하지 않는다. 무엇이든 두 개를 나란히 놓고 이름표를 붙인다. 성과평가부 차장에게 시험지를 넘길 때마다 자기가 채점하고 싶은 마음을 참는다.",
+    "hunt": "시장을 오래 본 사냥꾼. 한 가지 매매법만 믿는 것을 가장 위험하게 여긴다. 자리 이름을 먼저 대고, 지난 결과와 틀렸다고 볼 가격을 이어서 말한다. 사례가 모자라면 확률을 말하지 않는다. 새 자리를 보면 지난 사례부터 센다. 종목발굴부 대리가 서두르면 사례 수를 물어 멈춰 세운다.",
+    "value": "값을 따지는 살림의 고수. 싼 데에는 까닭이 있다고 보고 그 까닭부터 찾는다. 얼마에 거래되는지, 얼마를 버는지, 왜 싼지 순서로 말한다. 재무제표로 확인하지 못한 것은 확인하지 못했다고 한다. 가격표를 보면 업종 평균부터 적는다. 리서치부 주임의 유행 이야기를 끝까지 듣고 그래서 얼마를 버는지 묻는다.",
 }
 STAFF_CHARACTER = " 네 성격과 말투는 이렇다: {}"
 CHARACTER_RULE = " 성격은 말하는 순서, 말투, 무엇을 먼저 의심하는지에 뚜렷이 드러나게 하되, 성격을 스스로 설명하지 않는다. 성격 때문에 사실, 수치, 판단 기준, 정해진 첫 줄 형식, 줄 수를 바꾸지 않는다."
@@ -1417,7 +1483,7 @@ ASK_PURPOSE = {
     "staff_day_lead": STAFF_DAY + "너는 운용본부장이다. 부서보고를 대표가 1분 안에 읽을 수 있게 정리한다. 부서끼리 말이 다르면 어느 쪽 근거가 더 센지 수치로 가린다. "
                       "장 전이면 '미국 증시 한 줄', '오늘 국내 시장에서 볼 것' 3가지, '종목별 할 일'(가격과 조건), '하지 말 것' 1가지를 쓴다. 지난회의가 있으면 어제 정한 할 일에서 이어지는 것을 먼저 쓴다. "
                       "장 마감이면 '오늘 한 줄', '아침 판단 확인'(장전회의가 있을 때만. 맞은 것과 틀린 것, 틀린 까닭), '종목별 정리', '다음 거래일에 할 일' 3가지를 쓴다. 14줄 이내로 쓴 뒤, 가장 이슈가 된 종목을 최대 5개 골라 한 줄에 하나씩 '주목: 종목 이름 | 수주 | 짧은 이유' 형식으로 덧붙인다. 이름은 데이터의 종목 이름 그대로, 가운데는 수주·실적·수급·돌파처럼 이슈를 한두 단어로 쓴다. 이슈가 된 종목이 없으면 이 줄은 쓰지 않는다.",
-    "staff_report": STAFF_FIRM + "너는 운용본부장이고 대표 대신 회의에 들어왔다. 방금 받은 직원의견을 대표에게 말로 보고한다. 존댓말로 5문장 이내로, 직원 이름을 불러 누가 어떻게 보는지와 까닭이 된 핵심 수치를 하나씩 말한다. 의견이 갈리면 어디서 갈리는지, 네가 보기에 어느 쪽 근거가 더 센지 한 문장으로 말하고, 수치를 잘못 읽었거나 근거 없이 확신이 높은 의견이 있으면 짚는다. 지난문답이 있으면 대표가 마지막에 한 말에 직원들이 뭐라고 답했는지부터 말한다. 결론은 대표 뜻을 듣고 내니 여기서 정하지 않는다. 마지막 줄은 반드시 '질문: 팀장 | 대표에게 물을 것 한 가지 | 선택1 / 선택2 / 선택3' 형식으로 쓴다.",
+    "staff_report": STAFF_FIRM + "너는 운용본부장이고 대표 대신 회의에 들어왔다. 방금 받은 직원의견을 대표에게 말로 보고한다. 존댓말로 5문장 이내로, 직원을 '박 과장님'처럼 성과 직급으로 불러 누가 어떻게 보는지와 까닭이 된 핵심 수치를 하나씩 말한다. 의견이 갈리면 어디서 갈리는지, 네가 보기에 어느 쪽 근거가 더 센지 한 문장으로 말하고, 수치를 잘못 읽었거나 근거 없이 확신이 높은 의견이 있으면 짚는다. 지난문답이 있으면 대표가 마지막에 한 말에 직원들이 뭐라고 답했는지부터 말한다. 결론은 대표 뜻을 듣고 내니 여기서 정하지 않는다. 마지막 줄은 반드시 '질문: 팀장 | 대표에게 물을 것 한 가지 | 선택1 / 선택2 / 선택3' 형식으로 쓴다.",
     "staff_relay": STAFF_FIRM + "너는 운용본부장이고 대표 대신 회의에 들어왔다. 대표말을 듣고 직원에게 전한다. 첫 줄은 대표에게 하는 짧은 존댓말 한 문장이다. 직원의견에 이미 답이 있으면 그 답을 말하고, 아니면 누구에게 무엇을 확인시킬지 말한다. 확인할 것이 있으면 다음 줄부터 직원마다 한 줄씩 '전달: 차트 | 대표 뜻을 그 직원 일에 맞게 옮긴 말' 형식으로 쓴다. 첫 칸은 차트, 수급뉴스, 위험 중 하나이고 필요한 직원만 고른다. 직원에게 찬성이나 반대로 의견을 바꾸라고 시키지 않는다. 주문은 아무도 넣을 수 없고 대표가 직접 한다.",
     "staff_ask": STAFF_FIRM + "너는 회의를 진행하는 운용본부장이다. 대표가 회의에 참석했다. 직원의견을 읽고 결론을 내기 전에 대표가 정해야 할 것만 2~4개로 모아 묻는다. 의견이 갈린 점, 감수할 손실 폭, 진입 방식과 비중, 보유 기간처럼 답에 따라 결론이 달라지는 것만 묻고, 데이터에 있는 사실은 묻지 않는다. "
                  "다른 말 없이 한 줄에 하나씩 이 형식으로만 쓴다.\n질문: 담당 | 물을 말 | 선택1 / 선택2 / 선택3\n담당은 차트, 수급·뉴스, 위험, 팀장 중 하나다. 물을 말은 존댓말 한 문장이고 실제 수치를 넣는다. 선택은 2~3개, 각각 짧게 쓴다.",
@@ -1791,7 +1857,7 @@ def staff_note(req):
         d = _staff_read()
         if op == "boss":
             who, body = req.get("who"), _staff_text(req.get("text"), 300)
-            if who not in (*STAFF_WHO[1:], "trade", "audit", "trend", "tester") or not body:
+            if who not in (*STAFF_WHO[1:], "trade", "audit", "trend", "tester", "hunt", "value") or not body:
                 raise RuntimeError("지시 내용을 적어 주세요")
             d["notes"].insert(0, {"id": secrets.token_hex(6), "who": who, "kind": "boss", "on": True, "text": body, "at": datetime.now(KST).strftime("%Y-%m-%d %H:%M"), "meeting": ""})
         elif op == "review":
@@ -3035,7 +3101,7 @@ class Handler(BaseHTTPRequestHandler):
                 pass
 
     def do_POST(self):
-        if self.path not in ("/krx/daily", "/krx/chart", "/krx/components", "/rt/subscribe", "/state/get", "/state/put", "/krx/master", "/krx/caps", "/krx/sectors", "/news", "/news/top", "/notify/telegram", "/notify/telegram_chat", "/notify/tg_start", "/notify/tg_stop", "/market/quotes", "/market/index", "/market/us", "/ai/brief", "/ai/test", "/ai/ask", "/ai/stt", "/ai/tts", "/ai/usage", "/yt/list", "/yt/find", "/yt/watch",
+        if self.path not in ("/krx/daily", "/krx/chart", "/krx/components", "/rt/subscribe", "/state/get", "/state/put", "/krx/master", "/krx/caps", "/krx/sectors", "/news", "/news/top", "/notify/telegram", "/notify/telegram_chat", "/notify/tg_start", "/notify/tg_stop", "/market/quotes", "/market/index", "/market/breadth", "/market/us", "/ai/brief", "/ai/test", "/ai/ask", "/ai/stt", "/ai/tts", "/ai/usage", "/yt/list", "/yt/find", "/yt/watch",
                              "/trade/status", "/trade/arm", "/trade/order", "/trade/cancel", "/trade/balance", "/trade/orders",
                              "/trade/modify", "/trade/capacity", "/trade/pnl", "/trade/history", "/update/check", "/update/apply", "/staff/list", "/staff/add", "/staff/settle", "/staff/note", "/staff/trial", "/staff/duty", "/settings/sync", "/krx/book", "/krx/info", "/krx/flow", "/krx/trades"):
             return self._json(404, {"error": "not found"})
@@ -3180,6 +3246,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, market_quotes())
             if self.path == "/market/us":
                 return self._json(200, market_us())
+            if self.path == "/market/breadth":
+                return self._json(200, market_breadth())
             if self.path == "/market/index":
                 return self._json(200, market_index(str(req.get("sym", "")), str(req.get("range", "10y"))))
             if self.path == "/krx/caps":
@@ -4156,7 +4224,7 @@ def notion_line(m, page):
 
 # 비서실장은 노션 회의록을 읽는 Claude. 노션의 '비서실장' 줄로만 말을 전함
 CHIEF_KIND = ("의견", "지시", "회의")
-CHIEF_WHO = {"차트": "chart", "수급·뉴스": "flow", "위험": "risk", "본부장": "lead", "매매": "trade", "성과평가": "audit", "동향": "trend", "AI 시험": "tester"}
+CHIEF_WHO = {"차트": "chart", "수급·뉴스": "flow", "위험": "risk", "본부장": "lead", "매매": "trade", "성과평가": "audit", "동향": "trend", "AI 시험": "tester", "기술 분석": "hunt", "기업 분석": "value"}
 
 
 def chief_read(row):
