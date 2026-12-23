@@ -3,7 +3,8 @@ const IN=root.PartisanIndicators;
 class FlowChart{
  constructor(canvas,options={}){this.el=canvas;this.ctx=canvas.getContext('2d');this.options=options;this.bars=[];this.analysis=[];this.count=160;this.end=0;this.selected=null;this.zones=true;this.markMode=false;this.drag=null;this.annotations=[];this.cfg=IN.defaults();this.layers=[];this.key='';this.tf='D';
  this.observer=new ResizeObserver(()=>this.schedule());this.observer.observe(canvas.parentElement);
- canvas.addEventListener('wheel',e=>{e.preventDefault();this.zoom(e.deltaY<0?-.15:.15);},{passive:false});
+ // 좌우로 밀거나 Shift를 누른 채 굴리면 옆으로, 위아래로 굴리면 확대·축소
+ canvas.addEventListener('wheel',e=>{e.preventDefault();const side=e.shiftKey?e.deltaX||e.deltaY:Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:0;if(side){this.slip=(this.slip||0)+side*(e.deltaMode?16:1)/(this.geom?.step||8);const n=Math.trunc(this.slip);if(n){this.slip-=n;this.end=Math.max(Math.min(this.count,this.bars.length),Math.min(this.bars.length,this.end+n));this.schedule();}}else if(e.deltaY)this.zoom(e.deltaY<0?-.15:.15);},{passive:false});
  canvas.addEventListener('pointerdown',e=>{if(!this.bars.length)return;canvas.setPointerCapture(e.pointerId);const i=this.index(e);this.drag={x:e.clientX,end:this.end,a:i,b:i,mark:e.shiftKey||this.markMode,moved:false};});
  canvas.addEventListener('pointermove',e=>{if(this.drag){const d=this.drag;d.moved=d.moved||Math.abs(e.clientX-d.x)>4;if(d.mark)d.b=this.index(e);else this.end=Math.max(Math.min(this.count,this.bars.length),Math.min(this.bars.length,d.end-Math.round((e.clientX-d.x)/this.geom.step)));this.schedule();}else {const r=canvas.getBoundingClientRect();this.at={x:e.clientX-r.left,y:e.clientY-r.top};this.options.hover?.(this.inside()?this.index(e):null,this.at);this.schedule();}});
  canvas.addEventListener('pointerup',e=>{const d=this.drag;this.drag=null;if(!d)return;if(d.mark&&Math.abs(d.b-d.a)>=1)this.options.range?.(Math.min(d.a,d.b),Math.max(d.a,d.b));else if(!d.moved){this.selected=this.index(e);this.options.select?.(this.selected);}this.schedule();});
@@ -13,7 +14,7 @@ class FlowChart{
  setConfig(cfg){this.cfg=cfg;this.power=cfg.style.power&&this.bars.length?root.PartisanPower.read(this.bars):null;this.compute();this.schedule();}
  compute(){const P=root.PartisanPower,on=this.power&&this.tf==='D';this.guard=on?P.guard(this.bars,this.power):null;this.hot=on?P.past(this.bars,this.power):null;this.sky=on?P.cloud(this.bars):null;this.layers=this.bars.length?this.cfg.ind.filter(x=>x.on).map(x=>({x,def:IN.DEFS[x.k],lines:IN.compute(this.bars,x)})):[];}
  // 같은 종목·주기면 보던 위치와 고른 봉을 유지 (실시간 갱신)
- setData(bars,analysis=[],opts={}){const same=!!opts.key&&opts.key===this.key,follow=this.end>=this.bars.length;this.bars=bars;this.analysis=analysis;this.annotations=opts.annotations||[];this.tf=opts.tf||'D';this.prev=opts.prev;this.flow=this.tf==='D'&&this.cfg.style.marks&&bars.length?root.PartisanFlow.join(root.PartisanFlow.read(bars,analysis,opts.settings||{}),bars,opts.cases):null;this.power=this.cfg.style.power&&bars.length?root.PartisanPower.read(bars):null;this.minute=this.tf!=='D';this.intraday=IN.isMinute(this.tf)||IN.isTick(this.tf);this.key=opts.key||'';
+ setData(bars,analysis=[],opts={}){const same=!!opts.key&&opts.key===this.key,follow=this.end>=this.bars.length;this.bars=bars;this.analysis=analysis;this.annotations=opts.annotations||[];this.tf=opts.tf||'D';this.prev=opts.prev;this.easy=!!opts.easy;this.rule=opts.settings?.rule;this.flow=this.tf==='D'&&this.cfg.style.marks&&bars.length?root.PartisanFlow.join(root.PartisanFlow.read(bars,analysis,opts.settings||{}),bars,opts.cases):null;this.power=this.cfg.style.power&&bars.length?root.PartisanPower.read(bars):null;this.minute=this.tf!=='D';this.intraday=IN.isMinute(this.tf)||IN.isTick(this.tf);this.key=opts.key||'';
   if(!same){this.end=bars.length;this.selected=null;}else{if(follow)this.end=bars.length;this.end=Math.min(this.end,bars.length);if(this.selected>=bars.length)this.selected=null;}this.compute();this.schedule();}
  focus(from,to){const a=this.bars.findIndex(b=>b.t>=from),b=this.bars.findIndex(b=>b.t>to);if(a<0)return;const end=b<0?this.bars.length:b;this.count=Math.max(50,Math.min(700,end-a+35));this.end=Math.min(this.bars.length,end+12);this.selected=a;this.schedule();this.options.select?.(a);}
  latest(){this.end=this.bars.length;this.selected=null;this.schedule();this.options.select?.(null);}
@@ -26,6 +27,7 @@ class FlowChart{
  draw(){
  const rect=this.el.getBoundingClientRect(),w=rect.width,h=rect.height;if(!w||!h)return;
  const dpr=devicePixelRatio||1;this.el.width=Math.round(w*dpr);this.el.height=Math.round(h*dpr);const g=this.ctx;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);if(!this.bars.length)return;
+ this.el.dataset.end=this.end; if(this.easy){root.PartisanEasy.draw(this);return;}
  if(this.cfg.style.core&&root.PartisanCoreChart?.prepare(this)){root.PartisanCoreChart.draw(this);return;}
  const subs=this.layers.filter(l=>l.def.pane!=='price'),room=Math.min(76,(h-34-23-110)/Math.max(1,subs.length)),{up:UPC,down:DOWNC,grid,log}=this.cfg.style;
  const end=Math.min(this.end||this.bars.length,this.bars.length),start=Math.max(0,end-this.count),visible=this.bars.slice(start,end),left=6,right=w<500?49:62,top=34,bottom=h-23-subs.length*room,plot=w-left-right,step=plot/visible.length;

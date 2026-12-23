@@ -26,7 +26,7 @@ const right=(stance,ex)=>stance==='찬성'?ex>0:stance==='반대'?ex<0:null;
 const GOAL='개인 목표: ',MEET=['scout','chart','flow','risk','lead'],CASE={buy:'사야 할 때',skip:'사지 말아야 할 때',sell:'팔아야 할 때'},r4=v=>Math.round(v*1e4)/1e4;
 function caseFeat(p,b){return b?.upper&&b.ma60&&b.ma20?[b.c/b.upper-1,p?.vol20?Math.min(5,b.v/p.vol20):0,b.c/b.ma20-1,b.c/b.ma60-1].map(r4):null;}
 function caseNear(cases,code,feat,n=3){const gap=x=>feat&&x.feat?x.feat.reduce((s,v,i)=>s+Math.abs(v-feat[i])*[4,.2,4,2][i],0):9;return [...cases].map(x=>[x,x.code!==code,Math.round(gap(x)*1e6)]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).slice(0,n).map(([x])=>({종목:x.name,날짜:x.day,대표판단:CASE[x.kind],대표이유:x.why,...(x.chief?{비서실장:x.chief}:{}),그날:x.then.slice(0,6),그뒤:x.after}));}
-function score(list,who){const seen=new Set(),r={n:0,hit:0,mid:0,wait:0,yes:[],no:[],won:0,all:0};
+function score(all,who){const list=all.filter(m=>!m.prep),seen=new Set(),r={n:0,hit:0,mid:0,wait:0,yes:[],no:[],won:0,all:0};
  for(const m of [...list].reverse()){const o=m.items.find(x=>x.who===who);if(!o||!o.stance)continue;const g=m.grade;if(!g){r.wait++;continue;}if(g.ex==null)continue;
   const k=m.code+g.from;if(seen.has(k))continue;seen.add(k);r.all++;if(g.ex>0)r.won++;const ok=right(o.stance,g.ex);if(ok===null){r.mid++;continue;}r.n++;if(ok)r.hit++;(o.stance==='찬성'?r.yes:r.no).push(g.ex);}
  const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;return {...r,enough:r.n>=ENOUGH,yesAvg:avg(r.yes),noAvg:avg(r.no),yes:r.yes.length,no:r.no.length};}
@@ -387,7 +387,7 @@ function create(h){
   const m=live,mode=h.mode();
   try{
    if(chrome)deskShow(m);const ai=chrome?{provider:'chrome'}:await h.ai();if(!chrome&&!ai.ready)throw Error(h.need);const swift=m.mgr?await quickAi():null,send=(who,body)=>chrome?deskAsk(who==='sec'?SEC.role:TEAM.find(p=>p.id===who).role,body):h.request('/ai/ask',{...body,...(swift?{quick:true}:{}),run:{id:m.id,name:'종목 회의 · '+m.name},...(({provider,key,model})=>({provider,key,model}))(swift||ai)});
-   const f=m.mgr?await stock(code):await h.facts(code);m.price=f.price;m.news=f.news;m.flow=f.flow20;m.info=f.info;const no=block(f.all);if(no)m.block=no;const past=pastOf(m);if(past.length)f.all.지난회의=past;const chief=chiefOf(code);const say=o=>{m.items.push(o);report(o.who,o.error?'의견을 내지 못했습니다. '+o.error:`${m.name} · ${o.stance||'의견 없음'} · ${first(V.split(o.text).text)}`,TONE[o.stance]);render();};report('lead',`${m.name} 회의를 시작합니다.`);
+   const f=m.mgr?await stock(code):await h.facts(code);m.price=f.price;m.news=f.news;m.flow=f.flow20;m.info=f.info;const no=block(f.all);if(no)m.block=no;if(f.all.준비단계)m.prep=true;const past=pastOf(m);if(past.length)f.all.지난회의=past;const chief=chiefOf(code);const say=o=>{m.items.push(o);report(o.who,o.error?'의견을 내지 못했습니다. '+o.error:`${m.name} · ${o.stance||'의견 없음'} · ${first(V.split(o.text).text)}`,TONE[o.stance]);render();};report('lead',`${m.name} 회의를 시작합니다.`);
    const same=sameBase(code,f.base);m.base=f.base||'';
    if(same&&!again&&how!=='boss'&&!chrome){shown=same.id;report('lead',`${m.name}는 같은 종가로 이미 회의했습니다. 결론은 그대로 ${classify(same)||'의견 갈림'}입니다.`);h.notify(`${m.name} · 시세가 그대로라 ${same.at.slice(5,16)} 회의 결론을 보여 드립니다`);return same;}
    if(same)f.all.같은시세결론=gist(same);

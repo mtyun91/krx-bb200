@@ -3,7 +3,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanDepts=api;})(globalThis,function(){
 'use strict';
 const DEPTS=[
- {id:'tech',name:'퀀트분석부',page:'screener',pages:['workspace'],sub:'종목 찾기 · 차트',lead:'hunt',also:['chart','scout','past'],work:'조건검색과 다른 매매법으로 종목을 찾고, 추세·지지·저항과 볼 가격, 닮은 과거까지 확인'},
+ {id:'tech',name:'퀀트분석부',page:'screener',pages:['workspace'],sub:'차트 · 종목 찾기',lead:'hunt',also:['chart','scout','past'],work:'조건검색과 다른 매매법으로 종목을 찾고, 추세·지지·저항과 볼 가격, 닮은 과거까지 확인'},
  {id:'research',name:'투자전략부',page:'mood',pages:['research'],sub:'국내 증시 · 기업 분석',lead:'value',also:['flow','trend'],work:'국내 증시 흐름, 기업 분석과 저평가 종목, 뉴스와 수급, 유튜브 동향'},
  {id:'fund',name:'운용부',page:'portfolio',pages:['terminal','clients'],sub:'보유 · 주문 · 계좌',lead:'lead',also:['trade'],work:'회의 결론과 종목별 할 일, 주문과 체결 확인, 회사·고객 계좌'},
  {id:'risk',name:'리스크관리부',page:'risk',sub:'위험 · 손절',lead:'risk',work:'5일선 이격과 지지 이탈 감시, 회사 자금과 신용 비중, 시장 체력과 환율·외국인 점검'},

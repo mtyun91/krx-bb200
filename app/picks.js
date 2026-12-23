@@ -50,7 +50,7 @@ function value(rows){const ok=rows.filter(r=>r.per>0&&r.pbr>0).map(r=>({...r,roe
 
 /* ── 직원마다 자기 기준으로 2~3종목. d: {scan, others, value, rows(부서 표), flows, meets, talk(영상·뉴스 제목), names} */
 function picks(d){const out=[],put=(who,rule,list,none)=>out.push({who,rule,none,list:list.slice(0,MAX)}),row=(code,name,why)=>({code,name,why}),calm=r=>r.stop&&typeof r.stop==='object';
- put('scout','우리 매매 기준에 맞고 거래량이 가장 많이 는 종목',[...d.scan].sort((a,b)=>b.vol-a.vol).map(r=>row(r.code,r.name,`거래량 평소의 ${r.vol.toFixed(1)}배${r.risk==null?'':` · 손절까지 ${r.risk.toFixed(1)}%`}`)),'조건에 맞는 종목 없음');
+ put('scout',d.scan.length||!d.ready?.length?'우리 매매 기준에 맞고 거래량이 가장 많이 는 종목':'오늘 맞은 종목이 없어 넘기 직전인 준비 종목',!d.scan.length&&d.ready?.length?d.ready.map(r=>row(r.code,r.name,`${r.px>0?Math.round(r.px).toLocaleString('ko-KR'):'—'}원을 넘으면 매수 신호 · ${r.left.toFixed(1)}% 남음`)):[...d.scan].sort((a,b)=>b.vol-a.vol).map(r=>row(r.code,r.name,`거래량 평소의 ${r.vol.toFixed(1)}배${r.risk==null?'':` · 손절까지 ${r.risk.toFixed(1)}%`}`)),'조건에 맞는 종목 없음');
  put('hunt','다른 매매법 가운데 지난 결과가 평소보다 나았던 자리',d.others.filter(r=>r.better).map(r=>row(r.code,r.name,`${r.label} · ${r.edgeText}`)),'지난 결과가 평소보다 나은 자리 없음');
  put('chart','상승 추세 안에서 지지가 가깝고 저항이 먼 종목',d.rows.filter(r=>calm(r)&&r.phase&&!['FAIL','WEAK','DATA'].includes(r.phase)&&r.stop.손익비>=1.5).sort((a,b)=>b.stop.손익비-a.stop.손익비).map(r=>row(r.code,r.name,`지지까지 ${r.stop['지지까지%']}% · 손익비 ${r.stop.손익비}`)),'손익비 1.5를 넘는 종목 없음');
  put('value','대형주 가운데 이익과 자산에 견줘 싼 기업',d.value.map(r=>row(r.code,r.name,r.why)),'저평가 찾기를 하지 않음');

@@ -85,6 +85,11 @@ function shapes(bars,piv,R,i,atr){const P=piv.filter(x=>x.at<=i).slice(-9),out=[
  for(let j=i-1;j>Math.max(61,i-25);j--){let m=Infinity;for(let q=j-60;q<j;q++)m=Math.min(m,bars[q].l);if(bars[j].l<m){let ok=false;for(let q=j;q<=Math.min(i,j+3);q++)ok||=bars[q].c>m;if(ok&&b.c>m)add('스프링',1,.6,`앞 저가 ${won(m)}을 깼다가 바로 되찾음`,{pts:[{i:j,p:bars[j].l}]});break;}}
  return out;}
 
+/* 자리 지킴: 120봉 안에서 확정된 저점 둘 이상이 차례로 높아지고, 최근 60봉 가운데 상단선 20% 안에서 끝난 날이 80% 이상 (tools/hold_check.cjs) */
+const low=new WeakMap();function holding(bars,i){const z=bars[i];if(i<120||!z?.ready)return null;const g=bars.at(-1),key=`${bars.length}|${g.c}|${g.l}|${g.h}`;let P=low.get(bars);if(P?.key!==key){P={key,L:pivots(bars,bars.map(b=>({atr:b.atr}))).filter(x=>x.k<0)};low.set(bars,P);}const L=P.L.filter(x=>x.at<=i&&x.i>i-120);let up=0,near=0;for(let q=L.length-1;q>0&&L[q].p>=L[q-1].p-.3*z.atr;q--)up++;for(let k=i-59;k<=i;k++)if(bars[k].ready&&bars[k].c>=bars[k].upper*.8)near++;return {ok:near>=48&&up>=1&&z.c>L.at(-1).p,near,lows:L.slice(-1-up).map(x=>x.p)};}
+/* 넘은 신호를 보류할 까닭. 매수 조건이 아니라 신호에 붙는 주의. 지난 신호를 둘로 나눠 두 기간 모두 뚜렷했음 */
+function careful(bars,i,px){const R=globalThis.PartisanRule||require('./rule.js'),v=R.climb(bars,i,px),h=holding(bars,i),why=[];if(v>=R.HOT)why.push(`60일 저가에서 ${Math.round(v)}% 급하게 올라옴`);if(h&&!h.ok)why.push(h.near<48?'상단선 가까이에서 버틴 날이 적음':'저점을 차례로 올리지 못함');return {why,climb:v,hold:!!h?.ok,lows:h?.lows||[]};}
+
 /* 한 종목 전부. bars: PartisanEngine.indicators 결과 */
 function read(bars,opt={}){const anchors=[];for(let i=NEED;i<bars.length;i++)if(bars[i].ready&&bars[i].c>bars[i].upper&&bars[i-1].c<=bars[i-1].upper&&(!anchors.length||i-anchors.at(-1)>20))anchors.push(i);
  const rib=ribbon(bars,anchors),sup=supply(bars,opt.at??bars.length-1),pts=parts(bars,rib,sup.days),sc=pts.map(p=>score(p,opt.fit)),st=stages(bars,rib,pts,sc);return {rib,sup:sup.days,snap:sup.snap,pts,sc,st,piv:opt.fast?null:pivots(bars,rib),rsi:opt.fast?null:rsi(bars)};}
@@ -119,5 +124,5 @@ const USUAL=.0435;const size=b=>b?.atr>0?Math.max(.2,Math.min(1,USUAL/(b.atr/b.c
 /* 주봉으로 본 200 밴드. 일봉 돌파가 큰 흐름의 어디쯤인지 보는 것이고 매수 조건이 아님(위치에 따른 성적은 두 기간에서 엇갈렸음, docs/STRATEGY.md) */
 const WEEKS=200,weekOf=t=>Math.floor((Date.UTC(+t.slice(0,4),+t.slice(4,6)-1,+t.slice(6,8))/864e5+3)/7);
 function weekly(bars,i=bars.length-1){const c=[];let last=null;for(let k=i;k>=0&&c.length<=WEEKS;k--){const w=weekOf(String(bars[k].t));if(!(w>0))return null;if(w!==last){last=w;c.push(bars[k].c);}}if(c.length<WEEKS)return null;c.length=WEEKS;const mid=c.reduce((a,b)=>a+b,0)/WEEKS,sd=Math.sqrt(c.reduce((a,b)=>a+(b-mid)**2,0)/WEEKS),upper=mid+2*sd,p=c[0];return {upper,mid,gap:(upper/p-1)*100,at:p>upper?'상단 위':p>mid?'중심선 위':'중심선 아래'};}
-return {weekly,lean,size,USUAL,FAR,STEEP,THIN,VERSION,NEED,PARTS,KEYS,GROUPS,FIT,STAGE,LINES,supply,ribbon,parts,score,stages,pivots,shapes,rsi,read,cached,judge,delta,foot,clamp,ramp};
+return {holding,careful,weekly,lean,size,USUAL,FAR,STEEP,THIN,VERSION,NEED,PARTS,KEYS,GROUPS,FIT,STAGE,LINES,supply,ribbon,parts,score,stages,pivots,shapes,rsi,read,cached,judge,delta,foot,clamp,ramp};
 });

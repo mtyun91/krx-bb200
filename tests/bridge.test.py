@@ -331,9 +331,22 @@ assert flow["투자자순매수"] == "받지 못함" and flow["뉴스"][0].start
 assert len(risk["앞선의견"]) == 3 and len(lead["직원의견"]) == 4 and lead["직원성적"]["차트"] == "표본 부족" and "보지 않음" in lead["보유"]
 json.dumps(lead)
 d = B.staff_duty({})["duty"]
-assert d["last"] == f"{KEY[4:6]}.{KEY[6:]} 포착 3 · 회의 3 · 조회 실패 1" and d["count"] == 3
+assert d["last"] == f"{KEY[4:6]}.{KEY[6:]} 포착 3 · 준비 0 · 회의 3 · 조회 실패 1" and d["count"] == 3
 n = len(loads)
 assert B.Duty().step(D0) == 60 and len(loads) == n, "끝난 거래일은 중계기를 다시 켜도 반복하지 않음"
+# 준비 종목: 넘은 종목 회의가 끝나면 가까운 순으로 이어서 회의하고 채점에서는 뺌
+_ready, _save = B.rule_ready, B._staff_read()
+B.rule_ready = lambda bars, i, rule=None: {"ok": True, "near": True, "met": 5, "n": 5, "miss": [], "left": 1.0, "atr": .5, "px": 100.0, "vol": 1e6}
+st = B._staff_read(); st["duty"]["done"] = ""; B._staff_write(st)
+duty = B.Duty()
+for _ in range(40):
+    if duty.step(D0) == 60:
+        break
+_prep = [m for m in B.staff_list()["items"] if m.get("prep")]
+assert 1 <= len(_prep) <= B.PREP_MEET and "준비 " in B.staff_duty({})["duty"]["last"], (len(_prep), B.staff_duty({})["duty"]["last"])
+assert any("준비단계" in a[1] for a in asks), "직원이 준비단계임을 앎"
+assert B.staff_score([{**m, "grade": {"from": m["day"], "ex": 5}} for m in _prep], "chart") == "표본 부족"
+B.rule_ready = _ready; B._staff_write(_save)
 # 최근 7일 안에 회의한 종목은 건너뜀 · AI가 계속 막히면 세 번 뒤 그날은 그만 · 근무를 끄면 회의를 남기지 않음
 st = B._staff_read(); st["duty"].update(done=""); st["meetings"] = st["meetings"][-1:]; st["meetings"][0]["day"] = KEY; B._staff_write(st)
 B.ai_ask = lambda *a: boom(RuntimeError("한도"))(0)

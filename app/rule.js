@@ -71,6 +71,15 @@ function signal(bars,i,rule){const r=local(rule);if(!(i>LOOK)||!bars[i])return n
  return null;}
 // 넘은 뒤 지지 확인을 기다리는 중인가
 function waiting(bars,i,rule){const r=local(rule);if(r.buy===1)return false;const s=sums(bars);for(let k=i;k>i-RETEST&&k>LOOK;k--)if(crossed(bars,k)&&passes(bars,s,k,r)){const log={};trade(bars,s,k,r,i,log);if(!log.add)return true;}return false;}
+/* 넘기 전 준비. i봉 종가까지로 셈하고, 넘는 날에만 알 수 있는 것(거래량·종가 위치·OBV)은 뺌. 넘은 뒤면 null.
+   CHANCE: 처음 기준에서 준비 조건이 다 맞은 채 하루 움직임 0~1·1~2·2~3배 거리일 때 20거래일 안에 매수 신호가 난 비율(tools/ready_check.cjs). 오를 확률이 아님 */
+const PREP=3,CHANCE=[30,21,18],LATE=['vol','close','obv'];
+// 다음 봉이 얼마를 넘어 마감해야 200일 밴드 상단을 넘는가. 그 봉의 종가가 밴드도 함께 끌어올림
+function crossAt(bars,i){let s=0,q=0;for(let k=i-198;k<=i;k++){s+=bars[k].c;q+=bars[k].c**2;}const f=p=>{const m=(s+p)/200;return p-m-2*Math.sqrt(Math.max(0,(q+p*p)/200-m*m));};let lo=0,hi=s/199;while(f(hi)<=0)hi*=1.5;for(let n=0;n<50;n++){const m=(lo+hi)/2;f(m)>0?hi=m:lo=m;}return hi;}
+function ready(bars,i,rule,now=null){const b=bars[i],z=now||b;if(!(i>LOOK)||!b?.ready||b.c>b.upper||z.c>z.upper||broken(bars,i))return null;const r=local(rule),L=bars.slice(0,i+1);L.push({...b});const f=features(L,sums(L),i+1,null),list=conds(f,{...r,...(r.peak?{peak:1}:{})}).filter(c=>!LATE.includes(c[0])).map(([k,ok])=>({k,ok,label:k==='baseRange'?`${r.baseDays}일 고저 폭 ${r.baseRange}% 이하`:say(k,k==='peak'?1:r[k]),value:SAY[k](f,r)})),ok=list.every(c=>c.ok),px=crossAt(bars,i),atr=(z.upper-z.c)/b.atr,near=ok&&atr<PREP;
+ return {ok,near,conds:list,met:list.filter(c=>c.ok).length,n:list.length,left:(px/z.c-1)*100,atr,px,vol:(r.vol||0)*b.vol20,chance:near&&sign(rule||BASE)===sign(BASE)?CHANCE[Math.min(2,Math.floor(atr))]:null};}
+/* 눌림 없이 급하게 올라와 넘었는가: 앞 60봉 저가부터 오른 폭(%). HOT 이상이면 보류를 권함(tools/climb_check.cjs). 매수 조건에는 넣지 않은 참고 */
+const HOT=34;function climb(bars,i,px=bars[i].c){let lo=Infinity;for(let k=Math.max(0,i-60);k<i;k++)lo=Math.min(lo,bars[k].l);return (px/lo-1)*100;}
 // 화면에 보일 조건표. state: 오늘 넘음 | 위에 있음 | 아래. 자료가 모자라면 null
 function check(bars,i,rule){const full=clean(rule||BASE),r=local(rule);if(!(i>LOOK)||!bars[i]||broken(bars,i))return null;const f=features(bars,sums(bars),i,null),sig=signal(bars,i,rule);
  const list=[{k:'cross',label:'종가가 200일 밴드 상단을 넘음 (양봉)',ok:crossed(bars,i),value:bars[i].c>bars[i].upper?crossed(bars,i)?'오늘 넘음':'위에 있음':`${((bars[i].upper/bars[i].c-1)*100).toFixed(1)}% 남음`},...conds(f,r).map(([k,ok])=>({k,label:k==='baseRange'?`${r.baseDays}일 고저 폭 ${r.baseRange}% 이하`:say(k,r[k]),ok,value:SAY[k](f,r)}))];
@@ -78,5 +87,5 @@ function check(bars,i,rule){const full=clean(rule||BASE),r=local(rule);if(!(i>LO
  return {signal:sig,wait:!sig&&waiting(bars,i,rule),conds:list,met:list.filter(c=>c.ok).length,n:list.filter(c=>c.ok!==null).length,stop:sig?.stop??stopAt(bars,i,r),line:avgAt(sums(bars),r.ma,i),ma:r.ma,run:['buy','first','stop','ma','half','hold'].filter(k=>full[k]!=null).map(k=>say(k,full[k]))};}
 // 봉을 덜 받았을 때 쓰는 느슨한 기준. 이것도 못 맞추면 나머지 봉을 받을 필요가 없음
 const loose=r=>({...clean(r||BASE),drop:null,width:null});
-return {FIELDS,BASE,LOOK,RETEST,NEED,FIRST,clean,sign,say,words,sums,avgAt,crossed,features,conds,trade,stuck,SHARE,days,signal,waiting,check,loose};
+return {FIELDS,BASE,LOOK,RETEST,NEED,FIRST,clean,sign,say,words,sums,avgAt,crossed,features,conds,trade,stuck,SHARE,days,signal,waiting,check,loose,local,ready,crossAt,PREP,climb,HOT};
 });

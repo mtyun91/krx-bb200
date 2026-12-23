@@ -32,7 +32,7 @@ function recent(items,hours,now,n){const seen=new Set();return (items||[]).filte
 // 종목 발굴: 미국에서 강하고 약한 곳과 국내 조건검색 결과를 계산으로 정리
 function scoutText(kind,us,scan){const out=[],ok=g=>us.filter(x=>x.group===g&&!x.error).sort((a,b)=>b.chg-a.chg),l=a=>a.map(x=>`${x.name} ${pc(x.chg)}`).join(', ');
  if(kind==='pre'){const s=ok('업종'),t=ok('종목').filter(x=>x.sym!=='EWY'),hi=[...s,...t].filter(x=>x.fig['52주고점거리%']>=-2);if(s.length)out.push('미국 종목 발굴',`- 강한 업종: ${l(s.slice(0,3))}`,`- 약한 업종: ${l(s.slice(-3).reverse())}`);if(t.length)out.push(`- 강한 대형주: ${l(t.slice(0,3))}`,`- 약한 대형주: ${l(t.slice(-3).reverse())}`);if(hi.length)out.push(`- 52주 고점 2% 안: ${hi.map(x=>x.name).slice(0,8).join(', ')}`);if(!s.length&&!t.length)out.push('미국 자료를 받지 못했습니다.');}
- out.push('국내 조건검색');out.push(...(scan.hits.length?scan.hits.slice(0,8).map(x=>`- ${x.name} · ${x.why}`):['- 조건에 맞는 종목 없음']));if(scan.near.length)out.push(`- 가까운 종목: ${scan.near.slice(0,5).map(x=>x.name).join(', ')}`);if(!scan.on)out.push('- 지금 검색이 꺼져 있어 마지막 결과입니다.');return out.join('\n');}
+ out.push('국내 조건검색');out.push(...(scan.hits.length?scan.hits.slice(0,8).map(x=>`- ${x.name} · ${x.why}`):['- 조건에 맞는 종목 없음']));if(scan.ready?.length)out.push('준비 종목',...scan.ready.slice(0,4).map(x=>`- ${x.종목} · ${won(x.넘는가격)}원을 넘으면 매수 신호 (${x['상단선까지%']}% 남음)`));if(scan.near.length)out.push(`- 가까운 종목: ${scan.near.slice(0,5).map(x=>x.name).join(', ')}`);if(!scan.on)out.push('- 지금 검색이 꺼져 있어 마지막 결과입니다.');return out.join('\n');}
 /* h: {now(), clock():ms, codes(), name, look(code), themes(code), request, send(body), book(who), scan(), fund(), plans():[글], last(kind):지난 전체 회의, tally():오늘 회의 분류,
        stopped(), changed(), say(item)}  rec: 화면에 바로 보이는 기록(items·busy) */
 async function run(kind,rec,h){const pre=kind==='pre',now=h.clock(),day=h.now().day,scan=h.scan(),stop=()=>{if(h.stopped())throw Error('회의 중단');},soft=p=>p.catch(()=>null),news=(q,n=15)=>soft(h.request('/news',{q,n}).then(r=>r.items||[]));
@@ -41,7 +41,8 @@ async function run(kind,rec,h){const pre=kind==='pre',now=h.clock(),day=h.now().
  const [us,kospi,kosdaq,...heads]=await Promise.all([pre?soft(h.request('/market/us',{})):null,soft(h.request('/market/index',{sym:'^KS11',range:'1y'})),soft(h.request('/market/index',{sym:'^KQ11',range:'1y'})),...(pre?['뉴욕증시','미국 증시 반도체','연준 금리']:['코스피 마감','코스닥 마감','증시 외국인 기관']).map(q=>news(q))]);stop();
  const usRows=us?.items||[],good=g=>usRows.filter(x=>x.group===g&&!x.error);
  // 종목 자료: 보유·관심, 자리가 남으면 조건검색에서 찾은 종목
- const codes=[...new Set([...h.codes(),...scan.hits.map(x=>x.code)])].slice(0,MAX),stocks=[];
+ // 준비 종목은 자리를 남겨 두어 관심 종목이 많아도 빠지지 않게 함
+ const prep=(scan.ready||[]).slice(0,4),extra=[...new Set([...scan.hits.slice(0,4).map(x=>x.code),...prep.map(x=>x.code)])],own=h.codes(),codes=[...new Set([...own.slice(0,MAX-extra.filter(c=>!own.slice(0,MAX-extra.length).includes(c)).length),...extra,...own,...scan.hits.map(x=>x.code)])].slice(0,MAX),stocks=[],sets=prep.length?{준비종목:prep.map(({code,...x})=>x)}:{};
  for(const code of codes){stop();const x=await soft(h.look(code));if(!x)continue;const [f,i,n]=await Promise.all([soft(h.request('/krx/flow',{code})),soft(h.request('/krx/info',{code})),news(h.name(code),10)]);stocks.push({code,name:h.name(code),x,fig:figures(x.bars),risk:riskFacts(x.bars,x.bars?.at(-1)?.value20),flow:f?.items||null,info:i,news:n===null?null:recent(n.filter(t=>t.title.includes(h.name(code))),pre?hours+15:hours,now,4)});}
  stop();if(!pre&&stocks.length&&!stocks.some(s=>s.x.today)&&kospi?.bars?.at(-1)?.t!==day)throw Error('오늘 시세가 없습니다. 휴장일이면 회의를 열지 않습니다');
  // 지수에 전 거래일이 빠졌으면 등락률을 내지 않음(이틀 전 값과 견주게 됨)
@@ -54,8 +55,8 @@ async function run(kind,rec,h){const pre=kind==='pre',now=h.clock(),day=h.now().
  const old=h.last(pre?'close':'pre'),before=old&&(pre||old.day===day)?{[pre?'지난회의':'장전회의']:{날짜:old.day,정리:old.items.find(o=>o.who==='lead')?.text||''}}:{};
  const put=o=>{rec.items.push(o);h.say(o);h.changed();},said=()=>rec.items.filter(o=>!o.error).map(o=>({부서:{scout:'종목 발굴',chart:'퀀트분석부',flow:'투자전략부',risk:'리스크관리부'}[o.who],판단:o.stance||'없음',내용:o.text}));
  put({who:'scout',stance:'',text:scoutText(kind,usRows,scan)});work('scout',false);
- const names=stocks.map(s=>s.name).concat(scan.hits.map(x=>x.name));
- const ask=async(who,facts)=>{if(h.stopped())return;work(who,true);const b=h.book(who);try{const r=await h.send({purpose:'staff_day_'+who,facts:{...head,...facts,...(b.length?{업무수첩:b}:{}),...(h.crew?.(who).length?{부서원업무:h.crew(who)}:{})}}),p=parse(r.text,names);if(who==='lead')rec.focus=p.focus;put({who,stance:p.stance,text:p.text,model:r.model||''});}catch(e){put({who,stance:'',text:'',error:e.message});}finally{work(who,false);}};
+ const names=stocks.map(s=>s.name).concat(scan.hits.map(x=>x.name),prep.map(x=>x.종목));
+ const ask=async(who,facts)=>{if(h.stopped())return;work(who,true);const b=h.book(who);try{const r=await h.send({purpose:'staff_day_'+who,facts:{...head,...facts,...sets,...(b.length?{업무수첩:b}:{}),...(h.crew?.(who).length?{부서원업무:h.crew(who)}:{})}}),p=parse(r.text,names);if(who==='lead')rec.focus=p.focus;put({who,stance:p.stance,text:p.text,model:r.model||''});}catch(e){put({who,stance:'',text:'',error:e.message});}finally{work(who,false);}};
  await Promise.all([
   ask('chart',{...(pre?{미국지수:row(good('지수')),미국업종:row(good('업종')),미국종목:row(good('종목'))}:{}),국내지수:row(index),우리종목:list(s=>({...sup(s),...s.fig,맞은신호:(s.x.now?.items||[]).filter(i=>i.hit).map(i=>i.name),새로맞은신호:(s.x.now?.items||[]).filter(i=>i.hit&&!s.x.was?.items.find(p=>p.id===i.id)?.hit).map(i=>i.name)}))}),
   ask('flow',{...(pre?{미국지수:row(good('지수'),false),미국업종:row(good('업종'),false),미국종목:row(good('종목'),false),원달러:row(good('위험').filter(x=>x.sym==='KRW=X'),false)}:{국내지수:row(index,false)}),시장뉴스:heads.every(x=>x===null)?'받지 못함':title(market),우리종목:list(s=>({업종:s.info?.sector||'받지 못함',핵심재료:h.themes(s.code,s.info?.sector),뉴스:title(s.news),수급기준일:s.flow?.[0]?.date||'',수급:s.flow?flowSum(s.flow):'받지 못함'}))})]);

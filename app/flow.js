@@ -5,17 +5,17 @@
 const KIND={buy:['매수','#19c3a0','up'],cross:['상단 돌파','#f2c14e','up'],wait:['매수 대기','#c8923f','dot'],start:['추세 시작','#46b5c4','up'],pull:['눌림','#7f9be0','dot'],back:['회복','#b28cff','up'],warn:['이탈 경고','#ffb36b','down'],exit:['추세 이탈','#ff8a5c','down'],study:['복기','#ffffff','dot']};
 const GAP=10,won=v=>Math.round(v).toLocaleString('ko-KR'),day=t=>`${t.slice(0,4)}.${t.slice(4,6)}.${t.slice(6,8)}`,cache=new WeakMap();
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-/* 이탈 기준 둘. ① 종가가 직전 10일 저가 아래 ② 거래량이 평균보다 많은 음봉으로 20일선 아래 */
+/* 매수 신호로 시작한 추세는 매매 기준의 손절(돌파한 날 저가)과 매도선으로 끝냄. 나머지 추세의 ① 종가가 직전 10일 저가 아래 ② 거래량이 평균보다 많은 음봉으로 20일선 아래 */
 function broke(bars,i,settings){const c=S.check(bars,i,settings);if(!c)return null;const P=S.params?.(settings)||{},n=P.exitLook||10,x=c.items[2],b=bars[i];let low=Infinity;for(let k=Math.max(0,i-n);k<i;k++)low=Math.min(low,bars[k].l);
  return {hit:x.hit,low,n,ma20:b.ma20,why:x.conds[0].ok?`종가 ${won(b.c)}원이 직전 ${n}일 저가 ${won(low)}원 아래로 내려감`:x.conds[1].ok?`거래량이 실린 음봉으로 20일선 ${won(b.ma20)}원 아래에서 마감`:''};}
 function read(bars,analysis,settings={}){const last=bars.at(-1),key=[bars.length,last?.c,last?.v,settings.minValue,JSON.stringify(settings.rule||null),JSON.stringify(settings.signal||null),T.marketKey()].join('|'),had=cache.get(bars);if(had?.key===key)return had.out;
- const marks=[],seen={};let on=null,end=null,out={marks,on:null,now:''};const add=(i,k,why,text)=>{seen[k]=i;marks.push({i,t:bars[i].t,k,text:text||KIND[k][0],why});},far=(i,k)=>seen[k]===undefined||i-seen[k]>=GAP;
+ const marks=[],seen={},MA=R.local(settings.rule).ma;let S0=null;const held=(b,q,line)=>({hit:b.c<q.stop||b.c<line,low:q.stop,ma20:line,buy:true,why:b.c<q.stop?`종가 ${won(b.c)}원이 돌파한 날 저가 ${won(q.stop)}원 아래로 내려감`:`종가 ${won(b.c)}원이 ${MA}일선 ${won(line)}원 아래에서 마감`});let on=null,end=null,out={marks,on:null,now:''};const add=(i,k,why,text)=>{seen[k]=i;marks.push({i,t:bars[i].t,k,text:text||KIND[k][0],why});},far=(i,k)=>seen[k]===undefined||i-seen[k]>=GAP;
  if(!bars.length||last.ma60===undefined||last.upper===undefined)return out;
  for(let i=200;i<bars.length;i++){const b=bars[i],p=bars[i-1],a=analysis[i]||{};if(!p.ready||b.dataBreak){on=end=null;continue;}
-  const cross=b.c>b.upper&&p.c<=p.upper&&b.c>b.o,vol=p.vol20>0?b.v/p.vol20:0,rise=text=>{end=null;if(!on)on={i,c:b.c,text};};
-  if(a.buy){add(i,'buy',`${a.buy.kind==='retest'?'돌파한 뒤 지지를 확인함':'200일 볼린저 상단을 넘음'}. 매매 기준의 조건에 모두 맞음. 손절 ${won(a.buy.stop)}원`,a.buy.kind==='retest'?'매수 · 지지 확인':'매수 · 상단 돌파');rise('매수 신호');continue;}
+  const cross=b.c>b.upper&&p.c<=p.upper&&b.c>b.o,line=on?.buy?R.avgAt(S0??=R.sums(bars),MA,i):null,vol=p.vol20>0?b.v/p.vol20:0,rise=text=>{end=null;if(!on)on={i,c:b.c,text};};
+  if(a.buy){const W=(globalThis.PartisanCore||require('./core.js')).careful(bars,i).why;add(i,'buy',`${a.buy.kind==='retest'?'돌파한 뒤 지지를 확인함':'200일 볼린저 상단을 넘음'}. 매매 기준의 조건에 모두 맞음. 손절 ${won(a.buy.stop)}원${W.length?`. 보류를 권함: ${W.join(', ')}`:''}`,(W.length?'매수 보류 · ':'매수 · ')+(a.buy.kind==='retest'?'지지 확인':'상단 돌파'));rise('매수 신호');on.buy={at:i,stop:a.buy.stop};continue;}
   if(cross){const c=R.check(bars,i,settings.rule);add(i,'cross',`종가가 200일 볼린저 상단 ${won(b.upper)}원을 넘음. 거래량 ${vol.toFixed(1)}배${c?`. 매매 기준 ${c.n}가지 가운데 ${c.met}가지 맞음${c.met<c.n?`. 모자란 것: ${c.conds.filter(x=>x.ok===false).map(x=>`${x.label} (${x.value})`).join(', ')}`:''}`:''}`,c&&R.waiting(bars,i,settings.rule)?'상단 돌파 · 매수 대기':'');Object.assign(marks.at(-1),{vol,short:c?`돌파 ${c.met}/${c.n}`:'돌파'});rise('상단 돌파');continue;}
-  const ex=broke(bars,i,settings);
+  const ex=on?.buy?held(b,on.buy,line):broke(bars,i,settings);
   if(on&&ex?.hit){add(i,'exit',`${ex.why}. ${day(bars[on.i].t)} ${on.text}부터 ${(b.c/on.c*100-100>=0?'+':'')}${(b.c/on.c*100-100).toFixed(1)}%`);on=null;end=i;continue;}
   if(end!=null&&!(b.ma20>b.ma60))end=null;
   if(!on&&end!=null&&T.again(bars,i,end)){add(i,'start',`${day(bars[end].t)} 이탈 뒤 20일선이 60일선 위에 남은 채 거래량 ${vol.toFixed(1)}배로 20일 고가를 넘음`,'다시 시작');marks.at(-1).again=true;rise('다시 시작');continue;}
@@ -24,8 +24,8 @@ function read(bars,analysis,settings={}){const last=bars.at(-1),key=[bars.length
   if(b.c<=b.upper&&b.h>=b.upper*.97&&far(i,'wait')&&far(i,'cross')&&far(i,'buy')&&b.c>=p.c){add(i,'wait',`200일 볼린저 상단 ${won(b.upper)}원까지 ${((b.upper/b.c-1)*100).toFixed(1)}% 남음. 종가로 넘는지 기다림`);continue;}
   if(on&&a.recovery&&far(i,'back')){add(i,'back',a.recovery.reason);continue;}
   if(on&&a.phase==='PULLBACK'&&far(i,'pull'))add(i,'pull','5일선 아래로 쉬는 중. 거래량이 줄고 지지는 지키고 있음');}
- const i=bars.length-1,ex=broke(bars,i,settings);out.on=on?{since:bars[on.i].t,days:i-on.i,rate:(last.c/on.c-1)*100,text:on.text,warn:on.warn!=null&&i-on.warn<5&&last.c<last.ma5?bars[on.warn].t:'',low:ex?.low,ma20:last.ma20}:null;
- const near=marks.at(-1);out.now=on?`${out.on.warn?`이탈 경고 ${day(out.on.warn)} · `:''}추세 유지 ${i-on.i}일째 · ${day(bars[on.i].t)} ${on.text}부터 ${out.on.rate>=0?'+':''}${out.on.rate.toFixed(1)}%${ex?` · ${ex.n}일 저가 ${won(ex.low)}원이나 20일선 ${won(last.ma20)}원을 지키는지 확인`:''}`:near?`추세 없음 · 최근 표시 ${day(near.t)} ${near.text}`:'추세 없음';
+ const i=bars.length-1,line=on?.buy?R.avgAt(S0??=R.sums(bars),MA,i):null,ex=on?.buy?held(last,on.buy,line):broke(bars,i,settings);out.on=on?{since:bars[on.i].t,days:i-on.i,rate:(last.c/on.c-1)*100,text:on.text,warn:on.warn!=null&&i-on.warn<5&&last.c<last.ma5?bars[on.warn].t:'',low:ex?.low,ma20:ex?.buy?line:last.ma20,...(on.buy?{buy:{...on.buy,line}}:{})}:null;
+ const near=marks.at(-1);out.now=on?`${out.on.warn?`이탈 경고 ${day(out.on.warn)} · `:''}추세 유지 ${i-on.i}일째 · ${day(bars[on.i].t)} ${on.text}부터 ${out.on.rate>=0?'+':''}${out.on.rate.toFixed(1)}%${ex?` · ${ex.buy?'돌파한 날':ex.n+'일'} 저가 ${won(ex.low)}원이나 ${ex.buy?MA:20}일선 ${won(ex.buy?line:last.ma20)}원을 지키는지 확인`:''}`:near?`추세 없음 · 최근 표시 ${day(near.t)} ${near.text}`:'추세 없음';
  cache.set(bars,{key,out});return out;}
 // 대표가 적은 복기를 그날 봉에 붙임
 function join(flow,bars,cases=[]){if(!cases.length)return flow;const at=new Map(bars.map((b,i)=>[b.t,i])),more=cases.filter(x=>at.has(x.day)).map(x=>({i:at.get(x.day),t:x.day,k:'study',text:'복기 · '+({buy:'사야 할 때',skip:'사지 말아야 할 때',sell:'팔아야 할 때'}[x.kind]),why:x.why+(x.chief?` / 비서실장: ${x.chief}`:'')}));return more.length?{...flow,marks:[...flow.marks,...more].sort((a,b)=>a.i-b.i)}:flow;}
