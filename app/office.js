@@ -11,6 +11,7 @@ function layout(W){const step=Math.max(19,Math.min(46,W*.54/5)),x0=Math.max(11,s
  ALL.forEach(id=>{wait[id]=k=>({x:right-20-k*14,y:80});});
  desk.sec={x:right,y:54};
  return {W,desk,seat,wait,table,board:{x:Math.round(x0+step*4),y:42}};}
+// 비서실장이 연 회의(crew)는 다른 부서도 모두 내려와 뒤에 섬
 // 지금 상태 → 직원마다 있을 곳과 말풍선. st: {meeting:{busy:[],said:{}}|null, phase:''|'scan'|'grade', waiting:{id:n}}
 function plan(st){const out={};for(const id of ALL){const m=st.meeting;
   if((!m||id==='sec')&&st.talk?.id===id)out[id]={at:'desk',bubble:st.talk.busy?'work':'',work:!!st.talk.busy};
@@ -18,7 +19,7 @@ function plan(st){const out={};for(const id of ALL){const m=st.meeting;
   else if(st.phase==='scan'&&id==='scout')out[id]={at:'desk',bubble:'work',work:true};
   else if(st.waiting?.[id])out[id]={at:'desk',bubble:'ask',work:false};
   else{const w=!!st.working?.includes(id);out[id]={at:'desk',bubble:w?'work':'',work:w};}}
- return out;}
+ st.meeting?.crew?.forEach((id,i)=>{out[id]={at:'stand',slot:i,bubble:'',work:false,plain:true};});if(st.meeting?.crew)out.chief={at:'stand',slot:6,bubble:'',work:false};return out;}
 const COLOR={찬성:'#e0484f',반대:'#4a86e8',중립:'#8b8b8b',none:'#555'};
 // ── 흰 사무실 그리기. b(x,y,가로,세로,색)는 도트 상자
 const BOARD={boss:b=>{for(let r=0;r<2;r++)for(let c=0;c<3;c++){b(1+c*10,2+r*9,9,8,'#2b343a');b(2+c*10,4+r*9+(c+r)%3,7,1,['#3fbf8f','#e0b040','#7f8a90'][(c+r)%3]);b(2+c*10,8+r*9,4+c,1,'#5d666d');}},find:b=>{b(3,4,24,2,'#3fbf8f');b(3,9,17,1,'#7f8a90');b(3,12,21,1,'#7f8a90');b(3,15,13,1,'#7f8a90');},tech:b=>[[3,11,5],[7,8,6],[11,10,4],[15,6,6],[19,8,4],[23,3,8],[27,4,5]].forEach(([x,y,l],i)=>b(x,y,2,l,i%3===1?'#4a86e8':'#e0484f')),research:b=>{b(3,3,10,8,'#7f8a90');for(let i=0;i<4;i++)b(15,3+i*3,14,1,'#aab4ba');b(3,14,26,1,'#aab4ba');},

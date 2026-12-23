@@ -362,6 +362,15 @@ for who in ("chart", "flow", "risk", "lead"):
 assert len(set(seen)) == 4 and all("의견: 찬성 · 확신 3" in x for x in seen)
 n = len(seen)
 assert "의견: 찬성" in B.ai_ask("staff_chart", {"종목": "크롬"}, "", "chrome", "", "")["prompt"] and len(seen) == n, "크롬 요청은 AI를 부르지 않음"
+# 부서 비율 판정: 기술 60 · 리서치 20 · 리스크 20. 화면(JS)과 모든 의견 조합에서 같아야 함
+import itertools
+combo = [{"way": 2, **({"block": "정리매매"} if bl else {}), "items": [{"who": w, "stance": st, "conf": cf} for w, st, cf in (("scout", a, None), ("chart", b, c1), ("flow", c, 3), ("risk", d, 4), ("lead", e, 3)) if st]}
+         for a, b, c1, c, d, e, bl in itertools.product(("찬성", "중립"), ("찬성", "중립", "반대"), (2, 4), ("찬성", "중립", "반대", ""), ("찬성", "반대", ""), ("찬성", "중립", "반대", ""), (0, 1))]
+pairs = [{"종목상태": "투자경고", "손절계산": {}}, {"종목상태": "투자유의, 정리매매", "손절계산": {}}, {"종목상태": "없음", "손절계산": "지지 아래이거나 지지를 계산하지 못함"}]
+js = json.loads(subprocess.run(["node", "-e", "const S=require('./app/staff.js');let s='';process.stdin.on('data',x=>s+=x).on('end',()=>{const [c,p]=JSON.parse(s);console.log(JSON.stringify([c.map(m=>[S.classify(m),S.weigh(m.items)]),p.map(S.block)]))})"], input=json.dumps([combo, pairs]), capture_output=True, text=True, check=True).stdout)
+assert js == [[[B.staff_kind(m), B.staff_weigh(m["items"])] for m in combo], [B.staff_block(f) for f in pairs]] and js[1] == ["", "정리매매", "손절가를 정할 수 없음"]
+V = lambda *st, **k: B.staff_kind({"way": 2, "items": [{"who": w, "stance": s, "conf": 4} for w, s in zip(("scout", "chart", "flow", "risk", "lead"), st)], **k})
+assert [V("찬성", "찬성", "중립", "반대", "찬성"), V("찬성", "찬성", "반대", "반대", "찬성"), V("중립", "중립", "찬성", "찬성", "찬성"), V("중립", "반대", "중립", "중립", "중립"), V("찬성", "찬성", "찬성", "찬성", "찬성", block="정리매매")] == ["괜찮음", "지켜보기", "지켜보기", "제외", "제외"], "리스크 반대 하나로는 막지 못하고, 기술 근거 없이 괜찮음이 되지 않음"
 # 노션 회의록: 제목 · 분류 · 한 번만 올리기 · 결정과 복기 이어 적기 (가짜 노션)
 def M(id, code, name, st, **k):
     return {"id": id, "at": k.pop("at", "2026-11-05 09:40:00"), "day": "20261105", "code": code, "name": name, "price": 100, "items": [{"who": w, "stance": s, "conf": 4, "text": t, "model": "", "error": "", "notes": []} for w, s, t in zip(("chart", "flow", "risk", "lead"), st, ("가", "나\n뉴스: 1 | 호재 | 4", "다", "결론\n선택: 매수 | 100 | 90 | 120 | 눌림"))], **k}
@@ -456,9 +465,10 @@ def days(last, n=720):
     return out[::-1]
 old = B.datetime, B.nh_daily, B.duty_ai, B.ai_ask, B.DEMO; heard = {}
 B.datetime, B.DEMO, B.duty_ai = Clock, False, lambda p: True
-B.ai_ask = lambda purpose, facts, *a, **k: (heard.__setitem__(purpose, facts), {"text": "의견: 중립 · 확신 3\n글", "model": "m"})[1]
+halls = []; B.ai_ask = lambda purpose, facts, *a, **k: (heard.__setitem__(purpose, facts), halls.append(B.staff_duty({})["duty"]["work"]), {"text": "의견: 중립 · 확신 3\n글", "model": "m"})[-1]
 B.nh_daily = lambda c, n: {"bars": [{"t": t, "o": 100, "h": 101, "l": 99, "c": 100, "v": 10} for t in days("20261104", n)], "quote": {"date": "20261105", "price": 107, "open": 100, "high": 108, "low": 100, "vol": 5}}
 B._staff_read().get("duty"); before = len(B.staff_list()["items"]); x = letter("회의", "지금 들어가도 되는지", name="삼성E&A"); m = B.staff_list()["items"][0]
+assert m["way"] == 2 and heard["staff_lead"]["판정"]["점수"]["합"] == 0 and "판정" not in heard["staff_risk"] and halls and all(w["chief"] and w["name"] == "삼성E&A" for w in halls) and halls[-1]["who"] == "lead" and B.staff_duty({})["duty"]["work"] is None, halls
 assert x["state"] == "완료" and x["meeting"] == m["id"] and m["chief"] and "auto" not in m and m["price"] == 107 and len(B.staff_list()["items"]) == before + 1, (x, m)
 assert "장중" in heard["staff_lead"] and [v["내용"] for v in heard["staff_lead"]["비서실장의견"]] == ["지금 들어가도 되는지", "수주 규모를 더 확인할 것"] and "비서실장의견" not in heard["staff_chart"] and m["items"][0]["stance"] == "중립" and "맞지 않음" in m["items"][0]["text"]
 B.NOTE_BOOK.step(); assert m["id"] in pages and len(B.staff_list()["items"]) == before + 1

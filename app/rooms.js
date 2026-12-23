@@ -37,7 +37,9 @@ const PLAN={
  // 대표실: 큰 책상과 손님 의자
  boss(n){const L=make(n,[2.9,2.7,0,{chair:'black',c:'walnut',lamp:'ochre',paper:1}]).add(['side',.34,4.7,0,{w:2,doors:['walnut','ochre','walnut','red']}],['sofa',4.5,.62,1,{c:'leather',w:2}]);L.door=[1.2,.35];return L;},
  // 1층 회의실
- meet(){const L=make(0);for(const [u,v,d] of [[4.2,2.5,1],[3.15,2.5,1],[5.25,2.5,1],[3.15,4.15,3],[4.2,4.15,3],[5.25,4.15,3]])L.seat(u,v,d);L.add(['table',4.2,3.32,1,{a:1.05,b:3.1,set:3,v:'ochre',c:'teak'}],['screen',1.35,3.5,1,{z0:1.12,z1:2.12,k:'scan'}]);L.door=[5.05,.35];return L;},
+ meet(){const L=make(0);for(const [u,v,d] of [[4.2,2.5,1],[3.15,2.5,1],[5.25,2.5,1],[3.15,4.15,3],[4.2,4.15,3],[5.25,4.15,3]])L.seat(u,v,d);L.add(['table',4.2,3.32,1,{a:1.05,b:3.1,set:3,v:'ochre',c:'teak'}],['screen',1.35,3.5,1,{z0:1.12,z1:2.12,k:'scan'}]);L.door=[5.05,.35];
+  // 뒤에 서는 자리 여섯과 화면 곁의 비서실장
+  L.stands=[...[[3.6,1.1,1],[4.45,1.1,1],[5.75,1.35,1],[1.25,5.3,3],[1.95,5.45,3],[2.65,5.6,3]].map(([u,v,d])=>({u,v,d,stand:true})),{u:2.62,v:1.15,d:1,stand:true}];return L;},
  // 라운지: 점심에만 씀
  lounge(){const L=make(0);for(const [u,v,c] of [[4.4,1.9,'red'],[4.4,4.5,'blue'],[1.9,4.3,'ochre']])L.around(u,v,.84,{c}).add(['round',u,v,0,{r:.52,c:'teak'}]);L.add(['counter',1.5,1.95,0,{w:2,set:'coffee'}]);L.door=[.4,5.6];return L;}};
 // 앞쪽에 선 벽. 가구와 사람을 그린 뒤 방 그림에서 이 부분만 다시 덮음
@@ -72,7 +74,7 @@ function stage(cv,o){const A=root.PartisanArt,F=root.PartisanFurniture,info=A.in
  function size(){const w=cv.clientWidth,k=o.kind();if(!w)return false;const tall=o.tall?.()!==false,d=Math.min(2,devicePixelRatio||1),num=o.desks?.()||1,key=[w,d,k,tall,num].join('|');if(key===sized)return true;const next=planOf(k,num),change=next!==plan;sized=key;kind=k;plan=next;scale=w/iw();dpr=d;W=w;top=tall?0:ih()*.33;H=Math.round(tall?ih()*scale:iw()*.27*scale);cv.style.height=H+'px';cv.width=Math.round(w*d);cv.height=Math.round(H*d);
   const s=scale*d;if(plan.scale!==s){plan.scale=s;plan.built=F.build(plan.items,v(),s,info);}lit='';if(change)for(const id in who)delete who[id];return true;}
  // 있을 곳. desk 제자리, seat 회의 자리, visit 보고하러 온 사람이 서는 자리, out 문밖
- const spotOf=(id,q)=>{const i=o.ids().indexOf(id),n=q.at,s=n==='seat'?plan.seats[(q.slot??i)%plan.seats.length]:n==='visit'?plan.seats[1+(q.slot||0)%4]:n==='desk'?plan.desks[i]||plan.seats[1+i%4]:null;return s||{u:plan.door[0],v:plan.door[1],d:0,door:true};};
+ const spotOf=(id,q)=>{const i=o.ids().indexOf(id),n=q.at,s=n==='seat'?plan.seats[(q.slot??i)%plan.seats.length]:n==='visit'?plan.seats[1+(q.slot||0)%4]:n==='stand'?plan.stands[q.slot]:n==='desk'?plan.desks[i]||plan.seats[1+i%4]:null;return s||{u:plan.door[0],v:plan.door[1],d:0,door:true};};
  const keyOf=q=>q.at+(q.slot??''),poseOf=s=>s.stand||s.door?s.d<2?'talk':'back':s.d<2?'sit':'type',sits=p=>p==='sit'||p==='type';
  // 앞모습 그림은 오른쪽 앞을, 뒷모습 그림은 왼쪽 뒤를 봄. 반대쪽일 때만 뒤집음
  const flipOf=(x,pose)=>(pose==='back'||pose==='type')?x>0:x<0,faceOf=s=>flipOf(DIR[s.d][0]-DIR[s.d][1],poseOf(s));
@@ -121,7 +123,7 @@ function stage(cv,o){const A=root.PartisanArt,F=root.PartisanFurniture,info=A.in
   // 하루의 색을 전체에 입히고 햇살과 등불을 얹음
   g.setTransform(1,0,0,1,0,0);g.save();g.globalCompositeOperation='source-atop';const lamp=o.busy?.()?.45:.12,[r,gg,b]=L.tint.map((c,i)=>lerp(c,[255,236,208][i],lamp*L.night));if(r+gg+b<760){const d=1-(r*.3+gg*.59+b*.11)/255;g.fillStyle=`rgba(${Math.round(r*.45)},${Math.round(gg*.4)},${Math.round(b*.55)},${Math.min(.62,d*1.05)})`;g.fillRect(0,0,cv.width,cv.height);}g.restore();g.globalCompositeOperation='lighter';g.drawImage(over,0,0);g.globalCompositeOperation='source-over';
   // 이름과 말풍선은 화면 크기에 맞춰
-  g.setTransform(dpr,0,0,dpr,0,-top*scale*dpr);g.textAlign='center';if(!bare)for(const id of busy){const w=who[id],q=o.goal(id),[x,y]=head(w),nm=[...o.name(id)].slice(0,5).join('');g.font='12px Chewy,Jua,"Noto Sans KR",sans-serif';const tw=g.measureText(nm).width+12,ny=y-9;g.fillStyle='rgba(107,36,39,.86)';g.beginPath();g.roundRect(x-tw/2,ny-9,tw,16,8);g.fill();g.fillStyle='#fff6e6';g.fillText(nm,x,ny+3.5);
+  g.setTransform(dpr,0,0,dpr,0,-top*scale*dpr);g.textAlign='center';if(!bare)for(const over1 of [0,1])for(const id of busy){const w=who[id],q=o.goal(id),[x,y]=head(w),ny=y-9;if(!over1){if(q.plain)continue;const nm=[...o.name(id)].slice(0,5).join('');g.font='12px Chewy,Jua,"Noto Sans KR",sans-serif';const tw=g.measureText(nm).width+12;g.fillStyle='rgba(107,36,39,.86)';g.beginPath();g.roundRect(x-tw/2,ny-9,tw,16,8);g.fill();g.fillStyle='#fff6e6';g.fillText(nm,x,ny+3.5);continue;}
    const bb=q.bubble;if(bb&&!w.route){const by=ny-29;g.fillStyle='#fffaf0';g.strokeStyle=A.INK;g.lineWidth=1.6;g.beginPath();g.roundRect(x-16,by-1,32,17,8);g.fill();g.stroke();if(bb==='work'){for(let i=0;i<3;i++){g.fillStyle=A.INK;g.globalAlpha=still.matches?1:.3+.7*Math.max(0,Math.sin(t*5-i*.9));g.beginPath();g.arc(x-8+i*8,by+7.5,2.4,0,7);g.fill();}g.globalAlpha=1;}else if(bb==='ask'){g.fillStyle='#b8860b';g.font='14px Chewy,sans-serif';g.fillText('!',x,by+12.5);}else{g.fillStyle=BUB[bb]||BUB.none;g.font='11px Jua,sans-serif';g.fillText(bb==='none'?'—':bb,x,by+11.5);}}}
   o.moved?.(id=>{const w=who[id];if(!w)return {x:W/2,y:40};const [x,y]=head(w);return {x,y:y-(bare?4:24)-top*scale,still:!w.route&&!w.next,gone:w.gone};});}
  const head=w=>{const sit=sits(w.pose),[X,Y]=P(w.u,w.v,sit?1.36:1.78);return [X*scale,Y*scale];};
@@ -132,10 +134,10 @@ function stage(cv,o){const A=root.PartisanArt,F=root.PartisanFurniture,info=A.in
  cv.addEventListener('mousemove',e=>{cv.style.cursor=cv.who(e)?'pointer':'';});
  return {wake,at:(u,w)=>{const [x,y]=P(u,w,.7);return [x*scale,(y-top)*scale];},look:()=>plan?Object.fromEntries(o.ids().filter(id=>who[id]).map(id=>{const q=o.goal(id),[x,y]=head(who[id]);return [id,{x,y:y+60*scale-top*scale,at:q.at==='out'?'desk':q.at,bubble:q.bubble,still:!who[id].route&&!who[id].next&&who[id].to===keyOf(q),gone:who[id].gone,pose:who[id].pose,flip:who[id].flip,u:who[id].u,v:who[id].v,walk:!!who[id].route}];})):null};}
 // office.js 와 같은 입구 두 개
-function create(h,plan){const cv=h.canvas,A=root.PartisanArt,ALL=root.PartisanOffice.ALL,of=Object.fromEntries(h.team.map(m=>[m.id,m])),SEAT={lead:0,chart:1,flow:2,scout:3,risk:4,sec:5};let st={waiting:{}},goal=plan(st);
- const s=stage(cv,{ids:()=>ALL,kind:()=>'meet',goal:id=>{const q=goal[id];return q.at==='desk'?{at:'out',bubble:'',work:false}:q.at==='seat'?{...q,slot:SEAT[id]}:q;},look:id=>A.look(id),name:id=>h.name(of[id]),moved:h.moved,board:()=>st,busy:()=>!!st.meeting||!!st.talk});
+function create(h,plan){const cv=h.canvas,A=root.PartisanArt,ALL=h.team.map(m=>m.id),of=Object.fromEntries(h.team.map(m=>[m.id,m])),SEAT={lead:0,chart:1,flow:2,scout:3,risk:4,sec:5};let st={waiting:{}},goal=plan(st);
+ const s=stage(cv,{ids:()=>ALL,kind:()=>'meet',goal:id=>{const q=goal[id];return !q||q.at==='desk'?{at:'out',bubble:'',work:false}:q.at==='seat'?{...q,slot:SEAT[id]}:q;},look:id=>A.look(id),name:id=>h.name(of[id]),moved:h.moved,board:()=>st,busy:()=>!!st.meeting||!!st.talk});
  cv.addEventListener('click',e=>{const id=cv.who(e);if(id){h.open(id);return;}const r=cv.getBoundingClientRect(),[x,y]=s.at(4.2,3.3);if(Math.hypot(e.clientX-r.left-x,(e.clientY-r.top-y)*1.6)<cv.clientWidth*.16)h.table();});// 자기 방에 있는 사람은 여기 그리지 않지만 상태는 그대로 알림
- cv.look=()=>{const l=s.look();if(l)for(const id in l)l[id].bubble=goal[id].bubble;return l;};
+ cv.look=()=>{const l=s.look();if(l)for(const id in l)l[id].bubble=goal[id]?.bubble||'';return l;};
  return {looks(){s.wake();},set(n){st=n;goal=plan(st);s.wake();}};}
 function room(h){const cv=h.canvas,A=root.PartisanArt;let st={people:[],kind:h.kind,tall:h.tall};const of=id=>st.people.find(p=>p.id===id);
  const s=stage(cv,{ids:()=>st.people.map(p=>p.id),kind:()=>st.kind,desks:()=>st.people.filter(p=>!p.visit).length,bare:()=>st.bare,moved:h.moved,tall:()=>st.tall!==false,goal:id=>{const p=of(id);return p.away||p.out?{at:'out',bubble:'',work:false}:{at:p.visit?'visit':st.meeting||st.rest?'seat':'desk',...(p.slot!=null?{slot:p.slot}:{}),bubble:p.work?'work':'',work:p.work};},look:id=>A.look(id),name:id=>of(id).name,busy:()=>st.meeting||st.people.some(p=>p.work)||!!st.rest&&st.people.length>0});
