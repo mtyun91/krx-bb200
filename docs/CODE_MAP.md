@@ -682,22 +682,21 @@
 
 ## app/boss.js
 
-52줄
+55줄
 
-- `cool`: 8
-- `search`: 12
-- `firm`: 15
-- `create`: 18
-- `top`: 21
-- `people`: 26
-- `depts`: 27
-- `firmBar`: 29
-- `rest`: 32
-- `find`: 37
-- `show`: 38
-- `go`: 39
-- `paint`: 46
-- `dock`: 48
+- `cool`: 10
+- `search`: 14
+- `firm`: 17
+- `create`: 20
+- `top`: 23
+- `tree`: 29
+- `firmBar`: 32
+- `rest`: 35
+- `find`: 40
+- `show`: 41
+- `go`: 42
+- `paint`: 49
+- `dock`: 51
 
 ## app/works.js
 

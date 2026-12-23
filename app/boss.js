@@ -3,6 +3,8 @@
    어디서든 종목과 직원을 찾는 검색, 차트 위 기업 줄도 여기서 만듦. 주문을 넣는 기능은 없음 */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanBoss=api;})(globalThis,function(){
 'use strict';
+// 대표실 조직도에 적는 맡은 일. 한눈에 읽히게 여섯 글자 안팎
+const JOB={hunt:'다른 매매법',chart:'차트',scout:'종목 찾기',past:'과거 시장',value:'기업 분석',flow:'수급 · 뉴스',trend:'유튜브 동향',lead:'회의 결론',trade:'체결 확인',risk:'위험 · 손절',audit:'채점 · 복기',tester:'프로그램 점검',sec:'일정'},RANK=['본부장','부장','차장','과장','대리','주임'];
 const COOL=3,REST=2,DAYMS=864e5,ms=d=>Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8));
 /* 연속 손실. deals: 끝난 거래 {to, ret}. 끝난 순서로 마지막부터 잇달아 진 횟수를 세고, 마지막 거래가 REST일보다 오래됐으면 말하지 않음 */
 function cool(deals,day){const D=deals.filter(t=>t.to&&Number.isFinite(t.ret)).sort((a,b)=>a.to<b.to?-1:a.to>b.to?1:0);let n=0,sum=0;for(let i=D.length-1;i>=0&&D[i].ret<0;i--){n++;sum+=D[i].ret;}
@@ -14,7 +16,7 @@ function search(q,stocks,people,n=8){q=flat(q);if(!q)return {stocks:[],people:[]
 /* 기업 줄에 넣을 값. info: /krx/info, flow: /krx/flow items(최근 날이 앞) */
 function firm(info,flow,price){if(!info||info.error)return null;const at=info.high52>info.low52&&price>0?Math.max(0,Math.min(100,(price-info.low52)/(info.high52-info.low52)*100)):null,sum=k=>flow?.length>=5?flow.slice(0,5).reduce((s,r)=>s+(+r[k]||0),0):null;
  return {sector:info.sector||'',cap:info.cap||0,per:info.per>0?+info.per:null,pbr:info.pbr>0?+info.pbr:null,roe:info.per>0&&info.pbr>0?info.pbr/info.per*100:null,loss:info.per<0,at,foreign:sum('foreign'),inst:sum('inst')};}
-/* h: {esc, money, name, price(code), won(원), selected(), stocks(), people(), depts(), net(), held(), deals(), market(), firm(code), opinion(code), brings(id), load(id), call(id), meet(id), face(id), openStock(code), openStaff(id), openDept(page), askFirm(code), day(), report(id,글), notify, shown()} */
+/* h: {esc, money, name, price(code), won(원), selected(), stocks(), people(), depts(), net(), held(), deals(), market(), firm(code), opinion(code), brings(id), load(id), call(id), people→{id,name,team,rank,lead}, meet(id), face(id), openStock(code), openStaff(id), openDept(page), askFirm(code), day(), report(id,글), notify, shown()} */
 function create(h){const $=id=>document.getElementById(id),esc=h.esc,last={},set=(id,html)=>{if(last[id]!==html){last[id]=html;$(id).innerHTML=html;}},pc=(v,d=1)=>v==null?'—':`<b class="${v>0?'up':v<0?'down':''}">${v>0?'+':''}${v.toFixed(d)}%</b>`;
  const link=(c,n)=>`<button type="button" class="symbol-link" data-screen-open="${esc(c)}"><b>${esc(n)}</b></button>`;
  // ── 위 숫자 줄
@@ -23,8 +25,9 @@ function create(h){const $=id=>document.getElementById(id),esc=h.esc,last={},set
    <div class="boss-tile"><small>보유 · 5일선</small><div class="dots">${H.map(q=>`<button type="button" data-screen-open="${esc(q.code)}" class="dot ${q.gap==null?'':q.gap<0?'bad':q.gap<1?'near':'good'}" title="${esc(q.name)} ${q.gap==null?'5일선 자료 없음':`5일선 ${q.gap>0?'+':''}${q.gap.toFixed(1)}%`}">${esc(q.name.slice(0,4))}</button>`).join('')||'<span>보유 종목 없음</span>'}</div></div>
    <div class="boss-tile"><small>끝난 거래 최근 ${D.length||10}건</small><div class="runs">${D.map(t=>`<i class="${t.ret>0?'win':'lose'}" title="${esc(t.name)} ${t.ret.toFixed(1)}%" style="height:${Math.min(26,6+Math.abs(t.ret)*1.6).toFixed(0)}px"></i>`).join('')||'<span>아직 없음</span>'}</div></div>
    <div class="boss-tile"><small>오늘 시장</small>${m?`<span>코스피 ${pc(m.kospi)} 코스닥 ${pc(m.kosdaq)}</span>${m.up+m.down?`<i class="bar2" title="오른 종목 ${m.up} · 내린 종목 ${m.down}"><em style="width:${m.up/(m.up+m.down)*100}%"></em></i>`:''}`:'<span>시세를 연결하면 나옵니다</span>'}</div>`);}
- function people(){const L=h.people();set('bossStaff',L.map(p=>{const w=h.load(p.id),b=h.brings(p.id);return `<div class="call-face"><button type="button" data-boss-call="${p.id}" title="${esc(p.name)} · ${esc(p.team)}" aria-label="${esc(p.name)} 부르기">${h.face(p.id)}<u class="${w==='많음'?'full':''}"></u></button><small>${esc(p.name)}</small>${b?`<button type="button" class="ask-dot" data-boss-meet="${p.id}" title="${esc(b)} 면담을 기다림" aria-label="${esc(p.name)} 면담하기">!</button>`:''}</div>`;}).join(''));}
- function depts(){set('bossDepts',h.depts().map(d=>`<button type="button" class="dept-line" data-boss-dept="${d.page}"><i class="lamp ${d.tone}"></i><b>${esc(d.name)}</b><span>${esc(d.text)}</span></button>`).join(''));}
+ // ── 작은 조직도: 부서 줄(상태, 누르면 부서로) 아래에 그 부서 사람(누르면 통화). 부서장이 맨 앞
+ function tree(){const L=h.people(),man=p=>{const b=h.brings(p.id);return `<div class="call-face"><button type="button" data-boss-call="${p.id}" title="${esc(p.name)} ${esc(p.rank)} · ${esc(JOB[p.id]||'')}" aria-label="${esc(p.name)} 부르기"><i class="${h.load(p.id)==='많음'?'full':''}">${h.face(p.id)}</i><span><b>${esc(p.name)}</b> ${esc(p.rank)}<small>${esc(JOB[p.id]||'')}</small></span></button>${b?`<button type="button" class="ask-dot" data-boss-meet="${p.id}" title="${esc(b)} 면담을 기다림" aria-label="${esc(p.name)} 면담하기">!</button>`:''}</div>`;};
+  set('bossTree',h.depts().map(d=>{const men=L.filter(p=>p.team===d.name).sort((a,b)=>(b.lead?1:0)-(a.lead?1:0)||RANK.indexOf(a.rank)-RANK.indexOf(b.rank));return `<section class="${men.length<2?'solo':''}"><button type="button" class="dept-line" data-boss-dept="${d.page}"><i class="lamp ${d.tone}"></i><b>${esc(d.name)}</b><span>${esc(d.text)}</span></button><div class="tree-men">${men.map(man).join('')}</div></section>`;}).join(''));}
  // ── 차트 위 기업 줄: 차트가 있는 화면 어디서나
  function firmBar(){const el=$('firmBar');if(!el.offsetParent)return;const c=h.selected();if(!c){set('firmBar','');return;}const src=h.firm(c),f=firm(src.info,src.flow,h.price(c)),o=h.opinion(c),flow=(n,v)=>v==null?'':`<span title="최근 5거래일 순매수">${n} <b class="${v>0?'up':v<0?'down':''}">${v>0?'▲':v<0?'▼':'–'}</b></span>`;
   set('firmBar',f?`<span class="firm-sector">${esc(f.sector||'업종 없음')}</span><span>시총 <b>${f.cap?h.won(f.cap):'—'}</b></span><span>PER <b>${f.loss?'적자':f.per?.toFixed(1)??'—'}</b></span><span>PBR <b>${f.pbr?.toFixed(2)??'—'}</b></span>${f.roe==null?'':`<span title="PBR ÷ PER로 어림한 값">ROE <b>${f.roe.toFixed(1)}%</b></span>`}${f.at==null?'':`<span class="firm-year" title="52주 저가와 고가 사이 ${f.at.toFixed(0)}%">52주 <i><em style="left:${f.at.toFixed(0)}%"></em></i></span>`}${flow('외국인',f.foreign)}${flow('기관',f.inst)}${o?`<details class="firm-say"><summary>${esc(o.who)} ${esc(o.day)}</summary><p>${esc(o.text)}</p></details>`:''}<button type="button" class="text-button" data-firm-ask>기업 분석</button>`:`<span>${src.info?.error?'기업 정보를 받지 못했습니다':'기업 정보를 받는 중'}</span>`);}
@@ -43,10 +46,10 @@ function create(h){const $=id=>document.getElementById(id),esc=h.esc,last={},set
  $('bossPage').addEventListener('click',e=>{const t=e.target,c=t.closest('[data-boss-call]'),m=t.closest('[data-boss-meet]'),d=t.closest('[data-boss-dept]');if(m)h.meet(m.dataset.bossMeet);else if(c)h.call(c.dataset.bossCall);else if(d)h.openDept(d.dataset.bossDept);});
  $('firmBar').addEventListener('click',e=>{if(e.target.closest('[data-firm-ask]'))h.askFirm(h.selected());});
  $('restBar').addEventListener('click',e=>{const b=e.target.closest('[data-rest]');if(!b)return;if(b.dataset.rest==='call')h.call('risk');else{const c=cool(h.deals(),h.day());try{localStorage.setItem('partisan.rest',c?`${c.last}|${c.n}`:'');}catch(_){}$('restBar').hidden=true;}});
- function paint(){firmBar();if(!h.shown())return;top();people();depts();}
+ function paint(){firmBar();if(!h.shown())return;top();tree();}
  // 차트는 하나뿐이라 대표실과 퀀트분석부가 같은 것을 옮겨 씀
  function dock(boss){const el=$('chartPanel'),to=boss?$('bossChart'):$('workspacePage');if(el.parentElement===to)return;if(boss)to.append(el);else to.insertBefore(el,to.querySelector('.decision-panel'));dispatchEvent(new Event('resize'));}
  setInterval(()=>{if(!document.hidden)paint();},3000);setInterval(()=>{if(!document.hidden)rest();},60000);setTimeout(rest,8000);
  return {paint,dock,cool:()=>cool(h.deals(),h.day()),rest};}
-return {COOL,cool,search,firm,create};
+return {JOB,RANK,COOL,cool,search,firm,create};
 });
