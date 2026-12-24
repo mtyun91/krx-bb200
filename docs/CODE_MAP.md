@@ -43,7 +43,7 @@
 
 ## app/app.js
 
-884줄
+887줄
 
 - `now`: 12
 - `notify`: 15
@@ -187,50 +187,50 @@
 - `themeSet`: 597
 - `themeNews`: 598
 - `showBar`: 607
-- `orderFacts`: 636
-- `fitChart`: 655
-- `first`: 661
-- `aiPick`: 667
-- `aiHide`: 673
-- `askSave`: 674
-- `sideTab`: 675
-- `askSetup`: 676
-- `askShow`: 677
-- `askClear`: 681
-- `askFacts`: 682
-- `chartShot`: 688
-- `askSplit`: 690
-- `askRun`: 693
-- `askUndoRun`: 705
-- `askStream`: 707
-- `talkPick`: 713
-- `askSend`: 714
-- `voiceToggle`: 734
-- `sigFresh`: 740
-- `sigStat`: 741
-- `ruleSection`: 744
-- `ruleTicket`: 750
-- `ruleFacts`: 753
-- `ruleLine`: 755
-- `signalSection`: 758
-- `sigFacts`: 761
-- `runSignalReport`: 763
-- `renderSigReport`: 770
-- `sigParamsFill`: 780
-- `sigParamsDialog`: 781
-- `sigFormValues`: 782
-- `sigPreview`: 783
-- `judgeOf`: 790
-- `brokerSync`: 791
-- `tradeLines`: 796
-- `updateTrade`: 801
-- `clockTick`: 803
-- `init`: 806
-- `showVersion`: 813
-- `checkUpdate`: 814
-- `checkRemote`: 820
-- `runUpdate`: 821
-- `onairPaint`: 879
+- `orderFacts`: 639
+- `fitChart`: 658
+- `first`: 664
+- `aiPick`: 670
+- `aiHide`: 676
+- `askSave`: 677
+- `sideTab`: 678
+- `askSetup`: 679
+- `askShow`: 680
+- `askClear`: 684
+- `askFacts`: 685
+- `chartShot`: 691
+- `askSplit`: 693
+- `askRun`: 696
+- `askUndoRun`: 708
+- `askStream`: 710
+- `talkPick`: 716
+- `askSend`: 717
+- `voiceToggle`: 737
+- `sigFresh`: 743
+- `sigStat`: 744
+- `ruleSection`: 747
+- `ruleTicket`: 753
+- `ruleFacts`: 756
+- `ruleLine`: 758
+- `signalSection`: 761
+- `sigFacts`: 764
+- `runSignalReport`: 766
+- `renderSigReport`: 773
+- `sigParamsFill`: 783
+- `sigParamsDialog`: 784
+- `sigFormValues`: 785
+- `sigPreview`: 786
+- `judgeOf`: 793
+- `brokerSync`: 794
+- `tradeLines`: 799
+- `updateTrade`: 804
+- `clockTick`: 806
+- `init`: 809
+- `showVersion`: 816
+- `checkUpdate`: 817
+- `checkRemote`: 823
+- `runUpdate`: 824
+- `onairPaint`: 882
 
 ## app/chart.js
 
@@ -446,7 +446,7 @@
 
 ## app/staff.js
 
-481줄
+485줄
 
 - `parse`: 15
 - `strange`: 17
@@ -463,78 +463,78 @@
 - `advise`: 61
 - `planRun`: 69
 - `create`: 79
-- `post`: 87
-- `report`: 88
-- `nextBubble`: 91
-- `place`: 92
-- `paintFeed`: 93
-- `say`: 97
-- `savePlans`: 126
-- `secretary`: 128
-- `remind`: 132
-- `voiceOf`: 141
-- `voiceNow`: 143
-- `callFace`: 148
-- `hush`: 152
-- `readOut`: 153
-- `brings`: 158
-- `meet1`: 162
-- `dial`: 163
-- `teach`: 171
-- `lessonKeep`: 173
-- `lang`: 174
-- `hangUp`: 176
-- `company`: 185
-- `paintDeal`: 192
-- `paintChief`: 203
-- `paintTaught`: 206
-- `targets`: 216
-- `openCard`: 220
-- `paintOffice`: 221
-- `paintDuty`: 223
-- `dutySet`: 226
-- `dutyPoll`: 228
-- `news`: 230
-- `scanned`: 235
-- `render`: 236
-- `runBrief`: 249
-- `topicView`: 260
-- `briefView`: 262
-- `runTopic`: 268
-- `says`: 309
-- `canDo`: 310
-- `whoIs`: 311
-- `did`: 312
-- `tasks`: 314
-- `dayOf`: 324
-- `card`: 325
-- `card0`: 326
-- `found`: 331
-- `decide`: 334
-- `manager`: 340
-- `byManager`: 341
-- `managerBox`: 342
-- `quickAi`: 344
-- `stock`: 346
-- `proxy`: 350
-- `redo`: 359
-- `lab`: 364
-- `note`: 367
-- `review`: 368
-- `settle`: 372
-- `load`: 373
-- `paintAsk`: 375
-- `paintProxy`: 377
-- `reply`: 378
-- `answer`: 379
-- `autoSet`: 383
-- `tallyBy`: 384
-- `tally`: 385
-- `autoStep`: 386
-- `trialFacts`: 401
-- `trial`: 403
-- `run`: 405
-- `deptFacts`: 457
+- `post`: 89
+- `report`: 90
+- `nextBubble`: 93
+- `place`: 94
+- `paintFeed`: 95
+- `say`: 99
+- `savePlans`: 128
+- `secretary`: 130
+- `remind`: 134
+- `voiceOf`: 143
+- `voiceNow`: 145
+- `callFace`: 150
+- `hush`: 154
+- `readOut`: 155
+- `brings`: 160
+- `meet1`: 164
+- `dial`: 165
+- `teach`: 173
+- `lessonKeep`: 175
+- `lang`: 176
+- `hangUp`: 178
+- `company`: 187
+- `paintDeal`: 194
+- `paintChief`: 205
+- `paintTaught`: 208
+- `targets`: 218
+- `openCard`: 222
+- `paintOffice`: 223
+- `paintDuty`: 225
+- `dutySet`: 228
+- `dutyPoll`: 230
+- `news`: 232
+- `scanned`: 237
+- `render`: 238
+- `runBrief`: 252
+- `topicView`: 264
+- `briefView`: 266
+- `runTopic`: 272
+- `says`: 313
+- `canDo`: 314
+- `whoIs`: 315
+- `did`: 316
+- `tasks`: 318
+- `dayOf`: 328
+- `card`: 329
+- `card0`: 330
+- `found`: 335
+- `decide`: 338
+- `manager`: 344
+- `byManager`: 345
+- `managerBox`: 346
+- `quickAi`: 348
+- `stock`: 350
+- `proxy`: 354
+- `redo`: 363
+- `lab`: 368
+- `note`: 371
+- `review`: 372
+- `settle`: 376
+- `load`: 377
+- `paintAsk`: 379
+- `paintProxy`: 381
+- `reply`: 382
+- `answer`: 383
+- `autoSet`: 387
+- `tallyBy`: 388
+- `tally`: 389
+- `autoStep`: 390
+- `trialFacts`: 405
+- `trial`: 407
+- `run`: 409
+- `deptFacts`: 461
 
 ## app/art.js
 
@@ -555,7 +555,7 @@
 
 ## app/plan.js
 
-149줄
+154줄
 
 - `moved`: 77
 - `parse`: 85
@@ -563,13 +563,14 @@
 - `assign`: 103
 - `grid`: 106
 - `line`: 112
-- `between`: 114
-- `near`: 116
-- `island`: 118
-- `doorOf`: 121
-- `route`: 123
-- `track`: 131
-- `journey`: 139
+- `walls`: 116
+- `between`: 119
+- `near`: 121
+- `island`: 123
+- `doorOf`: 126
+- `route`: 128
+- `track`: 136
+- `journey`: 144
 
 ## app/life.js
 
@@ -581,77 +582,81 @@
 
 ## app/furniture.js
 
-93줄
+101줄
 
-- `build`: 24
+- `build`: 30
 
 ## app/house.js
 
-186줄
+189줄
 
 - `talk`: 7
 - `lobby`: 11
 - `facing`: 15
 - `under`: 18
-- `order`: 20
-- `create`: 22
-- `choose`: 29
-- `beside`: 33
-- `go`: 37
-- `goalOf`: 40
-- `step`: 43
-- `stop`: 44
-- `begin`: 45
-- `plan`: 48
-- `dogPlan`: 60
-- `dog`: 64
-- `move`: 65
-- `parts`: 74
-- `size`: 77
-- `bake`: 78
-- `sun`: 82
-- `floor`: 84
-- `figure`: 94
-- `water`: 108
-- `doors`: 118
-- `steam`: 120
-- `zzz`: 121
-- `mosaic`: 123
-- `screen`: 124
-- `notes`: 126
-- `draw`: 127
-- `words`: 137
-- `pass`: 139
-- `frame`: 141
-- `doing`: 150
-- `party`: 152
-- `film`: 153
-- `shoot`: 163
-- `assign`: 168
-- `relay`: 171
-- `save`: 172
+- `order`: 23
+- `create`: 25
+- `choose`: 32
+- `beside`: 36
+- `go`: 40
+- `goalOf`: 43
+- `step`: 46
+- `stop`: 47
+- `begin`: 48
+- `plan`: 51
+- `dogPlan`: 63
+- `dog`: 67
+- `move`: 68
+- `parts`: 77
+- `size`: 80
+- `bake`: 81
+- `sun`: 85
+- `floor`: 87
+- `figure`: 97
+- `water`: 111
+- `doors`: 121
+- `steam`: 123
+- `zzz`: 124
+- `mosaic`: 126
+- `screen`: 127
+- `notes`: 129
+- `draw`: 130
+- `words`: 140
+- `pass`: 142
+- `frame`: 144
+- `doing`: 153
+- `party`: 155
+- `film`: 156
+- `shoot`: 166
+- `assign`: 171
+- `relay`: 174
+- `save`: 175
 
 ## app/housedit.js
 
-54줄
+66줄
 
-- `check`: 7
-- `create`: 11
-- `thumb`: 13
-- `group_`: 16
-- `lift`: 19
-- `take`: 20
-- `hold`: 21
-- `drop`: 22
-- `turn`: 23
-- `change`: 24
-- `remove`: 25
-- `twin`: 26
-- `show`: 34
-- `open`: 38
-- `go`: 39
-- `close`: 40
-- `pick`: 43
+- `check`: 8
+- `reach`: 12
+- `hug`: 14
+- `create`: 16
+- `thumb`: 18
+- `group_`: 21
+- `lift`: 24
+- `take`: 25
+- `hold`: 26
+- `drop`: 27
+- `spin`: 29
+- `aim`: 33
+- `turn`: 34
+- `change`: 35
+- `remove`: 36
+- `twin`: 37
+- `show`: 46
+- `open`: 50
+- `go`: 51
+- `close`: 52
+- `pick`: 55
 
 ## app/music.js
 
@@ -1045,6 +1050,16 @@
 - `ear`: 26
 - `tail`: 27
 
+## app/visual.js
+
+28줄
+
+- `gauge`: 7
+- `named`: 9
+- `create`: 11
+- `fill`: 17
+- `mount`: 22
+
 ## app/evidence.js
 
 29줄
@@ -1166,7 +1181,7 @@
 
 ## app/style.css
 
-477줄
+481줄
 
 
 ## nh_bridge_core.py

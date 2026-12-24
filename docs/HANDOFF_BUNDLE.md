@@ -210,6 +210,8 @@
 153. 강아지 (`app/puppy.js`): 갈색 아기 푸들 한 마리가 층을 돌아다니고 직원 곁에 앉고 잔다. 사람 목록(`look`)에 넣지 않는다. 대표가 이름을 정하기 전에는 이름을 붙이지 않는다.
 154. 대표 프로필 (`app/me.js`, 저장 `partisan.me`): 이름은 대표가 화면에서 적고 기기끼리만 맞춘다. 저장소가 공개이므로 코드·문서·커밋에 실제 이름을 적지 않고, AI와 노션에도 보내지 않는다.
 155. 듀얼 모니터는 가구 `dual`이고 책상 위에 놓는다. 컴퓨터 자리에서는 맡은 일이 있으면 내내, 없으면 가끔 자판을 친다. 하는 일의 글은 실제 상태 그대로 둔다. 151~155의 시험은 `npm run test:shift`.
+156. 가구 자유 각도와 벽 붙이기 (2026-12-24 대표 지시): 방향 `d`(0~3)에 더 돌린 각도를 `o.a`(-45~45도 정수)로 저장한다. 방향이 필요한 곳은 `DIR[d]` 대신 `furniture.js`의 `dirOf(d,o.a)`를 쓰고, 겹침은 `over`, 안에 있는지는 `within`으로 본다. 벽은 `plan.js`의 `walls`(층 그림의 구역 선)에서 찾고 `housedit.js`의 `hug`가 나란히 댄다. 층 그림에 그려진 벽과 붙박이 가구는 돌릴 수 없다. 시험은 `npm run test:house`.
+157. 보고와 회의의 그림 (2026-12-24 대표 지시, `app/visual.js`): 종목이 나오면 분석 차트(`easychart.js`)를 붙이고, 시장 숫자는 막대로, 의견은 얼굴로 보여 준다. 차트의 선·상태·들어갈 값·나올 값은 분석 차트와 같은 계산이다. 새 그림에 다른 차트 모양이나 새 판단을 만들지 않는다. 보고 창에는 가장 최근 종목 셋까지만 붙인다. AI를 부르지 않는다.
 139. 장중 중계(2026-12-24 대표 지시, `app/onair.js`): 정소율 대리가 장 시간, 시황, 큰 뉴스, 종목 알림, 회의 결론을 읽는다. 처음에는 꺼져 있고 이 기기에만 적는다. AI를 부르지 않는다. 큰 뉴스는 시장을 멈추게 하는 말이 있고 비슷한 기사가 둘 이상일 때만 읽는다. 음성 대화나 회의 중에는 기다린다. 보유와 손익은 소리로만 읽고 보내지 않는다. 주문과 무관하다.
 137. 잘 붙는 봉(`power.finest`): 1분봉, 5분봉, 30틱봉을 한 번씩 받아 1~50분은 1분, 120분까지는 5분, 900틱까지는 30틱 간격으로 묶어 견준다. 지금까지 붙은 모습을 보이는 것이고, 다음에도 지킨다는 근거는 없었다(`tools/fit_check.cjs`). 매수 신호나 매매 기준에 쓰지 않는다. 단추를 누르면 바로 그 봉으로 바꾼다. 찾아 둔 것이 없으면 자료를 반만 받아 빨리 찾는다.
 
@@ -326,7 +328,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/app.js
 
-884줄
+887줄
 
 - `now`: 12
 - `notify`: 15
@@ -470,50 +472,50 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `themeSet`: 597
 - `themeNews`: 598
 - `showBar`: 607
-- `orderFacts`: 636
-- `fitChart`: 655
-- `first`: 661
-- `aiPick`: 667
-- `aiHide`: 673
-- `askSave`: 674
-- `sideTab`: 675
-- `askSetup`: 676
-- `askShow`: 677
-- `askClear`: 681
-- `askFacts`: 682
-- `chartShot`: 688
-- `askSplit`: 690
-- `askRun`: 693
-- `askUndoRun`: 705
-- `askStream`: 707
-- `talkPick`: 713
-- `askSend`: 714
-- `voiceToggle`: 734
-- `sigFresh`: 740
-- `sigStat`: 741
-- `ruleSection`: 744
-- `ruleTicket`: 750
-- `ruleFacts`: 753
-- `ruleLine`: 755
-- `signalSection`: 758
-- `sigFacts`: 761
-- `runSignalReport`: 763
-- `renderSigReport`: 770
-- `sigParamsFill`: 780
-- `sigParamsDialog`: 781
-- `sigFormValues`: 782
-- `sigPreview`: 783
-- `judgeOf`: 790
-- `brokerSync`: 791
-- `tradeLines`: 796
-- `updateTrade`: 801
-- `clockTick`: 803
-- `init`: 806
-- `showVersion`: 813
-- `checkUpdate`: 814
-- `checkRemote`: 820
-- `runUpdate`: 821
-- `onairPaint`: 879
+- `orderFacts`: 639
+- `fitChart`: 658
+- `first`: 664
+- `aiPick`: 670
+- `aiHide`: 676
+- `askSave`: 677
+- `sideTab`: 678
+- `askSetup`: 679
+- `askShow`: 680
+- `askClear`: 684
+- `askFacts`: 685
+- `chartShot`: 691
+- `askSplit`: 693
+- `askRun`: 696
+- `askUndoRun`: 708
+- `askStream`: 710
+- `talkPick`: 716
+- `askSend`: 717
+- `voiceToggle`: 737
+- `sigFresh`: 743
+- `sigStat`: 744
+- `ruleSection`: 747
+- `ruleTicket`: 753
+- `ruleFacts`: 756
+- `ruleLine`: 758
+- `signalSection`: 761
+- `sigFacts`: 764
+- `runSignalReport`: 766
+- `renderSigReport`: 773
+- `sigParamsFill`: 783
+- `sigParamsDialog`: 784
+- `sigFormValues`: 785
+- `sigPreview`: 786
+- `judgeOf`: 793
+- `brokerSync`: 794
+- `tradeLines`: 799
+- `updateTrade`: 804
+- `clockTick`: 806
+- `init`: 809
+- `showVersion`: 816
+- `checkUpdate`: 817
+- `checkRemote`: 823
+- `runUpdate`: 824
+- `onairPaint`: 882
 
 ## app/chart.js
 
@@ -729,7 +731,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/staff.js
 
-481줄
+485줄
 
 - `parse`: 15
 - `strange`: 17
@@ -746,78 +748,78 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `advise`: 61
 - `planRun`: 69
 - `create`: 79
-- `post`: 87
-- `report`: 88
-- `nextBubble`: 91
-- `place`: 92
-- `paintFeed`: 93
-- `say`: 97
-- `savePlans`: 126
-- `secretary`: 128
-- `remind`: 132
-- `voiceOf`: 141
-- `voiceNow`: 143
-- `callFace`: 148
-- `hush`: 152
-- `readOut`: 153
-- `brings`: 158
-- `meet1`: 162
-- `dial`: 163
-- `teach`: 171
-- `lessonKeep`: 173
-- `lang`: 174
-- `hangUp`: 176
-- `company`: 185
-- `paintDeal`: 192
-- `paintChief`: 203
-- `paintTaught`: 206
-- `targets`: 216
-- `openCard`: 220
-- `paintOffice`: 221
-- `paintDuty`: 223
-- `dutySet`: 226
-- `dutyPoll`: 228
-- `news`: 230
-- `scanned`: 235
-- `render`: 236
-- `runBrief`: 249
-- `topicView`: 260
-- `briefView`: 262
-- `runTopic`: 268
-- `says`: 309
-- `canDo`: 310
-- `whoIs`: 311
-- `did`: 312
-- `tasks`: 314
-- `dayOf`: 324
-- `card`: 325
-- `card0`: 326
-- `found`: 331
-- `decide`: 334
-- `manager`: 340
-- `byManager`: 341
-- `managerBox`: 342
-- `quickAi`: 344
-- `stock`: 346
-- `proxy`: 350
-- `redo`: 359
-- `lab`: 364
-- `note`: 367
-- `review`: 368
-- `settle`: 372
-- `load`: 373
-- `paintAsk`: 375
-- `paintProxy`: 377
-- `reply`: 378
-- `answer`: 379
-- `autoSet`: 383
-- `tallyBy`: 384
-- `tally`: 385
-- `autoStep`: 386
-- `trialFacts`: 401
-- `trial`: 403
-- `run`: 405
-- `deptFacts`: 457
+- `post`: 89
+- `report`: 90
+- `nextBubble`: 93
+- `place`: 94
+- `paintFeed`: 95
+- `say`: 99
+- `savePlans`: 128
+- `secretary`: 130
+- `remind`: 134
+- `voiceOf`: 143
+- `voiceNow`: 145
+- `callFace`: 150
+- `hush`: 154
+- `readOut`: 155
+- `brings`: 160
+- `meet1`: 164
+- `dial`: 165
+- `teach`: 173
+- `lessonKeep`: 175
+- `lang`: 176
+- `hangUp`: 178
+- `company`: 187
+- `paintDeal`: 194
+- `paintChief`: 205
+- `paintTaught`: 208
+- `targets`: 218
+- `openCard`: 222
+- `paintOffice`: 223
+- `paintDuty`: 225
+- `dutySet`: 228
+- `dutyPoll`: 230
+- `news`: 232
+- `scanned`: 237
+- `render`: 238
+- `runBrief`: 252
+- `topicView`: 264
+- `briefView`: 266
+- `runTopic`: 272
+- `says`: 313
+- `canDo`: 314
+- `whoIs`: 315
+- `did`: 316
+- `tasks`: 318
+- `dayOf`: 328
+- `card`: 329
+- `card0`: 330
+- `found`: 335
+- `decide`: 338
+- `manager`: 344
+- `byManager`: 345
+- `managerBox`: 346
+- `quickAi`: 348
+- `stock`: 350
+- `proxy`: 354
+- `redo`: 363
+- `lab`: 368
+- `note`: 371
+- `review`: 372
+- `settle`: 376
+- `load`: 377
+- `paintAsk`: 379
+- `paintProxy`: 381
+- `reply`: 382
+- `answer`: 383
+- `autoSet`: 387
+- `tallyBy`: 388
+- `tally`: 389
+- `autoStep`: 390
+- `trialFacts`: 405
+- `trial`: 407
+- `run`: 409
+- `deptFacts`: 461
 
 ## app/art.js
 
@@ -838,7 +840,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/plan.js
 
-149줄
+154줄
 
 - `moved`: 77
 - `parse`: 85
@@ -846,13 +848,14 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `assign`: 103
 - `grid`: 106
 - `line`: 112
-- `between`: 114
-- `near`: 116
-- `island`: 118
-- `doorOf`: 121
-- `route`: 123
-- `track`: 131
-- `journey`: 139
+- `walls`: 116
+- `between`: 119
+- `near`: 121
+- `island`: 123
+- `doorOf`: 126
+- `route`: 128
+- `track`: 136
+- `journey`: 144
 
 ## app/life.js
 
@@ -864,77 +867,81 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/furniture.js
 
-93줄
+101줄
 
-- `build`: 24
+- `build`: 30
 
 ## app/house.js
 
-186줄
+189줄
 
 - `talk`: 7
 - `lobby`: 11
 - `facing`: 15
 - `under`: 18
-- `order`: 20
-- `create`: 22
-- `choose`: 29
-- `beside`: 33
-- `go`: 37
-- `goalOf`: 40
-- `step`: 43
-- `stop`: 44
-- `begin`: 45
-- `plan`: 48
-- `dogPlan`: 60
-- `dog`: 64
-- `move`: 65
-- `parts`: 74
-- `size`: 77
-- `bake`: 78
-- `sun`: 82
-- `floor`: 84
-- `figure`: 94
-- `water`: 108
-- `doors`: 118
-- `steam`: 120
-- `zzz`: 121
-- `mosaic`: 123
-- `screen`: 124
-- `notes`: 126
-- `draw`: 127
-- `words`: 137
-- `pass`: 139
-- `frame`: 141
-- `doing`: 150
-- `party`: 152
-- `film`: 153
-- `shoot`: 163
-- `assign`: 168
-- `relay`: 171
-- `save`: 172
+- `order`: 23
+- `create`: 25
+- `choose`: 32
+- `beside`: 36
+- `go`: 40
+- `goalOf`: 43
+- `step`: 46
+- `stop`: 47
+- `begin`: 48
+- `plan`: 51
+- `dogPlan`: 63
+- `dog`: 67
+- `move`: 68
+- `parts`: 77
+- `size`: 80
+- `bake`: 81
+- `sun`: 85
+- `floor`: 87
+- `figure`: 97
+- `water`: 111
+- `doors`: 121
+- `steam`: 123
+- `zzz`: 124
+- `mosaic`: 126
+- `screen`: 127
+- `notes`: 129
+- `draw`: 130
+- `words`: 140
+- `pass`: 142
+- `frame`: 144
+- `doing`: 153
+- `party`: 155
+- `film`: 156
+- `shoot`: 166
+- `assign`: 171
+- `relay`: 174
+- `save`: 175
 
 ## app/housedit.js
 
-54줄
+66줄
 
-- `check`: 7
-- `create`: 11
-- `thumb`: 13
-- `group_`: 16
-- `lift`: 19
-- `take`: 20
-- `hold`: 21
-- `drop`: 22
-- `turn`: 23
-- `change`: 24
-- `remove`: 25
-- `twin`: 26
-- `show`: 34
-- `open`: 38
-- `go`: 39
-- `close`: 40
-- `pick`: 43
+- `check`: 8
+- `reach`: 12
+- `hug`: 14
+- `create`: 16
+- `thumb`: 18
+- `group_`: 21
+- `lift`: 24
+- `take`: 25
+- `hold`: 26
+- `drop`: 27
+- `spin`: 29
+- `aim`: 33
+- `turn`: 34
+- `change`: 35
+- `remove`: 36
+- `twin`: 37
+- `show`: 46
+- `open`: 50
+- `go`: 51
+- `close`: 52
+- `pick`: 55
 
 ## app/music.js
 
@@ -1328,6 +1335,16 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `ear`: 26
 - `tail`: 27
 
+## app/visual.js
+
+28줄
+
+- `gauge`: 7
+- `named`: 9
+- `create`: 11
+- `fill`: 17
+- `mount`: 22
+
 ## app/evidence.js
 
 29줄
@@ -1449,7 +1466,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/style.css
 
-477줄
+481줄
 
 
 ## nh_bridge_core.py
