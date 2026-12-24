@@ -19,7 +19,7 @@ class FlowChart{
   if(!same){this.tall=1;this.end=bars.length;this.selected=null;}else{if(follow)this.end=bars.length;this.end=Math.min(this.end,bars.length);if(this.selected>=bars.length)this.selected=null;}this.compute();this.schedule();}
  focus(from,to){const a=this.bars.findIndex(b=>b.t>=from),b=this.bars.findIndex(b=>b.t>to);if(a<0)return;const end=b<0?this.bars.length:b;this.count=Math.max(50,Math.min(700,end-a+35));this.end=Math.min(this.bars.length,end+12);this.selected=a;this.schedule();this.options.select?.(a);}
  latest(){this.end=this.bars.length;this.selected=null;this.schedule();this.options.select?.(null);}
- zoom(delta){this.count=Math.round(Math.max(35,Math.min(700,this.count*(1+delta))));this.schedule();}
+ zoom(delta){this.count=Math.round(Math.max(35,Math.min(Math.max(700,this.bars.length),this.count*(1+delta))));this.schedule();}
  // 보이는 봉의 값 범위. 거래가 없어 고가·저가가 빈 날은 종가로 봄
  reach(start,end){let lo=Infinity,hi=0;for(let i=start;i<end;i++){const b=this.bars[i];lo=Math.min(lo,b.l>0?b.l:b.c||Infinity);hi=Math.max(hi,b.h,b.c);}return [lo,hi];}
  // 선이나 목표가 멀리 있으면 봉이 눌리지 않게 봉 높이의 0.35배까지만 넓힘
@@ -91,7 +91,7 @@ class FlowChart{
   const at0=this.inside()?at(this.at.x):this.selected!=null&&this.selected>=start&&this.selected<end?this.selected:end-1,H=P.high(this.bars,Q,at0);if(H){g.font='10px Noto Sans KR, Malgun Gothic, sans-serif';const G=this.guard[at0],m5=this.bars[at0].ma5,rows=[`${H.n>=P.HOT?'나눠 팔기를 볼 때':H.n?'살피기':'들고 가기'}${H.names.length?` · ${H.names.join(', ')}`:''}`,`줄일 자리 5일선 ${m5?Math.round(m5).toLocaleString():'—'} · 정리할 자리 지키는 선 ${G?Math.round(G).toLocaleString():'없음'}`,this.hot.n?`이 종목에서 셋 넘게 켜진 ${this.hot.n}번 가운데 ${this.hot.down}번은 10거래일 뒤 내림 (평균 ${this.hot.avg>0?'+':''}${this.hot.avg.toFixed(1)}%)`:'이 종목에서 셋 넘게 켜진 적이 아직 없음'].filter((_,k)=>k<2||w>=500);const ww=Math.min(plot-8,Math.max(150,...rows.map(t=>g.measureText(t).width))+16);g.fillStyle='#0f0f0f';g.fillRect(left+2,top+4,ww,18+rows.length*14);g.fillStyle='#aab3be';g.fillText('고가권',left+9,top+17);H.on.forEach((v,k)=>{g.fillStyle=v?'#ff9d5c':'#3a3a3a';g.beginPath();g.arc(left+54+k*13,top+14,4,0,7);g.fill();});rows.forEach((t,k)=>{g.fillStyle=k?'#aab3be':H.n>=P.HOT?'#ff9d5c':'#e6ebf1';g.fillText(t,left+9,top+32+k*14,ww-14);});}}
  // 십자선: 커서를 움직이는 동안 늘 보임
  if(this.inside()&&!this.drag){const i=at(this.at.x),xx=x(i),yy=this.at.y,v=this.priceAt();g.strokeStyle='#c3ccd6';g.lineWidth=1;g.setLineDash([2,3]);g.beginPath();g.moveTo(xx,top);g.lineTo(xx,volumeBottom);g.moveTo(left,yy);g.lineTo(w-right,yy);g.stroke();g.setLineDash([]);if(v){g.fillStyle='#4a4a4a';g.fillRect(w-right+2,yy-8,right-2,16);g.fillStyle='#fff';g.font='10px Noto Sans KR, Malgun Gothic, sans-serif';g.fillText(Math.round(v).toLocaleString(),w-right+7,yy+4);}}
- if(this.drag?.mark){const a=Math.min(this.drag.a,this.drag.b),b=Math.max(this.drag.a,this.drag.b);g.fillStyle='#19c3a025';g.fillRect(L(a),top,L(b+1)-L(a),bottom-top);}
+ this.shade?.(g,L,top,bottom,left,w-right);
  }
 }
 root.FlowChart=FlowChart;

@@ -2,7 +2,7 @@
    산 값은 신호 다음 날 시가, 결과에서 비용을 뺌. 전 종목 검색이 받은 일봉을 같이 써서 따로 조회하지 않음 */
 (function(root,factory){const node=typeof module==='object'&&module.exports,api=factory(node?require('./start.js'):root.PartisanStart);if(node)module.exports=api;else root.PartisanShadow=api;})(globalThis,function(T){
 'use strict';
-const KEY='partisan.shadow',MAX=1500,FEW=20,COST=.35,KIND={buy:'매매 기준 매수',sure:'좋은 추세 시작',weak:'약한 추세 시작',cross:'상단 돌파',firm:'돌파 5/7·6/7 시장·자리',rest:'돌파 5/7·6/7 쉬고 다시'},WAY={now:'지금 이탈 기준',quick:'이탈 경고까지 보고 팖',slow:'15일 저가까지 버팀'};
+const KEY='partisan.shadow',MAX=1500,FEW=20,COST=.35,KIND={buy:'매매 기준 매수',sure:'좋은 추세 시작',weak:'약한 추세 시작',cross:'상단 돌파',firm:'돌파 5/7·6/7 시장·자리',rest:'돌파 5/7·6/7 쉬고 다시',rush:'돌파 5/7·6/7 급등이라 거름',thin:'돌파 6/7 거래 적어 거름'},WAY={now:'지금 이탈 기준',quick:'이탈 경고까지 보고 팖',slow:'15일 저가까지 버팀'};
 const low=(b,j,n)=>{let v=Infinity;for(let k=Math.max(0,j-n);k<j;k++)v=Math.min(v,b[k].l);return v;};
 const OUT={now:(b,j)=>b[j].c<low(b,j,10)||b[j].c<b[j].ma20&&b[j].c<b[j].o&&b[j].v>(b[j-1].vol20||0),quick:(b,j)=>T.slam(b,j)||OUT.now(b,j),slow:(b,j)=>b[j].c<low(b,j,15)};
 // 마지막 봉에서 난 신호
@@ -12,7 +12,7 @@ function settle(r,b){const i=b.findIndex(x=>x.t===r.day);if(i<0||!b[i+1])return 
  for(const d of [5,10,20])if(b[i+d])n['d'+d]=pc(b[i+d].c);
  for(const [k,f] of Object.entries(OUT)){if(n[k]!=null)continue;for(let j=i+1;j<b.length;j++)if(f(b,j)){if(b[j+1]){n[k]=pc(b[j+1].o||b[j].c);n[k+'N']=j+1-i;}break;}}return n;}
 /* 켈리 비중의 절반. 이긴 비율과 손익비를, 지난 일봉으로 잰 값(앞선 50건으로 침)에서 출발해 새 기록으로 고쳐 감(베이지안). 0 이하면 살 까닭이 없음 */
-const PRIOR={buy:[.29,.98],sure:[.284,.89],weak:[.24,.66],cross:[.287,.95],firm:[.287,.95],rest:[.287,.95]},HELD=50;
+const PRIOR={buy:[.29,.98],sure:[.284,.89],weak:[.24,.66],cross:[.287,.95],firm:[.287,.95],rest:[.287,.95],rush:[.22,.95],thin:[.27,.95]},HELD=50;
 function kelly(kind,v){const [p0,pf]=PRIOR[kind],b0=pf*(1-p0)/p0,up=v.filter(x=>x>0),dn=v.filter(x=>x<=0),w=mean(up.length?up:[0]),l=-mean(dn.length?dn:[0]),b=up.length&&dn.length&&l>0?(b0*HELD+w/l*v.length)/(HELD+v.length):b0,p=(p0*HELD+up.length)/(HELD+v.length);return {p,b,half:Math.max(0,(p-(1-p)/b)/2)};}
 const done=r=>r.fake!=null&&r.now!=null&&r.quick!=null&&r.slow!=null&&r.d20!=null;
 function add(rows,x){return rows.some(r=>r.code===x.code&&r.day===x.day&&r.kind===x.kind)?rows:[{id:x.code+x.day+x.kind,...x},...rows].slice(0,MAX);}

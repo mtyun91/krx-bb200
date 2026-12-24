@@ -940,11 +940,28 @@ class Desk:
     def show(self, h): self.now = h; self.log.append(("show", h))
     def hide(self, h): self.now = 0; self.log.append(("hide", h))
     def mic(self, h): self.log.append(("mic", h))
+    def paste(self, h): self.log.append(("paste", h))
+    def pause(self): self.log.append("pause")
 urls = []; k_ = N_.ClaudeKey(Desk(), urls.append)
 k_.press(); k_.press(); k_.press(); k_.press(); assert k_.desk.log == [("show", 7), ("mic", 7), ("hide", 7), ("show", 3)] * 2 and not urls, k_.desk.log
 k_.desk.now = 7; k_.desk.log.clear(); k_.press(); k_.press(); assert k_.desk.log == [("mic", 7)] * 2   # 이미 Claude 를 보던 중이면 창은 그대로 두고 받아쓰기만 켜고 끔
 k_.press(); k_.desk.now = 3; k_.desk.log.clear(); k_.press(); assert k_.desk.log == [("show", 7), ("mic", 7)]   # 그새 다른 창으로 갔으면 다시 부름
 sent = []; d_ = N_.ClaudeDesk.__new__(N_.ClaudeDesk); d_.u = type("U", (), {"keybd_event": staticmethod(lambda *a: sent.append(a[0]))})()
 d_.front = lambda: 3; d_.mic(7); assert not sent; d_.front = lambda: 7; d_.mic(7); assert sent == [0x5B, 0x48, 0x48, 0x5B]   # 다른 창에는 키를 보내지 않음
+sent.clear(); d_.paste(7); assert sent == [0x11, 0x56, 0x56, 0x11]; sent.clear(); d_.front = lambda: 3; d_.paste(7); assert not sent   # 그림도 Claude 창이 앞에 있을 때만 붙임
+# 구간 말하기: 끌면 포즈 키와 같은 길로 부르고 그림을 붙인 다음 받아쓰기. 이미 올라와 있어도 내리지 않음. 그다음 포즈 키는 전처럼
+k_.on = True; k_.desk.now = 3; k_.mine = False; k_.desk.log.clear(); k_.call(); assert k_.desk.log == ["pause"]; k_.press(); assert k_.desk.log[1:] == [("show", 7), ("paste", 7), ("mic", 7)], k_.desk.log
+k_.desk.log.clear(); k_.call(); k_.press(); assert k_.desk.log == ["pause", ("paste", 7), ("mic", 7)]; k_.desk.log.clear(); k_.press(); assert ("paste", 7) not in k_.desk.log
+k_.on = False; k_.desk.now = 3; k_.mine = False; k_.desk.log.clear(); k_.call(); assert ("paste", 7) in k_.desk.log and "pause" not in k_.desk.log
+import tempfile as tf_
+os_name, was_call, was_env = B.os.name, B.CALL_FILE, os.environ.get("NH_LAUNCHER"); B.CALL_FILE = os.path.join(tf_.mkdtemp(), "call"); assert N_.CALL_FILE == was_call
+assert B.claude_call("127.0.0.1:8766") is False and not os.path.exists(B.CALL_FILE)   # 윈도우가 아니면 부르지 않음
+os.environ["NH_LAUNCHER"] = "1"
+try:
+    B.os.name = "nt"; got = [B.claude_call(h) for h in ("pc.tail.ts.net", None, "127.0.0.1:8766")]
+finally:
+    B.os.name = os_name
+    os.environ.pop("NH_LAUNCHER") if was_env is None else None
+assert got == [False, False, True] and os.path.exists(B.CALL_FILE); B.CALL_FILE = was_call
 k_.desk.wins = []; k_.press(); assert urls == [N_.CLAUDE_CHAT] and N_.CLAUDE_CHAT in open("app/staff.js", encoding="utf-8").read()
 print("BRIDGE PASS")

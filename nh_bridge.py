@@ -319,6 +319,9 @@ def tell(text):
 CLAUDE_CHAT = "https://claude.ai/code/session_01HndQq7Yro96ZGUSQH3e1j5"   # 비서실장과 이어 가는 대화 (app/staff.js chiefLink 와 같음)
 
 
+CALL_FILE = os.path.join(os.path.expanduser("~"), ".partisan_call")   # 화면의 구간 말하기가 부름 (nh_bridge_core.py claude_call)
+
+
 class ClaudeKey(threading.Thread):
     """포즈(Pause) 키: 어느 화면에서든 Claude 창을 앞으로 올리고, 다시 누르면 내리고 하던 창으로 돌아감.
     올린 다음 윈도우 받아쓰기(Win+H)를 켜 바로 말할 수 있게 함. Claude 통화 단추에는 알려진 단축키가 없음. 보내기(엔터)는 누르지 않음.
@@ -326,12 +329,21 @@ class ClaudeKey(threading.Thread):
 
     def __init__(self, desk=None, link=None):
         super().__init__(daemon=True)
-        self.desk, self.link, self.back, self.tid, self.mine = desk, link, 0, 0, False
+        self.desk, self.link, self.back, self.tid, self.mine, self.clip, self.on = desk, link, 0, 0, False, 0, False
+
+    def call(self):
+        """구간 말하기: 포즈 키를 누른 것과 같이 부르고, 화면이 복사해 둔 구간 그림을 붙임.
+        윈도우는 키를 받은 프로그램에게만 창을 올리게 해 주므로 포즈 키를 대신 눌러 같은 길로 감"""
+        self.clip = time.time()
+        if self.on:
+            self.desk.pause()
+        elif self.desk:
+            self.press()
 
     def press(self):
         d, front = self.desk, self.desk.front()
-        wins = d.claude()
-        if front in wins and self.mine:
+        wins, clip, self.clip = d.claude(), time.time() - self.clip < 3, 0
+        if front in wins and self.mine and not clip:
             self.mine = False
             if self.back:   # 창을 벗어나면 받아쓰기도 멈춤
                 d.hide(front)
@@ -343,6 +355,8 @@ class ClaudeKey(threading.Thread):
             self.back, self.mine = 0 if front in wins else front, True
             if front not in wins:
                 d.show(wins[0])
+            if clip:
+                d.paste(front if front in wins else wins[0])
             d.mic(front if front in wins else wins[0])
         else:
             self.link(CLAUDE_CHAT)
@@ -357,6 +371,7 @@ class ClaudeKey(threading.Thread):
         if not u.RegisterHotKey(None, 1, 0x4000, 0x13):   # 누르고 있어도 한 번만, VK_PAUSE
             print("포즈 키를 다른 프로그램이 쓰고 있어 비서실장 부르기 키를 켜지 못했습니다.", flush=True)
             return
+        self.on = True
         msg = wt.MSG()
         while u.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
             if msg.message == 0x0312:
@@ -364,6 +379,7 @@ class ClaudeKey(threading.Thread):
                     self.press()
                 except OSError:
                     pass
+        self.on = False
         u.UnregisterHotKey(None, 1)
 
     def stop(self):
@@ -418,17 +434,32 @@ class ClaudeDesk:
     def hide(self, h):
         self.u.ShowWindow(h, 6)
 
-    def mic(self, h):
-        """그 창이 앞에 나온 것을 확인한 다음에만 윈도우 받아쓰기(Win+H)를 켜고 끔. 다른 창에 받아 적지 않게 함"""
+    def keys(self, h, keys, wait=.15):
+        """그 창이 앞에 나온 것을 확인한 다음에만 키를 보냄. 다른 창에 적거나 붙이지 않게 함"""
         for _ in range(20):
             if self.front() == h:
                 break
             time.sleep(.05)
         else:
             return
-        time.sleep(.15)   # 입력칸이 잡힐 시간
-        for key, up in ((0x5B, 0), (0x48, 0), (0x48, 2), (0x5B, 2)):
-            self.u.keybd_event(key, 0, up, 0)
+        time.sleep(wait)   # 입력칸이 잡힐 시간
+        for k in keys:
+            self.u.keybd_event(k, 0, 0, 0)
+        for k in reversed(keys):
+            self.u.keybd_event(k, 0, 2, 0)
+
+    def mic(self, h):
+        """윈도우 받아쓰기(Win+H)를 켜고 끔"""
+        self.keys(h, (0x5B, 0x48))
+
+    def paste(self, h):
+        """복사해 둔 구간 그림을 붙임(Ctrl+V). 보내는 엔터는 누르지 않음"""
+        self.keys(h, (0x11, 0x56), .4)
+        time.sleep(.6)   # 그림이 올라갈 시간
+
+    def pause(self):
+        self.u.keybd_event(0x13, 0, 0, 0)
+        self.u.keybd_event(0x13, 0, 2, 0)
 
 
 def open_app():
@@ -741,6 +772,11 @@ def main():
         while True:
             time.sleep(0.3)
             try:
+                if os.path.exists(CALL_FILE):
+                    late = time.time() - os.path.getmtime(CALL_FILE) > 5
+                    os.remove(CALL_FILE)
+                    if not late:
+                        hotkey.call()
                 if times(PAGE) != page:   # 화면 서버가 켜져 있을 때만 새 것으로 바꿈
                     page = times(PAGE)
                     if port_open(8792):

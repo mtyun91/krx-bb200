@@ -24,7 +24,7 @@ console.log('INDICATORS PASS');
  const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');const {fixtures}=require('./engine.test.cjs');
  const bars=fixtures(701);let day=new Date('2026-11-05T00:00:00Z');for(let i=700;i>=0;i--){while([0,6].includes(day.getUTCDay()))day.setUTCDate(day.getUTCDate()-1);bars[i].t=day.toISOString().slice(0,10).replaceAll('-','');day.setUTCDate(day.getUTCDate()-1);}
  const page0=http.createServer((q,r)=>{const p=path.join(root,new URL(q.url,'http://x').pathname);try{r.setHeader('Content-Type',p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':'text/html;charset=utf-8');r.end(fs.readFileSync(p));}catch(_){r.writeHead(404);r.end();}});
- const subs=[],charts=[],asks=[],stt=[],tts=[],replies=[],odd=[];let streams=[],bookPrice=11300,bookCalls=0,askMode='ok',opened=0;
+ const subs=[],dailies=[],charts=[],asks=[],stt=[],tts=[],replies=[],odd=[];let streams=[],bookPrice=11300,bookCalls=0,askMode='ok',opened=0;
  const minuteBars=(tf,count)=>{const out=[],n=+tf||1;for(const d of ['20261103','20261104','20261105'])for(let m=540;m<=(d==='20261105'?579:930);m+=n)out.push({t:d+String(Math.floor(m/60)).padStart(2,'0')+String(m%60).padStart(2,'0'),o:11280,h:11310,l:11270,c:11290,v:100});return out.slice(-count);};
  const mock=http.createServer(async(q,r)=>{r.setHeader('Access-Control-Allow-Origin','*');r.setHeader('Access-Control-Allow-Headers','*');if(q.method==='OPTIONS'){r.writeHead(204);return r.end();}
   let raw='';for await(const c of q)raw+=c;const b=raw?JSON.parse(raw):{},json=(x,s=200)=>{r.writeHead(s,{'Content-Type':'application/json'});r.end(JSON.stringify(x));};assert.equal(q.headers['x-bridge-token'],'MOCK');
@@ -33,7 +33,7 @@ console.log('INDICATORS PASS');
   case '/rt/stream':opened++;r.writeHead(200,{'Content-Type':'text/event-stream'});r.write('data: {"type":"status","connected":true,"msg":"가상"}\n\n');streams.push(r);return;
   case '/rt/subscribe':subs.push(b);return json({ok:true,subscribed:b.codes.length});
   case '/krx/master':return json({items:[['111111','가상 알파','코스피'],['222222','가상 베타','코스닥']]});
-  case '/krx/daily':return json({name:'가상 알파',bars,quote:{date:'20261105',time:'094000',price:11300,open:11275,high:11360,low:11235,vol:3000000}});
+  case '/krx/daily':dailies.push(b.count);return json({name:'가상 알파',bars,quote:{date:'20261105',time:'094000',price:11300,open:11275,high:11360,low:11235,vol:3000000}});
   case '/broker/list':case '/market/quotes':return json({items:[]});
   case '/krx/chart':charts.push(b);return json({bars:minuteBars(b.tf,b.count)});
   case '/krx/book':bookCalls++;return json({code:b.code,price:bookPrice,open:11275,high:11360,low:11235,vol:3000500,prev:11000,upper:14300,lower:7700,asks:[[bookPrice+10,10]],bids:[[bookPrice,12]],totalAsk:10,totalBid:12});
@@ -72,6 +72,10 @@ console.log('INDICATORS PASS');
   await page.locator('[data-tf="10"]').click();await page.waitForFunction(()=>document.querySelector('[data-tf="10"]').classList.contains('active')&&!document.querySelector('#chartHint').textContent);assert(charts.some(c=>c.tf==='10'));
   await page.screenshot({path:artifacts+'/live-classic-10m.png'});
   await page.locator('#tfInput').fill('45');await page.locator('#tfInput').press('Enter');await page.waitForFunction(()=>document.querySelector('[data-tf="45"]')?.classList.contains('active')&&!document.querySelector('#chartHint').textContent);assert(charts.some(c=>c.tf==='15'&&c.count===1200),'45분봉은 15분봉으로 만듦');
+  // 봉 수 칸: 적은 만큼 과거 봉을 더 청함. 45분봉은 15분봉 세 배, 일봉은 그대로. 범위 밖이면 청하지 않음
+  const more=async n=>{await page.locator('#countInput').fill(n);await page.locator('#countInput').press('Enter');await page.waitForFunction(()=>!document.querySelector('#countInput').disabled&&!document.querySelector('#chartHint').textContent);};
+  await more('2000');assert(charts.some(c=>c.tf==='15'&&c.count===6000));const before5=charts.length;await more('5');await more('30000');assert.equal(charts.length,before5);
+  await page.locator('[data-tf="D"]').click();await more('6000');assert.equal(dailies.at(-1),6000);await page.locator('[data-tf="45"]').click();await page.waitForFunction(()=>!document.querySelector('#chartHint').textContent);
   await page.locator('#chart').hover({position:{x:700,y:150}});assert.match(await page.locator('#chartTooltip').innerText(),/2026\.11\.0\d \d\d:\d\d/);
   await page.locator('#tvBtn').click();await page.waitForFunction(()=>document.querySelectorAll('#tvChart canvas').length>0);assert(await page.locator('[data-tf="45"]').evaluate(e=>e.classList.contains('active')),'period shared by both charts');
   bookPrice=11440;tick(11440);await page.waitForFunction(()=>document.querySelector('.tv-legend').textContent.includes('11,440'));await page.screenshot({path:artifacts+'/live-tv-45m.png'});

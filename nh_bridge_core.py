@@ -2754,6 +2754,18 @@ def backup_loop():
 ACCT_NO = os.environ.get("NH_ACCT_NO", "")
 TRADE_ENV = "demo" if DEMO and "--trade-test" in sys.argv else os.environ.get("NH_TRADE_ENV", "")
 TRADE_REST = {"live": "https://api.nhplug.com:8443"}.get(TRADE_ENV, "")   # 모의투자 서버는 쓰지 않음 (2026-12-21 사용자 결정)
+CALL_FILE = os.path.join(os.path.expanduser("~"), ".partisan_call")   # nh_bridge.py 와 같음
+
+
+def claude_call(host):
+    """구간 말하기: 실행기에게 비서실장(Claude 창)을 부르라고 알림. 화면과 실행기가 같은 윈도우 PC일 때만. 그림은 화면이 복사해 두고 여기로는 오지 않음"""
+    if os.name != "nt" or not os.environ.get("NH_LAUNCHER") or str(host or "").rsplit(":", 1)[0] not in ("127.0.0.1", "localhost"):
+        return False
+    with open(CALL_FILE, "w", encoding="utf-8") as f:
+        f.write("1")
+    return True
+
+
 STOP_FILE = os.path.join(os.path.expanduser("~"), ".partisan_stop")
 TRADE = {"armed": DEMO or not os.path.exists(STOP_FILE), "log": [], "acct_ok": None, "acct_msg": "", "demo_no": 1000}
 _trade_lock = threading.Lock()
@@ -3879,7 +3891,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path not in ("/krx/daily", "/krx/chart", "/krx/components", "/rt/subscribe", "/state/get", "/state/put", "/krx/master", "/krx/caps", "/krx/sectors", "/news", "/news/top", "/notify/telegram", "/notify/telegram_chat", "/notify/tg_start", "/notify/tg_stop", "/market/quotes", "/market/index", "/market/breadth", "/market/us", "/risk/market", "/staff/past", "/ai/brief", "/ai/test", "/ai/ask", "/ai/stt", "/ai/tts", "/ai/usage", "/yt/list", "/yt/find", "/yt/watch",
                              "/trade/status", "/trade/arm", "/trade/order", "/trade/cancel", "/trade/balance", "/trade/orders",
-                             "/broker/list", "/broker/view", "/broker/window", "/broker/flows", "/broker/order", "/broker/cancel", "/broker/mine", "/trade/modify", "/trade/capacity", "/trade/pnl", "/trade/history", "/update/back", "/update/check", "/update/apply", "/update/log", "/update/propose", "/staff/list", "/staff/add", "/staff/settle", "/staff/note", "/staff/trial", "/staff/duty", "/settings/sync", "/backup/run", "/krx/book", "/krx/info", "/krx/flow", "/krx/trades"):
+                             "/broker/list", "/broker/view", "/broker/window", "/broker/flows", "/broker/order", "/broker/cancel", "/broker/mine", "/trade/modify", "/trade/capacity", "/trade/pnl", "/trade/history", "/claude/call", "/update/back", "/update/check", "/update/apply", "/update/log", "/update/propose", "/staff/list", "/staff/add", "/staff/settle", "/staff/note", "/staff/trial", "/staff/duty", "/settings/sync", "/backup/run", "/krx/book", "/krx/info", "/krx/flow", "/krx/trades"):
             return self._json(404, {"error": "not found"})
         if not self._guard():
             return
@@ -3995,6 +4007,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, {"log": _updater().log()})
             if self.path == "/update/propose":
                 return self._json(200, NOTE_BOOK.propose(req))
+            if self.path == "/claude/call":
+                return self._json(200, {"ok": claude_call(self.headers.get("Host"))})
             if self.path == "/update/back" and not req.get("rev"):
                 u = _updater()
                 return self._json(200, {"items": u.olds(), "held": bool(u.linked() and u.held())})
