@@ -5,7 +5,7 @@ const HOST=(()=>{try{return parent!==window&&parent.PartisanStudio?parent:null}c
 const manOf=id=>folk.find(p=>p.id===id),LVN={0:'지하',1:'1층',2:'2층',4:'마당'};
 let crewSeen=false,goals={},onMusic=false;
 function hire(o){const like=STAFF.find(s=>s[2]===o.mate)||STAFF[0],pre=like[1].split('_')[0],home=items.find(i=>i.id.startsWith(pre+'_')&&T[i.t].chair&&!STAFF.some(s=>s[1]===i.id))?.id||items.find(i=>i.lv===1&&T[i.t].chair&&!STAFF.some(s=>s[1]===i.id))?.id||'';let h=7;for(const c of o.id)h=(h*31+c.charCodeAt(0))>>>0;
-  const f=h%FACES.length,sp=oldFace(wardrobe[o.id],f)||{...FACES[f],...OFFICE[(h>>5)%OFFICE.length][1],body:'norm',tall:1};STAFF.push([o.name,home,o.id]);people.push(sp);const p=new Person(sp);p.id=o.id;p.home=home;p.tr=TRAIT0;scene.add(p.g);folk.push(p);if(!home||!p.sitOn({id:home,n:0},true)){const s=near(1,11,18.5)||[11,19];p.g.position.set(X(s[0]),p.y0,Z(s[1]));p.mode='idle'}p.left=9;return p}
+  const f=h%FACES.length===NOFACE?9:h%FACES.length,sp=oldFace(wardrobe[o.id],f)||{...FACES[f],...OFFICE[(h>>5)%OFFICE.length][1],body:'norm',tall:1};STAFF.push([o.name,home,o.id]);people.push(sp);const p=new Person(sp);p.id=o.id;p.home=home;p.tr=TRAIT0;scene.add(p.g);folk.push(p);if(!home||!p.sitOn({id:home,n:0},true)){const s=near(1,11,18.5)||[11,19];p.g.position.set(X(s[0]),p.y0,Z(s[1]));p.mode='idle'}p.left=9;return p}
 function leave(p){const i=folk.indexOf(p);p.unpair();p.under?.off();scene.remove(p.g);folk.splice(i,1);STAFF.splice(i,1);people.splice(i,1);if(who>=folk.length)who=0}
 const tableSeats=()=>{const t=items.find(i=>i.lv===2&&i.t==='meet');return t?items.filter(i=>i.lv===2&&T[i.t].sit&&Math.hypot(i.x-t.x,i.z-t.z)<Math.hypot(T[t.t].w,T[t.t].d)/2+.9).map(i=>i.id):[]};
 /* 직원 목록을 받아 하는 일을 정함. market 이면 장중이라 쉬러 나가지 않음 */

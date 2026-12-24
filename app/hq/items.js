@@ -42,9 +42,14 @@ const F={ /* 모두 앞쪽이 +z */
 const X=p=>p-11,Z=p=>p-13,Y0=.3,H=7.2,UP=3.47;
 /* ── 가구: 하나하나 옮길 수 있는 물건 ── */
 const inkMat=c=>new THREE.ShaderMaterial({side:THREE.BackSide,clipping:true,clippingPlanes:CUT,uniforms:{px:INK,c:{value:new THREE.Color(c)}},vertexShader:`#include <clipping_planes_pars_vertex>
-uniform vec2 px;void main(){vec4 mvPosition=modelViewMatrix*vec4(position,1.);
+#include <skinning_pars_vertex>
+attribute float sink;uniform vec2 px;void main(){vec3 transformed=position,objectNormal=normal;
+#include <skinbase_vertex>
+#include <skinnormal_vertex>
+#include <skinning_vertex>
+vec4 mvPosition=modelViewMatrix*vec4(transformed,1.);
 #include <clipping_planes_vertex>
-vec4 p=projectionMatrix*mvPosition;vec3 n=normalMatrix*normal;p.xy+=n.xy/max(length(n.xy),.0001)*px*p.w;p.z+=.00006*p.w;gl_Position=p;}`,fragmentShader:`#include <clipping_planes_pars_fragment>
+vec4 p=projectionMatrix*mvPosition;vec3 n=normalMatrix*objectNormal;p.xy+=n.xy/max(length(n.xy),.0001)*px*p.w;p.z+=.00006*p.w-projectionMatrix[2][2]*sink;gl_Position=p;}`,fragmentShader:`#include <clipping_planes_pars_fragment>
 uniform vec3 c;void main(){vec4 diffuseColor=vec4(1.);
 #include <clipping_planes_fragment>
 gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}`});
@@ -69,6 +74,7 @@ function ins(q,y){return[q[0],y,q[1]]}
 const T={},def=(id,n,g,w,d,h,make,o={})=>{T[id]={id,n,g,w,d,h,make,...o}},S1=(h,z=0,a=0,x=0)=>[{x,z,a,h}];
 for(const[n,t]of[[1,'둘이 쓰는 책상'],[2,'넷이 쓰는 책상'],[3,'여섯이 쓰는 책상'],[4,'여덟이 쓰는 책상']])def('desk'+n*2,t,0,n*1.6,1.6,1.2,b=>F.work(b,n,1,1.6),{desk:n,two:1,D:1.6});
 def('solo','혼자 쓰는 책상',0,1.6,.8,1.2,b=>F.work(b,1,0,.8),{desk:1,D:.8});
+def('screen','회의 화면',0,2.6,.5,2.1,b=>{const o=at(b,0,0,0),c='#2f3432';o.box(2.58,1.48,.07,0,.62,0,c);for(const s of[-1,1]){o.box(.05,.66,.05,s*.8,0,0,c);o.box(.05,.04,.5,s*.8,0,0,c)}});
 def('exec','대표 책상',0,2.3,1,1.2,b=>{const o=at(b,0,0,0);o.box(2.3,.06,1,0,.7,0,SLAB);for(const s of[-1,1])o.box(.06,.7,.86,s*1.08,0,0,SLAB);F.set(b,0,.36,0,7);F.desk(b,.95,.76,-.2,2.3)},{desk:1,D:1});
 def('aeron','허먼밀러 에어론',0,.62,.42,1.1,b=>F.mesh(b,0,0,0,0),{sit:S1(.6),chair:1});
 def('alu','임스 소프트패드',0,.55,.5,1,b=>F.alu(b,0,0,0,0),{sit:S1(.59,.02)});
@@ -149,6 +155,8 @@ const deg=Math.PI/180;
 function bathing(put){put('spa',3.6,7.35,0,0);put('booth',2.44,11.75,90,0);put('booth',2.44,10.62,90,0);put('towel',5.08,10.7,-90,0);put('bench',4.9,12.0,-90,0);put('big2',2.35,5.35,0,0);put('olive3',4.85,5.35,0,0);put('mush',3.6,5.2,0,0);put('paper',5,9.6,0,0)}
 /* 예전에 저장한 배치에 새 방을 더함. 손댄 침대는 그대로 둠 */
 function grow(L){let n=0;const id=()=>'up2_'+n++,put=(t,x,z,a=0,lv=0)=>L.push({t,x,z,a:a*deg,lv,id:id()});for(let k=0;k<4;k++){const x1=1.9+k*3.75+3.7,at_=(t,x,z)=>L.find(i=>i.t===t&&i.lv===0&&Math.abs(i.x-x)<.02&&Math.abs(i.z-z)<.02),b=at_('bed',x1-1.12,18.75),a=at_('night',x1-.28,17.68),c=at_('night',x1-.28,19.82);if(!b||!a||!c)continue;const l=at_('th5',x1-.28,17.68),m=at_('th5',x1-.28,19.82)||at_('th23',x1-.28,19.82);b.t='single';b.z=17.58;put('single',x1-1.12,19.5,-90);a.z=18.54;if(l)l.z=18.54;for(const o of[c,m])if(o)L.splice(L.indexOf(o),1)}bathing(put);return L}
+/* 2.93: 회의실에 화면을 놓고, 새 유리벽에 닿는 등을 비켜 둠 */
+function grow3(L){if(!L.some(i=>i.t==='screen'))L.push({t:'screen',x:5.67,z:.95,a:0,lv:2,id:'up3_0'});const p=L.find(i=>i.t==='paper'&&i.lv===2&&Math.abs(i.x-9.2)<.02&&Math.abs(i.z-.75)<.02);if(p)p.x=8.7;return L}
 function layout0(){
   const L=[],put=(t,x,z,a=0,lv=1,id)=>L.push({t,x,z,a:a*deg,lv,id:id||'i'+L.length}),desk=(t,x,z,a,lv,id)=>{put(t,x,z,a,lv,id);for(const[i,c]of chairsOf(t).entries()){const q=spin(c,x,z,a*deg);L.push({t:'aeron',x:q.x,z:q.z,a:q.a,lv,id:id+'_'+i})}};
   /* 1층 */
@@ -164,8 +172,8 @@ function layout0(){
   put('th26',3.1,3.2);put('th25',3.65,3.25);put('th34',12.3,3.05);put('th32',11.1,3.0);put('th36',20.95,13.5,0);put('th38',20.95,14.5,0);put('th24',1.1,18.5,0);put('th37',1.1,17.9);put('th23',1.05,10.25);
   /* 2층 */
   put('meet',5.67,4.3,0,2);for(let i=0;i<5;i++){put('alu',3.95+i*.86,5.15,180,2);put('alu',3.95+i*.86,3.45,0,2)}
-  put('vitsoe',2.6,.52,0,2);put('vitsoe',11.6,.52,0,2);desk('desk2',11.7,3.8,0,2,'sec');for(let i=0;i<3;i++)put('puff',4.7+i*.96,7.4,180,2);
-  put('big2',.85,2.3,0,2);put('olive2',7.6,.85,0,2);put('olive3',.9,7.2,0,2);put('agave',12.9,7.5,0,2);put('paper',9.2,.75,0,2);put('ic',8.4,7.5,0,2);
+  put('vitsoe',2.6,.52,0,2);put('vitsoe',11.6,.52,0,2);desk('desk2',11.7,3.8,0,2,'sec');for(let i=0;i<3;i++)put('puff',4.7+i*.96,7.4,180,2);put('screen',5.67,.95,0,2);
+  put('big2',.85,2.3,0,2);put('olive2',7.6,.85,0,2);put('olive3',.9,7.2,0,2);put('agave',12.9,7.5,0,2);put('paper',8.7,.75,0,2);put('ic',8.4,7.5,0,2);
   desk('exec',19.5,8.3,90,2,'boss');put('lc3',16.3,9.5,180,2);put('low',16.3,8.05,0,2);put('usm3',19.9,6.52,0,2);put('olive',21.2,9.6,0,2);put('bonsai',14.45,9.5,0,2);put('ic',17.95,9.6,0,2);
   for(let i=0;i<3;i++)put('wc',[17.62,18.75,20][i],.82,0,2);put('urinal',21.15,.46,0,2);put('basin',19.02,3.45,-90,2);put('basin',21.42,3.45,-90,2);
   put('th24',5.1,4.25,0,2);put('th34',6.4,4.4,0,2);put('th26',16.3,8.05,0,2);put('th36',20.5,6.52,0,2);
@@ -188,7 +196,7 @@ const store={get(k){try{return JSON.parse(localStorage.getItem('partisan.hq.'+k)
 /* 보내 준 그림으로 만든 물건: {id,n,img,w,d,h} */
 let mine=store.get('mine')||[];const mineTex={};
 function defMine(m){const k='my'+m.id;mineTex[k]??=(()=>{const t=pic(load(m.img,()=>{if(house){furnish(0);furnish(1);furnish(2);furnish(4);delete itemPic[k]}}));return{map:t,nx:1,ny:1,k:m.r,foot:.012}})();def(k,m.n,8,m.w,m.d,m.h,b=>{},{leaf:[[mineTex[k],0,m.h*1.02,0,m.d*.5]],mine:m,...(m.lamp?{lamp:[[0,0,m.h*.8,3,'#ffc07a',.95]]}:{})})}
-let items=null;const LAY=5;function loadItems(){for(const m of mine)defMine(m);const v=store.get('items');items=(v&&v.v===LAY?v.up===2?v.list:grow(v.list):layout0()).filter(i=>T[i.t])}
+let items=null;const LAY=5;function loadItems(){for(const m of mine)defMine(m);const v=store.get('items');items=(v&&v.v===LAY?v.up===3?v.list:grow3(v.up===2?v.list:grow(v.list)):layout0()).filter(i=>T[i.t])}
 const byId=id=>items.find(i=>i.id===id);
 
 /* 종류마다 한 번 만들고, 층마다 한 덩어리로 묶음 */
@@ -219,7 +227,7 @@ function perch(i){if(!T[i.t].top)return 0;let y=0;for(const o of items||[]){if(o
 const solids={0:[],1:[],2:[],4:[]};
 const ROOM={0:[[1.9,4.9,5.28,12.95],[5.6,4.9,16.9,13.2],[1.9,13.32,16.9,20.7]],1:[[.3,.3,21.7,25.7]],2:[[.3,.3,13.85,8],[13.85,4.55,21.7,10.05],[16.9,.3,21.7,4.6]],4:[[-15,-7,-.4,43],[22.4,-7,37,43],[-15,29.4,37,43],[.2,26.3,21.8,28.5],[-15,-7,37,-.4]]};
 /* 물건을 두지 않는 통로 */
-const CLEAR={0:[[2.9,12.5,4.1,13.6],[13.9,4.9,15.7,6.6],[2,13.92,16.9,14.85],[9.2,12.3,10.8,13.6]],1:[[9.6,24.2,12.4,25.7],[13.9,.3,16.95,6.2],[9.75,25.6,9.95,26]],2:[[13.85,.3,16.95,5.9]],4:[[8.4,26.2,13.6,43]]};
+const CLEAR={0:[[2.9,12.5,4.1,13.6],[13.9,4.9,15.7,6.6],[2,13.92,16.9,14.85],[9.2,12.3,10.8,13.6]],1:[[9.6,24.2,12.4,25.7],[13.9,.3,16.95,6.2],[9.75,25.6,9.95,26]],2:[[13.85,.3,16.95,5.9],[8.7,5.88,10.3,6.84]],4:[[8.4,26.2,13.6,43]]};
 /* 사람이 못 가는 곳 */
 const NOGO={0:[[-1,-1,1.9,27],[16.9,-1,23,27],[-1,20.7,23,27],[-1,-1,14.05,4.9],[15.4,-1,23,4.9],[14.05,-1,15.4,4.55]],
  1:[[-1,-1,.3,27],[21.7,-1,23,27],[-1,-1,23,.3],[-1,25.7,9.75,27],[12.25,25.7,23,27],[13.9,.3,16.95,4.45],[17,.3,21.7,2.05],[17,8.35,19.4,10.1]],

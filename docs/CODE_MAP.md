@@ -730,7 +730,7 @@
 
 ## app/studio.js
 
-32줄
+36줄
 
 - `on`: 7
 - `photo`: 11
@@ -739,7 +739,8 @@
 - `load`: 20
 - `ready`: 21
 - `give`: 22
-- `roll`: 25
+- `tell`: 24
+- `roll`: 29
 
 ## app/hq/world.js
 
@@ -752,68 +753,76 @@
 
 ## app/hq/items.js
 
-270줄
+278줄
 
 - `at`: 5
-- `ins`: 68
-- `bathing`: 149
-- `grow`: 151
-- `layout0`: 152
-- `chairsOf`: 185
-- `spin`: 186
-- `defMine`: 190
-- `loadItems`: 191
-- `shape`: 196
-- `bake`: 198
-- `furnish`: 209
-- `perch`: 217
-- `hits`: 231
-- `free`: 232
-- `regrid`: 242
-- `near`: 249
-- `along`: 250
-- `route`: 252
-- `round_`: 257
-- `hop`: 261
-- `elev`: 265
+- `ins`: 73
+- `bathing`: 155
+- `grow`: 157
+- `grow3`: 159
+- `layout0`: 160
+- `chairsOf`: 193
+- `spin`: 194
+- `defMine`: 198
+- `loadItems`: 199
+- `shape`: 204
+- `bake`: 206
+- `furnish`: 217
+- `perch`: 225
+- `hits`: 239
+- `free`: 240
+- `regrid`: 250
+- `near`: 257
+- `along`: 258
+- `route`: 260
+- `round_`: 265
+- `hop`: 269
+- `elev`: 273
 
 ## app/hq/build.js
 
-94줄
+95줄
 
 - `first`: 8
 - `second`: 18
-- `below`: 36
-- `south`: 52
-- `west`: 56
-- `east`: 57
-- `north`: 61
-- `gate`: 65
-- `swing`: 76
-- `knock`: 80
-- `slab`: 81
-- `raise`: 83
+- `below`: 37
+- `south`: 53
+- `west`: 57
+- `east`: 58
+- `north`: 62
+- `gate`: 66
+- `swing`: 77
+- `knock`: 81
+- `slab`: 82
+- `raise`: 84
+
+## app/hq/shape.js
+
+31줄
+
+- `shapeFace`: 28
 
 ## app/hq/people.js
 
-347줄
+366줄
 
 - `faceTex`: 21
 - `facePic`: 24
 - `headGeo`: 28
 - `drawFace`: 30
 - `hairGeo`: 45
-- `Under`: 63
-- `Person`: 66
-- `crowd`: 337
-- `seatAll`: 342
-- `live`: 343
-- `greets`: 345
-- `reroute`: 347
+- `Under`: 65
+- `bends`: 71
+- `Person`: 78
+- `crowd`: 356
+- `seatAll`: 361
+- `live`: 362
+- `greets`: 364
+- `reroute`: 366
 
 ## app/hq/ui.js
 
-85줄
+91줄
 
 - `place`: 8
 - `read`: 9
@@ -842,10 +851,11 @@
 - `openPeople`: 57
 - `setWho`: 59
 - `wear`: 60
-- `marks`: 62
-- `options`: 63
-- `preview`: 75
-- `lates`: 78
+- `slide`: 62
+- `marks`: 65
+- `options`: 66
+- `preview`: 81
+- `lates`: 84
 
 ## app/hq/photo.js
 
@@ -859,6 +869,22 @@
 - `phSize`: 35
 - `photoAdd`: 36
 - `photoDrop`: 39
+
+## app/hq/bring.js
+
+45줄
+
+- `heads`: 9
+- `panel`: 15
+- `trim_`: 17
+- `shutEyes`: 21
+- `rearOf`: 23
+- `facePaint`: 25
+- `faceIn`: 29
+- `faceAdd`: 31
+- `faceDrop`: 34
+- `faceOpen`: 35
+- `fitIn`: 37
 
 ## app/hq/sky.js
 
@@ -950,6 +976,20 @@
 
 15줄
 
+
+## app/hq/spots.js
+
+29줄
+
+- `spotOf`: 9
+- `spots`: 10
+- `marks_`: 12
+- `visit`: 15
+- `easePad`: 17
+- `seat_`: 18
+- `board`: 21
+- `paintScreen`: 22
+- `screens`: 27
 
 ## app/hq/main.js
 
@@ -1248,7 +1288,7 @@
 
 ## app/hall.js
 
-52줄
+64줄
 
 - `flow`: 12
 - `create`: 27
@@ -1256,6 +1296,10 @@
 - `signs`: 37
 - `paint`: 38
 - `open`: 44
+- `frame`: 47
+- `aim`: 50
+- `show`: 52
+- `close`: 55
 
 ## app/clients.js
 
@@ -1496,7 +1540,7 @@
 
 ## app/style.css
 
-506줄
+512줄
 
 
 ## nh_bridge_core.py

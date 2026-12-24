@@ -26,7 +26,7 @@ function flow(x){const out={find:[],wait:[],buy:[],hold:[],sell:[],back:[]},put=
 /* h: {esc, name, price(code), money, facts(), sign(), act(kind,value), shown()} */
 function create(h){
  const $=id=>document.getElementById(id),esc=h.esc,pct=v=>v==null?'':`<b class="${v>0?'up':v<0?'down':''}">${v>0?'+':''}${(+v).toFixed(1)}%</b>`;
- let cur='meet',last={};try{const k=sessionStorage.getItem(KEY);if(k!=='sign'&&TABS.some(t=>t[0]===k))cur=k;}catch(_){}
+ const pop=!!globalThis.PartisanStudio?.on(),tabs=pop?[...TABS,['acct','전체 계좌']]:TABS;let cur='meet',last={},shown='';try{const k=sessionStorage.getItem(KEY);if(k!=='sign'&&!pop&&TABS.some(t=>t[0]===k))cur=k;}catch(_){}
  $('hallTabs').innerHTML=TABS.map(([k,n])=>`<button type="button" role="tab" data-hall="${k}"><span>${n}</span><em hidden></em></button>`).join('');
  const set=(id,html)=>{if(last[id]!==html){last[id]=html;$(id).innerHTML=html;}};
  const row=(k,r)=>{const g=r.risk?.['5일선거리%'],see=r.risk?.걸리는것||[],b=(a,v,t,main)=>`<button type="button" class="button ${main?'primary':''}" data-hall-do="${a}" data-v="${esc(v)}">${t}</button>`;
@@ -35,18 +35,30 @@ function create(h){
  // 대표실: 순서마다 몇 종목인지 한 줄로. 누르면 그 순서표로
  function strip(){const f=flow(h.facts());set('orderSteps',STEPS.map(([k,n])=>`<button type="button" class="${f[k].length&&(k==='sell'?'bad':k==='buy'?'good':'')}" title="${esc(f[k].map(r=>h.name(r.code)).join(', ')||'없음')}"><b>${f[k].length}</b><span>${n}</span></button>`).join(''));}
  function signs(sign){set('hallSign',sign.map(s=>`<article class="sign-row"><span>${esc(s.kind)}</span><div><b>${esc(s.title)}</b><p>${esc(s.text)}</p></div><div class="button-row">${s.agenda?`<button type="button" class="button" data-reject="${s.agenda}">보류</button><button type="button" class="button primary" data-approve="${s.agenda}">주문창 열기</button>`:s.sell?`<button type="button" class="button primary" data-sell-code="${esc(s.sell)}">${s.go}</button>`:`<button type="button" class="button primary" data-hall-do="${s.act}" data-v="${esc(s.v)}">${s.go}</button>`}</div></article>`).join('')||'<p class="empty-note">결재할 것이 없습니다.</p>');}
- function paint(){const boss=h.boss();if(!h.shown()&&!boss)return;const sign=h.sign();if(boss){signs(sign);strip();return;}
+ function paint(){const boss=h.boss();if(!h.shown()&&!boss||pop&&!boss&&!shown)return;const sign=h.sign();if(boss){signs(sign);strip();return;}
   for(const t of $('hallTabs').querySelectorAll('[data-hall]')){const on=t.dataset.hall===cur,n=t.querySelector('em');t.classList.toggle('active',on);t.setAttribute('aria-selected',on);if(t.dataset.hall==='sign'){n.hidden=!sign.length;n.textContent=sign.length;}}
   // 넓은 화면의 첫 칸은 한눈에 보기: 회의, 보고와 지시, 결재할 것, 직원 상황을 창 높이 안에 함께 둠
-  const dash=cur==='meet'&&wide.matches;for(const el of document.querySelectorAll('[data-hall-box]'))el.hidden=!el.dataset.hallBox.split(' ').includes(cur)&&!(dash&&'dash' in el.dataset);$('hallBody').classList.toggle('dash',dash);fit();
+  const dash=!pop&&cur==='meet'&&wide.matches;for(const el of document.querySelectorAll('[data-hall-box]'))el.hidden=!el.dataset.hallBox.split(' ').includes(cur)&&!(dash&&'dash' in el.dataset);$('hallBody').classList.toggle('dash',dash);fit();
   h.accounts();$('hallMeet').classList.toggle('with-log',cur==='log');
   if(cur==='flow'){const f=flow(h.facts());set('hallFlow',STEPS.map(([k,n,s])=>`<section class="surface flow-col"><h2>${STEPS.findIndex(x=>x[0]===k)+1}. ${n} <small>${f[k].length}</small></h2><p class="small-note">${s}</p>${f[k].slice(0,MAX).map(r=>row(k,r)).join('')||'<p class="empty-note">없음</p>'}${f[k].length>MAX?`<p class="small-note">외 ${f[k].length-MAX}종목</p>`:''}</section>`).join(''));}}
- function open(k){if(!TABS.some(t=>t[0]===k))return;if(k==='sign'){h.toBoss();return;}cur=k;try{sessionStorage.setItem(KEY,k);}catch(_){}paint();}
+ function open(k){if(!tabs.some(t=>t[0]===k))return;if(k==='sign'){h.toBoss();return;}cur=k;if(pop){show(k);return;}try{sessionStorage.setItem(KEY,k);}catch(_){}paint();}
+ /* 새 사옥: 아래에 늘어놓지 않고, 사옥 안의 물건을 누르면 그 기능만 창으로 뜸. 창이 덮지 않는 쪽에 그 자리가 보이게 카메라를 옮김 */
+ let box=null,from=null,going=0;const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches,small=()=>innerWidth<=820;
+ function frame(){if(box)return box;box=document.createElement('section');box.id='hallPop';box.className='hall-pop';box.hidden=true;box.setAttribute('role','dialog');box.setAttribute('aria-labelledby','hallPopName');box.innerHTML='<header><h2 id="hallPopName" tabindex="-1"></h2><div class="button-row" data-hall-box="work" hidden></div><button type="button" class="pop-x" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>';
+  $('hqFloors').parentElement.append(box);box.append($('hallBody'));box.querySelector('.button-row').append($('orgBtn'),$('staffNames'));document.querySelector('.dash-acct').dataset.hallBox='acct';box.querySelector('.pop-x').addEventListener('click',close);
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&shown&&h.shown()&&!document.querySelector('dialog[open]')){e.preventDefault();close();}});let was=small();addEventListener('resize',()=>{if(shown&&was!==small()){was=small();aim();}});return box;}
+ function aim(){h.visit?.(shown,shown&&!small()?box.offsetWidth+16:0,shown&&small()?box.offsetHeight:0);}
+ const MOVE={duration:300,easing:'cubic-bezier(.2,.9,.25,1)'},hidden=()=>small()?{transform:'translateY(40px)',opacity:0}:{transform:'translateX(28px) scale(.97)',opacity:0};
+ function show(k){const b=frame(),same=shown===k,fresh=!shown;if(fresh)from=document.activeElement;shown=k;clearTimeout(going);b.getAnimations().forEach(a=>a.cancel());b.hidden=false;b.dataset.kind=k;$('hallPopName').textContent=tabs.find(t=>t[0]===k)[1];paint();if(same)return;$('hallBody').scrollTop=0;aim();
+  if(!still()){if(fresh)b.animate([hidden(),{transform:'none',opacity:1}],MOVE);[...$('hallBody').querySelectorAll('.surface:not([hidden])')].filter(e=>e.offsetParent&&!e.parentElement.closest('.surface')).slice(0,8).forEach((e,i)=>e.animate([{transform:'translateY(14px)',opacity:0},{transform:'none',opacity:1}],{...MOVE,delay:60+i*45,fill:'backwards'}));}
+  if(fresh&&!small())$('hallPopName').focus({preventScroll:true});}
+ function close(){if(!shown)return;shown='';aim();const b=box,end=()=>{if(!shown)b.hidden=true;};if(still())end();else{b.animate([{transform:'none',opacity:1},hidden()],{duration:170,easing:'ease-in',fill:'forwards'});going=setTimeout(end,170);}if(b.contains(document.activeElement))(from?.isConnected?from:$('hqFloors').querySelector('iframe'))?.focus?.({preventScroll:true});}
+ if(pop){frame();$('staffPage').classList.add('popped');}
  $('hallTabs').addEventListener('click',e=>{const b=e.target.closest('[data-hall]');if(b)open(b.dataset.hall);});
  for(const id of ['hallFlow','hallSign'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-hall-do]');if(b)h.act(b.dataset.hallDo,b.dataset.v);});
  $('orderSteps').addEventListener('click',e=>{if(e.target.closest('button'))h.act('steps','');});
  setInterval(paint,3000);
- return {open,paint,sign:h.sign,tab:()=>cur};
+ return {open,paint,sign:h.sign,tab:()=>cur,pop,close,spot(k){k?open(k):close();}};
 }
 return {TABS,STEPS,flow,create};
 });

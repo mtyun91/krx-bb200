@@ -28,6 +28,7 @@ function second(fade){ // 바닥이 y=0 인 자리
   /* 대표실은 유리벽: 잘리지 않게 바닥 쪽에 둠 */ {const G=A-.06,al='#dfe4e1';for(const[x1,x2]of[[13.85,14.97],[15.98,21.7]]){b.box(x2-x1,G,.03,X((x1+x2)/2),0,Z(6.25),'glass',0);solids[2].push([x1,6.2,x2,6.3])}b.box(1.01,G-2.21,.03,X(15.475),2.21,Z(6.25),'glass',0);b.box(.03,G,3.9,X(13.85),0,Z(8.2),'glass',0);solids[2].push([13.8,6.2,13.9,10.15]);
     for(const y of[0,G]){for(const[x1,x2]of y?[[13.82,21.7]]:[[13.82,14.97],[15.98,21.7]])b.box(x2-x1,.06,.07,X((x1+x2)/2),y,Z(6.25),al);b.box(.07,.06,3.9,X(13.85),y,Z(8.2),al)}
     for(const x of[17.9,19.8])b.box(.04,G,.05,X(x),0,Z(6.25),al);b.box(.06,G,.06,X(13.85),0,Z(6.25),al);b.box(.04,G,.04,X(13.85),0,Z(8.2),al)}
+  /* 회의실과 비서실 사이도 같은 유리벽. 문은 계단에서 오는 길 쪽 */ {const G=A-.06,al='#dfe4e1',x=9.5;for(const[z1,z2]of[[.3,5.82],[6.88,8]]){b.box(.03,G,z2-z1,X(x),0,Z((z1+z2)/2),'glass',0);solids[2].push([x-.05,z1,x+.05,z2]);b.box(.07,.06,z2-z1,X(x),0,Z((z1+z2)/2),al)}b.box(.03,G-2.21,1.06,X(x),2.21,Z(6.35),'glass',0);b.box(.07,.06,7.7,X(x),G,Z(4.15),al);for(const z of[2.14,3.98,8])b.box(.05,G,.04,X(x),0,Z(z),al)}
   stall(w,18.2,.3,1.95);sdoor(w,17.05,1.95,1);sdoor(w,18.2,1.95,1);sdoor(w,19.42,1.95,1);stall(w,20.6,.3,1.95);
   w.box(7.7,A,.04,X(17.8),0,Z(10.12),'glass',0);for(let i=0;i<3;i++)w.box(.06,A,.09,X(14+i*3.83),0,Z(10.12),MUL);
   wallLv=0;return[b.build(fade),w.build(fade)];
@@ -61,22 +62,22 @@ function east(b){
 function north(b){const c=(x1,x2)=>b.box(x2-x1,H,.32,(x1+x2)/2,0,-12.84,WHITE);c(-11,-6.4);c(-1.6,11);b.box(4.8,H,.05,-4,0,-12.86,'glass',0)}
 /* 문: 유리문이 기본, 화장실은 벽과 같은 흰 문. 지나갈 사람 반대쪽으로 열림. d 는 닫힌 문이 뻗는 쪽 */
 let gates=[];
-const GATES=[[17.35,4.65,1,1,1,1,1],[17.35,6.25,1,1,-1,1,1],[14.5,6.25,.9,1,-1,1],[17.3,4.65,.85,1,1,2,1],[19.65,4.65,.85,1,1,2,1],[15,6.25,.95,1,-1,2],[9.87,25.85,1.12,1,1,0],[12.13,25.85,1.12,-1,1,0],[14.1,4.75,1.24,1,1,3,2],...[0,1,2,3].map(k=>[2.05+k*3.75,14.95,.95,1,1,3,3])];
-function gate(root,[px,pz,w,d,o,lv,kind],fade){
+const GATES=[[17.35,4.65,1,1,1,1,1],[17.35,6.25,1,1,-1,1,1],[14.5,6.25,.9,1,-1,1],[17.3,4.65,.85,1,1,2,1],[19.65,4.65,.85,1,1,2,1],[15,6.25,.95,1,-1,2],[9.5,5.88,.94,1,1,2,0,1],[9.87,25.85,1.12,1,1,0],[12.13,25.85,1.12,-1,1,0],[14.1,4.75,1.24,1,1,3,2],...[0,1,2,3].map(k=>[2.05+k*3.75,14.95,.95,1,1,3,3])];
+/* 끝의 turn 은 벽이 세로로 선 문(회의실) */function gate(root,[px,pz,w,d,o,lv,kind,turn],fade){
   const book=kind===2,room_=kind===3,wc=kind===1||room_,b=new Batch(),y=lv===2||book||room_?0:Y0,AL='#dfe4e1',HT=room_?1.36:lv?2.15:2.42,q=d*w/2,k=new Batch();
   if(book){b.box(w-.03,HT-.02,.05,q,.01,0,'#b08d63');for(const e of[-1,1]){for(const x of[.03,w-.06])b.box(.04,HT-.02,.13,d*x,.01,e*.09,'#c6a377');for(let j=0;j<6;j++){b.box(w-.06,.03,.13,q,.05+j*.4,e*.09,'#d9b98d');if(j<5)for(let i=0;i<13;i++)if((i*7+j*3+(e>0?1:0))%9)b.box(.045+(i%3)*.012,.25+((i*5+j)%4)*.025,.1,.13+i*.08,.08+j*.4,e*.09,['#9a5f45','#e6dcc6','#6f7f52','#5f7f7a','#d9a95c','#c9b89f'][(i+j*2)%6],0,0,0)}}}
   else if(wc)b.box(w-.03,HT-.02,.05,q,.01,0,room_?'#cfae82':WHITE);
   else{for(const x of[.035,w-.045])b.box(.05,HT-.02,.05,d*x,.01,0,AL);for(const e of[.01,HT-.06])b.box(w-.03,.05,.05,q,e,0,AL);b.box(w-.12,HT-.1,.02,q,.06,0,'glass',0)}
   const hx=d*(w-(wc?.12:.13));if(wc){k.box(.13,.026,.03,-d*.05,-.013,.055,'#8d9693');k.box(.13,.026,.03,-d*.05,-.013,-.055,'#8d9693');k.box(.03,.03,.12,0,-.015,0,'#8d9693',0)}else if(!book)for(const s of[-1,1]){k.box(.028,.8,.028,0,-.4,s*.075,'#8d9693');for(const e of[-.32,.3])k.box(.022,.022,.06,0,e,s*.045,'#8d9693',0)}
-  const h=new THREE.Group(),kn=k.build(fade);kn.position.set(hx,1.05,0);h.add(b.build(fade),kn);h.traverse(m=>m.castShadow=false);h.position.set(X(px),y,Z(pz));root.add(h);
-  const f=new Batch(),t=book?.32:wc?.24:.12,c=book?'#c6a377':room_?'#e9e2d4':wc?WHITE:AL;f.box(.06,HT+.06,t,X(px-d*.03),y,Z(pz),c);if(lv)f.box(.06,HT+.06,t,X(px+d*(w+.03)),y,Z(pz),c);if(!room_)f.box(w+(lv?.12:.03),.06,t,X(px+q),y+HT,Z(pz),c);
-  root.add(f.build(fade));gates.push({h,kn:wc?kn:null,x:X(px+q),z:Z(pz),w,y:lv===2?Y0+UP:book||room_?floorY(0):Y0,lv:book||room_?0:lv===2?2:1,hx,d,s:d*o,k:0,v:0,main:!lv,hold:0});
+  const h=new THREE.Group(),kn=k.build(fade);kn.position.set(hx,1.05,0);h.add(b.build(fade),kn);h.traverse(m=>m.castShadow=false);h.position.set(X(px),y,Z(pz));if(turn)h.rotation.y=-Math.PI/2;root.add(h);
+  const f=new Batch(),t=book?.32:wc?.24:.12,c=book?'#c6a377':room_?'#e9e2d4':wc?WHITE:AL;const fb=(a,l,h_,e)=>turn?f.box(t,h_,l,X(px),e,Z(pz+a),c):f.box(l,h_,t,X(px+a),e,Z(pz),c);fb(-d*.03,.06,HT+.06,y);if(lv)fb(d*(w+.03),.06,HT+.06,y);if(!room_)fb(q,w+(lv?.12:.03),.06,y+HT);
+  root.add(f.build(fade));gates.push({h,kn:wc?kn:null,turn:!!turn,r0:turn?-Math.PI/2:0,x:X(turn?px:px+q),z:Z(turn?pz+q:pz),w,y:lv===2?Y0+UP:book||room_?floorY(0):Y0,lv:book||room_?0:lv===2?2:1,hx,d,s:d*o,k:0,v:0,main:!lv,hold:0});
 }
-const passes=(p,g)=>{const a=p.g.position,dx=a.x-g.x,dz=a.z-g.z;if(p.mode!=='walk'||!p.path||Math.abs(a.y-g.y)>1||Math.hypot(dx,dz)>1.9)return false;if(g.k>.25&&Math.abs(dz)<.95&&Math.abs(dx)<g.w/2+.25)return true;let x=a.x,z=a.z;for(let i=p.i;i<Math.min(p.path.length,p.i+5);i++){const u=X(p.path[i][0]),v=Z(p.path[i][1]);if((z-g.z)*(v-g.z)<0){const m=x+(u-x)*(g.z-z)/(v-z);if(Math.abs(m-g.x)<g.w/2+.2)return true}x=u;z=v}return false};
-function swing(dt){dt=Math.min(dt,.1);for(const g of gates){const who=folk.find(p=>passes(p,g))||(dog.g&&passes(dog,g)?dog:null);g.hold=Math.max(0,g.hold-dt);const on=who||g.hold>0||g.main&&tw&&VIEWS[view].open&&tw.b.open>tw.a.open;if(who&&g.k<.02)g.s=g.d*(who.g.position.z>g.z?1:-1);
+const across=(g,x,z)=>g.turn?[z-g.z,g.x-x]:[x-g.x,z-g.z],passes=(p,g)=>{const a=p.g.position,[dx,dz]=across(g,a.x,a.z);if(p.mode!=='walk'||!p.path||Math.abs(a.y-g.y)>1||Math.hypot(dx,dz)>1.9)return false;if(g.k>.25&&Math.abs(dz)<.95&&Math.abs(dx)<g.w/2+.25)return true;let x=dx,z=dz;for(let i=p.i;i<Math.min(p.path.length,p.i+5);i++){const[u,v]=across(g,X(p.path[i][0]),Z(p.path[i][1]));if(z*v<0){const m=x-(u-x)*z/(v-z);if(Math.abs(m)<g.w/2+.2)return true}x=u;z=v}return false};
+function swing(dt){dt=Math.min(dt,.1);for(const g of gates){const who=folk.find(p=>passes(p,g))||(dog.g&&passes(dog,g)?dog:null);g.hold=Math.max(0,g.hold-dt);const on=who||g.hold>0||g.main&&tw&&VIEWS[view].open&&tw.b.open>tw.a.open;if(who&&g.k<.02)g.s=g.d*(across(g,who.g.position.x,who.g.position.z)[1]>0?1:-1);
   /* 손잡이를 누르고, 밀려 열리고, 천천히 닫힘 */
   const w=on?6.4:3.2;for(let n=0;n<4;n++){const e=dt/4;g.v+=(((on?1:0)-g.k)*w*w-2*w*(on?.86:1)*g.v)*e;g.k+=g.v*e}if(!on&&g.k<.001&&Math.abs(g.v)<.01){g.k=0;g.v=0}
-  g.h.rotation.y=g.s*g.k*1.5;if(g.kn)g.kn.rotation.z=g.d*.6*(on?Math.max(0,1-g.k*2.2):0)}}
+  g.h.rotation.y=g.r0+g.s*g.k*1.5;if(g.kn)g.kn.rotation.z=g.d*.6*(on?Math.max(0,1-g.k*2.2):0)}}
 function knock(e){let b=null,bd=1e9;for(const g of gates){if(!g.main&&!VIEWS[view].open||VIEWS[view].lv!=null&&VIEWS[view].lv!==g.lv||VIEWS[view].lv==null&&!g.lv)continue;const P=y=>{const v=V(g.x,g.y+y,g.z).project(camera);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]},[x1,y1]=P(0),[x2,y2]=P(2.2),t=THREE.MathUtils.clamp((e.clientY-y1)/((y2-y1)||1),0,1),r=Math.max(16,Math.abs(y2-y1)*.28),d=Math.hypot(e.clientX-x1-(x2-x1)*t,e.clientY-y1-(y2-y1)*t);if(d<r&&d<bd){b=g;bd=d}}if(!b)return;for(const g of b.main?gates.filter(g=>g.main):[b])g.hold=g.hold>0?0:4}
 function slab(b){b.box(23.4,.6,27.4,0,0,0)}
 let house=null,open=0,lift=0,bas=0,kind=0;

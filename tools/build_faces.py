@@ -79,8 +79,9 @@ def iris(c, A, n):
     E = find(c, A); g = c.sum(2) / 3; out = []
     for x0, y0, x1, y1 in sorted(E): yy, xx = np.mgrid[y0 - 1:y1 + 3, x0:x1 + 1]; w = (g[y0 - 1:y1 + 3, x0:x1 + 1] < 88).astype(float) + 1e-6; out.append(((xx * w).sum() / w.sum() * .6 + (x0 + x1) * .2, (y0 + y1) / 2))
     return out
-def flat(c, A, eye, z=2):
-    """사옥 그림체로: 색을 몇 단으로 납작하게, 잔주름과 결은 없애고, 눈은 점으로, 바깥선은 몸과 같은 굵기로"""
+GLASS = [i for i, f in enumerate((R / 'app/hq/people.js').read_text(encoding='utf-8').split('const FACES=`')[1].split('`')[0].split('|')) if f.split()[4] != '-']
+def flat(c, A, eye, who=0, z=2):
+    """사옥 그림체로: 색을 몇 단으로 납작하게, 잔주름과 결은 없애고, 눈은 보내 준 그림의 눈 그대로, 바깥선은 몸과 같은 굵기로"""
     im = np.clip(np.where(A[..., None] > 40, c, 235), 0, 255).astype(np.uint8); sm = im
     for _ in range(5): sm = cv2.bilateralFilter(sm, 0, 26, 5)
     sm = cv2.medianBlur(sm, 9); lab = cv2.cvtColor(sm, cv2.COLOR_BGR2LAB).astype(np.float32); m = A > 120; px = lab[m]; rng = np.random.default_rng(1); q = px[rng.choice(len(px), 9000)]; cv2.setRNGSeed(3)
@@ -91,17 +92,23 @@ def flat(c, A, eye, z=2):
     lo = (a > .4).astype(np.uint8); n, lb, st, _ = cv2.connectedComponentsWithStats(lo, connectivity=8); small = np.isin(lb, [i for i in range(1, n) if st[i, 4] < 70]); a[cv2.dilate(small.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0] = 0
     out = out * (1 - a[..., None]) + INK * a[..., None]; shut = out.copy(); yy, xx = np.mgrid[0:H * z, 0:W * z]
     for i, (ex, ey) in enumerate(eye):
-        ex, ey, rx, ry = ex * z, ey * z, (25 if i == 0 else 17) * z, 14.5 * z; ring = sm[int(ey + ry * 1.05):int(ey + ry * 1.35), int(ex - rx * .5):int(ex + rx * .5)].reshape(-1, 3).astype(float); lum = ring.sum(1); col = np.median(ring[lum >= np.percentile(lum, 50)], 0)
-        w = cv2.GaussianBlur((((xx - ex) / rx) ** 2 + ((yy - ey) / ry) ** 2 < 1).astype(np.float32), (0, 0), 1.6 * z)[..., None]; out = out * (1 - w) + col * w; shut = shut * (1 - w) + col * w
-        e = cv2.GaussianBlur((((xx - ex) / (5 * z)) ** 2 + ((yy - ey) / (7.6 * z)) ** 2 < 1).astype(np.float32), (0, 0), .7)[..., None]; out = out * (1 - e) + np.array([40, 36, 42.]) * e
+        ex, ey, rx, ry = ex * z, ey * z, (25 if who in GLASS else 34) * z if i == 0 else (17 if who in GLASS else 24) * z, 14.5 * z; own = cv2.GaussianBlur((((xx - ex) / ((25 if who in GLASS else 36) * z)) ** 2 + ((yy - ey) / (17 * z)) ** 2 < 1).astype(np.float32), (0, 0), 2.2 * z)[..., None]; ring = sm[int(ey + ry * 1.05):int(ey + ry * 1.35), int(ex - rx * .5):int(ex + rx * .5)].reshape(-1, 3).astype(float); lum = ring.sum(1); col = np.median(ring[lum >= np.percentile(lum, 50)], 0)
+        w = cv2.GaussianBlur((((xx - ex) / rx) ** 2 + ((yy - ey) / ry) ** 2 < 1).astype(np.float32), (0, 0), 1.6 * z)[..., None]; out = out * (1 - own) + cv2.bilateralFilter(im, 5, 18, 3).astype(np.float32) * own; shut = shut * (1 - w) + col * w
         t = np.linspace(-1, 1, 20); ln = np.stack([ex + t * 11 * z, ey + (1 - t ** 2) * 5 * z - 1], 1); q = np.zeros(A.shape, np.uint8); cv2.polylines(q, [np.round(ln * 8).astype(np.int32)], False, 255, 3 * z, cv2.LINE_AA, 3); q = (q / 255)[..., None]; shut = shut * (1 - q) + INK * q
-    solid = (A > 128).astype(np.uint8); rim = cv2.GaussianBlur((solid - cv2.erode(solid, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3 * z + 1, 3 * z + 1)))).astype(np.float32), (0, 0), .8)[..., None]
+    out = np.where(np.isfinite(out), out, 0); solid = (A > 128).astype(np.uint8); rim = cv2.GaussianBlur((solid - cv2.erode(solid, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3 * z + 1, 3 * z + 1)))).astype(np.float32), (0, 0), .8)[..., None]
     return [np.clip(v * (1 - rim) + INK * rim, 0, 255) for v in (out, shut)]
-def cut(c, A):
+MARKS = [list(map(int, q.split())) for q in (R / 'app/hq/shape.js').read_text(encoding='utf-8').split('MARKS="')[1].split('"')[0].split('|')]
+RAMP = np.array([[int(q[i:i + 2], 16) for i in (5, 3, 1)] for q in (R / 'app/hq/shape.js').read_text(encoding='utf-8').split('RAMP=[')[1].split(']')[0].replace("'", '').split(',')], float)
+def even(c, own):
+    """얼굴마다 다른 살빛을 한 줄의 피부색(RAMP) 가운데 가장 가까운 빛으로 맞춤"""
+    lin = lambda q: np.where(q / 255. <= .04045, q / 255. / 12.92, ((np.maximum(q, 0) / 255. + .055) / 1.055) ** 2.4); t = np.array([int(own[i:i + 2], 16) for i in (5, 3, 1)], float); u = np.linspace(0, len(RAMP) - 1, 281); i = np.minimum(u.astype(int), len(RAMP) - 2); row = RAMP[i] + (RAMP[i + 1] - RAMP[i]) * (u - i)[:, None]; to = row[np.abs(row - t).sum(1).argmin()]
+    p, a, b = lin(c), lin(t), lin(to); h = p[..., :2] / np.maximum(p[..., 2:], .004) - a[:2] / a[2]; h = np.where(h < 0, h * .38, h); lum = np.array([.1, .6, .3]); l = (p @ lum) / (a @ lum); s = lambda x, y, v: (lambda q: q * q * (3 - 2 * q))(np.clip((v - x) / (y - x), 0, 1)); w = ((1 - s(.1, .24, np.hypot(h[..., 0], h[..., 1]))) * s(.16, .28, l))[..., None]; o = p * (1 + w * (b / a - 1)); o = np.where(o <= .0031308, o * 12.92, 1.055 * np.maximum(o, 1e-9) ** (1 / 2.4) - .055)
+    return np.clip(o * 255, 0, 255), '#%02x%02x%02x' % tuple(int(round(v)) for v in to[::-1])
+def cut(c, A, who=0):
     """어깨는 몸이 따로 있으므로 목만 남기고 긴 머리는 그대로 둠"""
     dark = ((c.sum(2) / 3 < 112) & (A > 90)).astype(np.uint8); dark = cv2.dilate(cv2.morphologyEx(dark, cv2.MORPH_OPEN, np.ones((7, 7), np.uint8)), np.ones((5, 5), np.uint8))
-    yy, xx = np.mgrid[0:H, 0:W]; ease = lambda a, b: 1 - (lambda t: t * t * (3 - 2 * t))(np.clip((yy - a) / (b - a), 0, 1)); half = np.where(xx < 205, 47 + 57 * ease(300, 378), 45 + 60 * ease(340, 372)); neck = np.abs(xx - 205) < half
-    low = yy > np.where(xx < 205, 312, 345); keep = ((~low | neck | (dark > 0)) & (yy < 426)).astype(np.uint8); return A * cv2.GaussianBlur(keep.astype(np.float32), (0, 0), .8)
+    yy, xx = np.mgrid[0:H, 0:W]; ease = lambda a, b: 1 - (lambda t: t * t * (3 - 2 * t))(np.clip((yy - a) / (b - a), 0, 1)); half = np.where(xx < 205, 60 + 46 * ease(306, 345), 45 + 60 * ease(320, 350)); neck = np.abs(xx - 205) < half
+    low = yy > np.where(xx < 205, 312, max(345, MARKS[who][6] + 9)); keep = ((~low | neck | (dark > 0)) & (yy < 426)).astype(np.uint8); return A * cv2.GaussianBlur(keep.astype(np.float32), (0, 0), .8)
 def eyes(c, A, sat=48, val=176):
     hsv = cv2.cvtColor(c.astype(np.uint8), cv2.COLOR_BGR2HSV).astype(int); g = c.sum(2) / 3; w = ((hsv[..., 1] < sat) & (hsv[..., 2] > val) & (A > 240)).astype(np.uint8); w[:168] = 0; w[246:] = 0; w[:, :180] = 0; w[:, 330:] = 0
     ink = ((g < 92) & (A > 240)).astype(np.uint8); n, lab, st, ce = cv2.connectedComponentsWithStats(w); b = []
@@ -129,10 +136,10 @@ def rim(c, A, low=0):
 def sheet(k):
     n = k * 8; info = []; shut = []
     for cell in cells(SHEETS[k]):
-        c, A = front(cell); eye = iris(c, A, n); c2, A2 = front(cell, 2); o2, l2 = flat(c2, A2, eye); K = cut(c, A); K2 = cv2.resize(K / np.maximum(A, 1), (W * 2, H * 2), interpolation=cv2.INTER_CUBIC).clip(0, 1) * A2; shut += [n] if not eye else []
+        c, A = front(cell); eye = iris(c, A, n); c2, A2 = front(cell, 2); o2, l2 = flat(c2, A2, eye, n); own = tone(cv2.resize(o2.astype(np.float32), (W, H), interpolation=cv2.INTER_AREA), A); (o2, to), (l2, _) = even(o2, own), even(l2, own); K = cut(c, A, n); K2 = cv2.resize(K / np.maximum(A, 1), (W * 2, H * 2), interpolation=cv2.INTER_CUBIC).clip(0, 1) * A2; shut += [n] if not eye else []
         small = lambda q: cv2.resize(q.astype(np.float32), (W, H), interpolation=cv2.INTER_AREA); b, KB = back(small(o2), A, n); b = cv2.resize(b, (W * 2, H * 2), interpolation=cv2.INTER_CUBIC).clip(0, 255); KB = cv2.resize(KB, (W * 2, H * 2), interpolation=cv2.INTER_CUBIC).clip(0, 255)
         four = [np.dstack([o2, A2]), np.dstack([rim(o2, K2, 1), K2]), np.dstack([rim(l2, K2, 1), K2]), np.dstack([rim(b, KB), KB])[:, ::-1]]; four = [cv2.resize(np.dstack([q[..., :3] * q[..., 3:] / 255, q[..., 3]]).astype(np.float32), (600, 660), interpolation=cv2.INTER_AREA) for q in four]; four = [np.dstack([q[..., :3] / np.maximum(q[..., 3:], 1) * 255, q[..., 3]]).clip(0, 255) for q in four]
-        cv2.imwrite(str(O / f'{n:02d}.webp'), np.hstack(four).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 88]); info.append(tone(small(o2), A)); n += 1
+        cv2.imwrite(str(O / f'{n:02d}.webp'), np.hstack(four).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 88]); info.append(to); n += 1
     return info, shut
 def small_():                # 프로그램 안의 작은 얼굴: 사진과, 같은 사진에 눈만 감은 것
     for f in sorted(O.glob('[0-9][0-9].webp')):

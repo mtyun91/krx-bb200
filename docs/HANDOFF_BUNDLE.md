@@ -246,6 +246,9 @@
 188. 계절 나무·창밖·생일 물건(2026-12-25): `tools/build_seasons.py`가 받은 그림을 자른다. 4월 봄, 10·11월 가을, 12~2월 겨울 그림을 바깥 나무에만 쓰고 실내 화분은 그대로 둔다. 집 창밖은 `views.webp`, 생일상과 강아지 물건은 `party.webp`이며 `가구 배치`의 `생일 · 강아지`에서 고른다.
 189. 조건검색은 돌파 6/7과 7/7만(2026-12-25 대표 지시): 실시간과 검색 결과에는 돌파 6/7·7/7만 나온다. 준비 종목과 다른 매매법은 `넘기 전 · 다른 매매법`에만 둔다. 문재혁(퀀트분석부)은 과거의 6/7과 지금 조건에 걸린 종목의 과거 6/7을 계속 센다(중계기 `past_six`). 뒤 날짜를 보지 않고, 표본이 적으면 우열을 말하지 않는다.
 190. 돌파 임박과 사기 전 확인(2026-12-25 대표 지시, `app/buycard.js`): 1단계 준비 종목과 관심 종목이 장중에 상단선 1.5% 안에 들어오면 하루 한 번 알린다. 급등한 것, 이미 선에 닿은 것, 넘으려면 15% 넘게 올라야 하는 것은 뺀다. 여럿이면 1분에 한 번 묶는다. 사는 신호로 부르지 않고 회의를 열지 않으며 AI를 부르지 않는다. 목록은 `포착 · 매매 틀`에 둔다. 주문창에는 단추 위에 어긋난 것 한 줄, 단추 아래에 까닭 칸과 자세한 칸을 둔다. 주문 단추를 화면 밖으로 밀지 않고, 주문을 막거나 늦추지 않고, 확인을 묻지 않는다. 판정은 `rule.js`·`flow.js`·`core.js`·`intraday.js`의 것만 쓰고 새 매수 조건을 만들지 않는다. 매수가 접수되면 그때의 카드와 까닭을 `partisan.buycards`에 적고 팔 때 다시 보인다. 수량·금액은 적지 않고 까닭은 증권사·AI·노션에 보내지 않는다. 시험은 `node tests/buycard.test.cjs`.
+191. 첫 화면은 사옥뿐이고 기능은 그 안에서 연다(2026-12-24 대표 지시, `app/hq/spots.js`, `app/hall.js` 창): 아래 대시보드를 다시 두지 않는다. 새 기능은 물건이나 사람에 이름표를 달아 창으로 연다. 이름표는 물건을 치워도 처음 자리에 남는다. 회의 화면은 회의가 실제로 열려 있을 때만 켜고 실제로 나온 의견만 적는다.
+192. 얼굴 넣기(`app/hq/bring.js`, `partisan.hq.faces`): 사진과 받은 그림은 그 기기와 대표의 동기화에만 둔다. git, AI, 노션으로 보내지 않는다. 사진을 우리 그림체로 바꾸는 일은 대표가 제미나이에서 하고, 프로그램은 오려서 자리만 맞춘다.
+193. 사람은 한 겹의 몸이다(`app/hq/people.js`, `app/hq/shape.js`): 관절은 이웃한 두 뼈를 함께 따라가고, 겹치는 차례는 살, 바지, 윗옷, 겉옷이다. 바짓단은 발목 아래로 내려 신발을 덮는다. 얼굴 막대(`fs`)와 몸 막대(`bs`)는 꾸미기, 작은 얼굴, 사옥이 같은 값을 쓴다. 살빛은 `RAMP` 하나에서만 고른다.
 174. 회의와 대표 결정(2026-12-24 대표 지시, `app/decide.js`): 두 단계의 종목은 검색 목록(`포착 · 매매 틀`)에 나오고 자동 검토의 회의 대상이 된다. 신호 하나에 회의는 한 번이다. 같은 종목의 같은 단계는 신호가 꺼졌다 켜져도 14일 안에 다시 회의하지 않는다. 대표는 회의 위의 결정 칸에서 까닭을 비서실장에게 말로 하거나(`고다은에게 말하기`, 회의 그림을 복사하고 Claude를 부름) 글로 적는다. 직원 답(`staff_debate`, 누를 때만 AI 한 번)은 맞음·일부 맞음·다름과 수치 근거를 내고, 자료에 있는 가격만 그림에 긋는다. 확정만 하면 주문은 나가지 않는다. 확정한 뒤의 결과(`staff_path`, 8% 내리기 전에 10% 오르면 오름, 길어야 20거래일)를 네 갈래로 세고 다음 회의에 `지난결정`으로 넘긴다. 20건이 안 되면 비율을 말하지 않는다. 계좌와 잔고는 넣지 않는다. 확정한 결정과 결과는 노션 회의록에도 적는다.
 139. 장중 중계(2026-12-24 대표 지시, `app/onair.js`): 정소율 대리가 장 시간, 시황, 큰 뉴스, 종목 알림, 회의 결론을 읽는다. 처음에는 꺼져 있고 이 기기에만 적는다. AI를 부르지 않는다. 큰 뉴스는 시장을 멈추게 하는 말이 있고 비슷한 기사가 둘 이상일 때만 읽는다. 음성 대화나 회의 중에는 기다린다. 보유와 손익은 소리로만 읽고 보내지 않는다. 주문과 무관하다.
 137. 잘 붙는 봉(`power.finest`): 1분봉, 5분봉, 30틱봉을 한 번씩 받아 1~50분은 1분, 120분까지는 5분, 900틱까지는 30틱 간격으로 묶어 견준다. 지금까지 붙은 모습을 보이는 것이고, 다음에도 지킨다는 근거는 없었다(`tools/fit_check.cjs`). 매수 신호나 매매 기준에 쓰지 않는다. 단추를 누르면 바로 그 봉으로 바꾼다. 찾아 둔 것이 없으면 자료를 반만 받아 빨리 찾는다.
@@ -1050,7 +1053,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/studio.js
 
-32줄
+36줄
 
 - `on`: 7
 - `photo`: 11
@@ -1059,7 +1062,8 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `load`: 20
 - `ready`: 21
 - `give`: 22
-- `roll`: 25
+- `tell`: 24
+- `roll`: 29
 
 ## app/hq/world.js
 
@@ -1072,68 +1076,76 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/hq/items.js
 
-270줄
+278줄
 
 - `at`: 5
-- `ins`: 68
-- `bathing`: 149
-- `grow`: 151
-- `layout0`: 152
-- `chairsOf`: 185
-- `spin`: 186
-- `defMine`: 190
-- `loadItems`: 191
-- `shape`: 196
-- `bake`: 198
-- `furnish`: 209
-- `perch`: 217
-- `hits`: 231
-- `free`: 232
-- `regrid`: 242
-- `near`: 249
-- `along`: 250
-- `route`: 252
-- `round_`: 257
-- `hop`: 261
-- `elev`: 265
+- `ins`: 73
+- `bathing`: 155
+- `grow`: 157
+- `grow3`: 159
+- `layout0`: 160
+- `chairsOf`: 193
+- `spin`: 194
+- `defMine`: 198
+- `loadItems`: 199
+- `shape`: 204
+- `bake`: 206
+- `furnish`: 217
+- `perch`: 225
+- `hits`: 239
+- `free`: 240
+- `regrid`: 250
+- `near`: 257
+- `along`: 258
+- `route`: 260
+- `round_`: 265
+- `hop`: 269
+- `elev`: 273
 
 ## app/hq/build.js
 
-94줄
+95줄
 
 - `first`: 8
 - `second`: 18
-- `below`: 36
-- `south`: 52
-- `west`: 56
-- `east`: 57
-- `north`: 61
-- `gate`: 65
-- `swing`: 76
-- `knock`: 80
-- `slab`: 81
-- `raise`: 83
+- `below`: 37
+- `south`: 53
+- `west`: 57
+- `east`: 58
+- `north`: 62
+- `gate`: 66
+- `swing`: 77
+- `knock`: 81
+- `slab`: 82
+- `raise`: 84
+
+## app/hq/shape.js
+
+31줄
+
+- `shapeFace`: 28
 
 ## app/hq/people.js
 
-347줄
+366줄
 
 - `faceTex`: 21
 - `facePic`: 24
 - `headGeo`: 28
 - `drawFace`: 30
 - `hairGeo`: 45
-- `Under`: 63
-- `Person`: 66
-- `crowd`: 337
-- `seatAll`: 342
-- `live`: 343
-- `greets`: 345
-- `reroute`: 347
+- `Under`: 65
+- `bends`: 71
+- `Person`: 78
+- `crowd`: 356
+- `seatAll`: 361
+- `live`: 362
+- `greets`: 364
+- `reroute`: 366
 
 ## app/hq/ui.js
 
-85줄
+91줄
 
 - `place`: 8
 - `read`: 9
@@ -1162,10 +1174,11 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `openPeople`: 57
 - `setWho`: 59
 - `wear`: 60
-- `marks`: 62
-- `options`: 63
-- `preview`: 75
-- `lates`: 78
+- `slide`: 62
+- `marks`: 65
+- `options`: 66
+- `preview`: 81
+- `lates`: 84
 
 ## app/hq/photo.js
 
@@ -1179,6 +1192,22 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `phSize`: 35
 - `photoAdd`: 36
 - `photoDrop`: 39
+
+## app/hq/bring.js
+
+45줄
+
+- `heads`: 9
+- `panel`: 15
+- `trim_`: 17
+- `shutEyes`: 21
+- `rearOf`: 23
+- `facePaint`: 25
+- `faceIn`: 29
+- `faceAdd`: 31
+- `faceDrop`: 34
+- `faceOpen`: 35
+- `fitIn`: 37
 
 ## app/hq/sky.js
 
@@ -1270,6 +1299,20 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 15줄
 
+
+## app/hq/spots.js
+
+29줄
+
+- `spotOf`: 9
+- `spots`: 10
+- `marks_`: 12
+- `visit`: 15
+- `easePad`: 17
+- `seat_`: 18
+- `board`: 21
+- `paintScreen`: 22
+- `screens`: 27
 
 ## app/hq/main.js
 
@@ -1568,7 +1611,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/hall.js
 
-52줄
+64줄
 
 - `flow`: 12
 - `create`: 27
@@ -1576,6 +1619,10 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `signs`: 37
 - `paint`: 38
 - `open`: 44
+- `frame`: 47
+- `aim`: 50
+- `show`: 52
+- `close`: 55
 
 ## app/clients.js
 
@@ -1816,7 +1863,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/style.css
 
-506줄
+512줄
 
 
 ## nh_bridge_core.py

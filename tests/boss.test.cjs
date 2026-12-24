@@ -19,6 +19,6 @@ await p.locator('nav [data-page=screener]').click();await p.locator('[data-fund=
 await p.locator('nav [data-page=research]').click();await p.waitForFunction(()=>document.querySelector('#contraryBody').innerText.includes('가상 조선'));await p.locator('#contraryBody [data-screen-open]').first().click();assert(await p.locator('#workspacePage').isVisible(),'이름을 누르면 차트');
 await p.locator('nav [data-page=lab]').click();await p.locator('[data-fund=closing]').click();await p.locator('[data-work=now]').click();assert((await p.locator('#closingBody').innerText()).includes('복기'));assert((await p.locator('#fameBody').innerText()).includes('팔 사람이 없다는 뜻'));
 assert((await p.locator('#vaultBody').innerText()).includes('1,500,000'));await p.locator('#giftWon').fill('30');await p.locator('#giftForm button').click();assert((await p.locator('#vaultBody').innerText()).includes('1,200,000'));
-await p.locator('#brandBtn').click();if(await p.locator('#hqOut').isVisible())await p.locator('#hqOut').click();await p.locator('[data-hall=sign]').click();assert(await p.locator('#bossPage #hallSign').isVisible(),'결재는 대표실');
+await p.locator('#brandBtn').click();if(await p.locator('#hqOut').isVisible())await p.locator('#hqOut').click();await require('./hall.cjs').spot(p,'sign');assert(await p.locator('#bossPage #hallSign').isVisible(),'결재는 대표실');
 assert.deepEqual(errors,[]);
 assert(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=1||w<400);}));await B.close();s.close();m.close();console.log('boss: 화면 통과');})();

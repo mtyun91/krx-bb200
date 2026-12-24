@@ -25,7 +25,7 @@ const root=path.resolve(__dirname,'..');
   // 구간: 끌면 창이 뜨고 마이크가 켜짐
   await g.locator('nav [data-page=screener]').click();await g.waitForFunction(()=>document.querySelector('#stockName').textContent.includes('가상'));await g.locator('#classicBtn').click();assert.equal(await g.evaluate(()=>mics.length),0,'끌기 전에는 마이크를 켜지 않음');
   const drag=async(key='Shift')=>{const r=await g.locator('#chart').boundingBox();if(key)await g.keyboard.down(key);await g.mouse.move(r.x+r.width*.35,r.y+120);await g.mouse.down();await g.mouse.move(r.x+r.width*.6,r.y+130,{steps:6});await g.mouse.up();if(key)await g.keyboard.up(key);};await g.waitForFunction(()=>document.querySelector('.guide-who'));await g.waitForTimeout(400);await g.locator('#chart').scrollIntoViewIfNeeded();await drag();
-  assert(await g.locator('#annotationDialog').isVisible());await has('#annotationRange','일봉');await g.waitForFunction(()=>mics.length===1);await has('#regionMic','듣는 중');
+  await g.locator('#annotationDialog').waitFor();await has('#annotationRange','일봉');await g.waitForFunction(()=>mics.length===1);await has('#regionMic','듣는 중');
   await g.evaluate(()=>mics.at(-1).hear('여기서 거래량이 줄며 저점을 지켰어'));await run(2);assert.equal(await g.locator('#annotationNote').inputValue(),'여기서 거래량이 줄며 저점을 지켰어');await g.waitForFunction(()=>mics.length>1);
   await g.screenshot({path:out+'/region.png'});await g.evaluate(()=>mics.at(-1).hear('이런 데를 봐 줘 직원들한테 전달해 줘'));await run(6);await has('#regionSay','문재혁');await has('#regionSay','저점을 지킨 구간');await has('#regionMic','마이크 켜기');
   assert.equal(asks.length,2);assert(asks[0].question.startsWith('[구간] 가상 전자'));assert(asks[0].question.includes('저점을 지켰어 이런 데를 봐 줘'));assert(!JSON.stringify(asks).includes('전달해 줘'));assert.equal(asks[0].facts.대표가표시한구간.length,1);
