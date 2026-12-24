@@ -39,7 +39,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');const root
   bars=mk('2026-11-05');await page.clock.setSystemTime(new Date('2026-11-05T06:55:00Z'));await page.reload();await text('#connectionStatus','시세 연결됨');await page.locator('#brandBtn').click();await text('#toast','장 마감 회의 정리가 끝났습니다');assert.equal(saved[0].kind,'close');
   const cl=asks.slice(4),c=w=>cl.find(a=>a.purpose==='staff_day_'+w).facts;assert(c('lead').장전회의.정리.includes('시초가 추격 금지')&&!('미국지수'in c('chart'))&&c('flow').우리종목[0].수급['외국인연속일']===1);assert.equal(hit.filter(x=>x==='/market/us').length,1);
   const ix=c('chart').국내지수;assert(typeof ix[0]['등락%']==='number'&&ix[1]['등락%']==='전 거래일 값을 받지 못함'&&saved[0].market[1][3]===null,'지수에 하루가 빠지면 이틀 전과 견주지 않음');
-  assert.equal(await page.locator('.meet-row').count(),2);await page.locator('#briefAuto').click();assert.equal(await page.locator('#briefAuto').textContent(),'전체 회의 자동 켜기');
+  await page.waitForFunction(()=>document.querySelectorAll('.meet-row').length===2);await page.locator('#briefAuto').click();assert.equal(await page.locator('#briefAuto').textContent(),'전체 회의 자동 켜기');
   fail=true;await page.locator('#briefPre').click();await text('#toast','무료 한도');assert.equal(saved.length,2);fail=false;
   await page.setViewportSize({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:artifacts+'/brief-phone.png'});
   assert.deepEqual(odd,[]);assert.deepEqual(errors,[]);assert(!hit.some(x=>/trade\/(order|modify|cancel|arm)/.test(x)));console.log('BRIEFING PASS');

@@ -28,6 +28,7 @@
     "test:patrol": "node tests/patrol.test.cjs",
     "test:proxy": "node tests/proxy.test.cjs",
     "test:picks": "node tests/picks.test.cjs",
+    "test:scale": "node tests/scale.test.cjs",
     "test:together": "node tests/together.test.cjs",
     "test:watch": "node tests/watch.test.cjs",
     "test:faces": "node tests/faces.test.cjs",

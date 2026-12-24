@@ -32,10 +32,12 @@ class TVChart{
   const {up,down}=this.cfg.style,quiet={priceLineVisible:false,lastValueVisible:false};
   this.candle=c.addSeries(LW.CandlestickSeries,{upColor:up,downColor:down,borderUpColor:up,borderDownColor:down,wickUpColor:up,wickDownColor:down,priceLineColor:'#6b7a8c'});
   // 켜 둔 지표마다 선 묶음을 만듦 — 가격 위(pane 0) 또는 아래 칸
+  // 멀리 있는 선이 봉을 납작하게 누르지 않게, 보이는 봉 높이의 0.35배까지만 눈금에 넣음
+  const near=ask=>{const r=ask(),v=this.span(),p=r?.priceRange;if(!p||!v)return r;const m=Math.max(v[1]-v[0],v[1]*.01)*.35,a=Math.max(p.minValue,v[0]-m),z=Math.min(p.maxValue,v[1]+m);return a<z?{...r,priceRange:{minValue:a,maxValue:z}}:null;};
   let pane=1;const heights=[];this.layers=[];
   for(const x of this.cfg.ind.filter(x=>x.on)){const d=IN.DEFS[x.k],at=d.pane==='price'?0:pane++;if(at)heights.push(d.pane==='volume'?80:90);
    const series=IN.compute([],x).map(l=>l.bar?c.addSeries(LW.HistogramSeries,{...quiet,...(x.k==='volume'?{priceFormat:{type:'volume'}}:{})},at)
-    :c.addSeries(LW.LineSeries,{color:l.c,lineWidth:l.w,lineStyle:l.dash?2:0,...quiet,crosshairMarkerVisible:false,...(x.k==='obv'?{priceFormat:{type:'volume'}}:{})},at));
+    :c.addSeries(LW.LineSeries,{color:l.c,lineWidth:l.w,lineStyle:l.dash?2:0,...quiet,crosshairMarkerVisible:false,...(at?{}:{autoscaleInfoProvider:near}),...(x.k==='obv'?{priceFormat:{type:'volume'}}:{})},at));
    for(const g of d.guide||[])series.at(-1).createPriceLine({price:g,color:'#4a4a4a',lineStyle:2,axisLabelVisible:false});
    this.layers.push({x,series});}
   try{heights.forEach((h,i)=>c.panes()[i+1].setHeight(h));}catch(_){}
@@ -126,6 +128,7 @@ class TVChart{
  setTrades(list){this.trade=Array.isArray(list)?list:[];this.trades();}
  trades(){if(!this.candle)return;for(const l of this.tradeLines){try{this.candle.removePriceLine(l);}catch(_){}}this.tradeLines=[];
   for(const t of this.trade)if(t.price>0)this.tradeLines.push(this.candle.createPriceLine({price:t.price,color:t.color||'#f0a83a',lineWidth:t.width||1,lineStyle:t.style??0,axisLabelVisible:true,title:t.title||''}));}
+ span(){const r=this.chart?.timeScale().getVisibleLogicalRange(),B=this.bars;if(!r||!B?.length)return null;let lo=Infinity,hi=0;for(let i=Math.max(0,Math.floor(r.from));i<=Math.min(B.length-1,Math.ceil(r.to));i++){const b=B[i];lo=Math.min(lo,b.l>0?b.l:b.c||Infinity);hi=Math.max(hi,b.h,b.c);}return hi>0&&lo<Infinity?[lo,hi]:null;}
  latest(){if(!this.chart)return;const n=this.times.size;this.chart.timeScale().setVisibleLogicalRange({from:Math.max(0,n-(this.intraday?120:180)),to:n+5});}
 }
 root.TVChart=TVChart;

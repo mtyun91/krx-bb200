@@ -200,6 +200,7 @@
 143. 여러 계좌 주문(`app/together.js`, 2026-12-24 대표 지시): 주문 화면에서 `여러 계좌`를 고르면 매수는 계좌마다 순자산의 같은 비율, 매도는 가진 수량의 같은 비율로 셈한다. 단추에 계좌 수와 모든 수량을 적고 누를 때만 계좌마다 한 번씩 보낸다. 한 계좌가 거절돼도 나머지는 그대로 나가고, 응답을 모르면 그 계좌만 잠그며 다시 보내지 않는다. 주문되는 계좌를 더 연결하면 처음부터 함께 나가고, 계좌 관리의 종목 옆 `청산`은 그 계좌만 가진 수량 모두로 주문서를 채운다. 토스증권은 현금만, 정규장에만 받는다(중계기 `broker_order`). 주인 이름이 있는 고객 계좌에는 화면에서도 중계기에서도 보내지 않고 수량만 보여 준다. 등록 없이 남의 돈을 맡아 사고파는 일은 자본시장법에 걸릴 수 있어 대표가 확인하기 전에는 풀지 않는다. 고른 비율은 그 기기의 `partisan.together`에만 둔다.
 144. 원금 자동(`app/accounts.js`, 중계기 `broker_flows`): 증권사 입출금 기록에서 넣은 돈에서 뺀 돈을 뺀다. 배당·이자·대출처럼 보이는 줄은 빼 두고 대표가 줄마다 켜고 끈다. 옮겨 온 주식과 달러는 값을 짐작하지 않고 건수만 알린다. 대표가 직접 적으면 그 값이 먼저이고 지우면 기록을 다시 따른다. 회사와 고객이 나누는 정산 계산에는 쓰지 않는다.
 145. 계좌별 위험과 파는 때(위험 · 손절 화면): 연결한 계좌가 가진 종목도 보유 종목과 같은 한눈 결론과 매매 기준의 매도선으로 `들고 감`·`줄일 때`·`팔 때`를 가른다. 새 기준을 만들지 않는다. `한 종목 최대`는 대표가 적을 때만 여러 계좌 매수 수량을 줄인다. 이 종목들은 직원 보고나 AI에 넘기지 않는다. 담당은 리스크관리부장(파는 때와 계좌 위험)과 운용부 대리(수량 셈과 입출금)다.
+146. 차트가 먼저 (2026-12-24 대표 지시): 종목 화면에서 차트 위에는 종목 이름·가격·주문 단추와 봉 고르기만 둔다. 추세·1년 자리·거래량 칸, 결론 줄, 회사 줄, 잘 붙는 봉, 지표와 선 그리기는 모두 차트 아래에 둔다. 차트 높이는 `app/app.js`의 `fitChart`가 창 아래 끝까지 맞춘다(휴대폰은 css). 세로 눈금은 보이는 봉이 기준이고, 멀리 있는 밴드·목표 선은 봉 높이의 0.35배까지만 넣는다(`reach`·`widen`, TradingView는 `near`). 가격 칸을 위아래로 끌면 세로로 늘어나고 두 번 누르면 돌아온다.
 139. 장중 중계(2026-12-24 대표 지시, `app/onair.js`): 정소율 대리가 장 시간, 시황, 큰 뉴스, 종목 알림, 회의 결론을 읽는다. 처음에는 꺼져 있고 이 기기에만 적는다. AI를 부르지 않는다. 큰 뉴스는 시장을 멈추게 하는 말이 있고 비슷한 기사가 둘 이상일 때만 읽는다. 음성 대화나 회의 중에는 기다린다. 보유와 손익은 소리로만 읽고 보내지 않는다. 주문과 무관하다.
 137. 잘 붙는 봉(`power.finest`): 1분봉, 5분봉, 30틱봉을 한 번씩 받아 1~50분은 1분, 120분까지는 5분, 900틱까지는 30틱 간격으로 묶어 견준다. 지금까지 붙은 모습을 보이는 것이고, 다음에도 지킨다는 근거는 없었다(`tools/fit_check.cjs`). 매수 신호나 매매 기준에 쓰지 않는다. 단추를 누르면 바로 그 봉으로 바꾼다. 찾아 둔 것이 없으면 자료를 반만 받아 빨리 찾는다.
 
@@ -316,7 +317,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/app.js
 
-871줄
+874줄
 
 - `now`: 12
 - `notify`: 15
@@ -459,52 +460,53 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `themeSet`: 596
 - `themeNews`: 597
 - `showBar`: 606
-- `first`: 648
-- `aiPick`: 654
-- `aiHide`: 660
-- `askSave`: 661
-- `sideTab`: 662
-- `askSetup`: 663
-- `askShow`: 664
-- `askClear`: 668
-- `askFacts`: 669
-- `chartShot`: 675
-- `askSplit`: 677
-- `askRun`: 680
-- `askUndoRun`: 692
-- `askStream`: 694
-- `talkPick`: 700
-- `askSend`: 701
-- `voiceToggle`: 721
-- `sigFresh`: 727
-- `sigStat`: 728
-- `ruleSection`: 731
-- `ruleTicket`: 737
-- `ruleFacts`: 740
-- `ruleLine`: 742
-- `signalSection`: 745
-- `sigFacts`: 748
-- `runSignalReport`: 750
-- `renderSigReport`: 757
-- `sigParamsFill`: 767
-- `sigParamsDialog`: 768
-- `sigFormValues`: 769
-- `sigPreview`: 770
-- `judgeOf`: 777
-- `brokerSync`: 778
-- `tradeLines`: 783
-- `updateTrade`: 788
-- `clockTick`: 790
-- `init`: 793
-- `showVersion`: 800
-- `checkUpdate`: 801
-- `checkRemote`: 807
-- `runUpdate`: 808
-- `onairPaint`: 866
+- `fitChart`: 647
+- `first`: 651
+- `aiPick`: 657
+- `aiHide`: 663
+- `askSave`: 664
+- `sideTab`: 665
+- `askSetup`: 666
+- `askShow`: 667
+- `askClear`: 671
+- `askFacts`: 672
+- `chartShot`: 678
+- `askSplit`: 680
+- `askRun`: 683
+- `askUndoRun`: 695
+- `askStream`: 697
+- `talkPick`: 703
+- `askSend`: 704
+- `voiceToggle`: 724
+- `sigFresh`: 730
+- `sigStat`: 731
+- `ruleSection`: 734
+- `ruleTicket`: 740
+- `ruleFacts`: 743
+- `ruleLine`: 745
+- `signalSection`: 748
+- `sigFacts`: 751
+- `runSignalReport`: 753
+- `renderSigReport`: 760
+- `sigParamsFill`: 770
+- `sigParamsDialog`: 771
+- `sigFormValues`: 772
+- `sigPreview`: 773
+- `judgeOf`: 780
+- `brokerSync`: 781
+- `tradeLines`: 786
+- `updateTrade`: 791
+- `clockTick`: 793
+- `init`: 796
+- `showVersion`: 803
+- `checkUpdate`: 804
+- `checkRemote`: 810
+- `runUpdate`: 811
+- `onairPaint`: 869
 
 ## app/chart.js
 
-91줄
+98줄
 
 - `FlowChart`: 3
 
@@ -1385,7 +1387,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/style.css
 
-464줄
+467줄
 
 
 ## nh_bridge_core.py
