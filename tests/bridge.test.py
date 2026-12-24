@@ -185,7 +185,26 @@ B.staff_add({**meet, "id": "q1", "boss": True, "sec": "x", "found": True, "brief
 q = B.staff_list()["items"][0]
 assert q["qs"] == [{"who": "risk", "q": "몇 %?", "a": "5%"}] and "sec" not in q and q["found"] and q["news"][0]["key"] == "수주" and q["flow"] == [["20261105", 1, 2]] and q["info"] == [["PER", "9"]] and q["brief"] == "요약"
 assert B.staff_note({"op": "decide", "meeting": "q1", "decision": {"side": "매수", "entry": 11060, "at": "2026-11-05 09:41"}})["items"][0]["decision"]["entry"] == 11060
-for bad in ({"op": "decide", "meeting": "없음", "decision": {"side": "매수"}}, {"op": "decide", "meeting": "q1", "decision": {"side": "주문"}}):
+# 대표가 까닭과 함께 확정한 것은 주문창을 열어도 남고, 뜻이 바뀌면 지워짐
+_one = lambda: B.staff_list()["items"][0]
+B.staff_note({"op": "talk", "meeting": "q1", "talk": [{"who": "boss", "side": "매수", "text": "눌림이 얕다", "at": "2026-11-05 16:00"}, {"who": "risk", "text": "10,200원 아래면 틀린 것"}, {"who": "몰라", "text": "x"}, 3]})
+assert [x["who"] for x in _one()["talk"]] == ["boss", "risk"]
+B.staff_note({"op": "decide", "meeting": "q1", "decision": {"side": "매수", "final": True, "why": "눌림이 얕다", "at": "2026-11-05 16:00"}})
+B.staff_note({"op": "decide", "meeting": "q1", "decision": {"side": "매수", "entry": 11060, "at": "2026-11-06 09:41"}})
+assert _one()["decision"] == {"side": "매수", "at": "2026-11-05 16:00", "entry": 11060, "stop": None, "target": None, "final": True, "why": "눌림이 얕다"} or _one()["decision"]["why"] == "눌림이 얕다", _one()["decision"]
+assert "눌림이 얕다" in json.dumps(B.notion_decision(_one()), ensure_ascii=False) and B.Notion.fixed(_one()) == "매수|2026-11-05 16:00"
+_day = lambda i, o, h, l, c: {"t": f"202611{i:02d}", "o": o, "h": h, "l": l, "c": c}
+_dec = lambda at, side="매수": {"decision": {"side": side, "at": at, "final": True}}
+_up = [_day(5, 90, 95, 89, 94), _day(6, 100, 105, 99, 104), _day(9, 104, 111, 103, 110)]
+assert B.staff_path(_dec("2026-11-05 16:00"), _up, "20261109") == {"way": "오름", "ret": 10.0, "days": 2, "from": "20261106", "to": "20261109", "buy": 100}
+assert B.staff_path(_dec("2026-11-05 16:00"), _up, "20261106") is None and B.staff_path(_dec("2026-11-05 16:00"), _up[:1], "20261109") is None
+assert B.staff_path(_dec("2026-11-05 10:00"), _up, "20261109")["buy"] == 94 and B.staff_path(_dec("2026-11-06 08:30"), _up, "20261109")["buy"] == 100
+assert B.staff_path(_dec("2026-11-05 16:00"), [*_up[:1], _day(6, 100, 111, 91, 100)], "20261109")["way"] == "내림", "같은 날 둘 다면 내린 것이 먼저"
+assert "void" in B.staff_path(_dec("2026-11-05 16:00"), [*_up[:2], _day(9, 50, 51, 49, 50)], "20261109")
+assert B.staff_path(_dec("2026-11-05 16:00"), [_up[0], *[_day(6 + i, 100, 101, 99, 101) for i in range(20)]], "20261130") == {"way": "오름", "ret": 1.0, "days": 20, "from": "20261106", "to": "20261125", "buy": 100}
+B.staff_note({"op": "decide", "meeting": "q1", "decision": {"side": "관망", "at": "2026-11-06 09:50"}})
+assert "final" not in _one()["decision"]
+for bad in ({"op": "talk", "meeting": "q1"}, {"op": "decide", "meeting": "없음", "decision": {"side": "매수"}}, {"op": "decide", "meeting": "q1", "decision": {"side": "주문"}}):
     try:
         B.staff_note(bad); raise SystemExit("형식 오류가 나야 함")
     except RuntimeError:

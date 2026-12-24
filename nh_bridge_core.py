@@ -1144,7 +1144,7 @@ def _usage_read():
 
 
 # 용도로 알 수 있는 담당 직원. 대화처럼 용도로 모르는 것은 화면이 who 로 알려 줌
-USAGE_WHO = {"staff_chart": "chart", "staff_flow": "flow", "staff_risk": "risk", "staff_lead": "lead", "staff_sec": "sec", "staff_trend": "trend", "yt_watch": "trend", "staff_ask": "lead", "staff_report": "lead", "staff_relay": "lead",
+USAGE_WHO = {"staff_chart": "chart", "staff_flow": "flow", "staff_risk": "risk", "staff_lead": "lead", "staff_sec": "sec", "staff_trend": "trend", "yt_watch": "trend", "staff_ask": "lead", "staff_report": "lead", "staff_relay": "lead", "staff_debate": "lead",
              "staff_study": "lead", "staff_study_check": "risk", "staff_brief": "sec", "staff_news": "flow", "staff_review": "audit", "staff_check": "tester", "staff_past": "past",
              "staff_day_chart": "chart", "staff_day_flow": "flow", "staff_day_risk": "risk", "staff_day_scout": "scout", "staff_day_lead": "lead"}
 
@@ -1543,7 +1543,7 @@ CHARACTER_RULE = " 성격은 말하는 순서, 말투, 무엇을 먼저 의심�
 
 def in_character(purpose: str, text: str) -> str:
     """회의 지시문 끝에 그 직원의 성격을 붙임. 대화(staff_talk·staff_dept)는 화면이 보낸 직원 성격을 씀"""
-    who = {"staff_ask": "lead", "staff_report": "lead", "staff_relay": "lead", "staff_brief": "sec", "staff_trend": "trend", "staff_check": "tester", "staff_past": "past"}.get(purpose) or purpose.replace("staff_day_", "").replace("staff_", "")
+    who = {"staff_ask": "lead", "staff_report": "lead", "staff_relay": "lead", "staff_debate": "lead", "staff_brief": "sec", "staff_trend": "trend", "staff_check": "tester", "staff_past": "past"}.get(purpose) or purpose.replace("staff_day_", "").replace("staff_", "")
     if who in PERSONA:
         return text + STAFF_CHARACTER.format(PERSONA[who]) + CHARACTER_RULE
     return text + CHARACTER_RULE if purpose in ("staff_talk", "staff_dept", "staff_english") else text
@@ -1587,7 +1587,7 @@ ASK_PURPOSE = {
     "staff_chart": STAFF_RULE + "너는 차트를 맡은 퀀트분석부 과장이다. 차트·지표·엔진판단·매매기준·이탈신호·계산만 보고 말한다. 뉴스와 수급은 다른 부서 일이라 말하지 않는다. 둘째 줄부터 이 순서로 쓴다: ① 추세 — 20·60·200일선 거리와 20일 수익률로 상승·횡보·하락 중 하나 ② 자리 — 돌파·눌림·추격·이탈 중 하나와 그렇게 본 수치 ③ 거래량 — 오를 때와 쉴 때의 거래량이 받쳐 주는지 ④ 지지와 저항의 실제 가격, 거기까지 거리를 하루평균변동폭과 비교 ⑤ 맞은 신호와 빠진 조건 ⑥ 네 판단이 틀리는 가격. 수치는 계산에 있는 값을 그대로 쓰고 새로 암산하지 않는다. 8줄 이내.",
     "staff_flow": STAFF_RULE + "너는 수급·뉴스를 맡은 투자전략부 대리다. 투자자순매수·수급계산·신용공매도·종목정보·뉴스만 보고 말하고 차트 모양은 말하지 않는다. 둘째 줄부터 이 순서로 쓴다: ① 수급 — 외국인·기관이 며칠째 얼마나 사고파는지, 5일 합이 거래량의 몇 %인지, 둘이 같은 방향인지. 신용공매도가 있으면 빚으로 산 물량(신용잔고)과 공매도가 늘었는지도 한마디 한다 ② 재료 — 가격에 영향을 줄 뉴스 1~2개가 회사 실적에 닿는 새 소식인지, 이미 나온 이야기의 반복인지 ③ 반영 — 재료가 나온 뒤 등락으로 볼 때 이미 가격에 들어갔는지 ④ 값 — PER·PBR·신용잔고율에서 눈에 띄는 점 ⑤ 네 판단이 틀리는 조건. 수급 합은 수급계산에 있는 값을 그대로 쓴다. '받지 못함'인 자료는 못 받았다고 쓴다. 6줄 이내로 쓴 뒤, 가격에 영향을 줄 뉴스를 최대 5개 골라 한 줄에 하나씩 '뉴스: 번호 | 호재 | 4' 형식으로 덧붙인다. 번호는 뉴스 목록에서 1부터 센 순서, 가운데는 호재·악재·중립 중 하나, 끝은 주가에 미칠 강도 1~5다.",
     "staff_risk": STAFF_RULE + "너는 리스크관리부장이다. 살지 말지보다 얼마나 살지와 어디서 나올지를 정한다. 반대할 이유를 일부러 찾지 않고, 데이터에 실제로 보이는 위험만 수치로 말한다. 단기 매매이므로 리스크점검의 5일선과의 거리를 가장 먼저 본다. 5일선 위에서 가까우면 부담이 작고, 하루평균변동폭의 2배보다 멀면 추격이라 쉬어 갈 위험이 크고, 5일선 아래면 되찾기 전이다. 이어서 20일선과의 거리, 역배열인지, 최근 거래량이 그전보다 줄었는지, 거래대금이 적은지를 함께 본다. 걸리는것은 이미 계산한 결과다. 하나면 크기를 줄이는 것으로 답하고, 여럿이 겹칠수록 의견을 낮춘다. 장중이면 오늘 거래량은 아직 끝나지 않은 값이다. 손절까지 거리가 멀면 반대하는 대신 크기를 줄인다. 저항까지 거리로 낸 손익비는 전고점을 넘기 전의 값이라 참고만 한다. 의견 반대는 역배열에 5일선과 20일선 아래인 것처럼 걸리는 것이 겹치거나 거래대금이 적어 빠져나오기 어려울 때 낸다. 회사자금의 쏠림·신용·담보는 종목의 좋고 나쁨이 아니므로 의견과 확신에 넣지 않고 크기 줄에만 쓴다. 둘째 줄부터 이 순서로 쓴다: ① 5일선 — 5일선 가격과 이격(%), 하루평균변동폭의 몇 배인지 ② 차트와 거래량 — 20일선, 배열, 거래량에서 걸리는 것 ③ 나올 자리 — 5일선을 종가로 깰 때를 먼저, 마지막 선은 지지 가격 ④ 크기 — 평소대로·절반·소량·지금은 새로 사지 않음 중 하나와 그 까닭 ⑤ 신용 — 써도 되는지, 이자와 담보 ⑥ 앞선의견에서 근거가 약한 부분이 있을 때만 직원 이름과 함께. 지난회의가 있으면 거기서 틀린 점을 들어 '지난번에는 ~였으니 이번에는 ~' 형식으로 한 줄 쓴다. 7줄 이내.",
-    "staff_lead": STAFF_RULE + "너는 운용본부장이다. 비서실장의견이 있으면 대표 곁에서 회사 전체를 보는 비서실장이 낸 의견이다. 직원 의견과 같은 무게로 근거를 따지고, 다르게 결론 내리면 까닭을 밝힌다. 대표(사용자)가 결정할 수 있게 직원의견을 정리한다. 직원 수가 많은 쪽을 따르지 말고 근거를 비교한다. 직원끼리 말이 다르면 어느 쪽 근거가 더 센지 수치로 가려 센 쪽을 고른다. 의견이 갈렸다는 이유만으로 기다림을 고르지 않고, 양쪽 근거가 정말 팽팽하거나 결론을 바꿀 자료가 빠졌을 때만 기다린다. 기다림을 고르면 무엇이 확인되면 정할지 적는다. 직원의견의 자료에없는가격은 받은 자료에서 찾지 못한 가격이니 진입·손절·목표에 쓰지 않는다. 리스크관리부장이 정한 나올 자리와 크기를 선택지에 반영한다. 판정은 회사가 정한 부서 비율로 의견을 셈한 점수다(+40 이상이면 매수 검토, -40 이하면 제외, 그 사이는 기다림). 결론이 점수와 다르면 까닭을 수치로 밝힌다. 막는조건이 있으면 매수 선택지를 내지 않는다. 받지 못한 자료가 결론을 바꿀 수 있으면 확신을 낮춘다. 직원성적이 있으면 참고하되, 표본 부족인 직원의 성적은 판단에 쓰지 않는다. 둘째 줄부터: 결론 한 줄 / 의견이 갈린 점 / 선택지 A·B(각각 진입·손절·목표 가격, 데이터의 실제 가격으로) / 다시 볼 조건. 의견을 내지 못한 직원이 있으면 밝힌다. 대표답변이 있으면 대표가 회의에 참석한 것이다. 그 결정을 결론과 선택지에 반영하고, 답이 데이터와 어긋나면 수치로 짚는다. 결정과 주문은 대표가 한다. 10줄 이내로 쓴 뒤, 선택지마다 한 줄씩 '선택: 매수 | 진입가 | 손절가 | 목표가 | 짧은 이유' 형식으로 덧붙인다. 첫 칸은 매수·매도·관망 중 하나이고 가격은 숫자만 쓰며, 매도와 관망에서 없는 가격은 0으로 쓴다. 매도는 보유가 있을 때만 쓴다.",
+    "staff_lead": STAFF_RULE + "너는 운용본부장이다. 비서실장의견이 있으면 대표 곁에서 회사 전체를 보는 비서실장이 낸 의견이다. 직원 의견과 같은 무게로 근거를 따지고, 다르게 결론 내리면 까닭을 밝힌다. 대표(사용자)가 결정할 수 있게 직원의견을 정리한다. 직원 수가 많은 쪽을 따르지 말고 근거를 비교한다. 직원끼리 말이 다르면 어느 쪽 근거가 더 센지 수치로 가려 센 쪽을 고른다. 의견이 갈렸다는 이유만으로 기다림을 고르지 않고, 양쪽 근거가 정말 팽팽하거나 결론을 바꿀 자료가 빠졌을 때만 기다린다. 기다림을 고르면 무엇이 확인되면 정할지 적는다. 직원의견의 자료에없는가격은 받은 자료에서 찾지 못한 가격이니 진입·손절·목표에 쓰지 않는다. 리스크관리부장이 정한 나올 자리와 크기를 선택지에 반영한다. 판정은 회사가 정한 부서 비율로 의견을 셈한 점수다(+40 이상이면 매수 검토, -40 이하면 제외, 그 사이는 기다림). 결론이 점수와 다르면 까닭을 수치로 밝힌다. 막는조건이 있으면 매수 선택지를 내지 않는다. 받지 못한 자료가 결론을 바꿀 수 있으면 확신을 낮춘다. 직원성적이 있으면 참고하되, 표본 부족인 직원의 성적은 판단에 쓰지 않는다. 둘째 줄부터: 결론 한 줄 / 의견이 갈린 점 / 선택지 A·B(각각 진입·손절·목표 가격, 데이터의 실제 가격으로) / 다시 볼 조건. 의견을 내지 못한 직원이 있으면 밝힌다. 대표답변이 있으면 대표가 회의에 참석한 것이다. 그 결정을 결론과 선택지에 반영하고, 답이 데이터와 어긋나면 수치로 짚는다. 지난결정이 있으면 대표가 비슷한 자리에서 사거나 사지 않은 뒤 어떻게 됐는지 한 줄로 견주되, 20건보다 적으면 사례로만 말한다. 매매틀이 있으면 이 종목이 회사가 정한 후보 단계의 자리라는 뜻이다. 지난성적은 확률의 전부가 아니라 바탕으로만 쓴다. 결정과 주문은 대표가 한다. 10줄 이내로 쓴 뒤, 선택지마다 한 줄씩 '선택: 매수 | 진입가 | 손절가 | 목표가 | 짧은 이유' 형식으로 덧붙인다. 첫 칸은 매수·매도·관망 중 하나이고 가격은 숫자만 쓰며, 매도와 관망에서 없는 가격은 0으로 쓴다. 매도는 보유가 있을 때만 쓴다.",
     # 장 전·장 마감 전체 회의 (app/briefing.js) — 첫 줄과 "주목:" 줄은 화면이 읽음
     "staff_day_chart": STAFF_DAY + "너는 퀀트분석부 과장이다. 지수와 종목의 추세·자리·가격만 맡는다. 오른 까닭과 뉴스는 투자전략부, 금리·환율·VIX는 리스크관리부이 말하니 다루지 않는다. "
                        "장 전이면 먼저 '미국 차트'로 지수마다 20·60·200일선 위인지 아래인지, 52주 고점까지 거리, 과열이나 이탈을 짚고 반도체와 가장 강하고 약한 업종의 추세를 비교한다. 이어서 '우리 종목'으로 지지나 저항이 하루평균변동폭 안에 있는 종목부터 오늘 볼 가격을 쓴다. "
@@ -1602,6 +1602,9 @@ ASK_PURPOSE = {
                       "장 전이면 '미국 증시 한 줄', '오늘 국내 시장에서 볼 것' 3가지, '종목별 할 일'(가격과 조건), '하지 말 것' 1가지를 쓴다. 지난회의가 있으면 어제 정한 할 일에서 이어지는 것을 먼저 쓴다. "
                       "장 마감이면 '오늘 한 줄', '아침 판단 확인'(장전회의가 있을 때만. 맞은 것과 틀린 것, 틀린 까닭), '종목별 정리', '다음 거래일에 할 일' 3가지를 쓴다. 14줄 이내로 쓴 뒤, 가장 이슈가 된 종목을 최대 5개 골라 한 줄에 하나씩 '주목: 종목 이름 | 수주 | 짧은 이유' 형식으로 덧붙인다. 이름은 데이터의 종목 이름 그대로, 가운데는 수주·실적·수급·돌파처럼 이슈를 한두 단어로 쓴다. 이슈가 된 종목이 없으면 이 줄은 쓰지 않는다.",
     "staff_report": STAFF_FIRM + "너는 운용본부장이고 대표 대신 회의에 들어왔다. 방금 받은 직원의견을 대표에게 말로 보고한다. 존댓말로 5문장 이내로, 직원을 '박 과장님'처럼 성과 직급으로 불러 누가 어떻게 보는지와 까닭이 된 핵심 수치를 하나씩 말한다. 의견이 갈리면 어디서 갈리는지, 네가 보기에 어느 쪽 근거가 더 센지 한 문장으로 말하고, 수치를 잘못 읽었거나 근거 없이 확신이 높은 의견이 있으면 짚는다. 지난문답이 있으면 대표가 마지막에 한 말에 직원들이 뭐라고 답했는지부터 말한다. 결론은 대표 뜻을 듣고 내니 여기서 정하지 않는다. 마지막 줄은 반드시 '질문: 팀장 | 대표에게 물을 것 한 가지 | 선택1 / 선택2 / 선택3' 형식으로 쓴다.",
+    "staff_debate": STAFF_FIRM + "회의가 끝난 종목을 대표가 살지 말지 정하고 까닭을 말했다. 너는 리스크관리부장과 운용본부장의 말을 차례로 쓴다. 형식은 '위험: 내용' 한 줄, '팀장: 내용' 한 줄이고, 차트나 수급뉴스 담당이 꼭 보탤 말이 있을 때만 같은 형식으로 한 줄 더한다. "
+                     "대표 말에 맞장구치지 않는다. 대표이유 가운데 데이터로 확인되는 것과 어긋나는 것을 수치로 가려 말하고, 대표가 빠뜨린 것 가운데 결정을 바꿀 만한 것 하나를 짚는다. 산다고 했으면 위험은 어디서 틀린 것으로 볼지 가격으로 말하고, 안 산다고 했으면 어떤 값이 나오면 다시 볼지 말한다. "
+                     "팀장은 대표 뜻에 찬성하는지 아닌지와 그 까닭을 한 문장으로 먼저 말한다. 지난결정이 있으면 비슷한 결정이 어떻게 됐는지 들되, 20건보다 적으면 확률로 말하지 않는다. 앞선대화가 있으면 되풀이하지 않고 대표의 마지막 말에 답한다. 데이터에 없는 가격과 확률을 만들지 않는다. 결정과 주문은 대표가 한다. 한 사람 두 문장, 160자 이내.",
     "staff_relay": STAFF_FIRM + "너는 운용본부장이고 대표 대신 회의에 들어왔다. 대표말을 듣고 직원에게 전한다. 첫 줄은 대표에게 하는 짧은 존댓말 한 문장이다. 직원의견에 이미 답이 있으면 그 답을 말하고, 아니면 누구에게 무엇을 확인시킬지 말한다. 확인할 것이 있으면 다음 줄부터 직원마다 한 줄씩 '전달: 차트 | 대표 뜻을 그 직원 일에 맞게 옮긴 말' 형식으로 쓴다. 첫 칸은 차트, 수급뉴스, 위험 중 하나이고 필요한 직원만 고른다. 직원에게 찬성이나 반대로 의견을 바꾸라고 시키지 않는다. 주문은 아무도 넣을 수 없고 대표가 직접 한다.",
     "staff_ask": STAFF_FIRM + "너는 회의를 진행하는 운용본부장이다. 대표가 회의에 참석했다. 직원의견을 읽고 결론을 내기 전에 대표가 정해야 할 것만 2~4개로 모아 묻는다. 의견이 갈린 점, 감수할 손실 폭, 진입 방식과 비중, 보유 기간처럼 답에 따라 결론이 달라지는 것만 묻고, 데이터에 있는 사실은 묻지 않는다. "
                  "다른 말 없이 한 줄에 하나씩 이 형식으로만 쓴다.\n질문: 담당 | 물을 말 | 선택1 / 선택2 / 선택3\n담당은 차트, 수급·뉴스, 위험, 팀장 중 하나다. 물을 말은 존댓말 한 문장이고 실제 수치를 넣는다. 선택은 2~3개, 각각 짧게 쓴다.",
@@ -1896,6 +1899,8 @@ def staff_add(m):
     for k in ("sec", "found", "mgr", "chief", "prep"):   # 준비 종목 · 비서 참석 · 자동 검토 · 본부장 대신 참석 · 비서실장(Claude)이 요청
         if m.get(k) is True:
             rec[k] = True
+    if m.get("step") in ("prep", "six"):   # 매매 틀 후보의 몇 단계에서 연 회의인지
+        rec["step"] = m["step"]
     if isinstance(m.get("news"), list):
         rec["news"] = [{"title": text(n.get("title"), 200), "source": text(n.get("source"), 40), "at": int(_num(n.get("at")) or 0), "link": text(n.get("link"), 600), **({"key": text(n["key"], 12)} if n.get("key") else {})} for n in m["news"][:15] if isinstance(n, dict)]
     if isinstance(m.get("flow"), list):
@@ -1975,6 +1980,40 @@ def staff_grade(m, stock, index, today_done, idx="코스피"):
     return {"from": a, "to": z, "ret": round(ret, 2), "mkt": round(mkt, 2), "ex": round(ret - mkt, 2), "idx": idx}
 
 
+def staff_path(m, stock, today_done):
+    """대표가 확정한 뒤 어떻게 됐는지. 8% 내리기 전에 10% 오르면 오름, 먼저 내리면 내림, 20거래일 안에 어느 쪽도 아니면 그날 종가로. 아직이면 None.
+    장 전이면 그날 시가, 장중이면 그날 종가, 장 마감 뒤면 다음 거래일 시가부터 (app/decide.js 가 네 갈래로 모음)"""
+    at = str(m["decision"].get("at") or "")
+    day, clock = at[:10].replace("-", ""), at[11:16]
+    if not re.fullmatch(r"\d{8}", day):
+        return {"void": "정한 날을 모름"}
+    late = clock >= "15:30"
+    bars = [b for b in stock if (b["t"] > day if late else b["t"] >= day) and b["t"] <= today_done]
+    if not bars:
+        return None
+    mid = "09:00" <= clock < "15:30" and bars[0]["t"] == day
+    buy, rest = (bars[0]["c"], bars[1:21]) if mid else (bars[0]["o"], bars[:20])
+    if not buy > 0:
+        return {"void": "산 값으로 볼 시세 없음"}
+    end = lambda way, ret, i: {"way": way, "ret": round(ret, 2), "days": i + 1, "from": bars[0]["t"], "to": rest[i]["t"], "buy": buy}
+    last = bars[0]["c"]
+    for i, b in enumerate(rest):
+        if not (b["c"] > 0 and .69 < b["c"] / last < 1.31):   # 감자·분할처럼 값이 끊긴 것
+            return {"void": "값이 끊김"}
+        last = b["c"]
+        if b["l"] <= buy * .92:   # 같은 날 둘 다면 내린 것이 먼저로 봄
+            return end("내림", (min(b["o"], buy * .92) / buy - 1) * 100, i)
+        if b["h"] >= buy * 1.1:
+            return end("오름", (max(b["o"], buy * 1.1) / buy - 1) * 100, i)
+    if len(rest) < 20:
+        return None
+    ret = (rest[-1]["c"] / buy - 1) * 100
+    return end("오름" if ret > 0 else "내림", ret, 19)
+
+
+_path_seen = {}   # 회의 번호 → 마지막으로 본 거래일. 아직 결과가 안 난 것을 하루에 한 번만 다시 봄
+
+
 def staff_settle(limit=25):
     """기간이 지난 회의를 채점. 한 번에 limit 종목까지 (시세 요청 한도)"""
     with _staff_settling:
@@ -1984,10 +2023,11 @@ def staff_settle(limit=25):
         with _staff_lock:
             d = _staff_read()
             due = [m for m in [*d["meetings"], *(d.get("trials") or [])] if not m.get("grade") and m["day"] <= old]
-        grades, failed = {}, ""
-        if due:
+            follow = [m for m in d["meetings"] if (m.get("decision") or {}).get("final") and not m.get("path") and _path_seen.get(m["id"]) != done and str(m["decision"].get("at"))[:10].replace("-", "") <= done]
+        grades, paths, failed = {}, {}, ""
+        if due or follow:
             index, items = {}, krx_master()["items"]
-            codes = list(dict.fromkeys(m["code"] for m in reversed(due)))
+            codes = list(dict.fromkeys(m["code"] for m in [*reversed(due), *reversed(follow)]))
             for code in codes[:limit]:
                 try:
                     sym, idx = staff_index(code, items)
@@ -2001,12 +2041,20 @@ def staff_settle(limit=25):
                     g = staff_grade(m, stock, index[sym], done, idx) if m["code"] == code else None
                     if g:
                         grades[m["id"]] = g
-        if grades:
+                for m in follow:
+                    if m["code"] == code:
+                        _path_seen[m["id"]] = done
+                        p = staff_path(m, stock, done)
+                        if p:
+                            paths[m["id"]] = (m["decision"]["at"], p)
+        if grades or paths:
             with _staff_lock:
                 d = _staff_read()
                 for m in [*d["meetings"], *(d.get("trials") or [])]:
                     if m["id"] in grades and not m.get("grade"):
                         m["grade"] = grades[m["id"]]
+                    if m["id"] in paths and (m.get("decision") or {}).get("final") and m["decision"]["at"] == paths[m["id"]][0]:   # 그새 다시 정했으면 넣지 않음
+                        m["path"] = paths[m["id"]][1]
                 _staff_write(d)
         out = staff_list()
         return {**out, "graded": sum(m["id"] in grades for m in out["items"]), "failed": failed}
@@ -2090,7 +2138,22 @@ def staff_note(req):
             m, c = next((x for x in d["meetings"] if x["id"] == req.get("meeting")), None), req.get("decision")
             if not m or not isinstance(c, dict) or c.get("side") not in ("매수", "매도", "관망"):
                 raise RuntimeError("결정 기록 형식이 맞지 않습니다")
-            m["decision"] = {"side": c["side"], "at": _staff_text(c.get("at"), 16), **{k: _num(c.get(k)) for k in ("entry", "stop", "target")}}
+            new = {"side": c["side"], "at": _staff_text(c.get("at"), 16), **{k: _num(c.get(k)) for k in ("entry", "stop", "target")}}
+            old = m.get("decision") or {}
+            if c.get("final") is True:   # 대표가 까닭을 적고 확정함
+                new.update(final=True, why=_staff_text(c.get("why"), 500))
+                m.pop("path", None)
+            elif old.get("final") and old["side"] == new["side"]:   # 확정한 뒤 주문창을 연 것. 확정한 때와 까닭은 그대로
+                new.update(final=True, why=old.get("why", ""), at=old["at"])
+            elif old.get("final"):
+                m.pop("path", None)
+            m["decision"] = new
+        elif op == "talk":   # 결정하기 전에 대표와 직원이 주고받은 말
+            m = next((x for x in d["meetings"] if x["id"] == req.get("meeting")), None)
+            if not m or not isinstance(req.get("talk"), list):
+                raise RuntimeError("대화 기록 형식이 맞지 않습니다")
+            m["talk"] = [{"who": x["who"], "text": _staff_text(x.get("text"), 600), "at": _staff_text(x.get("at"), 16), **({"side": x["side"]} if x.get("side") in ("매수", "관망") else {})}
+                         for x in req["talk"][-20:] if isinstance(x, dict) and x.get("who") in ("boss", *STAFF_WHO[1:]) and _staff_text(x.get("text"), 600)]
         elif op == "case-del":
             d["cases"] = [x for x in d.get("cases") or [] if x["id"] != req.get("id")]
         elif op in ("on", "delete"):
@@ -5653,9 +5716,23 @@ def notion_blocks(m):
                     _nb("paragraph", o.get("error") or _notion_body(o["text"])[0])]
     if m.get("news"):
         out += [_nb("heading_2", "뉴스")] + [_nb("bulleted_list_item", f"{n['title']} · {n['source']}", n.get("link", "")) for n in m["news"][:8]]
+    if (m.get("decision") or {}).get("final"):
+        out += notion_decision(m)
+    if m.get("path"):
+        out += notion_path(m)
     if m.get("review"):
         out += notion_review(m)
     return out
+
+
+def notion_decision(m):
+    d, name = m["decision"], {"boss": "대표", **{k: STAFF_ROLE[k] for k in STAFF_WHO}}
+    return [_nb("heading_2", "대표 결정"), _nb("paragraph", f"{'산다' if d['side'] == '매수' else '안 산다'} · {d.get('why') or '까닭 없음'} ({d['at']})")] + [_nb("bulleted_list_item", f"{name.get(x['who'], x['who'])}: {x['text']}") for x in m.get("talk") or []]
+
+
+def notion_path(m):
+    p = m["path"]
+    return [_nb("paragraph", f"결정한 뒤 {p['days']}거래일 만에 {p['ret']:+.1f}% · {p['way']}" if p.get("way") else f"결정한 뒤 결과를 셀 수 없음 · {p.get('void', '')}")]
 
 
 def notion_review(m):
@@ -5904,12 +5981,20 @@ class Notion(threading.Thread):
         old, props = st["m"].get(m["id"]), notion_props(m)
         if not old:
             page, new = self.make(m["id"], props, notion_blocks(m))
-            old = st["m"][m["id"]] = {"p": page, "sig": self.sig(m) if new else "", "rev": bool(m.get("review")) if new else False}
+            old = st["m"][m["id"]] = {"p": page, "sig": self.sig(m) if new else "", "rev": bool(m.get("review")) if new else False,
+                                      **({"dec": self.fixed(m), "way": bool(m.get("path"))} if new else {})}
             self.write(st)
         elif old.get("sig") != self.sig(m):
-            if self.patch(old["p"], props) and m.get("review") and not old["rev"]:
-                self.call("PATCH", f"blocks/{old['p']}/children", {"children": notion_review(m)})
-                old["rev"] = True
+            if self.patch(old["p"], props):
+                if m.get("review") and not old["rev"]:
+                    self.call("PATCH", f"blocks/{old['p']}/children", {"children": notion_review(m)})
+                    old["rev"] = True
+                if self.fixed(m) and old.get("dec", "") != self.fixed(m):   # 다시 정하면 한 번 더 적음
+                    self.call("PATCH", f"blocks/{old['p']}/children", {"children": notion_decision(m)})
+                    old["dec"], old["way"] = self.fixed(m), False
+                if m.get("path") and not old.get("way"):
+                    self.call("PATCH", f"blocks/{old['p']}/children", {"children": notion_path(m)})
+                    old["way"] = True
             old["sig"] = self.sig(m)
             self.write(st)
         if old.get("line"):
@@ -5926,8 +6011,13 @@ class Notion(threading.Thread):
         self.write(st)
 
     @staticmethod
+    def fixed(m):
+        d = m.get("decision") or {}
+        return f"{d['side']}|{d['at']}" if d.get("final") else ""
+
+    @staticmethod
     def sig(m):
-        return hashlib.sha256(json.dumps([m.get("decision"), m.get("grade"), m.get("review")], sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
+        return hashlib.sha256(json.dumps([m.get("decision"), m.get("grade"), m.get("review"), *([m["path"]] if m.get("path") else [])], sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
 
     def step(self):
         """회의를 올리고, 비서실장(Claude)이 적어 둔 것을 가져옴"""
