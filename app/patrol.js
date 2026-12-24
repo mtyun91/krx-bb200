@@ -68,5 +68,5 @@ class Patrol{
   this.tell('lead','',{key:'close',text:`장이 끝났습니다. 오늘 장중 보고는 차트 신호 ${c('chart')}건, 위험 ${c('risk')}건, 뉴스·수급 ${c('flow')}건입니다.${names.length?` 위험이 있던 종목: ${names.slice(0,5).join(', ')}`:''}`});}
  start(){setInterval(()=>this.step(),STEP);}
 }
-return {Patrol,fund,fundText,fundRisks,risks,signs,fresh,money};
+return {NOTICE,Patrol,fund,fundText,fundRisks,risks,signs,fresh,money};
 });

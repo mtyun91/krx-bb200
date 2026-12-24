@@ -59,7 +59,7 @@ class VoiceTalk{
  async fetch(t){try{return await this.h.tts(t);}catch(e){this.h.notify('Gemini 음성을 쓸 수 없어 기본 음성으로 읽습니다');return null;}}
  // 한글이 없는 영어 문장은 영어 목소리로, 섞인 말은 영어 부분만 나눠 읽음
  async speak(t){const token=this.talk;for(const p of parts(t)){if(token!==this.talk)return;await this.one(p);}}
- one(t){return new Promise(res=>{if(!('speechSynthesis' in root)){res();return;}const u=new SpeechSynthesisUtterance(t),en=english(t);u.lang=en?'en-US':'ko-KR';const tone=this.h.tone,{voice:v,fit}=en?{voice:enVoice(speechSynthesis.getVoices(),tone),fit:true}:pickVoice(speechSynthesis.getVoices(),tone);u.rate=en?this.h.enRate||.92:tone?.rate||1.08;u.pitch=(tone?.pitch||1)*(!fit&&tone?.man?.55:1);if(v)u.voice=v;   // 남자 목소리가 없는 PC에서는 아주 낮춰 읽음
+ one(t){return new Promise(res=>{if(!('speechSynthesis' in root)){res();return;}const u=new SpeechSynthesisUtterance(t),en=english(t);u.lang=en?'en-US':'ko-KR';if(this.h.vol>0)u.volume=this.h.vol;const tone=this.h.tone,{voice:v,fit}=en?{voice:enVoice(speechSynthesis.getVoices(),tone),fit:true}:pickVoice(speechSynthesis.getVoices(),tone);u.rate=en?this.h.enRate||.92:tone?.rate||1.08;u.pitch=(tone?.pitch||1)*(!fit&&tone?.man?.55:1);if(v)u.voice=v;   // 남자 목소리가 없는 PC에서는 아주 낮춰 읽음
 
   const done=e=>{clearTimeout(w);this.finish=null;this.h.mouth?.(null,{done:e?.type==='end'});res();},w=setTimeout(done,4000+t.length*280);this.keep=u;this.finish=done;u.onstart=()=>{if(this.finish===done)this.h.mouth?.(t,{rate:u.rate});};u.onend=u.onerror=done;speechSynthesis.speak(u);});}   // 브라우저가 끝났다고 알려 주지 않는 경우 대비
  play(r,token,t=''){return new Promise(res=>{const raw=atob(r.audio),n=raw.length,wav=/wav|mpeg|mp3|ogg|webm/.test(r.mime||''),b=new Uint8Array(n+(wav?0:44));for(let i=0;i<n;i++)b[i+(wav?0:44)]=raw.charCodeAt(i);
