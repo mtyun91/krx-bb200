@@ -24,7 +24,7 @@ function shadeFit(h,x,z,force){const w=Math.min(62,Math.max(9,h*Math.max(1,inner
 /* 단의 경계는 붓이 번진 만큼만 부드럽게 */const steps=(()=>{const n=96,a=new Uint8Array(n),e=(p,w,x)=>{const t=Math.max(0,Math.min(1,(x-p+w)/(2*w)));return t*t*(3-2*t)};for(let i=0;i<n;i++){const x=(i+.5)/n;a[i]=150+55*e(1/3,.055,x)+50*e(2/3,.055,x)}const t=new THREE.DataTexture(a,n,1,THREE.RedFormat);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t})();
 /* 빛: 층마다 위에서 본 램프 불빛 그림(lm) 한 장. 켜진 램프 둘레는 물감처럼 번지고, 눈과 비는 바깥에만 닿음.
    색 값에 2를 더해 둔 조각('@#…')은 스스로 빛나는 등갓과 화면 */
-const U={lm0:{value:null},lm1:{value:null},lm2:{value:null},on:{value:0},snow:{value:0},wet:{value:0},tone:{value:new THREE.Color(1,1,1)},haze:{value:new THREE.Color('#dfe8da')},hazeK:{value:.16},shade:{value:0},drift:{value:new THREE.Vector2()},hole:{value:0},deep:{value:0},clouds:{value:null}};
+const U={lm0:{value:null},lm1:{value:null},lm2:{value:null},on:{value:0},snow:{value:0},wet:{value:0},tone:{value:new THREE.Color(1,1,1)},haze:{value:new THREE.Color('#dfe8da')},hazeK:{value:.16},shade:{value:0},drift:{value:new THREE.Vector2()},hole:{value:0},deep:{value:0},clouds:{value:null},leafA:{value:new THREE.Color()},leafB:{value:new THREE.Color()},leafK:{value:0},leafN:{value:0}};
 const LAMP=`uniform sampler2D lm0,lm1,lm2;uniform float on,deep;
 vec3 lamp(vec3 w){vec2 q=vec2((w.x+28.)/56.,1.-(w.z+22.)/56.);bool room=abs(w.x)<11.3&&w.z>-13.3&&w.z<13.3;vec3 c=w.y>7.1?vec3(0.):w.y>3.58&&room?texture2D(lm2,q).rgb*on:w.y<-.15?texture2D(lm0,q).rgb:texture2D(lm1,q).rgb*on*(1.-deep);float m=max(c.r,max(c.g,c.b));if(m<.004)return vec3(0.);float l=m*m;l=mix(l,smoothstep(0.,1.,l),.35);l=.8*(1.-exp(-l*1.7));return c/m*vec3(1.04,.97,.86)*mix(l,floor(l*7.+.5)/7.,.03);}`;
 const CUT=[new THREE.Plane(new THREE.Vector3(0,-1,0),40)];
@@ -36,7 +36,7 @@ function paint(m,cut=true){
  vec3 vc=vColor;em=step(1.5,vc.r);vc-=2.*em;diffuseColor.rgb*=vc;
 #endif
  bool outer=abs(wp.x)>11.02||abs(wp.z)>13.02||wp.y>7.45;if(outer){diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.955,.98),snow*smoothstep(.55,.85,up));diffuseColor.rgb*=1.-wet*.13*step(.5,up);}`)
-    .replace('#include <opaque_fragment>',`bool cave=wp.y<-.15&&wp.x>-9.7&&wp.x<6.6&&wp.z<8.4&&(wp.x>-6.&&wp.z<.6||wp.z>.1);if(cave)outgoingLight=diffuseColor.rgb*mix(vec3(.3,.25,.215),vec3(.42,.355,.31),clamp(up,0.,1.));outgoingLight+=diffuseColor.rgb*lamp(wp)*1.15;outgoingLight=mix(outgoingLight,diffuseColor.rgb*1.12,em*(cave?1.:on));
+    .replace('#include <opaque_fragment>',`bool cave=wp.y<-.15&&wp.x>-9.7&&wp.x<6.6&&wp.z<8.4&&wp.z>-13.1;if(cave)outgoingLight=diffuseColor.rgb*mix(vec3(.3,.25,.215),vec3(.42,.355,.31),clamp(up,0.,1.));outgoingLight+=diffuseColor.rgb*lamp(wp)*1.15;outgoingLight=mix(outgoingLight,diffuseColor.rgb*1.12,em*(cave?1.:on));
 #include <opaque_fragment>`)};
   m.customProgramCacheKey=()=>'hq';return m}
 const dup=m=>{if(m.userData.c){const c=m.clone();c.clippingPlanes=m.clippingPlanes;c.userData.c=m.userData.c;return inked(c)}const c=m.clone();c.onBeforeCompile=m.onBeforeCompile;c.customProgramCacheKey=m.customProgramCacheKey;c.clippingPlanes=m.clippingPlanes;c.clipShadows=m.clipShadows;return c};
@@ -94,12 +94,12 @@ attribute vec4 ia,ib;uniform float wind,sway,gust,clearing;uniform vec2 toward;v
 #include <clipping_planes_vertex>
 gl_Position=projectionMatrix*mvPosition;}`,
     fragmentShader:`#include <clipping_planes_pars_fragment>
-uniform sampler2D map;uniform float snow,wet,hazeK,alpha;uniform vec3 tone,haze;varying vec2 u;varying float k,hi;varying vec3 wp;
+uniform sampler2D map;uniform float snow,wet,hazeK,alpha,sway,leafK,leafN;uniform vec3 tone,haze,leafA,leafB;varying vec2 u;varying float k,hi;varying vec3 wp;
 ${LAMP}
 void main(){vec4 diffuseColor=vec4(1.);
 #include <clipping_planes_fragment>
 vec4 c=texture2D(map,u);float a=(c.a-.42)/max(fwidth(c.a),.001)+.5;if(a<.05)discard;vec3 q=c.rgb/max(c.a,.02);bool outer=abs(wp.x)>11.||abs(wp.z)>13.;
-float l=dot(q,vec3(.3,.59,.11));bool cave=wp.y<-.15&&!outer;if(outer)q=mix(q,vec3(.92,.95,.98),snow*smoothstep(.13,.36,l)*smoothstep(-.1,.5,hi+l*.5));vec3 d=q*k*tone*(1.-wet*.08);if(cave)d=q*k*vec3(.5,.44,.39);d+=q*lamp(vec3(wp.x,outer?max(wp.y,0.)+.4:cave?wp.y:wp.y+.4,wp.z))*(outer?1.3*(1.-hi*.55):.95);
+float l=dot(q,vec3(.3,.59,.11));bool cave=wp.y<-.15&&!outer;if(sway>.5&&leafK>.01){float f=fract((k-.86)*38.4615*.618+.07),g=smoothstep(.0,.09,q.g-max(q.b,q.r*.93));vec3 w=mix(leafA,leafB,step(.5,fract(f*7.3)));q=mix(q,w*(.42+l*1.25),g*leafK*step(f,leafN));}if(outer)q=mix(q,vec3(.92,.95,.98),snow*smoothstep(.13,.36,l)*smoothstep(-.1,.5,hi+l*.5));vec3 d=q*k*tone*(1.-wet*.08);if(cave)d=q*k*vec3(.5,.44,.39);d+=q*lamp(vec3(wp.x,outer?max(wp.y,0.)+.4:cave?wp.y:wp.y+.4,wp.z))*(outer?1.3*(1.-hi*.55):.95);
 if(outer)d=mix(d,haze,hazeK*smoothstep(24.,120.,length(wp.xz)));gl_FragColor=vec4(d,clamp(a,0.,1.)*alpha);
 #include <colorspace_fragment>
 }`});
@@ -127,7 +127,7 @@ const BEDS=[[-10.6,16.9,-3.1,24.6],[3.1,16.9,10.6,22.6],[-14.2,-12,-12.2,12],[12
   const earth=new THREE.MeshLambertMaterial({map:tex(cv)}),near_={value:tex(near)};
   earth.onBeforeCompile=s=>{bound(s);s.uniforms.near=near_;s.vertexShader='varying vec3 wp;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nwp=(modelMatrix*vec4(transformed,1.)).xyz;');
     s.fragmentShader='varying vec3 wp;uniform sampler2D near,clouds;uniform float snow,wet,shade,hole,hazeK;uniform vec2 drift;uniform vec3 haze;\n'+LAMP+'\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
- if(hole>.5&&(wp.x>-5.75&&wp.x<6.25&&wp.z>-13.&&wp.z<.55&&(wp.x>2.7||wp.z>-8.35)||wp.x>-9.4&&wp.x<6.25&&wp.z>.1&&wp.z<8.05))discard;
+ if(hole>.5&&(wp.x>-9.4&&wp.x<6.25&&wp.z>-13.&&wp.z<.55&&(wp.x>2.7||wp.z>-8.35)||wp.x>-9.4&&wp.x<6.25&&wp.z>.1&&wp.z<8.05))discard;
  vec2 nq=wp.xz/72.+.5;if(abs(wp.x)<35.5&&abs(wp.z)<35.5)diffuseColor=vec4(texture2D(near,vec2(nq.x,1.-nq.y)).rgb,1.);
  float g=dot(diffuseColor.rgb,vec3(.3,.59,.11)),n=texture2D(clouds,wp.xz*.031).r*.5+texture2D(clouds,wp.zx*.083).r*.3;diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.8,.86,.93),vec3(.95,.97,.99),smoothstep(.1,.5,g+n*.12)),clamp(snow*1.7-n*(1.-snow)*1.1,0.,1.));
  diffuseColor.rgb*=1.-wet*.2;diffuseColor.rgb*=1.-shade*smoothstep(.35,.65,texture2D(clouds,wp.xz*.009+drift).r);`).replace('#include <opaque_fragment>',`outgoingLight+=diffuseColor.rgb*lamp(vec3(wp.x,.3,wp.z))*1.2;outgoingLight=mix(outgoingLight,haze,hazeK*smoothstep(24.,125.,length(wp.xz)));

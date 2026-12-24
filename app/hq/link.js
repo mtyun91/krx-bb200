@@ -12,14 +12,14 @@ const tableSeats=()=>{const t=items.find(i=>i.lv===2&&i.t==='meet');return t?ite
 function staff(list,g={},market=false){
   goals=g;const seats=tableSeats(),ids=new Set(list.map(o=>o.id));for(const p of[...folk])if(!ids.has(p.id))leave(p);
   for(const o of list){const p=manOf(o.id)||hire(o),i=folk.indexOf(p),was=p.duty;STAFF[i][0]=o.name;p.info=o;
-    const D=o.off?'off':g[o.id]&&g[o.id].at!=='desk'?'meet':o.work||o.on?'work':!o.rest&&market&&o.id!=='boss'?'work':null;
+    const D=o.off?'off':g[o.id]&&g[o.id].at!=='desk'?'meet':o.work||o.on||o.desk?'work':!o.rest&&market&&o.id!=='boss'?'work':null;
     if(D==='meet'){if(!seats.includes(p.chairAt)||folk.some(q=>q!==p&&q.chairAt===p.chairAt))p.chairAt=seats.find(s=>!folk.some(q=>q!==p&&q.chairAt===s))||null}else p.chairAt=null;
     if(o.by&&p.byAt!==o.by&&manOf(o.by)){p.byAt=o.by;p.errand={to:o.by,text:''};p.left=Math.min(p.left,.5)}else if(!o.by)p.byAt='';
     if(D!==was||!crewSeen){p.duty=D;
       if(!crewSeen){if(D==='off'){p.unpair();p.seat=null;p.sitK=0;p.path=null;p.away=true;p.g.visible=false}else if(D==='meet'&&p.chairAt)p.sitOn({id:p.chairAt,n:0},true)}
       else if(p.away&&D!=='off'){const q=near(4,11+(rnd()-.5)*2,40.5)||[11,40];p.away=false;p.path=null;p.seat=null;p.sitK=0;p.g.visible=true;p.g.position.set(X(q[0]),elev(...q,-3,1)||0,Z(q[1]));p.g.rotation.y=Math.PI;p.mode='idle';p.out='x';p.left=.2+rnd()*2}
       else if(D==='meet'||D==='off'||D==='work'&&(p.mode!=='sit'||p.seat?.id!==p.home))p.left=D==='off'?rnd()*8:rnd()*1.5}
-  }crewSeen=true;
+  }crewSeen=true;$('goLate').hidden=!HOST;if(!$('late').hidden)lates();
 }
 /* 소식 전하러 가기 */
 function bring(id,to,text){const p=manOf(id),h=manOf(to);if(!p||!h||p.errand||p.away||h.away||p.path||h.path||p.duty==='meet'||h.duty==='meet'||h.mode!=='sit')return false;p.errand={to,text:String(text).split('\n')[0].slice(0,70)};p.left=0;return true}
@@ -34,17 +34,17 @@ function says(){if(!HOST)return;const W=innerWidth,Q=innerHeight,put=[],live_=mo
 let SAYBOX=[];
 /* 직원 카드: 그 사람이 있는 자리를 같은 건물에서 비춤 */
 const cams=new Map();
-const MODES={brew:'커피 내리는 중',water:'식물에 물 주는 중',read:'책 읽는 중',stretch:'몸 푸는 중',talk:'이야기하는 중',groove:'음악 듣는 중',wash:'손 씻는 중',pet:'강아지를 쓰다듬는 중',fetch:'강아지와 공놀이하는 중'};
+const MODES={dress:'옷 갈아입는 중',brew:'커피 내리는 중',water:'식물에 물 주는 중',read:'책 읽는 중',stretch:'몸 푸는 중',talk:'이야기하는 중',groove:'음악 듣는 중',wash:'손 씻는 중',pet:'강아지를 쓰다듬는 중',fetch:'강아지와 공놀이하는 중'};
 function placeOf(p){const lv=p.lvNow(),[x,z]=p.where();if(lv===4||z>25||z<0||x<0||x>22)return'마당';let b='',bd=1e9;for(const t of TAGS)if(t.lv===lv){const d=Math.hypot(t.p.x+11-x,t.p.z+13-z);if(d<bd){bd=d;b=t.e.textContent}}return`${LVN[lv]} ${b}`}
-function doing(p){if(p.away)return{place:'집',text:p.info?.call?'전화 받는 중':'쉬는 중',home:true};const lie=p.mode==='sit'&&byId(p.seat?.id)&&T[byId(p.seat.id).t].lie;return{place:placeOf(p),text:p.path?p.duty==='off'?'퇴근하는 중':p.duty==='meet'?'회의실로 가는 중':p.errand?'소식 전하러 가는 중':'걸어가는 중':lie?lie.bed?'자는 중':'햇볕 쬐는 중':p.mode==='sit'?p.duty==='meet'?'회의 중':p.seat?.id===p.home?'':'쉬는 중':MODES[p.mode]||''}}
+function doing(p){if(p.away)return{place:'집',text:p.info?.call?'전화 받는 중':HOUSE1?.id===p.id?HOUSE1.text:'쉬는 중',home:true};const lie=p.mode==='sit'&&byId(p.seat?.id)&&T[byId(p.seat.id).t].lie;return{place:placeOf(p),text:p.path?p.duty==='off'?'퇴근하는 중':p.duty==='meet'?'회의실로 가는 중':p.errand?'소식 전하러 가는 중':'걸어가는 중':lie?lie.bed?'자는 중':'햇볕 쬐는 중':p.wet&&p.mode==='sit'?'자쿠지에서 쉬는 중':p.asleep&&p.mode==='sit'?'눈 붙이는 중':p.mode==='sit'?p.duty==='meet'?'회의 중':p.seat?.id===p.home?'':'쉬는 중':MODES[p.mode]||''}}
 function cam_(c,id,tell){if(id)cams.set(c,{id,tell,at:0,tick:0});else cams.delete(c)}
 function filmed(dt,alone){for(const[c,o]of cams){o.tick-=dt;if(o.tick>0)continue;o.tick=.07;const p=manOf(o.id);if(!p||!c.isConnected){cams.delete(c);continue}const w0=c.clientWidth,h0=c.clientHeight;if(!w0||!h0)continue;
     const R=renderer.getPixelRatio(),k=Math.min(2,c.ownerDocument.defaultView.devicePixelRatio||1),w=Math.min(760,Math.round(w0*k)),h=Math.round(w*h0/w0);if(c.width!==w||c.height!==h){c.width=w;c.height=h}
     if(renderer.domElement.width<w||renderer.domElement.height<h)renderer.setSize(Math.max(w,900)/R,Math.max(h,600)/R,false);
     const was_={...cam},st=[open,lift,bas],pos=camera.position.clone(),q=camera.quaternion.clone(),box=[camera.left,camera.right,camera.top,camera.bottom,camera.zoom],lv=p.away?9:p.lvNow(),ink=INK.value.clone(),P=p.g.position;
-    if(lv===9){Object.assign(cam,{h:22,el:12,az:-24,x:0,y:3.6,z:4,near:.6});open=lift=bas=0}else{Object.assign(cam,{h:4.3,el:27,az:-34,x:P.x,y:P.y+.85,z:P.z,near:0});open=lv===4?0:1;lift=lv===1||lv===0?1:0;bas=lv===0?1:0}
-    place();const a=w/h;camera.left=-50*a;camera.right=50*a;camera.top=50;camera.bottom=-50;camera.updateProjectionMatrix();doors(0);INK.value.set(2.4/w,2.4/h);if(alone)renderer.shadowMap.needsUpdate=true;
-    renderer.setViewport(0,0,w/R,h/R);renderer.setScissor(0,0,w/R,h/R);renderer.setScissorTest(true);const wet=FALL.map(m=>m.visible),px=fallU.px.value;if(lv!==4&&lv!==9)FALL.forEach(m=>m.visible=false);else fallU.px.value=cam.h/h0*1.1;renderer.render(scene,camera);FALL.forEach((m,i)=>m.visible=wet[i]);fallU.px.value=px;const D=renderer.domElement;c.getContext('2d').drawImage(D,0,D.height-h,w,h,0,0,w,h);renderer.setScissorTest(false);renderer.setViewport(0,0,D.width/R,D.height/R);
+    const hm=lv===9?homeFor(p):null;if(hm){const m=hm.man.g.position;Object.assign(cam,{h:4.35,el:26,az:-36,x:m.x*.45,y:Y0+1.02,z:m.z*.45,near:.6});open=lift=bas=0}else{Object.assign(cam,{h:4.3,el:27,az:-34,x:P.x,y:P.y+.85,z:P.z,near:0});open=lv===4?0:1;lift=lv===1||lv===0?1:0;bas=lv===0?1:0}
+    place();const a=w/h;camera.left=-50*a;camera.right=50*a;camera.top=50;camera.bottom=-50;camera.updateProjectionMatrix();doors(0);INK.value.set(2.4/w,2.4/h);if(alone&&!hm)renderer.shadowMap.needsUpdate=true;
+    renderer.setViewport(0,0,w/R,h/R);renderer.setScissor(0,0,w/R,h/R);renderer.setScissorTest(true);const wet=FALL.map(m=>m.visible),px=fallU.px.value;if(lv!==4)FALL.forEach(m=>m.visible=false);else fallU.px.value=cam.h/h0*1.1;if(hm)homeShot(p,.07,()=>renderer.render(scene,camera));else renderer.render(scene,camera);FALL.forEach((m,i)=>m.visible=wet[i]);fallU.px.value=px;const D=renderer.domElement;c.getContext('2d').drawImage(D,0,D.height-h,w,h,0,0,w,h);renderer.setScissorTest(false);renderer.setViewport(0,0,D.width/R,D.height/R);
     Object.assign(cam,was_);[open,lift,bas]=st;INK.value.copy(ink);camera.position.copy(pos);camera.quaternion.copy(q);[camera.left,camera.right,camera.top,camera.bottom,camera.zoom]=box;wooded();camera.updateProjectionMatrix();if(!alone)doors(0);
     o.at-=.07;if(o.at<=0){o.at=.5;o.tell?.(doing(p))}}}
 /* 날씨: 고성 천진의 지금 날씨. 못 받으면 세 시간 안의 마지막 값, 그것도 없으면 시각만 */

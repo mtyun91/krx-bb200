@@ -32,7 +32,7 @@ function dogStay(mode,left,then){const d=dog;d.path=null;d.mode=mode;d.left=left
 function beside(p){const a=p.g.rotation.y,[x,z]=p.where(),lv=p.lvNow(),sit=p.sitK>.5,L=sit?[[.02,.62],[.02,-.62],[-.35,.6],[-.35,-.6]]:[[.66,0],[.5,.5],[.5,-.5]];let b=null,bd=1e9;for(const[f,r]of L){const q=near(lv,x+Math.sin(a)*f-Math.cos(a)*r,z+Math.cos(a)*f+Math.sin(a)*r,.6,.17);if(!q)continue;const e=Math.hypot(q[0]-x,q[1]-z),w=Math.abs(e-.62)+Math.hypot(q[0]-dog.at[0],q[1]-dog.at[1])*.01;if(e>.4&&e<1&&w<bd){b=q;bd=w}}return b}
 const dogFace=p=>{const[x,z]=p.where();return Math.atan2(x-dog.at[0],z-dog.at[1])};
 /* 쓰다듬기: 앉은 사람 곁에서는 앞발을 들고, 선 사람은 쪼그려 앉음 */
-function patMe(p,sec){dog.by=p;dog.face=()=>dogFace(p);dogStay(p.sitK>.5?'up':'sit',sec,()=>{dog.by=null;dogStay('sit',2+rnd()*5)})}
+function patMe(p,sec){dog.by=p;dog.face=()=>dogFace(p);treatOn();dogStay(p.sitK>.5?'up':'sit',sec,()=>{dog.by=null;dogStay('sit',2+rnd()*5)})}
 function dogVisit(p,hurry){const q=!p.path&&beside(p);return!!q&&dogGo(p.lvNow(),q,()=>{if(p.path||p.away||Math.hypot(p.where()[0]-dog.at[0],p.where()[1]-dog.at[1])>1.25)return dogStay('look',1);dog.face=()=>dogFace(p);if(p.sitK===1&&!p.asleep&&!byId(p.seat?.id)?.lie||p.mode==='idle')patMe(p,4+rnd()*4);else dogStay('sit',8+rnd()*12)},hurry?2.1:.95)}
 function dogOut(){const S=[[-3.5,24],[-4,10],[6,31],[17,31],[24.5,12],[25,22],[3,33],[14.5,34]],s=S[rnd()*S.length|0],q=near(4,s[0]+(rnd()-.5)*3,s[1]+(rnd()-.5)*3,2.4,.5);return dogGo(4,q,()=>{dog.face=null;const r=rnd();dogStay(r<.55?'sniff':r<.75?'roll':'lie',r<.55?4+rnd()*4:r<.75?4:12+rnd()*16)},1.25)}
 function dogIn(){const q=near(1,4+rnd()*14,14+rnd()*8,2.4,.4);return dogGo(1,q,()=>{dog.face=null;dogStay(SKY.snow>.1||SKY.rain>.1||U.snow.value>.2?'shake':'look',1.6)},1.5)}
@@ -64,7 +64,7 @@ function patting(p,dt,t){const on=dog.by===p&&(!p.path)&&(p.mode==='sit'&&p.sitK
   if(p.th>0){const g=p.g,a=g.rotation.y,f=[Math.sin(a),Math.cos(a)],W=(q,r,y)=>V(g.position.x+f[0]*q-f[1]*r,g.position.y+y*p.k,g.position.z+f[1]*q+f[0]*r),u=p.th,P=u<.5?W(.25,.2,1.1).lerp(W(-.22,.3,1.62),smooth(0,.5,u)):u<.75?W(-.22,.3,1.62).lerp(W(.46,.16,1.52),smooth(.5,.75,u)):W(.46,.16,1.52).lerp(W(.3,.12,.95),smooth(.75,1,u));p.chest.rotation.y+=(u<.5?-.3*smooth(0,.5,u):-.3+.55*smooth(.5,.75,u))*(u>.75?1-smooth(.75,1,u):1);p.hold2(0,P,smooth(0,.15,u),V(.6,-.3,-.6))}
   const k=p.petK;if(k<.01||!dog.head)return;const H=dog.head.getWorldPosition(V()),a=p.g.rotation.y,r=-Math.cos(a)*(H.x-p.g.position.x)+Math.sin(a)*(H.z-p.g.position.z),i=r>=0?0:1,s=r>=0?1:-1,sit=p.mode==='sit';
   if(sit){p.chest.rotation.z+=s*.2*k;p.chest.rotation.x+=.1*k;p.head.rotation.y+=(-s*.75-p.head.rotation.y)*k;p.head.rotation.x+=.3*k}else{p.head.rotation.x+=.12*k}
-  const q=Math.sin(t*4.2)*.045,b=dog.a;H.y+=p.mode==='sit'?.13:.09;H.x-=Math.sin(b)*(.03+q);H.z-=Math.cos(b)*(.03+q);p.hold(i,H,k,.7)}
+  const q=Math.sin(t*4.2)*.045,b=dog.a;if(treating()){H.x+=Math.sin(b)*.2;H.z+=Math.cos(b)*.2;H.y+=.02}else{H.y+=p.mode==='sit'?.13:.09;H.x-=Math.sin(b)*(.03+q);H.z-=Math.cos(b)*(.03+q)}p.hold(i,H,k,.7)}
 const crouch=p=>p.sitK>0?0:p.petK||0;
 function dogRun(dt){if(!dog.g)dogMake();const d=dog,g=d.g,K=THREE.MathUtils,P=d.P;dt=Math.min(dt,.1);d.t+=dt;d.left-=dt;d.joy=Math.max(0,d.joy-dt);let want=0;
   if(mode==='items'&&!d.path&&!d.play)d.left=Math.max(d.left,1);

@@ -13,7 +13,7 @@ function create(o){
  const box=document.createElement('div');box.className='studio';box.innerHTML='<iframe title="사옥"></iframe><p role="status">사옥을 여는 중</p>';o.host.append(box);const fr=box.firstChild,note=box.lastChild;
  let S=null,people=[],music=false,last=0,cost=0,want=false,sent='',editing=false;const films=new Map();
  function load(){if(want)return;want=true;fr.src=`app/hq/index.html?v=${o.build}`;const t0=Date.now(),t=setInterval(()=>{let s=null;try{s=fr.contentWindow.stage;}catch(_){}if(s){clearInterval(t);ready(s);}else if(Date.now()-t0>45000){clearInterval(t);note.innerHTML='이 기기에서 새 사옥을 그리지 못했습니다 <button type="button" class="button">이전 사옥으로</button>';note.lastChild.onclick=()=>{localStorage.setItem('partisan.building','old');location.reload();};}},120);}
- function ready(s){S=s;note.hidden=true;fr.contentWindow.hqTell=(k,v)=>{if(k==='open')o.open(v);else if(k==='dj')o.dj?.();else if(k==='table')hall?.table?.();else if(k==='edit')editing=v;else if(k==='items'||k==='people')o.save?.();};S.music(music);sent='';give();for(const [c,f] of films)S.film(c,f.id,f.tell);S.begin(o.first());roll();}
+ function ready(s){S=s;note.hidden=true;fr.contentWindow.hqTell=(k,v)=>{if(k==='open')o.open(v);else if(k==='dj')o.dj?.();else if(k==='late')o.late?.(v.id,v.on);else if(k==='table')hall?.table?.();else if(k==='edit')editing=v;else if(k==='items'||k==='people')o.save?.();};S.music(music);sent='';give();for(const [c,f] of films)S.film(c,f.id,f.tell);S.begin(o.first());roll();}
  function give(){if(!S||!people.length)return;const m=o.market(),k=JSON.stringify([people,plan0,m]);if(k===sent)return;sent=k;S.staff(people,plan0,m);}
  // 한 곳에서만 돌림: 사옥이 보이면 전체, 아니면 직원 카드 화면만. 가만히 볼 때는 1초에 30장. 느린 기기에서는 그리는 데 걸린 시간의 두 배를 쉬어 주문과 차트가 밀리지 않게 함
  let start=0;

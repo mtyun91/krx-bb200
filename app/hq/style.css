@@ -43,3 +43,5 @@ nav{pointer-events:none;gap:10px}nav>*{pointer-events:auto}
 .plus{width:96px;height:84px;fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round}#shelf .x{display:grid;place-items:center}
 #tags .say{max-width:260px;padding:6px 10px;line-height:1.35;white-space:normal;word-break:keep-all;background:#fff;border:1.5px solid var(--ink)}#tags .say b{font-weight:700;margin-right:6px}
 @media(max-width:520px){nav #make{width:auto}#looks button{padding:0 4px;font-size:13px}#cam{top:10px;right:10px;bottom:auto;transform:none;grid-auto-flow:column}#cam button{min-height:40px;width:40px}body.busy #cam{top:auto;transform:none}}
+#late{right:16px;bottom:128px;width:min(320px,92vw);max-height:62vh;box-shadow:0 8px 30px rgb(20 28 24/.22)}#lateList{overflow-y:auto;padding:4px 0 10px}#lateList label{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;padding:9px 16px;cursor:pointer}#lateList input{width:18px;height:18px;margin:0;accent-color:#1f2422}#lateList small{font-size:13px;color:#6b736c}
+#bday{display:flex;align-items:center;gap:8px;white-space:nowrap;padding:0 8px}#bdIn{border:0;background:#fff;height:36px;padding:0 8px;font:inherit}

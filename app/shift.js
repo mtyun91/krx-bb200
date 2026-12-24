@@ -1,12 +1,16 @@
-/* 퇴근과 집 — 저녁에 할 일이 없는 직원은 집으로 가고, 남은 일이 있으면 회사에 남음. 해외 시장 담당은 미국 장이 열리는 밤에 회사에서 일함.
-   집에 있는 직원에게 일이 생기면 회사로 부르지 않고 전화로 이어 감. 화면 표시일 뿐 직원의 실제 업무와 답은 바뀌지 않음 */
+/* 하루와 주말 — 평일에는 저녁에도 회사에서 지내다 지하 객실에서 자고, 금요일 저녁에 집으로 가 월요일 아침에 나옴. 해외 시장 담당은 미국 장이 열리는 밤에 일함.
+   오늘 야근으로 정한 사람과 남은 일이 있는 사람은 자리에 남음. 집에 있는 직원에게 일이 생기면 전화로 이어 감. 화면 표시일 뿐 직원의 실제 업무와 답은 바뀌지 않음 */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanShift=api;})(globalThis,function(){
 'use strict';
 const IN=450,OUT=1110,NIGHT=['scout','trend'];   // 출근 07:30, 퇴근 18:30(분). 밤에 일하는 사람: 글로벌시장부
-/* 지금 어디에서 일하는지. x:{min 서울 시각(분), week 평일, us 미국 정규장, busy 하는 일이 있음}, was: 바로 앞 상태.
-   day 근무, night 해외 장 내근, over 잔업, home 집, call 집에서 전화. 집에 간 사람은 일이 생겨도 되돌아오지 않고 전화로 함 */
-function state(id,x,was=''){if(x.week&&x.min>=IN&&x.min<OUT)return 'day';if(NIGHT.includes(id)&&x.us)return 'night';if(was==='home'||was==='call')return x.busy?'call':'home';return x.busy?'over':'home';}
-const away=s=>s==='home'||s==='call',LABEL={day:'',night:'해외 장 내근',over:'잔업',home:'퇴근',call:'집에서 전화'};
+// 집에 가는 때: 금요일 18:30부터 월요일 07:30까지. dow 0 일요일
+const weekend=x=>x.dow===6||x.dow===0||x.dow===5&&x.min>=OUT||x.dow===1&&x.min<IN;
+/* 지금 어디에서 무엇을 하는지. x:{min 서울 시각(분), dow 요일, us 해외 담당이 일할 때(미국 장과 그 앞 90분), busy 하는 일이 있음, late 오늘 야근}, was: 바로 앞 상태.
+   day 근무, night 해외 장 내근, over 야근, rest 회사에서 쉼, home 집, call 집에서 전화. 집에 간 사람은 일이 생겨도 되돌아오지 않고 전화로 함. 야근으로 정하면 나옴 */
+function state(id,x,was=''){const w=weekend(x);if(!w&&x.min>=IN&&x.min<OUT)return 'day';if(NIGHT.includes(id)&&x.us)return 'night';if(x.late)return 'over';if(!w)return x.busy?'over':'rest';if(was==='home'||was==='call')return x.busy?'call':'home';return x.busy?'over':'home';}
+const away=s=>s==='home'||s==='call',LABEL={day:'',night:'해외 장 내근',over:'야근',rest:'회사에서 쉬는 중',home:'퇴근',call:'집에서 전화'};
+// 오늘 야근하는 사람. 그날이 지나면 저절로 풀림
+const LATE='partisan.late',lates=(d,day)=>d&&d.day===day&&Array.isArray(d.ids)?d.ids.filter(x=>/^[\w-]{2,20}$/.test(x)).slice(0,60):[];
 // 집에서 입는 옷. 사람마다 늘 같은 옷
 const pick=id=>[...id].reduce((a,c)=>(a*31+c.charCodeAt(0))%9973,7);
 const WEAR=[['후드티','와이드',4],['반팔','반바지',9],['줄무늬','청바지',8],['스웨터','와이드',2],['오버셔츠','청바지',6],['가디건','와이드',9]],worn=new WeakMap();
@@ -29,5 +33,5 @@ function home(g,W,H,o){const A=globalThis.PartisanArt,t=o.t,n0=pick(o.id)>>3&3,S
  put(S.rug);put(S.lamp);put(S.plant);const back=S.sofa.filter(p=>p.name!=='back'),rest=S.sofa.filter(p=>p.name==='back');put(rest);put(back);man();put(S.low);
  if(o.night){const [x,y]=P(-.25,-1.35,1.36),l=g.createRadialGradient(x,y,4,x,y,250);l.addColorStop(0,'rgba(255,214,140,.62)');l.addColorStop(.4,'rgba(255,196,110,.2)');l.addColorStop(1,'rgba(40,24,40,.22)');g.fillStyle=l;g.fillRect(-W/k,-H/k,2*W/k,2*H/k);}
  g.restore();}
-return {IN,OUT,NIGHT,LABEL,WEAR,state,away,casual,home};
+return {IN,OUT,NIGHT,LABEL,WEAR,LATE,lates,weekend,state,away,casual,home};
 });

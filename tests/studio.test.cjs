@@ -21,7 +21,7 @@ const root=path.resolve(__dirname,'..'),out=path.join(root,'work','test-output')
   await H('(()=>{h.set=()=>{};h.wake=()=>{};s.staff(a,{},false)})()',men({chart:{work:true,on:true,text:'가상 알파 차트를 보는 중'},'boss':{}}));
   await H("s.staff(a,Object.fromEntries(['chart','flow','risk','lead'].map(k=>[k,{at:'seat',bubble:k==='risk'?'반대':'work'}])),false)",men({}));await run(2600);
   let l=await H('h.look()');for(const id of ['chart','flow','risk','lead']){assert.equal(l[id].floor,2,id+' 회의는 2층');assert.equal(l[id].mode,'sit',id);}assert.equal(new Set(['chart','flow','risk','lead'].map(k=>l[k].seat)).size,4,'한 자리에 한 사람');
-  await H('s.staff(a,{},false)',[...men({hunt:{off:true},value:{off:true,call:true}}),{id:'c-new',name:'새 직원',mate:'hunt',work:true,on:true,text:'일하는 중'}]);await run(3200);
+  await H('s.staff(a,{},false)',[...men({hunt:{off:true},value:{off:true,call:true}}),{id:'c-new',name:'새 직원',mate:'hunt',work:true,on:true,text:'일하는 중'}]);await run(2600);for(let i=0;i<10&&await H("s.folk.some(p=>['hunt','value'].includes(p.id)&&!p.away)");i++)await run(300);
   l=await H('h.look()');assert(!l.hunt&&!l.value,'퇴근한 사람은 보이지 않음');assert(l['c-new']);assert.equal(await H("s.where('value').text"),'전화 받는 중');assert.equal(l.chart.duty,'');
   await H('s.staff(a,{},true)',men({}));await run(20);l=await H('h.look()');assert(l.hunt&&!l['c-new'],'출근하면 마당에서 걸어 들어옴');assert.equal(l.hunt.floor,4);await run(2600);
   }else{await H('(()=>{h.set=()=>{};h.wake=()=>{};s.staff(a,{},true)})()',men({}));

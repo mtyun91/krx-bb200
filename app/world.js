@@ -7,8 +7,12 @@ const SHOW=[['지수',['^GSPC','^IXIC','^SOX','^DJI','^RUT']],['대표 주식',[
 const quiet=s=>/=|^DX-|^\^(TNX|VIX|K[SQ]11)/.test(s),unit=s=>s==='KRW=X'?'원':s==='^TNX'?'%':/^\^|^DX-/.test(s)?'':'달러';
 const num=(v,d=2)=>v==null||!Number.isFinite(v)?'—':v.toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const NAME={wait:'기다림',ready:'준비',hold:'들고 가기',buy:'사는 날',sell:'파는 날'};
-// 뉴욕 정규장: 현지 평일 9시 30분부터 16시. 휴장일은 모름
-function usOpen(ms){const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(ms).map(x=>[x.type,x.value])),m=+p.hour*60+ +p.minute;return !['Sat','Sun'].includes(p.weekday)&&m>=570&&m<960;}
+// 뉴욕 정규장: 현지 평일 9시 30분부터 16시. 휴장일과 13시에 닫는 날은 거래소가 알린 2027년 말까지만 앎
+const US_OFF=['2026-12-25','2027-01-01','2027-01-18','2027-02-15','2027-03-26','2027-05-31','2027-06-18','2027-07-05','2027-09-06','2027-11-25','2027-12-24'],US_HALF=['2026-11-27','2026-12-24','2027-11-26'];
+const usDesk=ms=>usOpen(ms)||usOpen(ms+54e5);   // 해외 담당이 자리에 있는 때: 장이 열리기 90분 앞부터
+const usAt=new Map();
+function usOpen(ms){const k=Math.floor(ms/6e4);if(!usAt.has(k)){if(usAt.size>50)usAt.clear();usAt.set(k,usRead(ms));}return usAt.get(k);}
+function usRead(ms){const day=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(ms),p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(ms).map(x=>[x.type,x.value])),m=+p.hour*60+ +p.minute;return !['Sat','Sun'].includes(p.weekday)&&!US_OFF.includes(day)&&m>=570&&m<(US_HALF.includes(day)?780:960);}
 /* 받은 일봉을 우리 지표와 기준으로 읽음 */
 function make(sym,raw,rule,{E,R,Entry}){const q=quiet(sym),bars=E.indicators(raw.map(b=>({...b,v:q?1e9:b.v})));bars.digits=2;bars.unit=unit(sym);bars.quiet=q;const use=q?{...rule,vol:null}:{...rule},set={...E.DEFAULTS,minValue:0,rule:use},analysis=bars.map((_,i)=>i>=200?E.analyze(bars,i,set):{signal:false});const X=Entry.read(bars,analysis,use);return {sym,bars,analysis,rule:use,set,X,stage:Entry.stage(X)};}
 /* h: {request, connected, notify, esc, rule():매매 기준, face(id), label(id), staff, trend, voice(opt), ai, need, now():{day,text,ms}, page():지금 화면, themes} */
@@ -44,5 +48,5 @@ function create(h){const $=id=>document.getElementById(id),esc=h.esc,M=root(),go
   line(){const a=['^IXIC','^SOX'].map(row);return a.every(Boolean)?{text:`${us.live?'지금':'지난밤'} ${a.map(x=>`${x.name} ${x.chg>0?'+':''}${x.chg.toFixed(1)}%`).join(', ')}`,sum:a.reduce((s,x)=>s+x.chg,0)/2}:null;},quotes,
   show(page){if(page!=='abroad')hush();if(page==='world'){paint();load();}if(page==='abroad'){paint();h.trend.load();quotes().then(paint);}}};}
 const root=()=>globalThis;
-return {SHOW,ALL,quiet,unit,usOpen,make,create};
+return {SHOW,ALL,quiet,unit,usOpen,usDesk,make,create};
 });

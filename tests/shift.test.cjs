@@ -1,24 +1,30 @@
 // 퇴근과 전화, 강아지, 직원 카드의 건물 안 카메라, 대표 프로필
 const assert=require('assert/strict'),fs=require('fs'),path=require('path'),http=require('http'),root=path.join(__dirname,'..'),S=require('../app/shift.js'),PUP=require('../app/puppy.js'),M=require('../app/me.js'),{KEYS}=require('../app/sync.js');
-{const at=(min,o={})=>({min,week:true,us:false,busy:false,...o});
- assert.equal(S.state('chart',at(600)),'day');assert.equal(S.state('chart',at(1109),'day'),'day');assert.equal(S.state('chart',at(1110),'day'),'home');
- assert.equal(S.state('chart',at(1110,{busy:true}),'day'),'over','남은 일이 있으면 회사에 남음');assert.equal(S.state('chart',at(1200),'over'),'home','끝나면 퇴근');
- assert.equal(S.state('chart',at(1200,{busy:true}),'home'),'call','집에 간 사람은 전화로');assert.equal(S.state('chart',at(1210,{busy:true}),'call'),'call');assert.equal(S.state('chart',at(1220),'call'),'home');
- assert.equal(S.state('scout',at(1410,{us:true}),'home'),'night','해외 담당은 미국 장이 열리면 회사로');assert.equal(S.state('trend',at(120,{us:true,week:false}),'home'),'night');assert.equal(S.state('chart',at(120,{us:true}),'home'),'home');
- assert.equal(S.state('chart',at(600,{week:false})),'home','휴일');assert.equal(S.state('chart',at(450),'home'),'day','아침 출근');assert(S.away('home')&&S.away('call')&&!S.away('over'));}
+{const at=(min,dow=3,o={})=>({min,dow,us:false,busy:false,late:false,...o});
+ // 평일: 저녁과 밤에도 회사. 집에는 주말에만
+ assert.equal(S.state('chart',at(600)),'day');assert.equal(S.state('chart',at(1109)),'day');assert.equal(S.state('chart',at(1110),'day'),'rest');assert.equal(S.state('chart',at(120,4),'rest'),'rest','평일 밤은 객실');assert.equal(S.state('chart',at(450,4),'rest'),'day');
+ assert.equal(S.state('chart',at(1200,3,{busy:true}),'rest'),'over','일이 남으면 야근');assert.equal(S.state('chart',at(1200,3,{late:true}),'rest'),'over','오늘 야근');
+ assert.equal(S.state('chart',at(1109,5)),'day');assert.equal(S.state('chart',at(1110,5),'day'),'home','금요일 저녁에 집으로');assert.equal(S.state('chart',at(1110,5,{busy:true}),'day'),'over');assert.equal(S.state('chart',at(1110,5,{late:true}),'day'),'over');
+ assert.equal(S.state('chart',at(600,6)),'home');assert.equal(S.state('chart',at(600,0)),'home');assert.equal(S.state('chart',at(449,1),'home'),'home');assert.equal(S.state('chart',at(450,1),'home'),'day','월요일 아침에 나옴');
+ assert.equal(S.state('chart',at(1200,6,{busy:true}),'home'),'call','집에 간 사람은 전화로');assert.equal(S.state('chart',at(1220,6),'call'),'home');assert.equal(S.state('chart',at(1220,6,{late:true}),'home'),'over');
+ // 해외 담당: 미국 장이 열리는 밤에는 자리에
+ for(const id of ['scout','trend'])assert.equal(S.state(id,at(1410,3,{us:true}),'rest'),'night');assert.equal(S.state('trend',at(120,6,{us:true}),'home'),'night','금요일 밤 미국 장');assert.equal(S.state('chart',at(120,4,{us:true}),'rest'),'rest');
+ assert(S.away('home')&&S.away('call')&&!S.away('over')&&!S.away('rest')&&!S.away('night'));
+ assert.deepEqual(S.lates({day:'2026-12-23',ids:['chart','<b>']},'2026-12-23'),['chart']);assert.deepEqual(S.lates({day:'2026-12-22',ids:['chart']},'2026-12-23'),[],'하루가 지나면 풀림');assert.deepEqual(S.lates(null,'x'),[]);assert(KEYS.includes(S.LATE)&&fs.readFileSync(path.join(root,'nh_bridge_core.py'),'utf8').includes(`"${S.LATE}"`));}
+{const u=require('../app/world.js').usDesk,k=t=>u(+new Date(t+':00+09:00'));assert(k('2026-12-22T22:30')&&k('2026-12-22T23:45')&&k('2026-12-23T05:30'));assert(!k('2026-12-22T21:30')&&!k('2026-12-23T07:00'));assert(!k('2026-12-25T23:40'),'성탄절 휴장');assert(k('2026-12-25T02:30')&&!k('2026-12-25T03:30'),'이브에는 일찍 닫음');}
 {const l={hair:'가르마',top:0,outfit:'정장',hat:'볼캡'},c=S.casual(l,'risk');assert.notEqual(c.outfit,'정장');assert.equal(c.hair,'가르마');assert.equal(S.casual(l,'risk'),c,'늘 같은 옷');}
 {const kinds=new Set();for(let i=0;i<60;i++){let n=0;const x=PUP.next(()=>n++?.5:i/60,true,false);assert(x.sec>0);kinds.add(x.do);}assert.deepEqual([...kinds].sort(),['nap','visit','walk']);assert.notEqual(PUP.next(()=>0,false,false).do,'visit');}
 assert.deepEqual(M.clean({name:'<b>가상\n 대표',title:''}),{name:'b 가상 대표',title:'대표'});assert.deepEqual(M.clean(null),{name:'',title:'대표'});assert(KEYS.includes(M.KEY)&&fs.readFileSync(path.join(root,'nh_bridge_core.py'),'utf8').includes(`"${M.KEY}"`));
 (async()=>{const {chromium}=require('playwright'),web=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);fs.readFile(path.join(root,u),(e,b)=>{r.writeHead(e?404:200,{'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp'}[path.extname(u)]||'text/plain'});r.end(b);});});
  await new Promise(r=>web.listen(0,'127.0.0.1',r));const browser=await chromium.launch(),errors=[];try{const page=await browser.newPage({viewport:{width:1400,height:900}});page.setDefaultTimeout(10000);page.on('pageerror',e=>errors.push(e.stack));
-  await page.clock.install({time:new Date('2026-12-22T18:29:00+09:00')});await page.addInitScript(()=>{localStorage.setItem('partisan.building','old');localStorage.setItem('partisan.checkup.auto','0');localStorage.setItem('partisan.staff.auto','0');sessionStorage.setItem('partisan.house.in','1');});
+  await page.clock.install({time:new Date('2026-12-25T18:29:00+09:00')});await page.addInitScript(()=>{localStorage.setItem('partisan.building','old');localStorage.setItem('partisan.checkup.auto','0');localStorage.setItem('partisan.staff.auto','0');sessionStorage.setItem('partisan.house.in','1');});
   await page.goto(`http://127.0.0.1:${web.address().port}/partisan_investment.html`);await page.waitForFunction(()=>document.querySelector('#hqFloors .hq-level'));const run=async(n=4)=>{for(let i=0;i<n;i++){await page.clock.runFor(250);await page.waitForTimeout(40);}},H=(f,a)=>page.evaluate(([f,a])=>Function('h','a','return '+f)(document.querySelector('#hqFloors').house,a),[f,a]);await run(8);
   const men=Object.keys(await H('h.look()'));assert(men.includes('chart')&&men.includes('boss'));
   // 직원 카드: 그 사람이 있는 층과 구역, 실제로 하는 일
   const ink=id=>page.evaluate(id=>{const c=document.querySelector(id+' canvas'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,s=new Set();for(let i=0;i<d.length;i+=4*997)s.add(d[i]>>3<<10|d[i+1]>>3<<5|d[i+2]>>3);return s.size;},id);
   await page.locator('.duo-face[data-duo-face=sec]').click();await run(6);assert(await page.locator('#staffCam').isVisible());assert.match(await page.locator('#staffCam b').innerText(),/^(\d층|옥상) \d-\d+ /);assert.match(await page.locator('#staffCam time').innerText(),/^18:29:/);assert(await ink('#staffCam')>20,'화면이 비어 있음');
   const same=await page.evaluate(()=>{const l=document.querySelector('#hqFloors').house.look().sec;return document.querySelector('#staffCam b').textContent.startsWith(PartisanPlan.floorOf(l.floor).name);});assert(same,'사옥에 있는 층과 같음');await page.locator('#staffCard [data-close]').click();await run(1);assert(await page.locator('#staffCam').isHidden(),'닫으면 카메라도 멈춤');
-  // 18:30: 대문까지 걸어가 퇴근. 대표는 남음
+  // 금요일 18:30: 대문까지 걸어가 퇴근. 대표는 남음
   await page.clock.runFor(63000);let steps=0;for(let i=0;i<70;i++){await H('h.skip(1)');const l=await H('h.look()');if(Object.entries(l).some(([k,x])=>k!=='boss'&&x.walk))steps++;if(Object.keys(l).length===1)break;}
   assert.deepEqual(Object.keys(await H('h.look()')),['boss','chief'],'할 일이 없으면 직원은 모두 퇴근, 대표와 비서실장은 남음');assert(steps>2,'걸어서 나감');assert((await H('h.out()')).includes('chart'));
   await page.locator('.duo-face[data-duo-face=sec]').click();await run(6);assert.equal(await page.locator('#staffCam b').innerText(),'집');assert(await ink('#staffCam')>20);await page.locator('#staffCard [data-close]').click();

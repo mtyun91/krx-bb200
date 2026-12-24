@@ -312,24 +312,25 @@
 
 ## app/world.js
 
-48줄
+52줄
 
-- `usOpen`: 11
-- `make`: 13
-- `create`: 15
-- `list`: 18
-- `show`: 19
-- `sectors`: 22
-- `paint`: 23
-- `one`: 24
-- `quotes`: 26
-- `load`: 27
-- `facts`: 30
-- `english`: 35
-- `hush`: 36
-- `read`: 37
-- `repeat`: 39
-- `write`: 40
+- `usOpen`: 14
+- `usRead`: 15
+- `make`: 17
+- `create`: 19
+- `list`: 22
+- `show`: 23
+- `sectors`: 26
+- `paint`: 27
+- `one`: 28
+- `quotes`: 30
+- `load`: 31
+- `facts`: 34
+- `english`: 39
+- `hush`: 40
+- `read`: 41
+- `repeat`: 43
+- `write`: 44
 
 ## app/ticker.js
 
@@ -737,28 +738,30 @@
 
 ## app/hq/items.js
 
-257줄
+268줄
 
 - `at`: 5
 - `ins`: 68
-- `layout0`: 139
-- `chairsOf`: 172
-- `spin`: 173
-- `defMine`: 177
-- `loadItems`: 178
-- `shape`: 183
-- `bake`: 185
-- `furnish`: 196
-- `perch`: 204
-- `hits`: 218
-- `free`: 219
-- `regrid`: 229
-- `near`: 236
-- `along`: 237
-- `route`: 239
-- `round_`: 244
-- `hop`: 248
-- `elev`: 252
+- `bathing`: 147
+- `grow`: 149
+- `layout0`: 150
+- `chairsOf`: 183
+- `spin`: 184
+- `defMine`: 188
+- `loadItems`: 189
+- `shape`: 194
+- `bake`: 196
+- `furnish`: 207
+- `perch`: 215
+- `hits`: 229
+- `free`: 230
+- `regrid`: 240
+- `near`: 247
+- `along`: 248
+- `route`: 250
+- `round_`: 255
+- `hop`: 259
+- `elev`: 263
 
 ## app/hq/build.js
 
@@ -779,22 +782,22 @@
 
 ## app/hq/people.js
 
-327줄
+330줄
 
 - `headGeo`: 18
 - `drawFace`: 20
 - `hairGeo`: 35
 - `Under`: 52
 - `Person`: 55
-- `crowd`: 317
-- `seatAll`: 322
-- `live`: 323
-- `greets`: 325
-- `reroute`: 327
+- `crowd`: 320
+- `seatAll`: 325
+- `live`: 326
+- `greets`: 328
+- `reroute`: 330
 
 ## app/hq/ui.js
 
-84줄
+88줄
 
 - `place`: 8
 - `read`: 9
@@ -826,6 +829,7 @@
 - `marks`: 62
 - `options`: 63
 - `preview`: 78
+- `lates`: 81
 
 ## app/hq/photo.js
 
@@ -888,6 +892,46 @@
 - `patting`: 63
 - `dogRun`: 69
 
+## app/hq/life.js
+
+47줄
+
+- `nightOf`: 5
+- `drowsy`: 6
+- `mood`: 8
+- `changing`: 23
+- `lifeRun`: 36
+- `resting`: 46
+
+## app/hq/home.js
+
+84줄
+
+- `within`: 23
+- `outlook`: 24
+- `homeGrid`: 33
+- `chores`: 38
+- `homeWish`: 44
+- `Homey`: 45
+- `homeLamps`: 78
+- `homeFor`: 81
+- `homeShot`: 83
+
+## app/hq/season.js
+
+26줄
+
+- `season`: 7
+- `partyMake`: 17
+- `party`: 19
+- `treatOn`: 23
+- `treats`: 24
+
+## app/hq/sound.js
+
+15줄
+
+
 ## app/hq/main.js
 
 39줄
@@ -902,16 +946,18 @@
 
 ## app/music.js
 
-35줄
+47줄
 
 - `link`: 7
 - `clean`: 10
 - `after`: 12
-- `create`: 14
-- `play`: 17
-- `go`: 20
-- `build`: 22
-- `paint`: 30
+- `calm`: 15
+- `create`: 22
+- `fade`: 26
+- `play`: 28
+- `go`: 31
+- `build`: 33
+- `paint`: 41
 
 ## app/office.js
 
@@ -1280,12 +1326,12 @@
 
 ## app/shift.js
 
-33줄
+37줄
 
-- `state`: 8
-- `casual`: 13
-- `furniture`: 16
-- `home`: 17
+- `state`: 10
+- `casual`: 17
+- `furniture`: 20
+- `home`: 21
 
 ## app/puppy.js
 
@@ -1429,7 +1475,7 @@
 
 ## app/style.css
 
-503줄
+505줄
 
 
 ## nh_bridge_core.py
