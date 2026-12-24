@@ -663,6 +663,7 @@ B.DEMO = old_demo; assert "partisan.trend" in B.SETTINGS_KEYS and {"TECHNOLOGY",
 # 더 연결한 증권사 — 토스증권 명세의 필드 이름으로 만든 가짜 응답만. 조회 요청만 나가고 주문·계좌번호 전체·키는 나오지 않음
 import gzip
 import urllib.error
+posts = []
 sent, state = [], {"tok": 0, "dead": True, "deny": False}
 def toss(req, timeout=0):   # 진짜 토스처럼 답도 오류도 gzip 으로 보냄
     try:
@@ -674,6 +675,11 @@ def toss_plain(req):
     sent.append((req.get_method(), url, head))
     path = url.split("tossinvest.com")[1].split("?")[0]
     def bad(code, body): raise urllib.error.HTTPError(url, code, "", {}, io.BytesIO(json.dumps(body).encode()))
+    if req.get_method() == "POST" and path.startswith("/api/v1/orders"):
+        posts.append((path, json.loads(req.data), head))
+        if state.get("order") == "down": raise OSError("끊김")
+        if state.get("order"): bad(*state["order"])
+        return io.BytesIO(json.dumps({"result": {"orderId": "ord-1", "clientOrderId": None}}).encode())
     if path == "/oauth2/token":
         if state.get("wrong"): bad(401, {"error": "invalid_client", "error_description": "Client authentication failed: " + state["wrong"]})
         if state["deny"]: bad(403, {"error": "access_denied"})
@@ -694,14 +700,15 @@ def toss_plain(req):
            "/api/v1/sectors/rankings": {"rankings": [{"rank": 1, "sectorId": "100", "name": "가상 업종", "changeRate": "0.0179", "tradingAmount": None, "marketCapitalization": "1", "currency": "KRW"}]},
            "/api/v1/commissions": [{"marketCountry": "KR", "commissionRate": "0.0001", "startDate": "2020-01-01", "endDate": "2020-12-31"}, {"marketCountry": "KR", "commissionRate": "0.00015", "startDate": "2026-01-01", "endDate": None}, {"marketCountry": "US", "commissionRate": "0.001", "startDate": None, "endDate": None}],
            "/api/v1/buying-power": {"currency": "KRW", "cashBuyingPower": "250000"},
-           "/api/v1/orders": {"orders": [{"orderId": "x", "symbol": "111111", "side": "BUY", "orderType": "LIMIT", "timeInForce": "DAY", "status": "PENDING", "price": "99000", "quantity": "3", "currency": "KRW", "orderedAt": "2026-11-05T09:30:00+09:00", "execution": {"filledQuantity": "1"}}], "nextCursor": None, "hasNext": False}}[path]
+           "/api/v1/orders": {"orders": [{"orderId": "x", "symbol": "111111", "side": "BUY", "orderType": "LIMIT", "timeInForce": "DAY", "status": "PENDING", "price": "99000", "quantity": "3", "currency": "KRW", "orderedAt": "2026-11-05T09:30:00+09:00", "execution": {"filledQuantity": "1"}}], "nextCursor": None, "hasNext": False},
+           "/api/v1/transactions": {"transactions": [{"transactionType": k, "currency": c, "assetClass": a, "amount": m, "settlementDate": "2026-10-0" + str(i + 1), "isCancellation": x} for i, (k, c, a, m, x) in enumerate((("DEPOSIT", "KRW", None, "5000000", False), ("WITHDRAWAL", "KRW", None, "1000000", False), ("DEPOSIT", "KRW", "BOND", "70", False), ("DEPOSIT", "KRW", None, "900", True), ("SECURITIES_TRANSFER_IN", "KRW", "STOCK", "0", False)))], "nextCursor": "c2" if "cursor" not in url else None, "hasNext": "cursor" not in url}}[path]
     return io.BytesIO(json.dumps({"result": out}).encode())
 real_open, B.urllib.request.urlopen = B.urllib.request.urlopen, toss
 try:
     assert B.broker_links("깨짐") == [] and B.broker_links('[{"kind":"none","key":"a","secret":"b"},5,{"kind":"toss"}]') == []
     B.LINKS = B.broker_links(json.dumps([{"kind": "toss", "key": "KEYKEYKEY", "secret": "SECRETSECRET"}]))
     got = B.broker_list()
-    assert got["items"] == [{"id": "toss-6789", "broker": "토스증권", "tail": "6789"}], got
+    assert got["items"] == [{"id": "toss-6789", "broker": "토스증권", "tail": "6789", "order": True}], got
     v = B.broker_view("toss-6789")
     b = v["balance"]
     assert (b["total"], b["totalUsd"], b["pnl"], b["rate"], b["orderable"]) == (1100000, 120.5, 100000, 10.77, 250000), b
@@ -711,6 +718,29 @@ try:
     assert state["tok"] == 2, "만료된 토큰은 한 번만 다시 받음"
     assert all(m == "GET" for m, u, h in sent if "/api/v1/" in u) and all(h["x-tossinvest-account"] == "7" for m, u, h in sent if "/api/v1/" in u and "accounts" not in u)
     assert not any(w in json.dumps([got, v], ensure_ascii=False) for w in ("KEYKEY", "SECRET", "3456789", "T2"))
+    # 입출금: 쪽을 넘겨 다 읽고, 취소·채권·주식 옮김은 원금에서 뺌
+    F = B.broker_flows("toss-6789")
+    assert sum(r["amt"] * (1 if r["in"] else -1) for r in F["items"] if r["use"]) == 8000000 and F["moved"] == 2 and len(F["items"]) == 4, F
+    n = len(sent); B.broker_flows("toss-6789"); assert len(sent) == n, "여섯 시간 안에는 다시 묻지 않음"
+    # 주문: 대표 본인 토스 계좌만, 정규장만, 같은 번호표는 한 번만. 거절과 모름을 나눔
+    J = lambda n, **x: {"id": "toss-6789", "code": "111111", "side": "BUY", "type": "LMT", "qty": 2, "price": 99000, "cid": n, **x}
+    def fails(f, kind, word):
+        try: f()
+        except RuntimeError as e: assert isinstance(e, B.OrderUnknown) == (kind == "모름") and word in str(e), (type(e), e); return
+        assert 0, word
+    real_open_day = B.krx_regular
+    B.krx_regular = lambda: False; fails(lambda: B.broker_order(J("cid-00001")), "거절", "정규장"); B.krx_regular = lambda: True
+    assert B.broker_order(J("cid-00001"))["orderNo"] == "ord-1" and len(posts) == 1
+    assert posts[0][:2] == ("/api/v1/orders", {"clientOrderId": "cid-00001", "symbol": "111111", "side": "BUY", "orderType": "LIMIT", "timeInForce": "DAY", "quantity": "2", "price": "99000"}) and posts[0][2]["x-tossinvest-account"] == "7"
+    fails(lambda: B.broker_order(J("cid-00001")), "모름", "이미 처리한"); assert len(posts) == 1
+    B.broker_order(J("cid-00002", type="MKT", price=0, ref=99000, side="SELL", qty=1000)); assert "price" not in posts[1][1] and posts[1][1]["confirmHighValueOrder"] is True and posts[1][1]["side"] == "SELL"
+    state["order"] = (422, {"error": {"code": "insufficient-buying-power", "message": "금액 부족"}}); fails(lambda: B.broker_order(J("cid-00003")), "거절", "금액 부족")
+    state["order"] = (409, {"error": {"code": "request-in-progress", "message": "처리 중"}}); fails(lambda: B.broker_order(J("cid-00004")), "모름", "응답을 받지")
+    state["order"] = "down"; fails(lambda: B.broker_order(J("cid-00005")), "모름", "응답을 받지"); assert len(posts) == 5, "다시 보내지 않음"
+    state["order"] = None
+    for x in ({"credit": "AA"}, {"qty": 0}, {"cid": ""}, {"price": 0}, {"id": "toss-0000"}): fails(lambda: B.broker_order(J("cid-00006", **x)), "거절", "")
+    B.TRADE["armed"] = False; fails(lambda: B.broker_order(J("cid-00007")), "거절", "정지"); B.TRADE["armed"] = True; assert len(posts) == 5
+    B.broker_cancel({"id": "toss-6789", "orderNo": "ord-1"}); assert posts[-1][0] == "/api/v1/orders/ord-1/cancel"
     # 수급: 본인 토스 연결로만 공매도·신용·대차와 업종 순위를 조회. 계좌 번호를 붙이지 않음
     seen = len(sent)
     L = B.quote_lend("111111")
@@ -722,7 +752,8 @@ try:
     del sent[seen:]
     mine = B.LINKS; B.LINKS = B.broker_links(json.dumps([{"kind": "toss", "key": "K2", "secret": "S2", "who": "가상 고객"}])); B.LEND.clear()
     assert B.quote_lend("111111") is None and B.sector_ranks() is None and len(sent) == seen, "고객 키는 시세 조회에 쓰지 않음"
-    B.LINKS = mine
+    assert "order" not in B.broker_list()["items"][0]; fails(lambda: B.broker_order(J("cid-00008")), "거절", "고객 계좌"); fails(lambda: B.broker_cancel({"id": "toss-6789", "orderNo": "ord-1"}), "거절", ""); assert len(posts) == 6
+    B.LINKS, B.krx_regular = mine, real_open_day
     for x in ("", "toss", "toss-0000", "namu-8901", None):
         try: B.broker_view(x); assert 0, x
         except RuntimeError: pass
@@ -767,7 +798,8 @@ def nh(req, timeout=0):
     if path != "/n2/acctinfo": assert json.loads(body)["Input_0"]["act_no"] == no
     out = {"/n2/acctinfo": {"Output_0": [{"acct_no": no, "acct_type": "01"}, {"acct_no": "99900009999", "acct_type": "03"}]},
            "/krstock/inquiry/v1/balance": {"Output_0": {"tot_eal_amt": "1100000", "nas_amt": "1500000", "tot_eal_pls": "100000", "orr_pbl_amt4": "400000"}, "Output_1": [{"iem_cd": "A111111", "iem_nm": "가상전자", "itg_bnc_qty": "10", "phs_pr": "100000", "now_pr": "110000", "eal_amt": "1100000", "eal_pls_amt": "100000", "pft_rt": "10"}]},
-           "/krstock/inquiry/v1/dailyOrderExecution": {"Output_0": [{"iem_cd": "A111111", "sby_dit_cd_nm": "매수", "orr_qty": "3", "ny_cns_qty": "2", "orr_pr": "99000", "tot_cns_qty": "1"}, {"iem_cd": "A111111", "orr_qty": "1", "ny_cns_qty": "0"}]}}[path]
+           "/krstock/inquiry/v1/dailyOrderExecution": {"Output_0": [{"iem_cd": "A111111", "sby_dit_cd_nm": "매수", "orr_qty": "3", "ny_cns_qty": "2", "orr_pr": "99000", "tot_cns_qty": "1"}, {"iem_cd": "A111111", "orr_qty": "1", "ny_cns_qty": "0"}]},
+           "/common/inquiry/v1/depositWithdrawal": {"Output_0": [{"trd_dt": body.split('"iqr_sta_dt": "')[1][:4] + "0302", "trd_amt": "1000000", "sps_cd_krl_anm": k, "opi_cus_fnm": "가상 상대"} for k in ("이체입금", "배당금")]} if '"AA"' in body and '"iqr_sta_dt": "2026' in body else {"rsp_msg": "내역 없음"}}[path]
     return NhRes(json.dumps(out).encode())
 old_key, B.APPKEY, B.urllib.request.urlopen = B.APPKEY, "BOSSKEYBOSS", nh
 try:
@@ -778,6 +810,9 @@ try:
     v = B.broker_view("nh-1111")
     assert (v["balance"]["net"], v["balance"]["pnl"], v["balance"]["holdings"][0]["rate"]) == (1500000, 100000, 10) and [o["filled"] for o in v["orders"]] == [1], v
     B.broker_view("nh-2222")
+    F = B.broker_flows("nh-1111"); assert [(r["note"], r["use"], r["in"]) for r in F["items"]] == [("이체입금", True, True), ("배당금", False, True)] and "가상 상대" not in str(F), F
+    try: B.broker_order({"id": "nh-1111", "code": "111111", "side": "BUY", "type": "LMT", "qty": 1, "price": 1000, "cid": "cid-nh-0001"}); assert 0
+    except RuntimeError: pass
     assert {p for p, _ in nh_sent} == {"/oauth2/token", *B.Namu.PATHS} and not any("BOSSKEY" in a for _, a in nh_sent)
     try: B.LINKS[0]._post("/krstock/order/v1/buy", {}); assert 0
     except B.BrokerError: pass

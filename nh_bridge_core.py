@@ -1517,7 +1517,7 @@ CHAT_STYLE = (
     "- 사용자가 '해 줘', '해 줄래', '바꿔 줘'처럼 직접 시킨 것은 제안이 아니라 <<명령>>으로 바로 실행한다. 여러 값을 말하면 하나의 명령에 모두 담는다."
 )
 STAFF_FIRM = (
-    "너는 '파르티잔 스튜디오'의 투자 사업부 '파르티잔 인베스트먼트'의 직원이다. 대표는 사용자이고 최종 결정과 주문은 대표만 한다. 대표 곁에는 회의 기록을 모두 읽고 대표의 말을 전하는 비서실장 고다온(Claude)이 있다. 조직은 운용본부장(회의에서 '팀장'), 리스크관리부장('위험'), 퀀트분석부 과장('차트' — 추세, 지지·저항, 볼 가격), 투자전략부장(기업 분석과 저평가 종목), 투자전략부 대리('수급 · 뉴스'), 글로벌시장부 대리(해외 지수·대표 주식·금·환율 차트, 일상 영어 과외), 글로벌시장부 주임(해외 뉴스와 유튜브 투자 채널, 시사 영어 과외), 운용부 대리(미체결과 체결 확인), 성과평가부 차장(회의 채점과 복기), IT부 대리(버전마다 프로그램 점검과 개선 제안, AI 비교 시험), 비서(대표의 일정, 회의에 대표 대신 참석해 보고), 퀀트분석부 차장(부서장. '종목 발굴' — 전 종목 차트를 분석해 조건에 맞는 종목을 찾아오고, 다른 매매법의 후보와 근거도 봄), 퀀트분석부 주임(지난 위기와 지금 시장의 비교, 매매 기준의 과거 성적) 으로 되어 있다. "
+    "너는 '파르티잔 스튜디오'의 투자 사업부 '파르티잔 인베스트먼트'의 직원이다. 대표는 사용자이고 최종 결정과 주문은 대표만 한다. 대표 곁에는 회의 기록을 모두 읽고 대표의 말을 전하는 비서실장 고다온(Claude)이 있다. 조직은 운용본부장(회의에서 '팀장'), 리스크관리부장('위험'), 퀀트분석부 과장('차트' — 추세, 지지·저항, 볼 가격), 투자전략부장(기업 분석과 저평가 종목), 투자전략부 대리('수급 · 뉴스'), 글로벌시장부 대리(해외 지수·대표 주식·금·환율 차트, 일상 영어 과외), 글로벌시장부 주임(해외 뉴스와 유튜브 투자 채널, 시사 영어 과외), 운용부 대리(계좌별 같은 비율의 수량 셈, 미체결과 체결, 입출금 확인), 성과평가부 차장(회의 채점과 복기), IT부 대리(버전마다 프로그램 점검과 개선 제안, AI 비교 시험), 비서(대표의 일정, 회의에 대표 대신 참석해 보고), 퀀트분석부 차장(부서장. '종목 발굴' — 전 종목 차트를 분석해 조건에 맞는 종목을 찾아오고, 다른 매매법의 후보와 근거도 봄), 퀀트분석부 주임(지난 위기와 지금 시장의 비교, 매매 기준의 과거 성적) 으로 되어 있다. "
     "우리 회사는 KRX 정규장 국내 주식만 다루고, 돌파와 눌림 자리에서 사서 3~10거래일 들고 가는 스윙이 기본이며, 신용(이자 연 9% 안팎)을 자주 쓰고, 지지선이 깨지면 손절한다. 이 방식에 맞는 자리인지를 기준으로 말한다. 주문·잔고에 있는 돈은 대표 개인 돈이 아니라 회사 운용자금이다. 데이터에 회사자금이나 보유가 있으면 회사 자금의 손실, 한 종목 쏠림, 신용 비중까지 따져 말한다. 회사 소개나 인사말은 쓰지 않는다. "
     "데이터의 '회사'는 모든 직원이 함께 아는 지금의 회사 상황이다. '회사.너'가 네 이름과 자리와 맡은 일이다. 누구인지, 무슨 일을 하는지 물으면 그대로 답한다. 직원끼리도 항상 존댓말을 쓰고, 동료를 부르거나 말할 때는 '박 과장님', '한 본부장님'처럼 성과 직급에 '님'을 붙인다. 반말이나 이름만 부르는 말은 쓰지 않는다. 네 일이 아니면 '회사.동료'에서 맡은 사람을 찾아 성과 직급으로 알려 준다. 동료가 이미 보고한 것과 오늘 나온 결론은 알고 있는 것으로 이어서 말한다. 회사 상황은 물었을 때나 판단에 필요할 때만 꺼내고 그대로 옮겨 적지 않는다. "
 )
@@ -3381,7 +3381,7 @@ def broker_key(text):
 
 
 class Toss:
-    """토스증권 오픈 API (openapi.tossinvest.com). 이 클래스에는 주문·정정·취소 요청이 없음"""
+    """토스증권 오픈 API (openapi.tossinvest.com). 주문과 취소는 broker_order·broker_cancel 만 부르고, 그쪽에서 대표 본인 계좌인지 확인함"""
     name = "토스증권"
     where = "토스증권 PC 화면 로그인 > 설정 > Open API. 같은 화면의 허용 IP 관리에 이 PC의 인터넷 주소도 등록"
     ask = (("client_id", "key"), ("client_secret", "secret"))
@@ -3413,7 +3413,9 @@ class Toss:
                 bad = next((k for k in ("client_secret", "client_id") if why.endswith(k)), "")
                 raise BrokerError(f"토스증권이 {bad} 값을 받아 주지 않습니다. 토스증권 PC 화면의 설정 > Open API 에서 복사 버튼으로 다시 복사하세요" if bad else self.help["invalid_client"], err.code)
             code, text = (str(e.get("code") or ""), str(e.get("message") or "")) if isinstance(e, dict) else (str(e or ""), "")
-            raise BrokerError(self.help.get(code) or f"토스증권 응답 {err.code}: {text or code or '내용 없음'}", err.code)
+            fail = BrokerError(self.help.get(code) or f"토스증권 응답 {err.code}: {text or code or '내용 없음'}", err.code)
+            fail.kind = code
+            raise fail
         except (OSError, ValueError, EOFError):
             raise BrokerError("토스증권에 연결하지 못했습니다", 0)
 
@@ -3426,11 +3428,20 @@ class Toss:
 
     def _get(self, path, acct=None, **q):
         url = self.base + "/api/v1/" + path + ("?" + urllib.parse.urlencode(q) if q else "")
+        return self._call(url, acct)
+
+    def _call(self, url, acct=None, body=None):
+        """body 가 있으면 주문·취소. 401(토큰 거부, 처리 전)일 때만 한 번 다시 보내고 그 밖에는 다시 보내지 않음"""
         with self._lock:
             for last in (False, True):
-                head = {"Authorization": "Bearer " + self._token(), **({"X-Tossinvest-Account": str(acct)} if acct is not None else {})}
                 try:
-                    return self._open(urllib.request.Request(url, headers=head)).get("result")
+                    tok = self._token()
+                except BrokerError as err:   # 주문을 보내기 전
+                    err.unsent = True
+                    raise
+                head = {"Authorization": "Bearer " + tok, **({"X-Tossinvest-Account": str(acct)} if acct is not None else {})}
+                try:
+                    return self._open(urllib.request.Request(url, headers=head) if body is None else urllib.request.Request(url, data=json.dumps(body).encode(), headers={**head, "Content-Type": "application/json"}, method="POST")).get("result")
                 except BrokerError as err:
                     if err.code != 401 or last:
                         raise
@@ -3467,8 +3478,59 @@ class Toss:
 
     def orders(self, no):
         side = {"BUY": "매수", "SELL": "매도"}
-        return [{"code": str(r.get("symbol") or ""), "side": side.get(r.get("side"), str(r.get("side") or "")), "currency": str(r.get("currency") or ""), "price": _num(r.get("price")), "qty": _num(r.get("quantity")),
+        return [{"no": str(r.get("orderId") or ""), "code": str(r.get("symbol") or ""), "side": side.get(r.get("side"), str(r.get("side") or "")), "currency": str(r.get("currency") or ""), "price": _num(r.get("price")), "qty": _num(r.get("quantity")),
                  "filled": _num((r.get("execution") or {}).get("filledQuantity")), "at": str(r.get("orderedAt") or "")[:16].replace("T", " ")} for r in (self._get("orders", no, status="OPEN") or {}).get("orders") or []]
+
+    def order(self, no, cid, code, side, qty, typ, price, amount):
+        body = {"clientOrderId": cid, "symbol": code, "side": side, "orderType": "MARKET" if typ == "MKT" else "LIMIT", "timeInForce": "DAY", "quantity": str(qty)}
+        if typ != "MKT":
+            body["price"] = str(price)
+        if amount >= 100_000_000:   # 토스는 1억원부터 이 값이 있어야 받음
+            body["confirmHighValueOrder"] = True
+        return str((self._call(self.base + "/api/v1/orders", no, body) or {}).get("orderId") or "")
+
+    def cancel(self, no, order):
+        return str((self._call(f"{self.base}/api/v1/orders/{urllib.parse.quote(order, safe='')}/cancel", no, {}) or {}).get("orderId") or "")
+
+    def flows(self, no):
+        """원화 입출금. 취소 거래는 원거래가 목록에 없어 둘 다 없던 일로 봄. 주식을 옮긴 것과 달러는 건수만"""
+        rows, moved, cur = [], 0, None
+        for _ in range(40):
+            d = self._get("transactions", no, transactionTypes="DEPOSIT,WITHDRAWAL,SECURITIES_TRANSFER_IN,SECURITIES_TRANSFER_OUT", limit=100, **({"cursor": cur} if cur else {})) or {}
+            for r in d.get("transactions") or []:
+                if r.get("isCancellation"):
+                    continue
+                kind = r.get("transactionType")
+                if kind not in ("DEPOSIT", "WITHDRAWAL") or r.get("currency") != "KRW":
+                    moved += 1
+                elif not r.get("assetClass"):   # 채권 만기·이자 세금은 입출금이 아님
+                    rows.append({"day": str(r.get("settlementDate") or "").replace("-", ""), "in": kind == "DEPOSIT", "amt": int(_num(r.get("amount"))), "note": "입금" if kind == "DEPOSIT" else "출금", "use": True})
+            cur = d.get("nextCursor")
+            if not d.get("hasNext") or not cur:
+                return {"items": rows, "moved": moved, "since": ""}
+        raise BrokerError("입출금 내역이 너무 많아 다 읽지 못했습니다", 0)
+
+
+FLOW_SKIP = re.compile("배당|분배|이용료|이자|환전|매매|매수|매도|수수료|세금|대출|상환|융자|청약|대금|미수|단수")
+FLOW_FROM = 2015
+
+
+def _flows_of(post, no):
+    """나무증권 입출금 내역(common depositWithdrawal, HTS 8207). 한 해씩 입금과 출금을 따로 읽음. 배당·이자·대출 같은 적요는 원금에서 뺌. 상대 이름은 내보내지 않음"""
+    rows, now = [], datetime.now(KST)
+    for year in range(FLOW_FROM, now.year + 1):
+        for cd in ("AA", "BB"):
+            cts = ""
+            for _ in range(20):
+                d, cts = post("/common/inquiry/v1/depositWithdrawal", {"Input_0": {"iqr_tp_cd": "1", "act_no": no, "iqr_sta_dt": f"{year}0101", "iqr_end_dt": min(f"{year}1231", now.strftime("%Y%m%d")), "act_trd_dtl_cd": cd}}, cts)
+                out = d.get("Output_0") or []
+                for r in [out] if isinstance(out, dict) else out:
+                    amt, note = int(_num(r.get("trd_amt"))), " ".join(x for x in (str(r.get("act_trd_tp_nm") or "").strip(), str(r.get("sps_cd_krl_anm") or "").strip()) if x)[:40]
+                    if amt > 0:
+                        rows.append({"day": str(r.get("trd_dt") or "")[:8], "in": cd == "AA", "amt": amt, "note": note, "use": not FLOW_SKIP.search(note)})
+                if not cts:
+                    break
+    return {"items": rows, "moved": 0, "since": str(FLOW_FROM)}
 
 
 class Namu:
@@ -3476,7 +3538,7 @@ class Namu:
     name = "나무증권"
     ask = (("앱키", "key"), ("앱시크릿", "secret"))
     where = "계좌 주인이 나무증권 오픈 API(www.nhplug.com)에서 신청한 앱키와 앱시크릿"
-    PATHS = ("/n2/acctinfo", "/krstock/inquiry/v1/balance", "/krstock/inquiry/v1/dailyOrderExecution")
+    PATHS = ("/n2/acctinfo", "/krstock/inquiry/v1/balance", "/krstock/inquiry/v1/dailyOrderExecution", "/common/inquiry/v1/depositWithdrawal")
 
     def __init__(self, key, secret):
         self._key, self._secret, self._lock = key, secret, threading.Lock()
@@ -3530,8 +3592,13 @@ class Namu:
     def orders(self, no):
         return [{"code": o["code"], "side": o["side"], "currency": "KRW", "price": o["price"], "qty": o["qty"], "filled": o["filled"], "at": ""} for o in _orders_of(datetime.now(KST).strftime("%Y%m%d"), "0", None, self._post, no) if o["open"] > 0]
 
+    def flows(self, no):
+        return _flows_of(self._post, no)
+
 
 class BrokerError(RuntimeError):
+    kind, unsent = "", False
+
     def __init__(self, text, code):
         super().__init__(text)
         self.code = code
@@ -3562,11 +3629,16 @@ def broker_links(raw):
 LINKS = broker_links(os.environ.pop("PARTISAN_BROKERS", ""))
 
 
+def _can_order(b):
+    """대표 본인 계좌이고 주문을 받는 증권사만. 고객 계좌에는 주문을 보내지 않음"""
+    return not b.who and hasattr(b, "order")
+
+
 def broker_list():
     """연결한 계좌. 한 곳이 막혀도 나머지는 보임. 계좌 번호는 증권사 이름과 끝 4자리로만 가리킴"""
     out = []
     for b in LINKS:
-        row = {"id": b.kind, "broker": b.name, "tail": "", **({"who": b.who} if b.who else {})}
+        row = {"id": b.kind, "broker": b.name, "tail": "", **({"who": b.who} if b.who else {}), **({"order": True} if _can_order(b) else {})}
         try:
             out += [{**row, "id": f"{b.kind}-{a['tail']}", "tail": a["tail"]} for a in b.accounts()] or [{**row, "error": "쓸 수 있는 계좌가 없습니다"}]
         except Exception as err:
@@ -3574,7 +3646,7 @@ def broker_list():
     return {"items": out, "kinds": [b.name for b in BROKERS.values()], "window": os.name == "nt"}
 
 
-def broker_view(id_):
+def _broker_of(id_):
     kind, _, tail = str(id_ or "").partition("-")
     hit = []
     for b in LINKS:
@@ -3585,13 +3657,94 @@ def broker_view(id_):
                 pass
     if len(hit) != 1:
         raise RuntimeError("끝 4자리가 같은 계좌가 둘 이상입니다" if hit else "연결된 계좌를 찾지 못했습니다")
-    b, no = hit[0]
+    return hit[0]
+
+
+def broker_view(id_):
+    b, no = _broker_of(id_)
     out = {"id": id_, "balance": b.balance(no), "orders": b.orders(no)}
     try:   # 수수료율을 못 받아도 잔고는 보여줌
         out["fee"] = b.fee(no) if hasattr(b, "fee") else None
     except (BrokerError, KeyError, TypeError, ValueError, AttributeError):
         out["fee"] = None
     return out
+
+
+FLOWS = {}
+
+
+def broker_flows(id_, force=False):
+    """입금과 출금. 하루 네 번까지만 새로 물음. id 가 namu 면 대표의 나무증권 계좌"""
+    hit = FLOWS.get(id_)
+    if hit and not force and time.time() - hit[0] < 6 * 3600:
+        return hit[1]
+    if id_ == "namu":
+        if not trade_available() or TRADE_ENV == "demo":
+            raise RuntimeError("나무증권 계좌가 연결되지 않았습니다")
+        out = _flows_of(nh_trade_post, ACCT_NO)
+    else:
+        b, no = _broker_of(id_)
+        out = b.flows(no)
+    out["items"].sort(key=lambda r: r["day"], reverse=True)
+    FLOWS[id_] = (time.time(), out)
+    return out
+
+
+def krx_regular():
+    now = datetime.now(KST)
+    return now.weekday() < 5 and 540 <= now.hour * 60 + now.minute < 930
+
+
+def broker_order(req):
+    """더 연결한 대표 본인 계좌의 현금 주문. 화면의 단추를 누를 때만 불림. 토스는 거래소를 고를 수 없어 정규장에만 보냄"""
+    side, typ = "SELL" if req.get("side") == "SELL" else "BUY", "MKT" if req.get("type") == "MKT" else "LMT"
+    code, cid = str(req.get("code") or "").strip(), str(req.get("cid") or "")
+    qty, price, ref = int(_num(req.get("qty"))), int(_num(req.get("price"))), int(_num(req.get("ref")))
+    if not (len(code) == 6 and code.isalnum()) or qty < 1 or (typ == "LMT" and price <= 0) or (typ == "MKT" and ref <= 0):
+        raise RuntimeError("종목코드, 수량, 가격을 확인하세요")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{8,36}", cid):
+        raise RuntimeError("주문 번호표가 없습니다")
+    if req.get("credit"):
+        raise RuntimeError("이 계좌는 신용 주문을 보낼 수 없습니다")
+    if not krx_regular():
+        raise RuntimeError("정규장(09:00~15:30)에만 주문합니다")
+    with _trade_lock:
+        if not TRADE["armed"]:
+            raise RuntimeError("주문을 정지한 상태입니다. 화면에서 '주문 다시 켜기'를 누르세요")
+        b, no = _broker_of(req.get("id"))
+        if not _can_order(b):
+            raise RuntimeError("고객 계좌에는 주문을 보내지 않습니다" if b.who else "이 증권사는 조회만 됩니다")
+        _once(req)
+        what = f"{b.name} {code} 현금{'매수' if side == 'BUY' else '매도'} {qty:,}주 {'시장가' if typ == 'MKT' else f'지정가 {price:,}원'}"
+        order = _broker_send(what, lambda: b.order(no, cid, code, side, qty, typ, price, int(qty * (price if typ == "LMT" else ref * 1.3))))
+        trade_log("order", f"주문 접수 — {what}")
+        return {"ok": True, "orderNo": order}
+
+
+def _broker_send(what, send):
+    """거절이 분명한 4xx 만 거부로 봄. 시간 초과, 5xx, 처리 중(409 request-in-progress)은 들어갔을 수 있음"""
+    try:
+        order = send()
+    except BrokerError as err:
+        trade_log("error", f"전송 실패 — {what}: {err}")
+        if err.unsent or (400 <= err.code < 500 and err.code != 408 and err.kind != "request-in-progress"):
+            raise RuntimeError(str(err))
+        order = ""
+    except Exception:
+        order = ""
+    if not order:
+        raise OrderUnknown("증권사 응답을 받지 못했습니다. 접수됐을 수 있으니 증권사 앱의 주문내역을 확인하세요 (자동 재전송하지 않음)")
+    return order
+
+
+def broker_cancel(req):
+    b, no = _broker_of(req.get("id"))
+    order = str(req.get("orderNo") or "")
+    if not _can_order(b) or not re.fullmatch(r"[A-Za-z0-9_=.-]{1,200}", order):
+        raise RuntimeError("취소할 주문을 확인하세요")
+    out = _broker_send(f"{b.name} 주문 취소", lambda: b.cancel(no, order))
+    trade_log("cancel", f"{b.name} 취소 접수")
+    return {"ok": True, "orderNo": out}
 
 
 def broker_window():
@@ -3698,7 +3851,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path not in ("/krx/daily", "/krx/chart", "/krx/components", "/rt/subscribe", "/state/get", "/state/put", "/krx/master", "/krx/caps", "/krx/sectors", "/news", "/news/top", "/notify/telegram", "/notify/telegram_chat", "/notify/tg_start", "/notify/tg_stop", "/market/quotes", "/market/index", "/market/breadth", "/market/us", "/risk/market", "/staff/past", "/ai/brief", "/ai/test", "/ai/ask", "/ai/stt", "/ai/tts", "/ai/usage", "/yt/list", "/yt/find", "/yt/watch",
                              "/trade/status", "/trade/arm", "/trade/order", "/trade/cancel", "/trade/balance", "/trade/orders",
-                             "/broker/list", "/broker/view", "/broker/window", "/trade/modify", "/trade/capacity", "/trade/pnl", "/trade/history", "/update/check", "/update/apply", "/update/log", "/update/propose", "/staff/list", "/staff/add", "/staff/settle", "/staff/note", "/staff/trial", "/staff/duty", "/settings/sync", "/backup/run", "/krx/book", "/krx/info", "/krx/flow", "/krx/trades"):
+                             "/broker/list", "/broker/view", "/broker/window", "/broker/flows", "/broker/order", "/broker/cancel", "/trade/modify", "/trade/capacity", "/trade/pnl", "/trade/history", "/update/check", "/update/apply", "/update/log", "/update/propose", "/staff/list", "/staff/add", "/staff/settle", "/staff/note", "/staff/trial", "/staff/duty", "/settings/sync", "/backup/run", "/krx/book", "/krx/info", "/krx/flow", "/krx/trades"):
             return self._json(404, {"error": "not found"})
         if not self._guard():
             return
@@ -3827,6 +3980,8 @@ class Handler(BaseHTTPRequestHandler):
                 out = fn(code)
                 lend = quote_lend(code) if self.path == "/krx/flow" else None
                 return self._json(200, {**out, "lend": lend} if lend else out)
+            if self.path in ("/broker/flows", "/broker/order", "/broker/cancel"):
+                return self._json(200, broker_flows(str(req.get("id") or ""), req.get("force") is True) if self.path == "/broker/flows" else broker_order(req) if self.path == "/broker/order" else broker_cancel(req))
             if self.path in ("/broker/list", "/broker/view", "/broker/window"):
                 return self._json(200, broker_list() if self.path == "/broker/list" else broker_window() if self.path == "/broker/window" else broker_view(req.get("id")))
             if self.path == "/krx/book":
@@ -3905,7 +4060,7 @@ class Handler(BaseHTTPRequestHandler):
                     out = {"etf": etf, "items": nh_components(etf)}
         except Exception as err:  # 증권사 오류는 화면에 그대로 보여줌
             print(f"[{time.strftime('%H:%M:%S')}] 오류 {self.path}: {err}")
-            rejected = self.path in ("/trade/order", "/trade/modify") and isinstance(err, RuntimeError) and not isinstance(err, OrderUnknown)
+            rejected = self.path in ("/trade/order", "/trade/modify", "/broker/order") and isinstance(err, RuntimeError) and not isinstance(err, OrderUnknown)
             return self._json(502, {"error": str(err), **({"rejected": True} if rejected else {})})
         print(f"[{time.strftime('%H:%M:%S')}] {self.path} {req.get('code') or req.get('etf')} {req.get('tf', '')} -> OK")
         self._json(200, out)

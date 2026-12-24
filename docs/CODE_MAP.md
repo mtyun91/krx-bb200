@@ -4,7 +4,7 @@
 
 ## partisan_investment.html
 
-104줄
+106줄
 
 
 ## app/rule.js
@@ -43,7 +43,7 @@
 
 ## app/app.js
 
-865줄
+871줄
 
 - `now`: 12
 - `notify`: 15
@@ -169,64 +169,65 @@
 - `cachedUniverse`: 446
 - `scanMarket`: 447
 - `renderScan`: 481
-- `liveTick`: 497
-- `refreshBars`: 510
-- `liveStatus`: 511
-- `liveFlush`: 514
-- `livePoll`: 521
-- `watchLink`: 529
-- `aiCfg`: 539
-- `aiView`: 540
-- `aiFacts`: 541
-- `aiOpen`: 553
-- `aiShow`: 554
-- `aiLoadNews`: 559
-- `aiRun`: 560
-- `staffFacts`: 570
-- `themeSet`: 595
-- `themeNews`: 596
-- `showBar`: 605
-- `first`: 647
-- `aiPick`: 653
-- `aiHide`: 659
-- `askSave`: 660
-- `sideTab`: 661
-- `askSetup`: 662
-- `askShow`: 663
-- `askClear`: 667
-- `askFacts`: 668
-- `chartShot`: 674
-- `askSplit`: 676
-- `askRun`: 679
-- `askUndoRun`: 691
-- `askStream`: 693
-- `talkPick`: 699
-- `askSend`: 700
-- `voiceToggle`: 720
-- `sigFresh`: 726
-- `sigStat`: 727
-- `ruleSection`: 730
-- `ruleTicket`: 736
-- `ruleFacts`: 739
-- `ruleLine`: 741
-- `signalSection`: 744
-- `sigFacts`: 747
-- `runSignalReport`: 749
-- `renderSigReport`: 756
-- `sigParamsFill`: 766
-- `sigParamsDialog`: 767
-- `sigFormValues`: 768
-- `sigPreview`: 769
-- `brokerSync`: 772
-- `tradeLines`: 777
-- `updateTrade`: 782
-- `clockTick`: 784
-- `init`: 787
-- `showVersion`: 794
-- `checkUpdate`: 795
-- `checkRemote`: 801
-- `runUpdate`: 802
-- `onairPaint`: 860
+- `liveTick`: 498
+- `refreshBars`: 511
+- `liveStatus`: 512
+- `liveFlush`: 515
+- `livePoll`: 522
+- `watchLink`: 530
+- `aiCfg`: 540
+- `aiView`: 541
+- `aiFacts`: 542
+- `aiOpen`: 554
+- `aiShow`: 555
+- `aiLoadNews`: 560
+- `aiRun`: 561
+- `staffFacts`: 571
+- `themeSet`: 596
+- `themeNews`: 597
+- `showBar`: 606
+- `first`: 648
+- `aiPick`: 654
+- `aiHide`: 660
+- `askSave`: 661
+- `sideTab`: 662
+- `askSetup`: 663
+- `askShow`: 664
+- `askClear`: 668
+- `askFacts`: 669
+- `chartShot`: 675
+- `askSplit`: 677
+- `askRun`: 680
+- `askUndoRun`: 692
+- `askStream`: 694
+- `talkPick`: 700
+- `askSend`: 701
+- `voiceToggle`: 721
+- `sigFresh`: 727
+- `sigStat`: 728
+- `ruleSection`: 731
+- `ruleTicket`: 737
+- `ruleFacts`: 740
+- `ruleLine`: 742
+- `signalSection`: 745
+- `sigFacts`: 748
+- `runSignalReport`: 750
+- `renderSigReport`: 757
+- `sigParamsFill`: 767
+- `sigParamsDialog`: 768
+- `sigFormValues`: 769
+- `sigPreview`: 770
+- `judgeOf`: 777
+- `brokerSync`: 778
+- `tradeLines`: 783
+- `updateTrade`: 788
+- `clockTick`: 790
+- `init`: 793
+- `showVersion`: 800
+- `checkUpdate`: 801
+- `checkRemote`: 807
+- `runUpdate`: 808
+- `onairPaint`: 866
 
 ## app/chart.js
 
@@ -321,6 +322,17 @@
 - `pull`: 17
 - `pick`: 18
 - `load`: 19
+
+## app/together.js
+
+43줄
+
+- `share`: 7
+- `create`: 12
+- `plan`: 17
+- `label`: 22
+- `paint`: 23
+- `place`: 30
 
 ## app/region.js
 
@@ -884,7 +896,7 @@
 
 ## app/depts.js
 
-139줄
+143줄
 
 - `clean`: 21
 - `joined`: 23
@@ -908,7 +920,8 @@
 - `research`: 114
 - `readAll`: 117
 - `risk`: 120
-- `check`: 123
+- `accountRisk`: 124
+- `check`: 127
 
 ## app/hall.js
 
@@ -935,16 +948,21 @@
 
 ## app/accounts.js
 
-43줄
+58줄
 
 - `clean`: 7
 - `sums`: 9
-- `create`: 11
-- `all`: 16
-- `over`: 19
-- `paint`: 21
-- `refresh`: 29
-- `link`: 38
+- `deposit`: 12
+- `todo`: 15
+- `danger`: 16
+- `create`: 20
+- `all`: 25
+- `over`: 29
+- `paint`: 31
+- `flowView`: 36
+- `readFlows`: 38
+- `refresh`: 42
+- `link`: 53
 
 ## app/patrol.js
 
@@ -1019,7 +1037,7 @@
 
 ## app/terminal.js
 
-239줄
+255줄
 
 - `dueSoon`: 15
 - `stats`: 16
@@ -1028,31 +1046,34 @@
 - `paintAccount`: 37
 - `liveBook`: 38
 - `paintBook`: 39
-- `render`: 40
-- `ticketView`: 53
-- `warning`: 72
-- `capView`: 73
-- `capQty`: 82
-- `loadCapacity`: 83
-- `renderBook`: 93
-- `loadBook`: 102
-- `refresh`: 110
-- `refreshOnce`: 111
-- `refPrice`: 126
-- `estimate`: 127
-- `validate`: 128
-- `payload`: 147
-- `settle`: 153
-- `send`: 158
-- `cancel`: 186
-- `arm`: 190
-- `reconcile`: 192
-- `stop`: 193
-- `setSide`: 199
-- `setCredit`: 200
-- `prepare`: 202
-- `amount`: 213
-- `reset`: 214
+- `render`: 42
+- `ticketView`: 55
+- `warning`: 75
+- `capView`: 76
+- `capQty`: 85
+- `loadCapacity`: 86
+- `renderBook`: 96
+- `loadBook`: 105
+- `refresh`: 113
+- `refreshOnce`: 114
+- `refPrice`: 129
+- `estimate`: 130
+- `validate`: 131
+- `payload`: 150
+- `settle`: 156
+- `send`: 161
+- `one`: 171
+- `cancel`: 196
+- `cancelLinked`: 200
+- `arm`: 201
+- `reconcile`: 203
+- `stop`: 204
+- `setSide`: 210
+- `setCredit`: 211
+- `prepare`: 213
+- `amount`: 224
+- `reset`: 225
+- `home`: 227
 
 ## app/desk.js
 
@@ -1091,12 +1112,12 @@
 
 ## app/style.css
 
-462줄
+464줄
 
 
 ## nh_bridge_core.py
 
-5,891줄
+6,046줄
 
 - `_load_token`: 44
 - `origin_allowed`: 77
@@ -1266,171 +1287,184 @@
 - `Toss`: 3383
 - `__init__`: 3392
 - `_open`: 3397
-- `_token`: 3420
-- `_get`: 3427
-- `accounts`: 3439
-- `balance`: 3446
-- `fee`: 3457
-- `orders`: 3468
-- `Namu`: 3474
-- `__init__`: 3481
-- `_open`: 3485
-- `_post`: 3501
-- `accounts`: 3519
-- `balance`: 3526
-- `orders`: 3530
-- `BrokerError`: 3534
-- `__init__`: 3535
-- `broker_rows`: 3543
-- `broker_links`: 3553
-- `broker_list`: 3565
-- `broker_view`: 3577
-- `broker_window`: 3597
-- `Handler`: 3606
-- `_cors`: 3607
-- `_json`: 3616
-- `_guard`: 3625
-- `do_OPTIONS`: 3634
-- `do_GET`: 3639
-- `_stream`: 3650
-- `_ask_stream`: 3671
-- `send`: 3679
-- `do_POST`: 3698
-- `log_message`: 3913
-- `ExclusiveServer`: 3917
-- `server_bind`: 3922
-- `hidden_input`: 3929
-- `_avg`: 3954
-- `eng_indicators`: 3961
-- `eng_context`: 4013
-- `eng_recovery`: 4047
-- `rule_clean`: 4087
-- `rule_use`: 4108
-- `rule_loose`: 4115
-- `_sums`: 4119
-- `_avg_at`: 4126
-- `rule_crossed`: 4130
-- `rule_features`: 4135
-- `hi`: 4138
-- `lo`: 4141
-- `rule_conds`: 4163
-- `add`: 4170
-- `_rule_pass`: 4189
-- `_rule_stop`: 4193
-- `_rule_retest`: 4197
-- `blocked`: 4201
-- `rule_signal`: 4228
-- `out`: 4234
-- `rule_lows`: 4249
-- `rule_careful`: 4267
-- `rule_cross_at`: 4288
-- `f`: 4293
-- `rule_ready`: 4305
-- `rule_table`: 4320
-- `eng_analyze`: 4331
-- `sig_check`: 4370
-- `staff_parse`: 4402
-- `staff_score`: 4409
-- `staff_grow`: 4428
-- `duty_session`: 4453
-- `duty_universe`: 4467
-- `duty_ai`: 4473
-- `DutyStop`: 4480
-- `Errand`: 4484
-- `load`: 4488
-- `Duty`: 4504
-- `__init__`: 4507
-- `begin`: 4513
-- `run`: 4518
-- `finish`: 4528
-- `step`: 4535
-- `_step`: 4542
-- `load`: 4571
-- `scan`: 4583
-- `meet`: 4619
-- `staff_meet`: 4650
-- `get`: 4658
-- `ask`: 4700
-- `staff_duty`: 4734
-- `yahoo_long`: 4781
-- `past_shape`: 4799
-- `past_like`: 4809
-- `past_near`: 4814
-- `past_after`: 4825
-- `past_crisis`: 4830
-- `past_tally`: 4853
-- `past_eras`: 4875
-- `Past`: 4888
-- `__init__`: 4889
-- `read`: 4895
-- `save`: 4907
-- `run`: 4916
-- `step`: 4928
-- `look`: 4941
-- `facts`: 4987
-- `write`: 4996
-- `stock`: 5010
-- `view`: 5066
-- `staff_past`: 5077
-- `_yahoo_spark`: 5093
-- `risk_width`: 5100
-- `risk_place`: 5121
-- `risk_level`: 5126
-- `risk_flow`: 5130
-- `_risk_work`: 5146
-- `risk_market`: 5186
-- `NotionError`: 5204
-- `__init__`: 5205
-- `notion_call`: 5210
-- `staff_weigh`: 5230
-- `v`: 5232
-- `staff_block`: 5239
-- `staff_kind`: 5248
-- `notion_issues`: 5264
-- `_nt`: 5278
-- `_nb`: 5285
-- `_notion_day`: 5289
-- `notion_props`: 5293
-- `_notion_body`: 5308
-- `notion_blocks`: 5323
-- `notion_review`: 5348
-- `notion_day_props`: 5356
-- `notion_brief_props`: 5370
-- `notion_brief_blocks`: 5379
-- `notion_case_props`: 5398
-- `notion_case_blocks`: 5403
-- `notion_line`: 5408
-- `chief_read`: 5419
-- `chief_stock`: 5428
-- `staff_chief`: 5436
-- `FireError`: 5450
-- `__init__`: 5451
-- `phone_fire`: 5456
-- `phone_rows`: 5475
-- `phone_hide`: 5494
-- `phone_body`: 5499
-- `Notion`: 5514
-- `__init__`: 5515
-- `status`: 5523
-- `read`: 5527
-- `write`: 5535
-- `call`: 5540
-- `find`: 5544
-- `make`: 5551
-- `propose`: 5558
-- `patch`: 5580
-- `push`: 5590
-- `sig`: 5616
-- `step`: 5619
-- `phone`: 5634
-- `phone_save`: 5664
-- `mark`: 5669
-- `inbox`: 5684
-- `take`: 5705
-- `study`: 5749
-- `upload`: 5769
-- `run`: 5828
-- `main`: 5842
+- `_token`: 3422
+- `_get`: 3429
+- `_call`: 3433
+- `accounts`: 3450
+- `balance`: 3457
+- `fee`: 3468
+- `orders`: 3479
+- `order`: 3484
+- `cancel`: 3492
+- `flows`: 3495
+- `_flows_of`: 3518
+- `Namu`: 3536
+- `__init__`: 3543
+- `_open`: 3547
+- `_post`: 3563
+- `accounts`: 3581
+- `balance`: 3588
+- `orders`: 3592
+- `flows`: 3595
+- `BrokerError`: 3599
+- `__init__`: 3602
+- `broker_rows`: 3610
+- `broker_links`: 3620
+- `_can_order`: 3632
+- `broker_list`: 3637
+- `_broker_of`: 3649
+- `broker_view`: 3663
+- `broker_flows`: 3676
+- `krx_regular`: 3693
+- `broker_order`: 3698
+- `_broker_send`: 3724
+- `broker_cancel`: 3740
+- `broker_window`: 3750
+- `Handler`: 3759
+- `_cors`: 3760
+- `_json`: 3769
+- `_guard`: 3778
+- `do_OPTIONS`: 3787
+- `do_GET`: 3792
+- `_stream`: 3803
+- `_ask_stream`: 3824
+- `send`: 3832
+- `do_POST`: 3851
+- `log_message`: 4068
+- `ExclusiveServer`: 4072
+- `server_bind`: 4077
+- `hidden_input`: 4084
+- `_avg`: 4109
+- `eng_indicators`: 4116
+- `eng_context`: 4168
+- `eng_recovery`: 4202
+- `rule_clean`: 4242
+- `rule_use`: 4263
+- `rule_loose`: 4270
+- `_sums`: 4274
+- `_avg_at`: 4281
+- `rule_crossed`: 4285
+- `rule_features`: 4290
+- `hi`: 4293
+- `lo`: 4296
+- `rule_conds`: 4318
+- `add`: 4325
+- `_rule_pass`: 4344
+- `_rule_stop`: 4348
+- `_rule_retest`: 4352
+- `blocked`: 4356
+- `rule_signal`: 4383
+- `out`: 4389
+- `rule_lows`: 4404
+- `rule_careful`: 4422
+- `rule_cross_at`: 4443
+- `f`: 4448
+- `rule_ready`: 4460
+- `rule_table`: 4475
+- `eng_analyze`: 4486
+- `sig_check`: 4525
+- `staff_parse`: 4557
+- `staff_score`: 4564
+- `staff_grow`: 4583
+- `duty_session`: 4608
+- `duty_universe`: 4622
+- `duty_ai`: 4628
+- `DutyStop`: 4635
+- `Errand`: 4639
+- `load`: 4643
+- `Duty`: 4659
+- `__init__`: 4662
+- `begin`: 4668
+- `run`: 4673
+- `finish`: 4683
+- `step`: 4690
+- `_step`: 4697
+- `load`: 4726
+- `scan`: 4738
+- `meet`: 4774
+- `staff_meet`: 4805
+- `get`: 4813
+- `ask`: 4855
+- `staff_duty`: 4889
+- `yahoo_long`: 4936
+- `past_shape`: 4954
+- `past_like`: 4964
+- `past_near`: 4969
+- `past_after`: 4980
+- `past_crisis`: 4985
+- `past_tally`: 5008
+- `past_eras`: 5030
+- `Past`: 5043
+- `__init__`: 5044
+- `read`: 5050
+- `save`: 5062
+- `run`: 5071
+- `step`: 5083
+- `look`: 5096
+- `facts`: 5142
+- `write`: 5151
+- `stock`: 5165
+- `view`: 5221
+- `staff_past`: 5232
+- `_yahoo_spark`: 5248
+- `risk_width`: 5255
+- `risk_place`: 5276
+- `risk_level`: 5281
+- `risk_flow`: 5285
+- `_risk_work`: 5301
+- `risk_market`: 5341
+- `NotionError`: 5359
+- `__init__`: 5360
+- `notion_call`: 5365
+- `staff_weigh`: 5385
+- `v`: 5387
+- `staff_block`: 5394
+- `staff_kind`: 5403
+- `notion_issues`: 5419
+- `_nt`: 5433
+- `_nb`: 5440
+- `_notion_day`: 5444
+- `notion_props`: 5448
+- `_notion_body`: 5463
+- `notion_blocks`: 5478
+- `notion_review`: 5503
+- `notion_day_props`: 5511
+- `notion_brief_props`: 5525
+- `notion_brief_blocks`: 5534
+- `notion_case_props`: 5553
+- `notion_case_blocks`: 5558
+- `notion_line`: 5563
+- `chief_read`: 5574
+- `chief_stock`: 5583
+- `staff_chief`: 5591
+- `FireError`: 5605
+- `__init__`: 5606
+- `phone_fire`: 5611
+- `phone_rows`: 5630
+- `phone_hide`: 5649
+- `phone_body`: 5654
+- `Notion`: 5669
+- `__init__`: 5670
+- `status`: 5678
+- `read`: 5682
+- `write`: 5690
+- `call`: 5695
+- `find`: 5699
+- `make`: 5706
+- `propose`: 5713
+- `patch`: 5735
+- `push`: 5745
+- `sig`: 5771
+- `step`: 5774
+- `phone`: 5789
+- `phone_save`: 5819
+- `mark`: 5824
+- `inbox`: 5839
+- `take`: 5860
+- `study`: 5904
+- `upload`: 5924
+- `run`: 5983
+- `main`: 5997
 
 ## 이전 버전
 

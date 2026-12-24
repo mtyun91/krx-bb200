@@ -37,7 +37,9 @@ root.PartisanTerminal=function(h){
  function paintAccount(){if(!viewTimer&&h.active())viewTimer=setTimeout(()=>{viewTimer=0;if(h.pressed())paintAccount();else accountView();},700);}
  function liveBook(m){if(book?.code!==m.code||!m.asks?.length)return;Object.assign(book,{asks:m.asks,bids:m.bids,totalAsk:m.totalAsk,totalBid:m.totalBid});paintBook();}
  function paintBook(){if(!bookPaint&&h.active())bookPaint=setTimeout(()=>{bookPaint=0;if(h.pressed())paintBook();else renderBook();},200);}
- function render(){
+ // 더 연결한 계좌의 미체결 주문. 대표 본인 계좌는 여기서 바로 취소
+ const others=()=>(h.accounts?.()?.rows()||[]).filter(x=>!x.trade).flatMap(x=>(x.orders||[]).map(o=>`<tr><td>${esc(x.label)} · ${esc(h.name(o.code)||o.code)}</td><td class="${isSell(o)?'down':'up'}">${esc(o.side)}</td><td>${o.price?money(o.price):'시장가'}</td><td>${money(o.qty)} / ${money(o.filled)}</td><td>${money(o.qty-o.filled)}</td><td>미체결</td><td>${x.can&&o.no?`<button class="button small" data-linked-cancel="${esc(o.no)}" data-linked="${esc(x.id)}" ${busy?'disabled':''}>취소</button>`:''}</td></tr>`)).join('');
+ function render(){const more=others();
   accountView();
   const available=status?.available,valid=available&&status.acctOk===true;
   const mode=available?`${status.envName} · ${status.armed?'주문 허용':'주문 정지'}`:'주문 서버 미확인';
@@ -46,7 +48,7 @@ root.PartisanTerminal=function(h){
   $('brokerArm').hidden=!valid||status.armed;$('brokerArm').disabled=busy;
   $('brokerReview').disabled=!valid||!status?.armed||busy||locked||!balance;
   $('brokerReconcile').hidden=!locked;$('brokerReconcile').textContent=checked?'확인했음 · 잠금 풀기':'응답 미확인 점검';
-  $('brokerOrders').innerHTML=orders.length?`<table class="hts-table"><thead><tr><th>주문번호 / 종목</th><th>구분</th><th>주문가</th><th>주문 / 체결</th><th>미체결</th><th>상태</th><th></th></tr></thead><tbody>${orders.map(o=>`<tr><td>#${esc(o.no)} · ${esc(o.name||o.code)}</td><td class="${isSell(o)?'down':'up'}">${o.credit?'신용 ':''}${esc(o.side)}${o.loanDate&&o.credit?`<small>대출 ${day(o.loanDate)}</small>`:''}</td><td>${money(o.price)}</td><td>${money(o.qty)} / ${money(o.filled)}</td><td>${money(o.open)}</td><td>${esc(o.reject||(+o.open>0?'미체결':+o.canceled>0?'취소':+o.filled>0?'체결':'접수'))}</td><td>${+o.open>0?`<button class="button small" data-broker-modify="${esc(o.no)}" ${busy?'disabled':''}>정정</button> <button class="button small" data-broker-cancel="${esc(o.no)}" ${busy?'disabled':''}>취소</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty-note">당일 주문이 없습니다.'+(orderNote?`<br>증권사 응답: ${esc(orderNote)}`:'')+'</div>';
+  $('brokerOrders').innerHTML=orders.length||more?`<table class="hts-table"><thead><tr><th>주문번호 / 종목</th><th>구분</th><th>주문가</th><th>주문 / 체결</th><th>미체결</th><th>상태</th><th></th></tr></thead><tbody>${orders.map(o=>`<tr><td>#${esc(o.no)} · ${esc(o.name||o.code)}</td><td class="${isSell(o)?'down':'up'}">${o.credit?'신용 ':''}${esc(o.side)}${o.loanDate&&o.credit?`<small>대출 ${day(o.loanDate)}</small>`:''}</td><td>${money(o.price)}</td><td>${money(o.qty)} / ${money(o.filled)}</td><td>${money(o.open)}</td><td>${esc(o.reject||(+o.open>0?'미체결':+o.canceled>0?'취소':+o.filled>0?'체결':'접수'))}</td><td>${+o.open>0?`<button class="button small" data-broker-modify="${esc(o.no)}" ${busy?'disabled':''}>정정</button> <button class="button small" data-broker-cancel="${esc(o.no)}" ${busy?'disabled':''}>취소</button>`:''}</td></tr>`).join('')}${more}</tbody></table>`:'<div class="empty-note">당일 주문이 없습니다.'+(orderNote?`<br>증권사 응답: ${esc(orderNote)}`:'')+'</div>';
   ticketView();h.changed?.();
  }
  // ---- 주문창 표시
@@ -67,6 +69,7 @@ root.PartisanTerminal=function(h){
   const btn=$('brokerReview');btn.dataset.kind=label;btn.textContent=busy?'보내는 중':label+tail;btn.className=`button full ${mod?'primary':sell?'sell':'buy'}`;
   if(mod&&!modOrder)btn.disabled=true;
   capView();amount();warning(c);
+  if(group?.paint(mod)){btn.textContent=busy?'보내는 중':group.label();btn.disabled=busy||!status?.armed||!group.jobs().length;}
  }
  // 시장경보와 추세 이탈을 주문창에 알림. 주문을 막지 않음
  function warning(c){if(warn[0]===c)return;warn=[c,''];$('orderWarn').textContent='';if(!/^[0-9A-Z]{6}$/.test(c)||!h.connected()){warn[0]='';return;}Promise.resolve(h.status(c)).then(w=>{if(warn[0]===c){warn[1]=w||'';$('orderWarn').textContent=warn[1];}}).catch(()=>{});}
@@ -156,12 +159,19 @@ root.PartisanTerminal=function(h){
  const deskOpen=()=>{if(!$('claudeDesk')?.open)return false;h.notify('크롬 Claude 회의 중에는 주문을 보내지 않습니다.');return true;};
  // 단추를 누르면 바로 보냄. 최신 잔고와 시세를 한꺼번에 확인하고, 보내기 전에 잠금을 걸어 같은 주문이 두 번 나가지 않게 함
  async function send(e){
-  e.preventDefault();if(busy||deskOpen())return;
-  const mod=side==='MOD',d={kind:mod?'modify':'order',cid:crypto.randomUUID(),identity:h.identity(),epoch,env:status?.env,acct:status?.acct};let sent=false,key='',had=[];
-  busy=true;
+  e.preventDefault();if(busy||deskOpen())return;busy=true;const mod=side==='MOD';
+  try{let what='';
+   if(!mod&&group?.on()){const jobs=group.jobs(),p=payload(),at=epoch;if(!jobs.length)throw Error('보낼 계좌와 수량을 확인하세요.');if(!/^[0-9A-Z]{6}$/.test(p.code)||p.type==='LMT'&&!(p.price>0)||p.type==='MKT'&&!(p.ref>0))throw Error('종목과 가격을 확인하세요.');render();
+    if(jobs.some(j=>!j.trade)){await Promise.resolve(h.quote(p.code)).catch(()=>{});if(!h.fresh(p.code))throw Error('정규장 최신 시세가 없습니다.');if(at!==epoch||!status?.armed)throw Error('주문을 정지한 상태입니다.');if(deskOpen())return;}
+    what=(await Promise.all(jobs.map(j=>j.trade?one(false,{...p,qty:j.qty}).then(t=>`${j.label} ${t}`):group.place(j,p,h.time())))).join(' · ');group.clear();h.accounts().refresh(true);
+   }else what=await one(mod,mod?null:payload());
+   if(what){notice(what);h.notify(what);}
+  }catch(e){h.notify(e.message);}finally{busy=false;render();}
+ }
+ async function one(mod,pay){const d={kind:mod?'modify':'order',cid:crypto.randomUUID(),identity:h.identity(),epoch,env:status?.env,acct:status?.acct};let sent=false,key='',had=[];
   try{
    if(mod){if(!modOrder)throw Error('정정할 주문을 고르세요.');d.payload={code:modOrder.code,orderNo:modOrder.no,price:Math.round(Number($('orderPrice').value)||0)};}
-   else{d.payload=payload();validate(d.payload);}
+   else{d.payload=pay;validate(d.payload);}
    render();
    const [ok]=await Promise.all([refresh(),mod?null:Promise.resolve(h.quote(d.payload.code)).catch(()=>{})]);
    if(!ok)throw Error('계좌 상태를 확인하지 못해 주문하지 않았습니다.');
@@ -169,24 +179,25 @@ root.PartisanTerminal=function(h){
    if(status?.env!==d.env||status?.acct!==d.acct)throw Error('주문 계좌가 바뀌어 주문하지 않았습니다.');
    if(mod){const o=orders.find(x=>String(x.no)===String(d.payload.orderNo));if(!o||!(o.open>0))throw Error('정정할 미체결 수량이 없습니다.');if(!(d.payload.price>0)||d.payload.price===+o.price)throw Error('새 가격을 입력하세요.');if(!status.armed)throw Error('주문을 정지한 상태입니다. 주문 다시 켜기를 누르세요.');if(locked)throw Error('응답 미확인 주문을 먼저 점검하세요.');}
    else{validate(d.payload);if(!h.fresh(d.payload.code))throw Error('정규장 최신 시세가 없습니다.');}
-   if(deskOpen())return;
+   if(deskOpen())return '';
    had=orders.map(o=>String(o.no));key=pendingKey();localStorage.setItem(key,JSON.stringify({at:h.time(),kind:d.kind,...d.payload,had}));locked=true;checked=false;
    sent=true;const r=await h.request(mod?'/trade/modify':'/trade/order',{...d.payload,cid:d.cid});
    if(!r.ok||!(+r.orderNo>0))throw Error('접수 확인을 받지 못했습니다. 주문내역을 확인하세요.');
    localStorage.removeItem(key);locked=false;sent=false;
    if(mod){modOrder=null;setSide('BUY');}$('orderQty').value='';
-   await refresh();const what=`${mod?'정정':'주문'} #${r.orderNo} 접수 · 체결은 주문내역에서 확인하세요.`;notice(what);h.notify(what);
+   await refresh();return `${mod?'정정':'주문'} #${r.orderNo} 접수 · 체결은 주문내역에서 확인하세요.`;
   }catch(e){
-   h.notify(e.message);
    // 증권사가 거부를 확정했고 주문내역에도 새 주문이 없으면 잠그지 않음. 하나라도 불확실하면 잠금 유지
-   if(sent&&e.rejected&&await refresh()&&!orders.some(o=>o.code===d.payload.code&&!had.includes(String(o.no))&&(+o.open>0||+o.filled>0))){localStorage.removeItem(key);locked=false;sent=false;notice('접수되지 않은 주문 · '+e.message);}
-   if(sent){locked=true;busy=false;notice('응답 미확인 · 자동 재전송하지 않습니다. 주문내역을 확인하고 있습니다.');await refresh();}
-  }finally{busy=false;render();}
+   if(sent&&e.rejected&&await refresh()&&!orders.some(o=>o.code===d.payload.code&&!had.includes(String(o.no))&&(+o.open>0||+o.filled>0))){localStorage.removeItem(key);locked=false;return '접수되지 않은 주문 · '+e.message;}
+   if(!sent)return (group?.on()?'주문 안 함 · ':'')+e.message;
+   locked=true;busy=false;await refresh();busy=true;return locked?'응답 미확인 · 자동 재전송하지 않습니다. 당일 주문내역을 대조하세요.':'응답을 못 받았던 주문이 접수된 것을 확인했습니다.';
+  }
  }
  async function cancel(no){if(deskOpen())return;busy=true;render();try{
   if(!await refresh())throw Error('계좌 상태를 확인하지 못했습니다.');const o=orders.find(o=>String(o.no)===String(no));if(!(o?.open>0))throw Error('취소할 미체결 수량이 없습니다.');
   const r=await h.request('/trade/cancel',{orderNo:o.no,code:o.code});if(!r.ok)throw Error('취소 접수를 확인하지 못했습니다.');h.notify(`#${o.no} 취소 요청 접수`);await refresh();
  }finally{busy=false;render();}}
+ async function cancelLinked(id,no){if(deskOpen())return;busy=true;render();try{const r=await h.request('/broker/cancel',{id,orderNo:no});if(!r.ok)throw Error('취소 접수를 확인하지 못했습니다.');h.notify('취소 요청 접수');await h.accounts().refresh(true);}finally{busy=false;render();}}
  async function arm(){busy=true;render();try{status=await h.request('/trade/arm',{on:true});h.notify('주문을 다시 켰습니다. 자동 매매는 꺼져 있습니다.');await refresh();}finally{busy=false;render();}}
  // 첫 번째는 주문내역 새로고침, 내역을 본 뒤 두 번째에 잠금을 풂
  async function reconcile(){if(!await refresh()||!locked)return;if(!checked){checked=true;render();notice('아래 당일 주문에 있는지 보세요. 잠금을 풀어도 기존 주문은 취소되지 않습니다.');return;}localStorage.removeItem(pendingKey());locked=false;checked=false;await refresh();h.notify('잠금을 풀었습니다. 기존 주문은 취소되지 않습니다.');}
@@ -212,6 +223,9 @@ root.PartisanTerminal=function(h){
  }
  function amount(){const t=$('orderType').value,q=Number($('orderQty').value),p=t==='MKT'?refPrice(code())*1.3:Number($('orderPrice').value),total=p*q;$('orderAmount').textContent=total>0?(t==='MKT'?'최대 ':'')+money(Math.ceil(total))+'원':'—';}
  function reset(){epoch++;checked=false;warn=['',''];status=null;balance=null;orders=[];updated='';locked=false;capacity=null;capKey='';book=null;modOrder=null;prepare('');render();}
+ // 나무 계좌의 주문 가능 금액·수량과 팔 수 있는 수량
+ function home(){const c=code(),cr=credit(),loan=$('orderLoan').value,held=lots(c).filter(q=>cr?q.credit&&q.loanDate===loan:!q.credit).reduce((s,q)=>s+(+q.qty||0),0)-orders.filter(o=>o.code===c&&isSell(o)&&!!o.credit===cr).reduce((s,o)=>s+(+o.open||0),0);return {cash:balance?.orderable||0,cap:side==='BUY'&&cr?+capacity?.credit?.qty||0:null,held:Math.max(0,held)};}
+ const group=globalThis.PartisanTogether&&h.accounts?PartisanTogether.create({esc,money,notify:h.notify,request:h.request,identity:h.identity,rows:()=>h.accounts()?.rows()||[],home,order:payload,refresh:f=>h.accounts()?.refresh(f),changed:()=>ticketView()}):null;
  $('brokerTicket').addEventListener('submit',send);
  // 값을 적다가 엔터를 눌러 주문이 나가는 일을 막음. 주문은 단추로만
  $('brokerTicket').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();e.target.blur();}});
@@ -223,17 +237,19 @@ root.PartisanTerminal=function(h){
   if(b.dataset.credit!=null&&b.closest('#creditPick')){setCredit(b.dataset.credit);return;}
   if(b.dataset.tick){const p=Number($('orderPrice').value)||refPrice(code());if(p>0){const t=tick(p+(+b.dataset.tick<0?-1:0));$('orderPrice').value=Math.max(t,Math.round(p/t)*t+(+b.dataset.tick)*t);if(side==='BUY')loadCapacity();ticketView();}return;}
   if(b.dataset.step){$('orderQty').value=Math.max(1,(Number($('orderQty').value)||0)+(+b.dataset.step));ticketView();return;}
+  if(b.dataset.pct&&group?.on()&&side!=='MOD'){group.pct(+b.dataset.pct);return;}
   if(b.dataset.pct){const max=capQty();if(!max){h.notify('가능 수량을 먼저 조회하세요.');return;}$('orderQty').value=Math.max(1,Math.floor(max*(+b.dataset.pct)/100));ticketView();return;}
   if(b.dataset.bookPrice){if($('orderType').value==='MKT')$('orderType').value='LMT';$('orderPrice').value=b.dataset.bookPrice;if(side==='BUY')loadCapacity();ticketView();return;}
   if(busy)return;
   if(b.id==='brokerRefresh'){await refresh();loadBook();return;}
   if(b.id==='brokerArm'){await arm();return;}
+  if(b.dataset.linkedCancel){await cancelLinked(b.dataset.linked,b.dataset.linkedCancel);return;}
   if(b.dataset.brokerCancel){await cancel(b.dataset.brokerCancel);return;}
   if(b.dataset.brokerModify){const o=orders.find(o=>String(o.no)===b.dataset.brokerModify);if(o?.open>0){side='MOD';modOrder=o;$('orderCode').value=o.code;$('orderType').value='LMT';$('orderPrice').value=o.price;$('orderQty').value=o.open;$('orderCredit').value=o.credit?'AA':'';ticketView();loadBook();$('orderPrice').focus();}}
   if(b.dataset.brokerSell!=null){const q=balance?.holdings[+b.dataset.brokerSell];if(q)prepare(q.code,q.price,'SELL',q.qty,{credit:q.credit?'AA':'',loanDate:q.loanDate});}
   if(b.id==='brokerReconcile')await reconcile();
  }catch(e){h.notify(e.message);}});
  render();loadBook();
- return {live,liveBook,code:()=>code(),refresh,prepare,reset,isBusy:()=>busy,snapshot:()=>({status,balance,orders,updated,locked}),book:()=>loadBook()};
+ return {live,liveBook,code:()=>code(),refresh,prepare,reset,isBusy:()=>busy,linked:()=>{if(h.active()&&!h.pressed()&&!busy)render();},together(){group?.turn(true);},only(id,c){group?.only(id,c);},snapshot:()=>({status,balance,orders,updated,locked}),book:()=>loadBook()};
 };
 })(globalThis);
