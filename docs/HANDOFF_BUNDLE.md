@@ -216,6 +216,8 @@
 159. 시장 분위기의 날씨는 이름 옆 아이콘 하나로 보인다(`market.icon`). 풍경 그림을 다시 넣지 않는다.
 160. 이름이 붙은 본인 계좌(2026-12-24 대표 지시): 연결할 때 이름을 적었어도 대표가 `내 명의`를 켠 계좌는 대표 본인 계좌로 보고 현금 주문을 받는다(`broker_mine`, PC의 `.partisan_mine.json`에 증권사와 끝 4자리만 적음). 켜는 것은 대표만 누른다. 프로그램이나 AI가 대신 켜지 않는다. 켜지 않은 이름 붙은 계좌는 143번대로 조회만 한다.
 161. 가까운 종목(2026-12-24): 매매 기준에 다 맞는 종목이 없는 날에도 조건검색은 준비 조건이 하나까지만 모자란 종목을 `준비 4/5 · 밴드 폭 모자람`처럼 보인다(`closeOf`, `R.ready`의 값 그대로). 사는 신호가 아니고 기준도 바꾸지 않는다. 다른 조회가 이어져도 1.5초에 한 종목은 확인해 검색이 멈추지 않는다.
+162. 체결 알림과 소리(2026-12-24): 체결은 고다은 비서실장이 말풍선과 소리로 알린다(`app/duo.js` `voice`, `filled`). 나무증권은 주문별 누적 체결, 더 연결한 계좌는 보유 수량이 앞 조회와 달라진 만큼으로 안다(`PartisanAccounts.moves`. 가격은 모르므로 말하지 않음). 계좌 이름은 말풍선과 소리에만 쓰고 기록·AI·노션에 넘기지 않는다. 위쪽 두 사람 옆 소리 단추는 비서실장은 체결, 정소율은 장중 중계를 켜고 끄며 기기마다 둔다. AI를 부르지 않고 주문과 무관하다.
+163. 투자전략부 첫 화면은 코스피와 코스닥 일봉 파르티잔 차트가 먼저다(`app/ticker.js` `board`). 종목 차트와 같은 계산이고, 작은 꺾은선은 뺐다.
 139. 장중 중계(2026-12-24 대표 지시, `app/onair.js`): 정소율 대리가 장 시간, 시황, 큰 뉴스, 종목 알림, 회의 결론을 읽는다. 처음에는 꺼져 있고 이 기기에만 적는다. AI를 부르지 않는다. 큰 뉴스는 시장을 멈추게 하는 말이 있고 비슷한 기사가 둘 이상일 때만 읽는다. 음성 대화나 회의 중에는 기다린다. 보유와 손익은 소리로만 읽고 보내지 않는다. 주문과 무관하다.
 137. 잘 붙는 봉(`power.finest`): 1분봉, 5분봉, 30틱봉을 한 번씩 받아 1~50분은 1분, 120분까지는 5분, 900틱까지는 30틱 간격으로 묶어 견준다. 지금까지 붙은 모습을 보이는 것이고, 다음에도 지킨다는 근거는 없었다(`tools/fit_check.cjs`). 매수 신호나 매매 기준에 쓰지 않는다. 단추를 누르면 바로 그 봉으로 바꾼다. 찾아 둔 것이 없으면 자료를 반만 받아 빨리 찾는다.
 
@@ -332,7 +334,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/app.js
 
-891줄
+899줄
 
 - `now`: 12
 - `notify`: 15
@@ -461,67 +463,68 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `cachedUniverse`: 451
 - `scanMarket`: 452
 - `renderScan`: 486
-- `liveTick`: 503
-- `refreshBars`: 516
-- `liveStatus`: 517
-- `liveFlush`: 520
-- `livePoll`: 527
-- `watchLink`: 535
-- `aiCfg`: 545
-- `aiView`: 546
-- `aiFacts`: 547
-- `aiOpen`: 559
-- `aiShow`: 560
-- `aiLoadNews`: 565
-- `aiRun`: 566
-- `staffFacts`: 576
-- `themeSet`: 601
-- `themeNews`: 602
-- `showBar`: 611
-- `orderFacts`: 643
-- `fitChart`: 662
-- `first`: 668
-- `aiPick`: 674
-- `aiHide`: 680
-- `askSave`: 681
-- `sideTab`: 682
-- `askSetup`: 683
-- `askShow`: 684
-- `askClear`: 688
-- `askFacts`: 689
-- `chartShot`: 695
-- `askSplit`: 697
-- `askRun`: 700
-- `askUndoRun`: 712
-- `askStream`: 714
-- `talkPick`: 720
-- `askSend`: 721
-- `voiceToggle`: 741
-- `sigFresh`: 747
-- `sigStat`: 748
-- `ruleSection`: 751
-- `ruleTicket`: 757
-- `ruleFacts`: 760
-- `ruleLine`: 762
-- `signalSection`: 765
-- `sigFacts`: 768
-- `runSignalReport`: 770
-- `renderSigReport`: 777
-- `sigParamsFill`: 787
-- `sigParamsDialog`: 788
-- `sigFormValues`: 789
-- `sigPreview`: 790
-- `judgeOf`: 797
-- `brokerSync`: 798
-- `tradeLines`: 803
-- `updateTrade`: 808
-- `clockTick`: 810
-- `init`: 813
-- `showVersion`: 820
-- `checkUpdate`: 821
-- `checkRemote`: 827
-- `runUpdate`: 828
-- `onairPaint`: 886
+- `filled`: 495
+- `liveTick`: 507
+- `refreshBars`: 520
+- `liveStatus`: 521
+- `liveFlush`: 524
+- `livePoll`: 531
+- `watchLink`: 539
+- `aiCfg`: 549
+- `aiView`: 550
+- `aiFacts`: 551
+- `aiOpen`: 563
+- `aiShow`: 564
+- `aiLoadNews`: 569
+- `aiRun`: 570
+- `staffFacts`: 580
+- `themeSet`: 605
+- `themeNews`: 606
+- `showBar`: 615
+- `orderFacts`: 647
+- `fitChart`: 666
+- `first`: 672
+- `aiPick`: 678
+- `aiHide`: 684
+- `askSave`: 685
+- `sideTab`: 686
+- `askSetup`: 687
+- `askShow`: 688
+- `askClear`: 692
+- `askFacts`: 693
+- `chartShot`: 699
+- `askSplit`: 701
+- `askRun`: 704
+- `askUndoRun`: 716
+- `askStream`: 718
+- `talkPick`: 724
+- `askSend`: 725
+- `voiceToggle`: 745
+- `sigFresh`: 751
+- `sigStat`: 752
+- `ruleSection`: 755
+- `ruleTicket`: 761
+- `ruleFacts`: 764
+- `ruleLine`: 766
+- `signalSection`: 769
+- `sigFacts`: 772
+- `runSignalReport`: 774
+- `renderSigReport`: 781
+- `sigParamsFill`: 791
+- `sigParamsDialog`: 792
+- `sigFormValues`: 793
+- `sigPreview`: 794
+- `judgeOf`: 801
+- `brokerSync`: 802
+- `tradeLines`: 807
+- `updateTrade`: 812
+- `clockTick`: 814
+- `init`: 817
+- `showVersion`: 824
+- `checkUpdate`: 825
+- `checkRemote`: 831
+- `runUpdate`: 832
+- `onairPaint`: 894
 
 ## app/chart.js
 
@@ -608,14 +611,15 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/ticker.js
 
-22줄
+27줄
 
 - `create`: 7
 - `bar`: 11
 - `show`: 12
 - `pull`: 16
 - `pick`: 17
-- `load`: 18
+- `board`: 19
+- `load`: 23
 
 ## app/together.js
 
@@ -1254,22 +1258,24 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/accounts.js
 
-60줄
+64줄
 
 - `clean`: 7
 - `sums`: 9
 - `deposit`: 12
 - `todo`: 15
 - `danger`: 16
-- `create`: 20
-- `all`: 25
-- `over`: 29
-- `paint`: 31
-- `flowView`: 36
-- `readFlows`: 38
-- `claim`: 40
-- `refresh`: 44
-- `link`: 55
+- `moves`: 20
+- `create`: 22
+- `all`: 27
+- `over`: 31
+- `paint`: 33
+- `flowView`: 38
+- `readFlows`: 40
+- `claim`: 42
+- `refresh`: 46
+- `link`: 57
+- `watch`: 60
 
 ## app/patrol.js
 
@@ -1306,13 +1312,15 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/duo.js
 
-27줄
+36줄
 
-- `chief`: 8
-- `sec`: 12
-- `create`: 17
-- `look`: 20
-- `paint`: 21
+- `chief`: 9
+- `sec`: 13
+- `voice`: 19
+- `pump`: 20
+- `create`: 25
+- `look`: 28
+- `paint`: 29
 
 ## app/me.js
 

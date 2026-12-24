@@ -48,7 +48,7 @@ function PartisanDesk(h){
   const hit=alerts.filter(a=>a.code===m.code&&(a.dir==='up'?+m.price>=a.price:+m.price<=a.price));if(!hit.length)return;
   alerts=alerts.filter(a=>!hit.includes(a));write(ALERT_KEY,alerts);for(const a of hit)tell('가격 알림',a.code,`${h.name(a.code)} ${money(a.price)}원 ${a.dir==='up'?'이상':'이하'} 도달 · 현재 ${money(+m.price)}원`);paintAlerts();h.changed();}
  // ── 알림
- function tell(kind,code,text){h.notify(`${kind} · ${text}`,true);h.log(kind,code,text);
+ function tell(kind,code,text){if(kind!=='체결')h.said?.(kind,text);h.notify(`${kind} · ${text}`,true);h.log(kind,code,text);
   try{if(read(PUSH_KEY,false)&&root.Notification?.permission==='granted'){const n=new Notification(kind,{body:text,tag:kind+code+text});n.onclick=()=>{root.focus();n.close();};}}catch(_){}}
  async function push(on){if(!on){write(PUSH_KEY,false);return paintAlerts();}
   if(!root.Notification){h.notify('이 주소에서는 브라우저가 알림을 막습니다. PC의 127.0.0.1 주소나 https 주소로 열면 켤 수 있습니다.');return paintAlerts();}
@@ -66,7 +66,7 @@ function PartisanDesk(h){
   const id=`${a.status.env}:${a.status.acct}:${h.now().day}`;let s=read(SEEN_KEY,null),first=s?.id!==id;if(first)s={id,m:{}};
   const out=fillDiff(s.m,a.orders||[],first);write(SEEN_KEY,s);
   if(account!==id){account=id;pnl=hist=null;loadPnl();}
-  for(const x of out){const o=x.o,who=`${o.name||h.name(o.code)} ${o.credit?'신용 ':''}${o.side}`;if(x.kind==='fill')tell('체결',o.code,`${who} ${money(x.qty)}주 ${money(x.price)}원${x.open?` · 남은 주문 ${money(x.open)}주`:''}`);else tell('주문 거부',o.code,`${who} · ${x.reason}`);}
+  for(const x of out){const o=x.o,who=`${o.name||h.name(o.code)} ${o.credit?'신용 ':''}${o.side}`;if(x.kind==='fill')h.filled?.({code:o.code,name:o.name||h.name(o.code),sell:/매도|SELL/i.test(o.side),credit:!!o.credit,qty:x.qty,price:x.price,open:x.open});if(x.kind==='fill')tell('체결',o.code,`${who} ${money(x.qty)}주 ${money(x.price)}원${x.open?` · 남은 주문 ${money(x.open)}주`:''}`);else tell('주문 거부',o.code,`${who} · ${x.reason}`);}
   if(out.some(x=>x.kind==='fill'))loadPnl();}
  // ── 당일 실현손익 · 매매 내역
  async function loadPnl(){if(!h.connected()||!h.account().status?.available)return;const g=gen;try{const r=await h.request('/trade/pnl',{});if(g!==gen)return;pnl=r;}catch(e){if(g!==gen)return;pnl={error:e.message==='not found'?'중계기를 최신으로 업데이트하면 표시됩니다':e.message};}paintPnl();if(period==='0')paintHist();h.pnl?.();}

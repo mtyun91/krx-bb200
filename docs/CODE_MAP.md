@@ -43,7 +43,7 @@
 
 ## app/app.js
 
-891줄
+899줄
 
 - `now`: 12
 - `notify`: 15
@@ -172,67 +172,68 @@
 - `cachedUniverse`: 451
 - `scanMarket`: 452
 - `renderScan`: 486
-- `liveTick`: 503
-- `refreshBars`: 516
-- `liveStatus`: 517
-- `liveFlush`: 520
-- `livePoll`: 527
-- `watchLink`: 535
-- `aiCfg`: 545
-- `aiView`: 546
-- `aiFacts`: 547
-- `aiOpen`: 559
-- `aiShow`: 560
-- `aiLoadNews`: 565
-- `aiRun`: 566
-- `staffFacts`: 576
-- `themeSet`: 601
-- `themeNews`: 602
-- `showBar`: 611
-- `orderFacts`: 643
-- `fitChart`: 662
-- `first`: 668
-- `aiPick`: 674
-- `aiHide`: 680
-- `askSave`: 681
-- `sideTab`: 682
-- `askSetup`: 683
-- `askShow`: 684
-- `askClear`: 688
-- `askFacts`: 689
-- `chartShot`: 695
-- `askSplit`: 697
-- `askRun`: 700
-- `askUndoRun`: 712
-- `askStream`: 714
-- `talkPick`: 720
-- `askSend`: 721
-- `voiceToggle`: 741
-- `sigFresh`: 747
-- `sigStat`: 748
-- `ruleSection`: 751
-- `ruleTicket`: 757
-- `ruleFacts`: 760
-- `ruleLine`: 762
-- `signalSection`: 765
-- `sigFacts`: 768
-- `runSignalReport`: 770
-- `renderSigReport`: 777
-- `sigParamsFill`: 787
-- `sigParamsDialog`: 788
-- `sigFormValues`: 789
-- `sigPreview`: 790
-- `judgeOf`: 797
-- `brokerSync`: 798
-- `tradeLines`: 803
-- `updateTrade`: 808
-- `clockTick`: 810
-- `init`: 813
-- `showVersion`: 820
-- `checkUpdate`: 821
-- `checkRemote`: 827
-- `runUpdate`: 828
-- `onairPaint`: 886
+- `filled`: 495
+- `liveTick`: 507
+- `refreshBars`: 520
+- `liveStatus`: 521
+- `liveFlush`: 524
+- `livePoll`: 531
+- `watchLink`: 539
+- `aiCfg`: 549
+- `aiView`: 550
+- `aiFacts`: 551
+- `aiOpen`: 563
+- `aiShow`: 564
+- `aiLoadNews`: 569
+- `aiRun`: 570
+- `staffFacts`: 580
+- `themeSet`: 605
+- `themeNews`: 606
+- `showBar`: 615
+- `orderFacts`: 647
+- `fitChart`: 666
+- `first`: 672
+- `aiPick`: 678
+- `aiHide`: 684
+- `askSave`: 685
+- `sideTab`: 686
+- `askSetup`: 687
+- `askShow`: 688
+- `askClear`: 692
+- `askFacts`: 693
+- `chartShot`: 699
+- `askSplit`: 701
+- `askRun`: 704
+- `askUndoRun`: 716
+- `askStream`: 718
+- `talkPick`: 724
+- `askSend`: 725
+- `voiceToggle`: 745
+- `sigFresh`: 751
+- `sigStat`: 752
+- `ruleSection`: 755
+- `ruleTicket`: 761
+- `ruleFacts`: 764
+- `ruleLine`: 766
+- `signalSection`: 769
+- `sigFacts`: 772
+- `runSignalReport`: 774
+- `renderSigReport`: 781
+- `sigParamsFill`: 791
+- `sigParamsDialog`: 792
+- `sigFormValues`: 793
+- `sigPreview`: 794
+- `judgeOf`: 801
+- `brokerSync`: 802
+- `tradeLines`: 807
+- `updateTrade`: 812
+- `clockTick`: 814
+- `init`: 817
+- `showVersion`: 824
+- `checkUpdate`: 825
+- `checkRemote`: 831
+- `runUpdate`: 832
+- `onairPaint`: 894
 
 ## app/chart.js
 
@@ -319,14 +320,15 @@
 
 ## app/ticker.js
 
-22줄
+27줄
 
 - `create`: 7
 - `bar`: 11
 - `show`: 12
 - `pull`: 16
 - `pick`: 17
-- `load`: 18
+- `board`: 19
+- `load`: 23
 
 ## app/together.js
 
@@ -965,22 +967,24 @@
 
 ## app/accounts.js
 
-60줄
+64줄
 
 - `clean`: 7
 - `sums`: 9
 - `deposit`: 12
 - `todo`: 15
 - `danger`: 16
-- `create`: 20
-- `all`: 25
-- `over`: 29
-- `paint`: 31
-- `flowView`: 36
-- `readFlows`: 38
-- `claim`: 40
-- `refresh`: 44
-- `link`: 55
+- `moves`: 20
+- `create`: 22
+- `all`: 27
+- `over`: 31
+- `paint`: 33
+- `flowView`: 38
+- `readFlows`: 40
+- `claim`: 42
+- `refresh`: 46
+- `link`: 57
+- `watch`: 60
 
 ## app/patrol.js
 
@@ -1017,13 +1021,15 @@
 
 ## app/duo.js
 
-27줄
+36줄
 
-- `chief`: 8
-- `sec`: 12
-- `create`: 17
-- `look`: 20
-- `paint`: 21
+- `chief`: 9
+- `sec`: 13
+- `voice`: 19
+- `pump`: 20
+- `create`: 25
+- `look`: 28
+- `paint`: 29
 
 ## app/me.js
 
