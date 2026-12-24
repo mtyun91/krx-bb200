@@ -23,15 +23,16 @@ const withToday=(bars,q,day)=>q?.date===day&&q.price>0&&q.open>0&&bars.at(-1)?.t
 async function fetchBars(E,request,code,settings,day,target=day){
  const get=n=>request('/krx/daily',{code,count:n}),r=await get(R.FIRST),rows=E.normalize(r?.bars||[]);if(rows.length<R.FIRST||rows.length>=R.NEED-20)return r;
  const bars=withToday(rows,r.quote,day),easy={...settings,rule:R.loose(settings.rule)},ind=E.indicators(bars.filter(b=>b.t<=target));
- return E.analyze(ind,ind.length-1,easy).signal||gap(E,bars,easy,target)!=null?await get(R.NEED):{...r,part:true};
+ const n=ind.length-1,c=R.crossed(ind,n)?R.check(ind,n,easy.rule):null;   // 오늘 넘은 종목은 6/7인지 정확히 재려고 더 받음
+ return c&&c.n-c.met<=1||E.analyze(ind,ind.length-1,easy).signal||gap(E,bars,easy,target)!=null?await get(R.NEED):{...r,part:true};
 }
 class LiveScan{
  // h: {E,S,request,items,settings,now():{day,min,dow,text},open(),ready(),mode(),changed(),on}
  constructor(h){this.h=h;this.on=h.on;this.busy=false;this.turn=0;this.hot={};this.error='';this.clear();}
  clear(){this.key='';this.done=new Set();this.pool={};this.rows=[];this.checked={};this.fails={};this.over={};this.edge=new Set();this.total=0;this.last='';this.hot={};}
  store(){return `partisan.livescan.${this.h.mode()}`;}
- load(){this.clear();this.set=JSON.stringify(this.h.settings());try{const d=JSON.parse(localStorage.getItem(this.store())||'null');if(d?.v===2&&d.set===this.set&&Array.isArray(d.rows)){this.key=d.key;this.done=new Set(d.done);this.pool=d.pool||{};this.rows=d.rows;this.over=d.over||{};this.last=d.last||'';}}catch(_){}this.h.changed();}
- save(){try{localStorage.setItem(this.store(),JSON.stringify({v:2,key:this.key,set:this.set,done:[...this.done],pool:this.pool,rows:this.rows,over:this.over,last:this.last}));}catch(_){}}
+ load(){this.clear();this.set=JSON.stringify(this.h.settings());try{const d=JSON.parse(localStorage.getItem(this.store())||'null');if(d?.v===3&&d.set===this.set&&Array.isArray(d.rows)){this.key=d.key;this.done=new Set(d.done);this.pool=d.pool||{};this.rows=d.rows;this.over=d.over||{};this.last=d.last||'';}}catch(_){}this.h.changed();}
+ save(){try{localStorage.setItem(this.store(),JSON.stringify({v:3,key:this.key,set:this.set,done:[...this.done],pool:this.pool,rows:this.rows,over:this.over,last:this.last}));}catch(_){}}
  near(){const hit=new Set(this.rows.map(r=>r.code));return Object.entries(this.pool).filter(([c,x])=>x.gap<=NEAR&&!hit.has(c)).map(([code,x])=>({code,...x})).sort((a,b)=>a.gap-b.gap);}
  watched(){return this.h.watch?.()||[];}
  codes(){return this.on&&this.h.open()?[...new Set([...this.rows.map(r=>r.code),...this.watched(),...this.near().map(x=>x.code)])].slice(0,SLOTS):[];}
@@ -52,8 +53,10 @@ class LiveScan{
  crossing(item,bars,part){const ind=this.h.E.indicators(bars.filter(b=>b.t<=this.h.now().day)),i=ind.length-1,b=ind[i],c=b?.ready&&R.crossed(ind,i)?R.check(ind,i,this.h.settings().rule):null;
   if(b?.ready&&b.value20>=30&&b.c<=b.upper&&b.upper/b.c<1.03)this.edge.add(item.code);else this.edge.delete(item.code);
   if(!c){delete this.over[item.code];return;}
-  this.over[item.code]={t:b.t,see:C.solid(ind,i),big:b.value20>=30,name:item.name,price:b.c,change:(b.c/ind[i-1].c-1)*100,met:c.met,n:c.n,rush:c.met<c.n&&!!(globalThis.PartisanFlow||require('./flow.js')).rushed(ind,i),miss:c.conds.filter(x=>x.ok===false).map(x=>[x.label,x.value+(part&&['width','drop'].includes(x.k)?' (어림)':'')])};}
+  this.over[item.code]={t:b.t,see:C.solid(ind,i),big:b.value20>=30,name:item.name,price:b.c,change:(b.c/ind[i-1].c-1)*100,met:c.met,n:c.n,rush:c.met<c.n&&!!(globalThis.PartisanFlow||require('./flow.js')).rushed(ind,i),row:part?null:this.h.S.six?.(ind,item,this.h.settings().rule,this.h.now().day,this.h.now().min)||null,at:this.over[item.code]?.t===b.t&&this.over[item.code].at||(this.h.open()&&this.checked[item.code]?this.h.now().text.slice(11,16):''),miss:c.conds.filter(x=>x.ok===false).map(x=>[x.label,x.value+(part&&['width','drop'].includes(x.k)?' (어림)':'')])};}
  crossed(){const t=Object.values(this.over).reduce((a,x)=>x.t>a?x.t:a,'');return {day:t,rows:Object.entries(this.over).filter(([,x])=>x.t===t).map(([code,x])=>({code,...x})).sort((a,b)=>!!a.rush-!!b.rush||a.miss.length-b.miss.length||b.change-a.change)};}
+ // 조건검색 목록: 가장 최근 거래일에 넘은 돌파 6/7 이상. 다 맞은 것이 위
+ hits(){return this.crossed().rows.filter(r=>r.row).map(r=>({...r.row,at:r.at})).sort((a,b)=>b.met-a.met||b.vol-a.vol);}
  // 돌파 관심: 자리를 지키다 넘었지만 매매 기준은 다 못 채운 종목. 오늘 것만
  seen(){const hit=new Set(this.rows.map(r=>r.code)),o=this.crossed();return this.h.mode()!=='demo'&&o.day!==this.key?[]:o.rows.filter(r=>r.see&&!r.rush&&!hit.has(r.code));}
  // 체결 스트림: 받아 둔 일봉의 오늘 봉만 바꿔 다시 판정 (종목마다 1초에 한 번)

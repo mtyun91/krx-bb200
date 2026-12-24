@@ -1,5 +1,10 @@
 /* 새 사옥 — 첫 화면에 입체 건물이 뜨고, 직원 상태·회의·퇴근·소식·직원 카드·날씨·가구 저장이 이어지는지. 날씨는 가짜 응답만 사용 */
 const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('playwright'),{KEYS}=require('../app/sync.js'),ST=require('../app/studio.js');
+{ // 프로그램 안의 작은 얼굴과 사옥 인물이 같은 번호
+ const q=require('fs').readFileSync(require('path').join(__dirname,'../app/hq/people.js'),'utf8'),ids=[...q.match(/const STAFF=(\[.*?\]\]);/)[1].matchAll(/'(\w+)'\]/g)].map(m=>m[1]),pick=[...q.match(/const PICK=(\[.*?\]\]);/)[1].matchAll(/\[(\d+),/g)].map(m=>+m[1]);
+ require('assert').deepEqual(Object.entries(require('../app/studio.js').FACE),ids.map((id,i)=>[id,pick[i]]));
+ for(const n of pick)require('assert').ok(require('fs').existsSync(require('path').join(__dirname,`../app/hq/face/s${String(n).padStart(2,'0')}.webp`)));
+}
 const root=path.resolve(__dirname,'..'),out=path.join(root,'work','test-output');fs.mkdirSync(out,{recursive:true});
 {const py=fs.readFileSync(path.join(root,'nh_bridge_core.py'),'utf8');for(const k of ST.KEYS){assert(KEYS.includes(k),k);assert(py.includes(`"${k}"`),k);}}
 (async()=>{const web=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);fs.readFile(path.join(root,u),(e,b)=>{r.writeHead(e?404:200,{'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp'}[path.extname(u)]||'application/octet-stream'});r.end(b);});});

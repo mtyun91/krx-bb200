@@ -941,6 +941,9 @@ assert isinstance(P.view()["breaks"], list) and "돌파를사서경고나이탈�
 assert {"soon", "rest"} & {k.split("|")[1] for k in box} and [x["name"] for x in B.past_break_rows({"new|rest": [2, 1, 3.0, 2, 5.0, 2.0], "new|full": [1, 0, -2.0, 0, 0, 2.0]}, 7)] == ["21~40일 쉬고 더 높은 값에서 다시", "5/7·6/7 뒤에 7/7"]
 # 파는 표시 뒤 거래가 멈췄다가 감자로 값이 20배가 되어 열려도 번 것으로 치지 않음
 halt = rows[666:1566] + [{**x, **{z: rows[1565]["c"] for z in "ohlc"}, "v": 0} for x in rows[1566:1569]] + [{**x, **{z: x[z] * 20 for z in "ohlc"}} for x in rows[1569:1696]]; box = {}
+L6 = B.past_six(B.eng_indicators(rows), {**R7, "drop": 5, "value": 1}, every); six = {}; B.past_six_add(six, L6); print("6/7", len(L6), B.past_six_rows(six)[:1])
+assert all(x[1] >= -100 and x[3][0] == "all" for x in L6) and sum(v[0] for k, v in six.items() if k.endswith("|all")) == len(L6)
+assert B.past_six(B.eng_indicators(rows[:-5]), {**R7, "drop": 5, "value": 1}, every) == [x for x in L6 if x[0] < rows[-5 - 61]["t"]]   # 뒤 날짜가 앞의 결과를 바꾸지 않음
 B.past_breaks(B.eng_indicators(halt), {**R7, "drop": 5, "value": 1}, box, every); assert box and max(x[4] for x in box.values()) < 200, box
 # 장이 끝나면 퀀트분석부 세 사람이 나눠 보고, 장중에는 윤가람 혼자
 assert B.PAST_TEAM == ("past", "chart", "hunt") and set(P.view()["team"]) <= set(B.PAST_TEAM)
@@ -969,10 +972,10 @@ import inspect
 for f in (B.rule_signal, B.rule_table, B.eng_analyze, B.sig_check):
     assert not any(k in inspect.getsource(f) for k in ("RISK_MARKET", "PAST", "risk_market")), f.__name__
 
-# 포즈 키: 누르면 Claude 창이 앞으로, 다시 누르면 내려가고 하던 창으로. 앱이 없으면 비서실장 대화 주소를 엶
+# 포즈 키: 누르면 Claude 앱이 앞으로 오고 음성 대화가 켜짐. 다시 누르면 끊고 하던 창으로. 앱이 꺼져 있으면 켜고, 설치돼 있지 않을 때만 비서실장 대화 주소를 엶
 import nh_bridge as N_
 class Desk:
-    wins, now, log = [7], 3, []
+    wins, now, log, voice, app = [7], 3, [], True, 0
     def front(self): return self.now
     def claude(self): return self.wins
     def show(self, h): self.now = h; self.log.append(("show", h))
@@ -980,16 +983,24 @@ class Desk:
     def mic(self, h): self.log.append(("mic", h))
     def paste(self, h): self.log.append(("paste", h))
     def pause(self): self.log.append("pause")
-urls = []; k_ = N_.ClaudeKey(Desk(), urls.append)
-k_.press(); k_.press(); k_.press(); k_.press(); assert k_.desk.log == [("show", 7), ("mic", 7), ("hide", 7), ("show", 3)] * 2 and not urls, k_.desk.log
-k_.desk.now = 7; k_.desk.log.clear(); k_.press(); k_.press(); assert k_.desk.log == [("mic", 7)] * 2   # 이미 Claude 를 보던 중이면 창은 그대로 두고 받아쓰기만 켜고 끔
-k_.press(); k_.desk.now = 3; k_.desk.log.clear(); k_.press(); assert k_.desk.log == [("show", 7), ("mic", 7)]   # 그새 다른 창으로 갔으면 다시 부름
+    def talk(self, h, on): self.log.append(("talk" if on else "end", h)); return self.voice
+    def start(self): self.log.append("start"); return self.app
+urls = []; k_ = N_.ClaudeKey(Desk(), urls.append, lambda f: f())
+k_.press(); k_.press(); k_.press(); k_.press(); assert k_.desk.log == [("show", 7), ("talk", 7), ("end", 7), ("hide", 7), ("show", 3)] * 2 and not urls, k_.desk.log
+k_.desk.now = 7; k_.desk.log.clear(); k_.press(); k_.press(); assert k_.desk.log == [("talk", 7), ("end", 7)]   # 이미 Claude 를 보던 중이면 창은 그대로 두고 대화만 켜고 끊음
+k_.press(); k_.desk.now = 3; k_.desk.log.clear(); k_.press(); assert k_.desk.log == [("show", 7), ("talk", 7)]   # 그새 다른 창으로 갔으면 다시 부름
+k_.press(); k_.desk.voice = False; k_.desk.now = 3; k_.desk.log.clear(); k_.press(); k_.press(); assert k_.desk.log == [("show", 7), ("talk", 7), ("mic", 7), ("hide", 7), ("show", 3)], k_.desk.log   # 대화 단추가 없으면 받아쓰기로
+k_.desk.voice = True; k_.desk.wins = []; k_.desk.app = 9; k_.desk.log.clear(); k_.press(); assert k_.desk.log == ["start", ("show", 9), ("talk", 9)] and not urls   # 앱이 꺼져 있으면 웹이 아니라 앱을 켬
+k_.desk.app = 0; k_.desk.now = 3; k_.press(); assert urls == [N_.CLAUDE_CHAT]; k_.desk.wins = [7]
+late = []; k_.go = late.append; k_.mine = False; k_.desk.now = 3; k_.press(); k_.press(); k_.desk.log.clear(); [f() for f in late]; assert k_.desk.log[-1] == ("end", 7) and ("mic", 7) not in k_.desk.log, k_.desk.log   # 켜지는 사이 다시 누르면 끊음
+k_.go = lambda f: f()
+ps = open(os.path.join(os.path.dirname(N_.__file__), "tools", "claude_talk.ps1"), "rb").read(); assert ps.startswith(b"\xef\xbb\xbf") and b"Talk to Claude" in ps and b"SendKeys" not in ps
 sent = []; d_ = N_.ClaudeDesk.__new__(N_.ClaudeDesk); d_.u = type("U", (), {"keybd_event": staticmethod(lambda *a: sent.append(a[0]))})()
 d_.front = lambda: 3; d_.mic(7); assert not sent; d_.front = lambda: 7; d_.mic(7); assert sent == [0x5B, 0x48, 0x48, 0x5B]   # 다른 창에는 키를 보내지 않음
 sent.clear(); d_.paste(7); assert sent == [0x11, 0x56, 0x56, 0x11]; sent.clear(); d_.front = lambda: 3; d_.paste(7); assert not sent   # 그림도 Claude 창이 앞에 있을 때만 붙임
 # 구간 말하기: 끌면 포즈 키와 같은 길로 부르고 그림을 붙인 다음 받아쓰기. 이미 올라와 있어도 내리지 않음. 그다음 포즈 키는 전처럼
-k_.on = True; k_.desk.now = 3; k_.mine = False; k_.desk.log.clear(); k_.call(); assert k_.desk.log == ["pause"]; k_.press(); assert k_.desk.log[1:] == [("show", 7), ("paste", 7), ("mic", 7)], k_.desk.log
-k_.desk.log.clear(); k_.call(); k_.press(); assert k_.desk.log == ["pause", ("paste", 7), ("mic", 7)]; k_.desk.log.clear(); k_.press(); assert ("paste", 7) not in k_.desk.log
+k_.on = True; k_.desk.now = 3; k_.mine = False; k_.desk.log.clear(); k_.call(); assert k_.desk.log == ["pause"]; k_.press(); assert k_.desk.log[1:] == [("show", 7), ("talk", 7), ("paste", 7)], k_.desk.log
+k_.desk.log.clear(); k_.call(); k_.press(); assert k_.desk.log == ["pause", ("talk", 7), ("paste", 7)]; k_.desk.log.clear(); k_.press(); assert ("paste", 7) not in k_.desk.log
 k_.on = False; k_.desk.now = 3; k_.mine = False; k_.desk.log.clear(); k_.call(); assert ("paste", 7) in k_.desk.log and "pause" not in k_.desk.log
 import tempfile as tf_
 os_name, was_call, was_env = B.os.name, B.CALL_FILE, os.environ.get("NH_LAUNCHER"); B.CALL_FILE = os.path.join(tf_.mkdtemp(), "call"); assert N_.CALL_FILE == was_call
@@ -1001,5 +1012,5 @@ finally:
     B.os.name = os_name
     os.environ.pop("NH_LAUNCHER") if was_env is None else None
 assert got == [False, False, True] and os.path.exists(B.CALL_FILE); B.CALL_FILE = was_call
-k_.desk.wins = []; k_.press(); assert urls == [N_.CLAUDE_CHAT] and N_.CLAUDE_CHAT in open("app/staff.js", encoding="utf-8").read()
+assert N_.CLAUDE_CHAT in open("app/staff.js", encoding="utf-8").read()
 print("BRIDGE PASS")

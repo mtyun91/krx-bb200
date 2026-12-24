@@ -323,13 +323,15 @@ CALL_FILE = os.path.join(os.path.expanduser("~"), ".partisan_call")   # 화면�
 
 
 class ClaudeKey(threading.Thread):
-    """포즈(Pause) 키: 어느 화면에서든 Claude 창을 앞으로 올리고, 다시 누르면 내리고 하던 창으로 돌아감.
-    올린 다음 윈도우 받아쓰기(Win+H)를 켜 바로 말할 수 있게 함. Claude 통화 단추에는 알려진 단축키가 없음. 보내기(엔터)는 누르지 않음.
-    앱이 떠 있지 않으면 브라우저로 비서실장 대화를 엶. 다른 프로그램의 키 입력은 보지 않고 이 키 하나만 받음"""
+    """포즈(Pause) 키: 어느 화면에서든 Claude 앱을 앞으로 올리고 음성 대화를 켬. 다시 누르면 끊고 하던 창으로 돌아감.
+    대화 단추(Talk to Claude)는 이름으로 찾아 누름(tools/claude_talk.ps1). 못 찾으면 예전처럼 윈도우 받아쓰기(Win+H)를 켬. 보내기(엔터)는 누르지 않음.
+    앱이 꺼져 있으면 켜고, 설치돼 있지 않을 때만 브라우저로 비서실장 대화를 엶. 다른 프로그램의 키 입력은 보지 않고 이 키 하나만 받음"""
 
-    def __init__(self, desk=None, link=None):
+    def __init__(self, desk=None, link=None, go=None):
         super().__init__(daemon=True)
         self.desk, self.link, self.back, self.tid, self.mine, self.clip, self.on = desk, link, 0, 0, False, 0, False
+        self.turn, self.typing = 0, False   # turn: 단추를 찾는 사이 다시 눌렀으면 앞의 것은 그만둠
+        self.go = go or (lambda f: threading.Thread(target=f, daemon=True).start())
 
     def call(self):
         """구간 말하기: 포즈 키를 누른 것과 같이 부르고, 화면이 복사해 둔 구간 그림을 붙임.
@@ -340,26 +342,57 @@ class ClaudeKey(threading.Thread):
         elif self.desk:
             self.press()
 
+    def talk(self, h, clip, turn):
+        """음성 대화를 켬. 그림은 대화가 켜진 다음에 붙임"""
+        ok = self.desk.talk(h, True)
+        if turn != self.turn:   # 그새 다시 눌러 끊었음
+            if ok:
+                self.desk.talk(h, False)
+            return
+        if clip:
+            self.desk.paste(h)
+        if not ok:
+            self.typing = True
+            self.desk.mic(h)
+
+    def wake(self, clip, turn):
+        """앱 창이 없음. 앱을 켜고 창이 뜨면 대화를 켬"""
+        d = self.desk
+        h = d.start()
+        if turn != self.turn:
+            return
+        if not h:
+            self.mine = False
+            return self.link(CLAUDE_CHAT)
+        d.show(h)
+        self.talk(h, clip, turn)
+
     def press(self):
         d, front = self.desk, self.desk.front()
         wins, clip, self.clip = d.claude(), time.time() - self.clip < 3, 0
+        self.turn += 1
+        turn = self.turn
         if front in wins and self.mine and not clip:
             self.mine = False
-            if self.back:   # 창을 벗어나면 받아쓰기도 멈춤
+            if self.typing:
+                self.typing = False
+                if not self.back:
+                    d.mic(front)
+            else:
+                self.go(lambda: d.talk(front, False))
+            if self.back:   # 하던 창으로. 이미 Claude 를 보던 중이었으면 창은 그대로 둠
                 d.hide(front)
                 d.show(self.back)
-            else:           # 이미 Claude 를 보던 중이면 받아쓰기만 끔
-                d.mic(front)
             self.back = 0
-        elif wins:
-            self.back, self.mine = 0 if front in wins else front, True
-            if front not in wins:
-                d.show(wins[0])
-            if clip:
-                d.paste(front if front in wins else wins[0])
-            d.mic(front if front in wins else wins[0])
+            return
+        self.back, self.mine = 0 if front in wins else front, True
+        if wins:
+            h = front if front in wins else wins[0]
+            if h != front:
+                d.show(h)
+            self.go(lambda: self.talk(h, clip, turn))
         else:
-            self.link(CLAUDE_CHAT)
+            self.go(lambda: self.wake(clip, turn))
 
     def run(self):
         import ctypes
@@ -447,6 +480,30 @@ class ClaudeDesk:
             self.u.keybd_event(k, 0, 0, 0)
         for k in reversed(keys):
             self.u.keybd_event(k, 0, 2, 0)
+
+    def run(self, do, h=0, wait=6):
+        """tools/claude_talk.ps1. 대화 단추 하나만 이름으로 찾아 누름"""
+        try:
+            return subprocess.call(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", os.path.join(HERE, "tools", "claude_talk.ps1"), "-Do", do, "-Window", str(h), "-Wait", str(wait)],
+                                   stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=wait + 20, creationflags=0x08000000) == 0
+        except (OSError, subprocess.SubprocessError):
+            return False
+
+    def talk(self, h, on):
+        """음성 대화를 켜거나 끊음. 단추를 찾았으면 True"""
+        return self.run("start" if on else "end", h, 6 if on else 2)
+
+    def start(self):
+        """Claude 앱을 켜고 창이 뜨기를 기다림. 설치돼 있지 않으면 0"""
+        if not self.run("find"):
+            return 0
+        for _ in range(60):
+            wins = self.claude()
+            if wins:
+                time.sleep(1.5)   # 대화 화면이 그려질 시간
+                return wins[0]
+            time.sleep(.5)
+        return 0
 
     def mic(self, h):
         """윈도우 받아쓰기(Win+H)를 켜고 끔"""

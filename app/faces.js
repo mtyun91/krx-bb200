@@ -10,8 +10,8 @@ function lips(text){const out=[];for(const ch of String(text)){const n=ch.charCo
 const at=(l,x)=>x>=l.total?0:(l.list.find(q=>q[1]>x)||[0])[0];
 /* o:{look(id), art()} · say(id,text,{rate,at():0~1}) 말하기 시작, hush() 끝 */
 function create(o){const still=globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches;let now=null,timer=0,pace=MS;const next={},shown=id=>[...document.querySelectorAll(`img[data-man="${id}"]`)].filter(e=>e.clientWidth>=60&&e.getClientRects().length);
- const put=(id,v)=>{const A=o.art();if(!A)return;const src=A.portrait(o.look(id),'face',v);for(const e of shown(id))if(e.src!==src)e.src=src;};
- const rest=id=>{const A=o.art();if(A)for(const e of document.querySelectorAll(`img[data-man="${id}"]`)){e.classList.remove('talking');const src=A.portrait(o.look(id));if(e.src!==src)e.src=src;}};
+ const put=(id,v)=>{const A=o.art();if(!A)return;const src=A.portrait(o.look(id),'face',v);for(const e of shown(id))if(e.classList.contains('pic'))e.classList.toggle('shut',!!v.shut);else if(e.src!==src)e.src=src;};
+ const rest=id=>{const A=o.art();if(A)for(const e of document.querySelectorAll(`img[data-man="${id}"]`)){e.classList.remove('talking','shut');if(e.classList.contains('pic'))continue;const src=A.portrait(o.look(id));if(e.src!==src)e.src=src;}};
  function tick(){if(!now)return;const {id,l,t0,rate,pos}=now,p=pos?.(),x=p>=0?p*l.total:(performance.now()-t0)*rate/pace,shut=(performance.now()/1e3)%3.7<.13,lip=at(l,x);put(id,shut?{lip,shut}:{lip});for(const e of shown(id))e.classList.add('talking');}
  function hush(){if(!now)return;const n=now;now=null;clearInterval(timer);const real=(performance.now()-n.t0)*n.rate/n.l.total;if(!n.pos&&n.l.total>8&&n.whole&&real>90&&real<320)pace=pace*.6+real*.4;rest(n.id);}   // 이 브라우저 목소리의 빠르기를 익혀 다음 말에 맞춤
  function say(id,text,{rate=1,at:pos}={}){hush();if(still||!id)return;const l=lips(text);if(!l.total)return;now={id,l,rate,pos,t0:performance.now()};timer=setInterval(tick,60);tick();}

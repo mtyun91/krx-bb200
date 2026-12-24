@@ -43,7 +43,7 @@
 
 ## app/app.js
 
-954줄
+953줄
 
 - `now`: 12
 - `notify`: 17
@@ -172,81 +172,81 @@
 - `caseMode`: 390
 - `openCase`: 392
 - `findStock`: 396
-- `loadScreener`: 458
-- `saveScreener`: 459
-- `saveUi`: 463
-- `loadUi`: 464
-- `renderScreener`: 466
-- `cachedUniverse`: 477
-- `scanMarket`: 478
-- `stepNow`: 513
-- `renderScan`: 514
-- `filled`: 523
-- `liveTick`: 535
-- `refreshBars`: 548
-- `liveStatus`: 549
-- `liveFlush`: 552
-- `livePoll`: 559
-- `watchLink`: 567
-- `aiCfg`: 577
-- `aiView`: 578
-- `aiFacts`: 579
-- `aiOpen`: 591
-- `aiShow`: 592
-- `aiLoadNews`: 597
-- `aiRun`: 598
-- `staffFacts`: 608
-- `themeSet`: 636
-- `themeNews`: 637
-- `showBar`: 646
-- `orderFacts`: 682
-- `fitChart`: 701
-- `quadShow`: 710
-- `wideShow`: 714
-- `shownCodes`: 718
-- `first`: 723
-- `aiPick`: 729
-- `aiHide`: 735
-- `askSave`: 736
-- `sideTab`: 737
-- `askSetup`: 738
-- `askShow`: 739
-- `askClear`: 743
-- `askFacts`: 744
-- `chartShot`: 750
-- `askSplit`: 752
-- `askRun`: 755
-- `askUndoRun`: 767
-- `askStream`: 769
-- `talkPick`: 775
-- `askSend`: 776
-- `voiceToggle`: 796
-- `sigFresh`: 802
-- `sigStat`: 803
-- `ruleSection`: 806
-- `ruleTicket`: 812
-- `ruleFacts`: 815
-- `ruleLine`: 817
-- `signalSection`: 820
-- `sigFacts`: 823
-- `runSignalReport`: 825
-- `renderSigReport`: 832
-- `sigParamsFill`: 842
-- `sigParamsDialog`: 843
-- `sigFormValues`: 844
-- `sigPreview`: 845
-- `judgeOf`: 852
-- `brokerSync`: 853
-- `tradeLines`: 858
-- `updateTrade`: 863
-- `clockTick`: 865
-- `init`: 868
-- `showVersion`: 876
-- `checkUpdate`: 877
-- `checkRemote`: 883
-- `runUpdate`: 884
-- `versions`: 897
-- `onairPaint`: 949
+- `loadScreener`: 457
+- `saveScreener`: 458
+- `saveUi`: 462
+- `loadUi`: 463
+- `renderScreener`: 465
+- `cachedUniverse`: 476
+- `scanMarket`: 477
+- `stepNow`: 512
+- `renderScan`: 515
+- `filled`: 522
+- `liveTick`: 534
+- `refreshBars`: 547
+- `liveStatus`: 548
+- `liveFlush`: 551
+- `livePoll`: 558
+- `watchLink`: 566
+- `aiCfg`: 576
+- `aiView`: 577
+- `aiFacts`: 578
+- `aiOpen`: 590
+- `aiShow`: 591
+- `aiLoadNews`: 596
+- `aiRun`: 597
+- `staffFacts`: 607
+- `themeSet`: 635
+- `themeNews`: 636
+- `showBar`: 645
+- `orderFacts`: 681
+- `fitChart`: 700
+- `quadShow`: 709
+- `wideShow`: 713
+- `shownCodes`: 717
+- `first`: 722
+- `aiPick`: 728
+- `aiHide`: 734
+- `askSave`: 735
+- `sideTab`: 736
+- `askSetup`: 737
+- `askShow`: 738
+- `askClear`: 742
+- `askFacts`: 743
+- `chartShot`: 749
+- `askSplit`: 751
+- `askRun`: 754
+- `askUndoRun`: 766
+- `askStream`: 768
+- `talkPick`: 774
+- `askSend`: 775
+- `voiceToggle`: 795
+- `sigFresh`: 801
+- `sigStat`: 802
+- `ruleSection`: 805
+- `ruleTicket`: 811
+- `ruleFacts`: 814
+- `ruleLine`: 816
+- `signalSection`: 819
+- `sigFacts`: 822
+- `runSignalReport`: 824
+- `renderSigReport`: 831
+- `sigParamsFill`: 841
+- `sigParamsDialog`: 842
+- `sigFormValues`: 843
+- `sigPreview`: 844
+- `judgeOf`: 851
+- `brokerSync`: 852
+- `tradeLines`: 857
+- `updateTrade`: 862
+- `clockTick`: 864
+- `init`: 867
+- `showVersion`: 875
+- `checkUpdate`: 876
+- `checkRemote`: 882
+- `runUpdate`: 883
+- `versions`: 896
+- `onairPaint`: 948
 
 ## app/chart.js
 
@@ -415,14 +415,14 @@
 
 ## app/past.js
 
-37줄
+38줄
 
 - `pair`: 9
 - `line`: 12
 - `create`: 14
 - `past`: 15
-- `risk`: 24
-- `load`: 29
+- `risk`: 25
+- `load`: 30
 
 ## app/shadow.js
 
@@ -475,21 +475,22 @@
 
 ## app/screener.js
 
-26줄
+34줄
 
 - `marketKey`: 4
 - `universe`: 5
 - `inspect`: 8
-- `filter`: 18
+- `six`: 19
+- `filter`: 26
 
 ## app/livescan.js
 
-92줄
+95줄
 
 - `session`: 9
 - `gap`: 11
 - `fetchBars`: 23
-- `LiveScan`: 28
+- `LiveScan`: 29
 
 ## app/staff.js
 
@@ -717,15 +718,16 @@
 
 ## app/studio.js
 
-27줄
+32줄
 
 - `on`: 7
-- `lobby`: 10
-- `create`: 12
-- `load`: 15
-- `ready`: 16
-- `give`: 17
-- `roll`: 20
+- `photo`: 11
+- `lobby`: 15
+- `create`: 17
+- `load`: 20
+- `ready`: 21
+- `give`: 22
+- `roll`: 25
 
 ## app/hq/world.js
 
@@ -738,30 +740,30 @@
 
 ## app/hq/items.js
 
-268줄
+270줄
 
 - `at`: 5
 - `ins`: 68
-- `bathing`: 147
-- `grow`: 149
-- `layout0`: 150
-- `chairsOf`: 183
-- `spin`: 184
-- `defMine`: 188
-- `loadItems`: 189
-- `shape`: 194
-- `bake`: 196
-- `furnish`: 207
-- `perch`: 215
-- `hits`: 229
-- `free`: 230
-- `regrid`: 240
-- `near`: 247
-- `along`: 248
-- `route`: 250
-- `round_`: 255
-- `hop`: 259
-- `elev`: 263
+- `bathing`: 149
+- `grow`: 151
+- `layout0`: 152
+- `chairsOf`: 185
+- `spin`: 186
+- `defMine`: 190
+- `loadItems`: 191
+- `shape`: 196
+- `bake`: 198
+- `furnish`: 209
+- `perch`: 217
+- `hits`: 231
+- `free`: 232
+- `regrid`: 242
+- `near`: 249
+- `along`: 250
+- `route`: 252
+- `round_`: 257
+- `hop`: 261
+- `elev`: 265
 
 ## app/hq/build.js
 
@@ -782,22 +784,24 @@
 
 ## app/hq/people.js
 
-330줄
+345줄
 
-- `headGeo`: 18
-- `drawFace`: 20
-- `hairGeo`: 35
-- `Under`: 52
-- `Person`: 55
-- `crowd`: 320
-- `seatAll`: 325
-- `live`: 326
-- `greets`: 328
-- `reroute`: 330
+- `faceTex`: 21
+- `facePic`: 24
+- `headGeo`: 28
+- `drawFace`: 30
+- `hairGeo`: 45
+- `Under`: 63
+- `Person`: 66
+- `crowd`: 335
+- `seatAll`: 340
+- `live`: 341
+- `greets`: 343
+- `reroute`: 345
 
 ## app/hq/ui.js
 
-88줄
+86줄
 
 - `place`: 8
 - `read`: 9
@@ -828,8 +832,8 @@
 - `wear`: 60
 - `marks`: 62
 - `options`: 63
-- `preview`: 78
-- `lates`: 81
+- `preview`: 76
+- `lates`: 79
 
 ## app/hq/photo.js
 
@@ -905,27 +909,30 @@
 
 ## app/hq/home.js
 
-84줄
+89줄
 
 - `within`: 23
-- `outlook`: 24
-- `homeGrid`: 33
-- `chores`: 38
-- `homeWish`: 44
-- `Homey`: 45
-- `homeLamps`: 78
-- `homeFor`: 81
-- `homeShot`: 83
+- `outpic`: 26
+- `outlook`: 28
+- `outdraw`: 29
+- `homeGrid`: 38
+- `chores`: 43
+- `homeWish`: 49
+- `Homey`: 50
+- `homeLamps`: 83
+- `homeFor`: 86
+- `homeShot`: 88
 
 ## app/hq/season.js
 
-26줄
+30줄
 
-- `season`: 7
-- `partyMake`: 17
-- `party`: 19
-- `treatOn`: 23
-- `treats`: 24
+- `dressWoods`: 6
+- `season`: 11
+- `partyMake`: 22
+- `party`: 23
+- `treatOn`: 27
+- `treats`: 28
 
 ## app/hq/sound.js
 
@@ -934,15 +941,15 @@
 
 ## app/hq/main.js
 
-39줄
+41줄
 
 - `shift`: 8
 - `size`: 9
 - `doors`: 10
 - `tags`: 19
 - `who_`: 20
-- `pace`: 21
-- `frame`: 23
+- `pace`: 22
+- `frame`: 25
 
 ## app/music.js
 
@@ -1475,12 +1482,12 @@
 
 ## app/style.css
 
-505줄
+506줄
 
 
 ## nh_bridge_core.py
 
-6,345줄
+6,444줄
 
 - `_load_token`: 44
 - `origin_allowed`: 77
@@ -1764,83 +1771,89 @@
 - `past_tally`: 5172
 - `past_eras`: 5194
 - `past_breaks`: 5207
-- `past_break_rows`: 5251
-- `Past`: 5266
-- `__init__`: 5267
-- `read`: 5274
-- `save`: 5286
-- `run`: 5295
-- `step`: 5307
-- `look`: 5320
-- `broken`: 5367
-- `facts`: 5373
-- `write`: 5382
-- `stock`: 5396
-- `view`: 5465
-- `staff_past`: 5476
-- `_yahoo_spark`: 5492
-- `risk_width`: 5499
-- `risk_place`: 5520
-- `risk_level`: 5525
-- `risk_flow`: 5529
-- `_risk_work`: 5545
-- `risk_market`: 5585
-- `NotionError`: 5603
-- `__init__`: 5604
-- `notion_call`: 5609
-- `staff_weigh`: 5629
-- `v`: 5631
-- `staff_block`: 5638
-- `staff_kind`: 5647
-- `notion_issues`: 5663
-- `_nt`: 5677
-- `_nb`: 5684
-- `_notion_day`: 5688
-- `notion_props`: 5692
-- `_notion_body`: 5707
-- `notion_blocks`: 5722
-- `notion_decision`: 5751
-- `notion_path`: 5756
-- `notion_review`: 5761
-- `notion_day_props`: 5769
-- `notion_brief_props`: 5783
-- `notion_brief_blocks`: 5792
-- `notion_case_props`: 5811
-- `notion_case_blocks`: 5816
-- `notion_line`: 5821
-- `chief_read`: 5832
-- `chief_stock`: 5841
-- `staff_chief`: 5849
-- `FireError`: 5863
-- `__init__`: 5864
-- `phone_fire`: 5869
-- `phone_rows`: 5888
-- `phone_hide`: 5907
-- `phone_body`: 5912
-- `Notion`: 5927
-- `__init__`: 5928
-- `status`: 5936
-- `read`: 5940
-- `write`: 5948
-- `call`: 5953
-- `find`: 5957
-- `make`: 5964
-- `propose`: 5971
-- `patch`: 5993
-- `push`: 6003
-- `fixed`: 6037
-- `sig`: 6042
-- `step`: 6045
-- `phone`: 6060
-- `phone_save`: 6090
-- `mark`: 6095
-- `inbox`: 6110
-- `take`: 6131
-- `settle`: 6184
-- `study`: 6203
-- `upload`: 6223
-- `run`: 6282
-- `main`: 6296
+- `past_six`: 5254
+- `past_six_add`: 5289
+- `past_six_rows`: 5297
+- `past_break_rows`: 5307
+- `Past`: 5322
+- `__init__`: 5323
+- `read`: 5330
+- `save`: 5342
+- `run`: 5351
+- `step`: 5363
+- `look`: 5376
+- `broken`: 5423
+- `facts`: 5429
+- `write`: 5438
+- `stock`: 5452
+- `want`: 5526
+- `own`: 5530
+- `sixes`: 5558
+- `view`: 5562
+- `staff_past`: 5573
+- `_yahoo_spark`: 5591
+- `risk_width`: 5598
+- `risk_place`: 5619
+- `risk_level`: 5624
+- `risk_flow`: 5628
+- `_risk_work`: 5644
+- `risk_market`: 5684
+- `NotionError`: 5702
+- `__init__`: 5703
+- `notion_call`: 5708
+- `staff_weigh`: 5728
+- `v`: 5730
+- `staff_block`: 5737
+- `staff_kind`: 5746
+- `notion_issues`: 5762
+- `_nt`: 5776
+- `_nb`: 5783
+- `_notion_day`: 5787
+- `notion_props`: 5791
+- `_notion_body`: 5806
+- `notion_blocks`: 5821
+- `notion_decision`: 5850
+- `notion_path`: 5855
+- `notion_review`: 5860
+- `notion_day_props`: 5868
+- `notion_brief_props`: 5882
+- `notion_brief_blocks`: 5891
+- `notion_case_props`: 5910
+- `notion_case_blocks`: 5915
+- `notion_line`: 5920
+- `chief_read`: 5931
+- `chief_stock`: 5940
+- `staff_chief`: 5948
+- `FireError`: 5962
+- `__init__`: 5963
+- `phone_fire`: 5968
+- `phone_rows`: 5987
+- `phone_hide`: 6006
+- `phone_body`: 6011
+- `Notion`: 6026
+- `__init__`: 6027
+- `status`: 6035
+- `read`: 6039
+- `write`: 6047
+- `call`: 6052
+- `find`: 6056
+- `make`: 6063
+- `propose`: 6070
+- `patch`: 6092
+- `push`: 6102
+- `fixed`: 6136
+- `sig`: 6141
+- `step`: 6144
+- `phone`: 6159
+- `phone_save`: 6189
+- `mark`: 6194
+- `inbox`: 6209
+- `take`: 6230
+- `settle`: 6283
+- `study`: 6302
+- `upload`: 6322
+- `run`: 6381
+- `main`: 6395
 
 ## 이전 버전
 

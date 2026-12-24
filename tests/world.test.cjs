@@ -36,7 +36,7 @@ assert.deepEqual(N.parse('설명\n1. Stocks rose. | 주식이 올랐습니다 | 
   // 비서실장은 Claude 창
   await g.evaluate(()=>{globalThis.opened=[];window.open=u=>{opened.push(u);return {};};});await g.evaluate(()=>document.querySelector('[data-boss-chief]').click());assert.match((await g.evaluate(()=>opened))[0],/^https:\/\/claude\.ai\//);
   // 찾기 상태가 말로 보이고, 전 종목을 확인하면 끝남
-  await g.locator('nav [data-page=screener]').click();assert(await g.locator('#workspacePage .watch-panel').count());await g.locator('[data-fund=screener]').click();await g.waitForFunction(()=>/전 종목을 확인했고|원/.test(document.querySelector('#readyRows').innerText)&&!document.querySelector('#readyFind').innerText,null,{timeout:20000});
+  await g.locator('nav [data-page=screener]').click();assert(await g.locator('#workspacePage .watch-panel').count());await g.locator('[data-fund=screener]').click();await g.locator('[data-screen-view=more]').click();await g.waitForFunction(()=>/전 종목을 확인했고|원/.test(document.querySelector('#readyRows').innerText)&&!document.querySelector('#readyFind').innerText,null,{timeout:20000});
   await g.locator('nav [data-page=workspace]').first().click().catch(()=>{});
   // 위쪽 지수를 누르면 지금 화면 위에 지수 차트가 뜸
   await g.locator('#ticker [data-index="^KQ11"]').click({timeout:15000});await g.waitForFunction(()=>document.querySelector('#indexGuide dd')&&document.querySelector('#indexName').textContent==='코스닥',null,{timeout:15000});await g.locator('#indexTabs [data-index="^KS11"]').click();assert.equal(await g.locator('#indexName').innerText(),'코스피');await g.locator('#indexDialog [data-close]').click();

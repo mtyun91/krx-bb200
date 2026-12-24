@@ -5248,6 +5248,62 @@ def past_breaks(bars, rule, box, up):
             box[key] = [round(x + y, 3) for x, y in zip(box.get(key, [0] * 6), [1, int(v > 0), v, int(hit), max(v, 0), max(-v, 0)])]
 
 
+SIX_KIND = (("all", "전체"), ("keep", "급등·거래 적음을 거름"), ("good", "거른 것 가운데 시장·자리가 받침"), ("rush", "급등한 것"), ("thin", "거래가 적은 것"), ("low", "1년 저가권에서 난 것"), ("again", "반년 안에 6/7이 또 난 것"))
+
+
+def past_six(bars, rule, up):
+    """옛날의 돌파 6/7(하나만 모자란 돌파)마다 [날짜, 결과 %, 10% 먼저 올랐는지, 특징들]. 문재혁 차장이 세는 자료(2026-12-24 대표 지시).
+    다음 날 시가에 사서 8% 손절, 고점에서 5ATR 밀리면 다음 날 시가에 정리, 길어야 60거래일(app/shadow.js follow 와 같은 식). 비용 0.35%. 거래정지가 낀 것은 셈하지 않음"""
+    n, s, out, prev = len(bars), _sums(bars), [], -999
+    for i in range(RULE_FIRST, n - 61):
+        if i % 250 == 0:
+            time.sleep(.01)
+        if not rule_crossed(bars, i) or any(x["brk"] for x in bars[i - RULE_LOOK + 1:i + 61]):
+            continue
+        if sum(not c[1] for c in rule_conds(rule_features(bars, s, i), rule)) != 1:
+            continue
+        again, prev, e = 10 < i - prev <= 120, i, bars[i + 1]["o"]
+        if not bars[i + 1]["v"] > 0 or not e > 0 or bars[i + 1]["o"] == bars[i + 1]["h"] == bars[i + 1]["l"] and e / bars[i]["c"] - 1 > .13:
+            continue
+        top, ten, px = e, False, bars[i + 60]["c"]
+        for j in range(i + 1, i + 61):
+            b = bars[j]
+            if b["l"] <= e * .92:
+                px = min(b["o"] if j > i + 1 else e, e * .92)
+                break
+            ten, top = ten or b["h"] >= e * 1.1, max(top, b["h"])
+            if j < i + 60 and b["c"] < top - 5 * b["atr"]:
+                px = bars[j + 1]["o"] or b["c"]
+                break
+        rush = any(bars[j]["c"] / bars[j - 1]["c"] - 1 >= .15 for j in range(i - 10, i + 1))
+        thin = not rush and bars[i]["v"] < bars[i - 1]["vol20"]
+        hi, lo = max(x["h"] for x in bars[i - 249:i + 1]), min(x["l"] for x in bars[i - 249:i + 1])
+        keep = not rush and not thin
+        tags = ["all"] + ["rush"] * rush + ["thin"] * thin + ["keep"] * keep + ["again"] * (keep and again) + ["low"] * (keep and hi > lo and (bars[i]["c"] - lo) / (hi - lo) <= .5)
+        if keep and bars[i]["t"] in up and not any("상단선" in w or "저점" in w for w in rule_careful(bars, i)):
+            tags.append("good")
+        out.append([bars[i]["t"], round((px / e - 1) * 100 - .35, 2), ten, tags])
+    return out
+
+
+def past_six_add(box, cases):
+    """'시기|특징' → [건수, 이익, 합, 10% 먼저]"""
+    for t, v, ten, tags in cases:
+        for k in tags:
+            key = f"{'new' if t >= '2022' else 'old'}|{k}"
+            box[key] = [round(x + y, 3) for x, y in zip(box.get(key, [0] * 4), [1, int(v > 0), v, int(ten)])]
+
+
+def past_six_rows(box):
+    out = []
+    for k, name in SIX_KIND:
+        a, b = (box.get(f"{e}|{k}") or [0] * 4 for e in ("old", "new"))
+        x = [p + q for p, q in zip(a, b)]
+        if x[0]:
+            out.append({"name": name, "n": x[0], "win": round(x[1] / x[0] * 100), "up10": round(x[3] / x[0] * 100), "avg": _r2(x[2] / x[0]), "old": _r2(a[2] / a[0]) if a[0] else None, "new": _r2(b[2] / b[0]) if b[0] else None})
+    return out
+
+
 def past_break_rows(box, n):
     """화면과 직원이 읽는 줄. n: 매매 기준의 조건 수(상단 넘음 포함)"""
     out = []
@@ -5268,11 +5324,11 @@ class Past(threading.Thread):
         super().__init__(daemon=True)
         self.wake, self.lock, self.series, self.now = threading.Event(), threading.Lock(), None, {}
         self.status, self.phase, self.year, self.cand, self.seen, self.fails, self.todo = "", "", 0, {}, {}, 0, None
-        self.up, self.team = None, {}
+        self.up, self.team, self.ask, self.own_bad = None, {}, [], {}
         self.d = self.read()
 
     def read(self):
-        blank = {"on": True, "day": "", "near": {}, "crises": [], "rule": "", "rows": {}, "base": {}, "done": [], "miss": 0, "hits": 0, "breaks": {}, "last": None, "notes": [], "ai": "", "usual": None}
+        blank = {"on": True, "day": "", "near": {}, "crises": [], "rule": "", "rows": {}, "base": {}, "done": [], "miss": 0, "hits": 0, "breaks": {}, "six": {}, "own": {}, "last": None, "notes": [], "ai": "", "usual": None}
         if not DEMO:
             try:
                 with open(PAST_FILE, encoding="utf-8") as f:
@@ -5376,7 +5432,7 @@ class Past(threading.Thread):
         return {"닮은시기": {k: {"기준일": v["day"], "닮은열곳": [f"{x['market']} {day(x['from'])}~{day(x['to'])} 닮음 {x['like']} · 20/60/120거래일 뒤 {x['after'][0]}/{x['after'][1]}/{x['after'][2]}% · 60일 안 가장 깊은 하락 {x['dip']}%" for x in v["list"][:6]],
                               "60일뒤오른곳": f"{len(v['list'])}곳 중 {v['up60']}곳", "10%넘게밀린곳": f"{len(v['list'])}곳 중 {v['deep']}곳"} for k, v in d["near"].items()},
                 "평소": d.get("usual"), "위기": [f"{c['name']} ({c['market']}) {c['drop']}% · 바닥까지 {c['fell']}거래일 · 회복 {str(c['back']) + '거래일' if c['back'] else '아직'}" + (f" · 직전과 지금의 닮음 {c['like']}" if c["like"] else "") for c in d["crises"]],
-                "매매기준을과거에": past_eras(d["rows"], d["base"]), "돌파를사서경고나이탈까지": [f"{x['name']} {x['n']}번 · 이익으로 끝남 {x['win']}% · +5% 먼저 닿음 {x['hit5']}% · 비용 뺀 평균 {x['avg']}% (2021년까지 {x['old']}, 2022년부터 {x['new']})" for x in self.broken()], "살핀종목": len(d["done"]) - d["miss"],
+                "매매기준을과거에": past_eras(d["rows"], d["base"]), "돌파를사서경고나이탈까지": [f"{x['name']} {x['n']}번 · 이익으로 끝남 {x['win']}% · +5% 먼저 닿음 {x['hit5']}% · 비용 뺀 평균 {x['avg']}% (2021년까지 {x['old']}, 2022년부터 {x['new']})" for x in self.broken()], "돌파6/7만": [f"{x['name']} {x['n']}번 · 10% 먼저 오름 {x['up10']}% · 이익으로 끝남 {x['win']}% · 평균 {x['avg']}% (2021년까지 {x['old']}, 2022년부터 {x['new']})" for x in self.sixes()], "살핀종목": len(d["done"]) - d["miss"],
                 "주의": "지난 자료로 시험해 보니 닮은 시기는 앞으로 오를지 내릴지를 맞히지 못했음. 예측이 아니라 대비할 폭을 가늠하는 참고. 종목 자료에는 상장폐지된 회사가 없어 결과가 실제보다 좋게 나옴"}
 
     def write(self, day):
@@ -5396,11 +5452,17 @@ class Past(threading.Thread):
     def stock(self, now):
         with _staff_lock:
             rule = rule_use((_staff_read().get("duty") or {}).get("rule") or None)
-        key, month = json.dumps(rule, sort_keys=True) + "+이은돌파", now.strftime("%Y%m")   # 셈이 늘면 뒤 글자를 바꿔 처음부터 다시 셈
+        key, month = json.dumps(rule, sort_keys=True) + "+이은돌파+육칠", now.strftime("%Y%m")   # 셈이 늘면 뒤 글자를 바꿔 처음부터 다시 셈
         if self.d["rule"] != key:   # 매매 기준이 바뀌면 처음부터 다시 셈
             with self.lock:
-                self.d.update(rule=key, rows={}, base={}, breaks={}, done=[], miss=0, hits=0, last=None)
+                self.d.update(rule=key, rows={}, base={}, breaks={}, six={}, own={}, done=[], miss=0, hits=0, last=None)
             self.todo = None
+        if self.up is None:
+            k = yahoo_long("^KQ11")
+            q = _sums(k)
+            self.up = {k[i]["t"] for i in range(59, len(k)) if k[i]["c"] > (q[i + 1] - q[i - 59]) / 60}
+        if self.own(now, rule):
+            return 0 if DEMO else 5
         if self.todo is None or self.todo[0] != month:
             if (self.d["last"] or {}).get("month") == month:
                 self.status, self.phase = "종목을 모두 봄. 다음 달에 새 자료로 다시 시작", ""
@@ -5416,21 +5478,17 @@ class Past(threading.Thread):
                 if us and k % 5 == 4:
                     s = us.pop(0)
                     todo.append((s, s, "US"))
-            self.todo, self.up = (month, todo), None
-        if self.up is None:
-            k = yahoo_long("^KQ11")
-            q = _sums(k)
-            self.up = {k[i]["t"] for i in range(59, len(k)) if k[i]["c"] > (q[i + 1] - q[i - 59]) / 60}
+            self.todo = (month, todo)
         done = set(self.d["done"])
         sym, name, mark = next((x for x in self.todo[1] if x[0] not in done), (None, "", ""))
         if not sym:
             with self.lock:
-                self.d["last"] = {"month": month, "eras": past_eras(self.d["rows"], self.d["base"]), "breaks": self.d["breaks"], "n": len(done) - self.d["miss"], "hits": self.d["hits"]}
-                self.d.update(rows={}, base={}, breaks={}, done=[], miss=0, hits=0)
+                self.d["last"] = {"month": month, "eras": past_eras(self.d["rows"], self.d["base"]), "breaks": self.d["breaks"], "six": self.d["six"], "n": len(done) - self.d["miss"], "hits": self.d["hits"]}
+                self.d.update(rows={}, base={}, breaks={}, six={}, done=[], miss=0, hits=0)
             self.todo = None
             self.save()
             return 60
-        self.phase, self.status, rows, base, brk, hit, ok = "stock", f"{name} 과거 자료를 거슬러 보는 중", {}, {}, {}, 0, False
+        self.phase, self.status, rows, base, brk, six, hit, ok = "stock", f"{name} 과거 자료를 거슬러 보는 중", {}, {}, {}, {}, 0, False
         open_ = now.weekday() < 5 and "0850" <= now.strftime("%H%M") < "1540"   # 장중에는 시세와 주문이 먼저라 윤가람 혼자 천천히
         who = "past" if open_ else PAST_TEAM[len(done) % len(PAST_TEAM)]
         self.team = {**({} if open_ else self.team), who: self.status}
@@ -5446,6 +5504,7 @@ class Past(threading.Thread):
                 hit = past_tally(bars, rule, rows, base, mark)
                 if mark == "KR":
                     past_breaks(bars, rule, brk, self.up)
+                    past_six_add(six, past_six(bars, rule, self.up))
         except urllib.error.HTTPError as err:
             if err.code not in (400, 404, 422):   # 없는 종목이 아니면 나중에 다시
                 raise
@@ -5455,6 +5514,8 @@ class Past(threading.Thread):
                     box[k] = [round(p + q, 3) for p, q in zip(box.get(k, [0, 0, 0, 0]), x)]
             for k, x in brk.items():
                 self.d["breaks"][k] = [round(p + q, 3) for p, q in zip(self.d["breaks"].get(k, [0] * 6), x)]
+            for k, x in six.items():
+                self.d["six"][k] = [round(p + q, 3) for p, q in zip(self.d["six"].get(k, [0] * 4), x)]
             self.d["done"].append(sym)
             self.d["miss"] += not ok
             self.d["hits"] += hit
@@ -5462,18 +5523,56 @@ class Past(threading.Thread):
         self.save()
         return 0 if DEMO else 45 if open_ else 15
 
+    def want(self, codes):
+        """화면의 조건검색에 있는 종목. 문재혁 차장이 먼저 봄"""
+        self.ask = [c for c in codes if isinstance(c, str) and re.fullmatch(r"[0-9A-Z]{6}", c)][:60]
+
+    def own(self, now, rule):
+        """조건검색에 걸린 종목 하나의 옛날 6/7을 처음 날까지 셈. 하나를 보았으면 True. 한 종목은 이레에 한 번만 다시 봄"""
+        old = (now - timedelta(days=7)).strftime("%Y%m%d")
+        code = next((c for c in self.ask if (self.d["own"].get(c) or {}).get("day", "") <= old and self.own_bad.get(c) != now.strftime("%Y%m%d")), None)
+        if not code:
+            return False
+        name = next((n for c, n in DEMO_NAMES.items() if c == code), code) if DEMO else next((n for c, n, *_ in krx_master()["items"] if c == code), code)
+        self.phase, self.status = "stock", f"{name}의 옛날 돌파 6/7을 세는 중"
+        self.team = {**self.team, "hunt": self.status}
+        bars = []
+        for tail in ("",) if DEMO else (".KS", ".KQ"):
+            try:
+                bars = yahoo_long(code + tail)
+            except urllib.error.HTTPError as err:
+                if err.code not in (400, 404, 422):
+                    raise
+            if bars:
+                break
+        if not bars:
+            self.own_bad[code] = now.strftime("%Y%m%d")
+            return True
+        L = past_six(eng_indicators(bars), rule, self.up)
+        with self.lock:
+            self.d["own"][code] = {"day": now.strftime("%Y%m%d"), "n": len(L), "win": sum(x[1] > 0 for x in L), "avg": round(sum(x[1] for x in L) / len(L), 1) if L else None, "last": [[x[0], x[1]] for x in L[-5:]]}
+            self.d["own"] = dict(sorted(self.d["own"].items(), key=lambda x: x[1]["day"])[-300:])
+        self.save()
+        return True
+
+    def sixes(self):
+        d = self.d
+        return past_six_rows(d["last"].get("six") or {} if d["last"] and len(d["done"]) < 300 else d["six"])
+
     def view(self):
         with self.lock:
             d = self.d
             eras, last = past_eras(d["rows"], d["base"]), d["last"]
             return {"on": d["on"], "status": self.status, "phase": self.phase if d["on"] else "", "team": dict(self.team) if d["on"] else {}, "day": d["day"], "near": d["near"], "usual": d.get("usual"), "crises": d["crises"], "eras": last["eras"] if last and len(d["done"]) < 300 else eras,
-                    "breaks": self.broken(), "stocks": len(d["done"]) - d["miss"], "total": len(self.todo[1]) if self.todo else 0, "hits": d["hits"], "notes": d["notes"][:5], "facts": self.facts()}
+                    "breaks": self.broken(), "six": self.sixes(), "own": {c: d["own"][c] for c in self.ask if c in d["own"]}, "stocks": len(d["done"]) - d["miss"], "total": len(self.todo[1]) if self.todo else 0, "hits": d["hits"], "notes": d["notes"][:5], "facts": self.facts()}
 
 
 PAST = Past()
 
 
 def staff_past(req):
+    if isinstance(req.get("codes"), list):
+        PAST.want(req["codes"])
     if "on" in req:
         with PAST.lock:
             PAST.d["on"] = req["on"] is True

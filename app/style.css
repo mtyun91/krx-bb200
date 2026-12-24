@@ -409,7 +409,7 @@ body.art .dash #staffTeam.staff-team{grid-template-columns:repeat(2,minmax(0,1fr
 .verdict-bar .mine{margin:6px 0 0;color:var(--muted);font-size:12px}
 .backup-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.backup-row:empty{display:none}.backup-row+.backup-row{margin-top:12px}.backup-row label{display:flex;align-items:center;gap:10px;margin:0;min-width:0;max-width:100%;white-space:nowrap}.backup-row select{min-width:0;max-width:min(420px,100%)}.backup-row small{overflow-wrap:anywhere;margin:0}#backupStat{align-self:center;margin:0}
 /* 과거 시장 · 시장 위험 */
-.past-on .scanner-layout,.past-on #screenTools,.past-on>#readyBox,.past-on>#othersBox{display:none}
+.past-on .scanner-layout,.past-on #screenTools,.more-on .scanner-layout,.more-on #screenTools,.screener-page:not(.more-on)>#readyBox,.screener-page:not(.more-on)>#othersBox{display:none}.scan-count{font-size:13px;font-weight:500;color:#8b96a5}
 #pastBox .section-title{flex-wrap:wrap;gap:8px 12px}#pastStat{margin-left:auto}.past-sum{margin:2px 0 8px;font-size:13px}.past-sum small{display:inline-block;margin-left:10px;color:var(--muted)}.past-note{font-size:13px;line-height:1.7;border-left:2px solid #e0b04a;padding:2px 0 2px 12px;margin:0 0 10px;max-width:90ch}.past-note small{display:block;color:var(--muted)}
 .past-grid .small-note{margin:8px 0 0}.past-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}.past-two .surface{margin:0}#pastBox .dept-table td{padding:6px 10px 6px 0}
 .risk-big{font-size:21px;margin:4px 0;font-variant-numeric:tabular-nums}.risk-big small{font-size:11px;color:var(--muted);margin-left:7px}.risk-big.gold{color:#e0b04a}.risk-line{display:block;width:100%;height:48px;margin:6px 0}.risk-line path{fill:none;stroke-width:1.5;vector-effect:non-scaling-stroke}#riskMarket em{font-style:normal;font-size:12px}#riskMarket+.small-note{margin-top:10px}
@@ -503,3 +503,4 @@ body.art .dash #staffTeam.staff-team{grid-template-columns:repeat(2,minmax(0,1fr
 @media(max-width:680px){.studio{height:calc(100vh - 250px)}}
 
 .who .button[data-late][aria-pressed=true]{background:var(--ink);color:#111}
+.sprite.art.pic{object-position:0 0;background:#e9e7e1}.sprite.art.pic.shut:not(.one){object-position:100% 0}.fame .sprite.pic{height:46px}

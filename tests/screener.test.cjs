@@ -10,4 +10,8 @@ assert.equal(S.universe([item,{code:'222222',name:'가상 ETF',market:'KOSPI'},{
 const rows=[row,{...row,code:'444444',name:'가상 베타',market:'KOSDAQ',kind:'retest',risk:.1,vol:1}];
 assert.equal(S.filter(rows,{query:'베타',market:'KOSDAQ',kind:'retest'})[0].code,'444444');assert.equal(S.filter(rows,{query:'없음'}).length,0);assert.equal(S.filter(rows,{sort:'risk'})[0].code,'444444');
 assert.equal(S.filter([{...row,market:'코스피'}],{market:'KOSPI'}).length,1);assert.equal(S.filter([{...row,market:'코스닥'}],{market:'KOSDAQ'}).length,1);assert.equal(S.universe([{...item,market:'ETF'}]).length,0);
+// 조건검색 목록: 돌파 6/7 이상만. 하나 모자란 것은 무엇이 모자란지, 둘 모자란 것과 거래 적은 것은 뺌
+{const R=require('../app/rule.js'),v=E.indicators(bars).at(-2).vol20,put=x=>E.indicators([...bars.slice(0,-1),{...bars.at(-1),...x}]),of=b=>S.six(b,item,E.DEFAULTS.rule,'20991231',950);
+ const full=of(put({}));assert.equal(full.kind,'breakout');assert.equal(full.met,full.n);assert.equal(full.miss,'');const six=of(put({v:Math.round(v*1.2)}));assert.equal(six.kind,'six');assert.equal(six.met,six.n-1);assert(six.miss.includes('거래량'));assert.equal(six.stop,bars.at(-1).l);
+ assert.equal(of(put({v:Math.round(v*.8)})),null,'평소보다 거래가 적은 6/7은 거름');assert.equal(of(E.indicators(bars.slice(0,-1))),null,'넘지 않은 종목은 없음');}
 console.log('SCREENER PASS: strict signals, no future bars, provisional labels, universe exclusion, filters and risk sort');

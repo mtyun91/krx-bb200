@@ -80,8 +80,8 @@ class Batch{
 
 /* 숲: 먹선으로 그린 나무 그림(trees.webp, 4×4 칸)을 늘 보는 쪽으로 세움. 화분 그림(plants.webp, 4×2 칸)도 같은 방법 */
 const R2=(s=>()=>((s=Math.imul(s^s>>>15,2246822519)+0x6D2B79F5|0)>>>0)/4294967296)(4242), mixC=(a,b,k)=>'#'+new THREE.Color(a).lerp(new THREE.Color(b),k).getHexString();
-const load=(u,f)=>new THREE.TextureLoader().load(u,t=>{f?.(t)}),pic=t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANISO;t.premultiplyAlpha=true;return t},atlas=pic(load('trees.webp')),plants=pic(load('plants.webp')),things=pic(load('things.webp'));
-const SHEET={trees:{map:atlas,nx:4,ny:4,k:.8,foot:.012},plants:{map:plants,nx:4,ny:2,k:.8,foot:.014},things:{map:things,nx:8,ny:5,k:1,foot:.017}};
+const load=(u,f)=>new THREE.TextureLoader().load(u,t=>{f?.(t)}),pic=t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANISO;t.premultiplyAlpha=true;return t},atlas=pic(load('trees.webp')),WOODS=[],plants=pic(load('plants.webp')),things=pic(load('things.webp'));
+const SHEET={trees:{map:atlas,nx:4,ny:4,k:.8,foot:.012},plants:{map:plants,nx:4,ny:2,k:.8,foot:.014},things:{map:things,nx:8,ny:5,k:1,foot:.017},party:{map:pic(load('party.webp')),nx:4,ny:4,k:1,foot:.016}};
 const clearing={value:0},toward={value:new THREE.Vector2(0,1)},wind={value:0},SHADE=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=256;const c=cv.getContext('2d');for(let i=0;i<520;i++){const t=R2()*6.283,e=Math.sqrt(R2())*100;c.fillStyle='rgba(0,0,0,.5)';c.beginPath();c.ellipse(128+Math.cos(t)*e,128+Math.sin(t)*e,9+R2()*9,5+R2()*5,R2()*3,0,7);c.fill()}return new THREE.CanvasTexture(cv)})();
 const blobM=new THREE.MeshBasicMaterial({map:SHADE,color:'#1e3324',transparent:true,opacity:.36,depthWrite:false});blobM.onBeforeCompile=s=>{s.uniforms.clearing=clearing;s.uniforms.toward=toward;s.vertexShader='uniform float clearing;uniform vec2 toward;varying float gone;\n'+s.vertexShader.replace('#include <project_vertex>','vec2 o=instanceMatrix[3].xz;gone=1.-clearing*smoothstep(12.,19.,dot(o,toward))*(1.-smoothstep(60.,75.,abs(dot(o,vec2(-toward.y,toward.x)))));\n#include <project_vertex>');s.fragmentShader='varying float gone;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.a*=gone;')};
 /* list=[x,z,높이,칸 번호,바닥 높이,앞으로 당기는 길이]. o: sheet 그림판, still 흔들리지 않음(실내), near 건물 앞을 비우는 정도, shadow 그림자, top 이 높이까지만 보임 */
@@ -103,7 +103,7 @@ float l=dot(q,vec3(.3,.59,.11));bool cave=wp.y<-.15&&!outer;if(sway>.5&&leafK>.0
 if(outer)d=mix(d,haze,hazeK*smoothstep(24.,120.,length(wp.xz)));gl_FragColor=vec4(d,clamp(a,0.,1.)*alpha);
 #include <colorspace_fragment>
 }`});
-  const m=new THREE.Mesh(g,mat);m.frustumCulled=false;if(o.still)return m;land.add(m);
+  const m=new THREE.Mesh(g,mat);m.frustumCulled=false;if(o.still)return m;WOODS.push(mat);land.add(m);
   if(o.shadow!==false){const M=new THREE.Matrix4(),sd=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),blobM,n);
   list.forEach(([x,z,h,k],i)=>{const low=LOWS.has(k),w=low?h*.56:h*.6,d=low?.03:.3;M.compose(V(x+h*d*.55,.012,z-h*d*.9),new THREE.Quaternion(),V(w,1,w*(low?.6:1)));sd.setMatrixAt(i,k===11||k===15?M.makeScale(0,0,0):M)});sd.frustumCulled=false;sd.renderOrder=1;land.add(sd)}return m;
 }
