@@ -784,7 +784,7 @@
 
 ## app/hq/people.js
 
-346줄
+347줄
 
 - `faceTex`: 21
 - `facePic`: 24
@@ -793,11 +793,11 @@
 - `hairGeo`: 45
 - `Under`: 63
 - `Person`: 66
-- `crowd`: 336
-- `seatAll`: 341
-- `live`: 342
-- `greets`: 344
-- `reroute`: 346
+- `crowd`: 337
+- `seatAll`: 342
+- `live`: 343
+- `greets`: 345
+- `reroute`: 347
 
 ## app/hq/ui.js
 
