@@ -767,6 +767,11 @@ try:
     mine = B.LINKS; B.LINKS = B.broker_links(json.dumps([{"kind": "toss", "key": "K2", "secret": "S2", "who": "가상 고객"}])); B.LEND.clear()
     assert B.quote_lend("111111") is None and B.sector_ranks() is None and len(sent) == seen, "고객 키는 시세 조회에 쓰지 않음"
     assert "order" not in B.broker_list()["items"][0]; fails(lambda: B.broker_order(J("cid-00008")), "거절", "고객 계좌"); fails(lambda: B.broker_cancel({"id": "toss-6789", "orderNo": "ord-1"}), "거절", ""); assert len(posts) == 6
+    # 이름이 붙었어도 대표가 본인 명의라고 켜면 주문됨. 끄면 다시 막힘
+    B.MINE_FILE = os.path.join(tempfile.mkdtemp(), "mine.json"); assert B.broker_list()["items"][0]["claim"]
+    B.broker_mine("toss-6789", True); assert B.broker_list()["items"][0]["order"] and B.broker_order(J("cid-00009", side="SELL"))["orderNo"] and len(posts) == 7
+    assert B.quote_lend("111111") is None and "가상 고객" not in open(B.MINE_FILE, encoding="utf-8").read()
+    B.broker_mine("toss-6789", False); fails(lambda: B.broker_order(J("cid-00010")), "거절", "고객 계좌"); assert len(posts) == 7; fails(lambda: B.broker_mine("toss-0000", True), "거절", "")
     B.LINKS, B.krx_regular = mine, real_open_day
     for x in ("", "toss", "toss-0000", "namu-8901", None):
         try: B.broker_view(x); assert 0, x

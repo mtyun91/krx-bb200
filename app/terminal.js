@@ -224,7 +224,7 @@ root.PartisanTerminal=function(h){
  function reset(){epoch++;checked=false;warn=['',''];status=null;balance=null;orders=[];updated='';locked=false;capacity=null;capKey='';book=null;modOrder=null;prepare('');render();}
  // 나무 계좌의 주문 가능 금액·수량과 팔 수 있는 수량
  function home(){const c=code(),cr=credit(),loan=$('orderLoan').value,held=lots(c).filter(q=>cr?q.credit&&q.loanDate===loan:!q.credit).reduce((s,q)=>s+(+q.qty||0),0)-orders.filter(o=>o.code===c&&isSell(o)&&!!o.credit===cr).reduce((s,o)=>s+(+o.open||0),0);return {cash:balance?.orderable||0,cap:side==='BUY'&&cr?+capacity?.credit?.qty||0:null,held:Math.max(0,held)};}
- const group=globalThis.PartisanTogether&&h.accounts?PartisanTogether.create({esc,money,notify:h.notify,request:h.request,identity:h.identity,rows:()=>h.accounts()?.rows()||[],home,order:payload,refresh:f=>h.accounts()?.refresh(f),changed:()=>ticketView()}):null;
+ const group=globalThis.PartisanTogether&&h.accounts?PartisanTogether.create({esc,money,notify:h.notify,request:h.request,identity:h.identity,rows:()=>h.accounts()?.rows()||[],home,order:payload,refresh:f=>h.accounts()?.refresh(f),claim:id=>h.accounts()?.claim(id,true),changed:()=>ticketView()}):null;
  $('brokerTicket').addEventListener('submit',send);
  // 값을 적다가 엔터를 눌러 주문이 나가는 일을 막음. 주문은 단추로만
  $('brokerTicket').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();e.target.blur();}});

@@ -3631,18 +3631,44 @@ def broker_links(raw):
 LINKS = broker_links(os.environ.pop("PARTISAN_BROKERS", ""))
 
 
-def _can_order(b):
-    """대표 본인 계좌이고 주문을 받는 증권사만. 고객 계좌에는 주문을 보내지 않음"""
-    return not b.who and hasattr(b, "order")
+MINE_FILE = os.environ.get("NH_MINE_FILE") or os.path.join(os.path.expanduser("~"), ".partisan_mine.json")
+
+
+def _mine():
+    """이름이 붙어 있지만 대표가 본인 명의라고 켠 계좌. 증권사와 끝 4자리만 적음"""
+    try:
+        with open(MINE_FILE, encoding="utf-8") as f:
+            return {x for x in json.load(f) if isinstance(x, str)}
+    except (OSError, ValueError, TypeError):
+        return set()
+
+
+def broker_mine(id_, on):
+    b, _ = _broker_of(id_)
+    if not b.who or not hasattr(b, "order"):
+        raise RuntimeError("이 계좌는 바꿀 것이 없습니다")
+    ids = _mine() | {id_} if on else _mine() - {id_}
+    with open(MINE_FILE + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(sorted(ids), f)
+    os.replace(MINE_FILE + ".tmp", MINE_FILE)
+    trade_log("arm", f"{b.name} 끝 {id_[-4:]} — {'본인 명의 계좌로 현금 주문을 켬' if on else '조회만으로 되돌림'}")
+    return {"ok": True}
+
+
+def _can_order(b, id_=""):
+    """대표 본인 계좌이고 주문을 받는 증권사만. 이름이 붙은 계좌는 대표가 본인 명의라고 켠 것만"""
+    return hasattr(b, "order") and (not b.who or id_ in _mine())
 
 
 def broker_list():
     """연결한 계좌. 한 곳이 막혀도 나머지는 보임. 계좌 번호는 증권사 이름과 끝 4자리로만 가리킴"""
     out = []
     for b in LINKS:
-        row = {"id": b.kind, "broker": b.name, "tail": "", **({"who": b.who} if b.who else {}), **({"order": True} if _can_order(b) else {})}
+        row = {"id": b.kind, "broker": b.name, "tail": "", **({"who": b.who} if b.who else {})}
         try:
-            out += [{**row, "id": f"{b.kind}-{a['tail']}", "tail": a["tail"]} for a in b.accounts()] or [{**row, "error": "쓸 수 있는 계좌가 없습니다"}]
+            for id_, a in [(f"{b.kind}-{a['tail']}", a) for a in b.accounts()]:
+                out.append({**row, "id": id_, "tail": a["tail"], **({"order": True} if _can_order(b, id_) else {}), **({"claim": True} if b.who and hasattr(b, "order") else {})})
+            out += [] if b.accounts() else [{**row, "error": "쓸 수 있는 계좌가 없습니다"}]
         except Exception as err:
             out.append({**row, "error": str(err) if isinstance(err, BrokerError) else "계좌를 읽지 못했습니다"})
     return {"items": out, "kinds": [b.name for b in BROKERS.values()], "window": os.name == "nt"}
@@ -3714,8 +3740,8 @@ def broker_order(req):
         if not TRADE["armed"]:
             raise RuntimeError("주문을 정지한 상태입니다. 화면에서 '주문 다시 켜기'를 누르세요")
         b, no = _broker_of(req.get("id"))
-        if not _can_order(b):
-            raise RuntimeError("고객 계좌에는 주문을 보내지 않습니다" if b.who else "이 증권사는 조회만 됩니다")
+        if not _can_order(b, req.get("id")):
+            raise RuntimeError("고객 계좌에는 주문을 보내지 않습니다. 본인 계좌면 계좌 관리에서 '내 명의 계좌'를 켜세요" if b.who and hasattr(b, "order") else "이 증권사는 조회만 됩니다")
         _once(req)
         what = f"{b.name} {code} 현금{'매수' if side == 'BUY' else '매도'} {qty:,}주 {'시장가' if typ == 'MKT' else f'지정가 {price:,}원'}"
         order = _broker_send(what, lambda: b.order(no, cid, code, side, qty, typ, price, int(qty * (price if typ == "LMT" else ref * 1.3))))
@@ -3742,7 +3768,7 @@ def _broker_send(what, send):
 def broker_cancel(req):
     b, no = _broker_of(req.get("id"))
     order = str(req.get("orderNo") or "")
-    if not _can_order(b) or not re.fullmatch(r"[A-Za-z0-9_=.-]{1,200}", order):
+    if not _can_order(b, req.get("id")) or not re.fullmatch(r"[A-Za-z0-9_=.-]{1,200}", order):
         raise RuntimeError("취소할 주문을 확인하세요")
     out = _broker_send(f"{b.name} 주문 취소", lambda: b.cancel(no, order))
     trade_log("cancel", f"{b.name} 취소 접수")
@@ -3853,7 +3879,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path not in ("/krx/daily", "/krx/chart", "/krx/components", "/rt/subscribe", "/state/get", "/state/put", "/krx/master", "/krx/caps", "/krx/sectors", "/news", "/news/top", "/notify/telegram", "/notify/telegram_chat", "/notify/tg_start", "/notify/tg_stop", "/market/quotes", "/market/index", "/market/breadth", "/market/us", "/risk/market", "/staff/past", "/ai/brief", "/ai/test", "/ai/ask", "/ai/stt", "/ai/tts", "/ai/usage", "/yt/list", "/yt/find", "/yt/watch",
                              "/trade/status", "/trade/arm", "/trade/order", "/trade/cancel", "/trade/balance", "/trade/orders",
-                             "/broker/list", "/broker/view", "/broker/window", "/broker/flows", "/broker/order", "/broker/cancel", "/trade/modify", "/trade/capacity", "/trade/pnl", "/trade/history", "/update/check", "/update/apply", "/update/log", "/update/propose", "/staff/list", "/staff/add", "/staff/settle", "/staff/note", "/staff/trial", "/staff/duty", "/settings/sync", "/backup/run", "/krx/book", "/krx/info", "/krx/flow", "/krx/trades"):
+                             "/broker/list", "/broker/view", "/broker/window", "/broker/flows", "/broker/order", "/broker/cancel", "/broker/mine", "/trade/modify", "/trade/capacity", "/trade/pnl", "/trade/history", "/update/check", "/update/apply", "/update/log", "/update/propose", "/staff/list", "/staff/add", "/staff/settle", "/staff/note", "/staff/trial", "/staff/duty", "/settings/sync", "/backup/run", "/krx/book", "/krx/info", "/krx/flow", "/krx/trades"):
             return self._json(404, {"error": "not found"})
         if not self._guard():
             return
@@ -3982,6 +4008,8 @@ class Handler(BaseHTTPRequestHandler):
                 out = fn(code)
                 lend = quote_lend(code) if self.path == "/krx/flow" else None
                 return self._json(200, {**out, "lend": lend} if lend else out)
+            if self.path == "/broker/mine":
+                return self._json(200, broker_mine(str(req.get("id") or ""), req.get("on") is True))
             if self.path in ("/broker/flows", "/broker/order", "/broker/cancel"):
                 return self._json(200, broker_flows(str(req.get("id") or ""), req.get("force") is True) if self.path == "/broker/flows" else broker_order(req) if self.path == "/broker/order" else broker_cancel(req))
             if self.path in ("/broker/list", "/broker/view", "/broker/window"):
