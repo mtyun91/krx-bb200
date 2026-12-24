@@ -220,6 +220,7 @@
 163. 투자전략부 첫 화면은 코스피와 코스닥 일봉 파르티잔 차트가 먼저다(`app/ticker.js` `board`). 종목 차트와 같은 계산이고, 작은 꺾은선은 뺐다.
 164. 차트 네 개와 전체 차트(2026-12-24): 퀀트분석부 `4개 보기`는 칸마다 종목과 봉을 따로 고른다(`app/quad.js`, 이 기기에 `partisan.quad`). 고르지 않은 칸은 보는 종목을 따라간다. 자료와 계산은 큰 차트와 같고 새 판단을 만들지 않는다. 대표실은 차트를 폭 전체로 먼저 보이고 `전체 차트`로 바꾼다(`partisan.boss.wide`). 조건검색에 뜬 종목은 일봉을 한가할 때 미리 받는다(`shownCodes`).
 165. 운용부 첫 화면(2026-12-24): 모든 계좌의 보유 종목을 종목마다 한 줄로 모으고 계좌마다 `매수`·`매도`를 둔다(`app/fund.js`). 단추는 그 계좌만 고른 주문창을 채우고, 주문은 주문창의 단추로만 나간다. 전략 연구·지켜보는 기준·운용 기록·자동 매매 자리는 맨 아래 접힌 칸에 둔다. 이 화면에 설명이나 표를 더하지 않는다.
+166. 돌파 성적 세기(2026-12-24 대표 요청): 윤가람이 옛날 차트를 거슬러 볼 때 돌파 5/7·6/7·7/7을 다음 날 시가에 사서 이탈 경고나 추세 이탈에 판 결과를 함께 센다(`past_breaks` ↔ `tools/breakout_check.cjs`, 파는 식은 `app/flow.js`·`app/start.js`와 같게). 결과는 docs/STRATEGY.md. 보고 참고하는 자료이며 매수 표시와 매매 기준은 대표가 정할 때만 바꾼다.
 139. 장중 중계(2026-12-24 대표 지시, `app/onair.js`): 정소율 대리가 장 시간, 시황, 큰 뉴스, 종목 알림, 회의 결론을 읽는다. 처음에는 꺼져 있고 이 기기에만 적는다. AI를 부르지 않는다. 큰 뉴스는 시장을 멈추게 하는 말이 있고 비슷한 기사가 둘 이상일 때만 읽는다. 음성 대화나 회의 중에는 기다린다. 보유와 손익은 소리로만 읽고 보내지 않는다. 주문과 무관하다.
 137. 잘 붙는 봉(`power.finest`): 1분봉, 5분봉, 30틱봉을 한 번씩 받아 1~50분은 1분, 120분까지는 5분, 900틱까지는 30틱 간격으로 묶어 견준다. 지금까지 붙은 모습을 보이는 것이고, 다음에도 지킨다는 근거는 없었다(`tools/fit_check.cjs`). 매수 신호나 매매 기준에 쓰지 않는다. 단추를 누르면 바로 그 봉으로 바꾼다. 찾아 둔 것이 없으면 자료를 반만 받아 빨리 찾는다.
 
@@ -695,14 +696,14 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/past.js
 
-36줄
+37줄
 
 - `pair`: 9
 - `line`: 12
 - `create`: 14
 - `past`: 15
-- `risk`: 23
-- `load`: 28
+- `risk`: 24
+- `load`: 29
 
 ## app/shadow.js
 
@@ -1489,7 +1490,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## nh_bridge_core.py
 
-6,114줄
+6,175줄
 
 - `_load_token`: 44
 - `origin_allowed`: 77
@@ -1770,77 +1771,80 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `past_crisis`: 5046
 - `past_tally`: 5069
 - `past_eras`: 5091
-- `Past`: 5104
-- `__init__`: 5105
-- `read`: 5111
-- `save`: 5123
-- `run`: 5132
-- `step`: 5144
-- `look`: 5157
-- `facts`: 5203
-- `write`: 5212
-- `stock`: 5226
-- `view`: 5282
-- `staff_past`: 5293
-- `_yahoo_spark`: 5309
-- `risk_width`: 5316
-- `risk_place`: 5337
-- `risk_level`: 5342
-- `risk_flow`: 5346
-- `_risk_work`: 5362
-- `risk_market`: 5402
-- `NotionError`: 5420
-- `__init__`: 5421
-- `notion_call`: 5426
-- `staff_weigh`: 5446
-- `v`: 5448
-- `staff_block`: 5455
-- `staff_kind`: 5464
-- `notion_issues`: 5480
-- `_nt`: 5494
-- `_nb`: 5501
-- `_notion_day`: 5505
-- `notion_props`: 5509
-- `_notion_body`: 5524
-- `notion_blocks`: 5539
-- `notion_review`: 5564
-- `notion_day_props`: 5572
-- `notion_brief_props`: 5586
-- `notion_brief_blocks`: 5595
-- `notion_case_props`: 5614
-- `notion_case_blocks`: 5619
-- `notion_line`: 5624
-- `chief_read`: 5635
-- `chief_stock`: 5644
-- `staff_chief`: 5652
-- `FireError`: 5666
-- `__init__`: 5667
-- `phone_fire`: 5672
-- `phone_rows`: 5691
-- `phone_hide`: 5710
-- `phone_body`: 5715
-- `Notion`: 5730
-- `__init__`: 5731
-- `status`: 5739
-- `read`: 5743
-- `write`: 5751
-- `call`: 5756
-- `find`: 5760
-- `make`: 5767
-- `propose`: 5774
-- `patch`: 5796
-- `push`: 5806
-- `sig`: 5832
-- `step`: 5835
-- `phone`: 5850
-- `phone_save`: 5880
-- `mark`: 5885
-- `inbox`: 5900
-- `take`: 5921
-- `study`: 5972
-- `upload`: 5992
-- `run`: 6051
-- `main`: 6065
+- `past_breaks`: 5104
+- `past_break_rows`: 5138
+- `Past`: 5150
+- `__init__`: 5151
+- `read`: 5158
+- `save`: 5170
+- `run`: 5179
+- `step`: 5191
+- `look`: 5204
+- `broken`: 5250
+- `facts`: 5256
+- `write`: 5265
+- `stock`: 5279
+- `view`: 5343
+- `staff_past`: 5354
+- `_yahoo_spark`: 5370
+- `risk_width`: 5377
+- `risk_place`: 5398
+- `risk_level`: 5403
+- `risk_flow`: 5407
+- `_risk_work`: 5423
+- `risk_market`: 5463
+- `NotionError`: 5481
+- `__init__`: 5482
+- `notion_call`: 5487
+- `staff_weigh`: 5507
+- `v`: 5509
+- `staff_block`: 5516
+- `staff_kind`: 5525
+- `notion_issues`: 5541
+- `_nt`: 5555
+- `_nb`: 5562
+- `_notion_day`: 5566
+- `notion_props`: 5570
+- `_notion_body`: 5585
+- `notion_blocks`: 5600
+- `notion_review`: 5625
+- `notion_day_props`: 5633
+- `notion_brief_props`: 5647
+- `notion_brief_blocks`: 5656
+- `notion_case_props`: 5675
+- `notion_case_blocks`: 5680
+- `notion_line`: 5685
+- `chief_read`: 5696
+- `chief_stock`: 5705
+- `staff_chief`: 5713
+- `FireError`: 5727
+- `__init__`: 5728
+- `phone_fire`: 5733
+- `phone_rows`: 5752
+- `phone_hide`: 5771
+- `phone_body`: 5776
+- `Notion`: 5791
+- `__init__`: 5792
+- `status`: 5800
+- `read`: 5804
+- `write`: 5812
+- `call`: 5817
+- `find`: 5821
+- `make`: 5828
+- `propose`: 5835
+- `patch`: 5857
+- `push`: 5867
+- `sig`: 5893
+- `step`: 5896
+- `phone`: 5911
+- `phone_save`: 5941
+- `mark`: 5946
+- `inbox`: 5961
+- `take`: 5982
+- `study`: 6033
+- `upload`: 6053
+- `run`: 6112
+- `main`: 6126
 
 ## 이전 버전
 

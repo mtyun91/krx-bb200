@@ -5101,15 +5101,62 @@ def past_eras(rows, base):
     return out
 
 
+def past_breaks(bars, rule, box, up):
+    """상단 돌파를 다음 날 시가에 사서 차트에 이탈 경고나 추세 이탈이 뜬 다음 날 시가에 판 결과(tools/breakout_check.cjs 와 같은 식). 비용 0.35%.
+    box: '시기|모자란 조건 수' 와 '시기|good' → [건수, 이익, 합, +5% 먼저, 번 합, 잃은 합]. good 은 하나나 둘 모자란 돌파 가운데 코스닥 60일선 위이면서 자리를 지킨 것. up: 코스닥이 60일선 위인 날"""
+    n, busy = len(bars), {}
+    s = _sums(bars)
+    stuck = lambda j, w: not bars[j]["v"] > 0 or bars[j]["o"] == bars[j]["h"] == bars[j]["l"] and (bars[j]["o"] / bars[j - 1]["c"] - 1) * w > (.13 if bars[j]["t"] < "20150615" else .25)
+    for i in range(RULE_FIRST, n - 122):
+        if i % 250 == 0:
+            time.sleep(.01)
+        if not rule_crossed(bars, i) or any(x["brk"] for x in bars[i - RULE_LOOK + 1:i + 2]) or stuck(i + 1, 1):
+            continue
+        miss = sum(not c[1] for c in rule_conds(rule_features(bars, s, i), rule))
+        if miss > 2 or busy.get(miss, 0) >= i:
+            continue
+        e, hit, end, px = bars[i + 1]["o"], False, i + 120, bars[i + 120]["c"]
+        for j in range(i + 1, i + 121):
+            b, p = bars[j], bars[j - 1]
+            if b["brk"]:
+                end, px = j - 1, p["c"]
+                break
+            hit = hit or b["h"] >= e * 1.05
+            slam = b["c"] < b["ma5"] and b["o"] - b["c"] > 1.2 * b["atr"] and b["v"] > p["vol20"]
+            if slam or b["c"] < min(x["l"] for x in bars[j - 10:j]) or b["c"] < b["ma20"] and b["c"] < b["o"] and b["v"] >= 1.2 * p["vol20"]:
+                end = next((k for k in range(j + 1, n) if not stuck(k, -1)), n - 1)
+                hit = hit or any(x["h"] >= e * 1.05 for x in bars[j + 1:end])
+                px = bars[end]["o"]
+                break
+        busy[miss], v, t = end, (px / e - 1) * 100 - .35, bars[i]["t"]
+        good = 0 < miss and t in up and not any("상단선" in w or "저점" in w for w in rule_careful(bars, i))
+        for k in [miss] + ["good"] * good:
+            key = f"{'new' if t >= '2022' else 'old'}|{k}"
+            box[key] = [round(x + y, 3) for x, y in zip(box.get(key, [0] * 6), [1, int(v > 0), v, int(hit), max(v, 0), max(-v, 0)])]
+
+
+def past_break_rows(box, n):
+    """화면과 직원이 읽는 줄. n: 매매 기준의 조건 수(상단 넘음 포함)"""
+    out = []
+    for k, name in [(m, f"돌파 {n - m}/{n}" + ("" if m else " (매수)")) for m in (0, 1, 2)] + [("good", "하나둘 모자라도 시장과 자리가 받친 것")]:
+        a, b = (box.get(f"{e}|{k}") or [0] * 6 for e in ("old", "new"))
+        x = [p + q for p, q in zip(a, b)]
+        if x[0]:
+            out.append({"name": name, "n": x[0], "win": round(x[1] / x[0] * 100), "hit5": round(x[3] / x[0] * 100), "avg": _r2(x[2] / x[0]), "pf": _r2(x[4] / x[5]) if x[5] else None,
+                        "old": _r2(a[2] / a[0]) if a[0] else None, "new": _r2(b[2] / b[0]) if b[0] else None})
+    return out
+
+
 class Past(threading.Thread):
     def __init__(self):
         super().__init__(daemon=True)
         self.wake, self.lock, self.series, self.now = threading.Event(), threading.Lock(), None, {}
         self.status, self.phase, self.year, self.cand, self.seen, self.fails, self.todo = "", "", 0, {}, {}, 0, None
+        self.up = None
         self.d = self.read()
 
     def read(self):
-        blank = {"on": True, "day": "", "near": {}, "crises": [], "rule": "", "rows": {}, "base": {}, "done": [], "miss": 0, "hits": 0, "last": None, "notes": [], "ai": "", "usual": None}
+        blank = {"on": True, "day": "", "near": {}, "crises": [], "rule": "", "rows": {}, "base": {}, "done": [], "miss": 0, "hits": 0, "breaks": {}, "last": None, "notes": [], "ai": "", "usual": None}
         if not DEMO:
             try:
                 with open(PAST_FILE, encoding="utf-8") as f:
@@ -5200,13 +5247,19 @@ class Past(threading.Thread):
         self.save()
         return 5
 
+    def broken(self):
+        d = self.d
+        r = json.loads(d["rule"].split("+")[0] or "{}")
+        n = 1 + sum(k in r for k in ("value", "drop", "bottom", "baseRange", "width", "mesh", "align", "peak", "prior", "vol", "close", "obv"))
+        return past_break_rows(d["last"].get("breaks") or {} if d["last"] and len(d["done"]) < 300 else d["breaks"], n)
+
     def facts(self):
         """직원의 말과 AI 요약에 주는 자료"""
         d, day = self.d, lambda t: f"{t[:4]}.{t[4:6]}"
         return {"닮은시기": {k: {"기준일": v["day"], "닮은열곳": [f"{x['market']} {day(x['from'])}~{day(x['to'])} 닮음 {x['like']} · 20/60/120거래일 뒤 {x['after'][0]}/{x['after'][1]}/{x['after'][2]}% · 60일 안 가장 깊은 하락 {x['dip']}%" for x in v["list"][:6]],
                               "60일뒤오른곳": f"{len(v['list'])}곳 중 {v['up60']}곳", "10%넘게밀린곳": f"{len(v['list'])}곳 중 {v['deep']}곳"} for k, v in d["near"].items()},
                 "평소": d.get("usual"), "위기": [f"{c['name']} ({c['market']}) {c['drop']}% · 바닥까지 {c['fell']}거래일 · 회복 {str(c['back']) + '거래일' if c['back'] else '아직'}" + (f" · 직전과 지금의 닮음 {c['like']}" if c["like"] else "") for c in d["crises"]],
-                "매매기준을과거에": past_eras(d["rows"], d["base"]), "살핀종목": len(d["done"]) - d["miss"],
+                "매매기준을과거에": past_eras(d["rows"], d["base"]), "돌파를사서경고나이탈까지": [f"{x['name']} {x['n']}번 · 이익으로 끝남 {x['win']}% · +5% 먼저 닿음 {x['hit5']}% · 비용 뺀 평균 {x['avg']}% (2021년까지 {x['old']}, 2022년부터 {x['new']})" for x in self.broken()], "살핀종목": len(d["done"]) - d["miss"],
                 "주의": "지난 자료로 시험해 보니 닮은 시기는 앞으로 오를지 내릴지를 맞히지 못했음. 예측이 아니라 대비할 폭을 가늠하는 참고. 종목 자료에는 상장폐지된 회사가 없어 결과가 실제보다 좋게 나옴"}
 
     def write(self, day):
@@ -5226,10 +5279,10 @@ class Past(threading.Thread):
     def stock(self, now):
         with _staff_lock:
             rule = rule_use((_staff_read().get("duty") or {}).get("rule") or None)
-        key, month = json.dumps(rule, sort_keys=True), now.strftime("%Y%m")
+        key, month = json.dumps(rule, sort_keys=True) + "+돌파", now.strftime("%Y%m")   # 셈이 늘면 뒤 글자를 바꿔 처음부터 다시 셈
         if self.d["rule"] != key:   # 매매 기준이 바뀌면 처음부터 다시 셈
             with self.lock:
-                self.d.update(rule=key, rows={}, base={}, done=[], miss=0, hits=0, last=None)
+                self.d.update(rule=key, rows={}, base={}, breaks={}, done=[], miss=0, hits=0, last=None)
             self.todo = None
         if self.todo is None or self.todo[0] != month:
             if (self.d["last"] or {}).get("month") == month:
@@ -5245,17 +5298,21 @@ class Past(threading.Thread):
                 if us and k % 5 == 4:
                     s = us.pop(0)
                     todo.append((s, s, "US"))
-            self.todo = (month, todo)
+            self.todo, self.up = (month, todo), None
+        if self.up is None:
+            k = yahoo_long("^KQ11")
+            q = _sums(k)
+            self.up = {k[i]["t"] for i in range(59, len(k)) if k[i]["c"] > (q[i + 1] - q[i - 59]) / 60}
         done = set(self.d["done"])
         sym, name, mark = next((x for x in self.todo[1] if x[0] not in done), (None, "", ""))
         if not sym:
             with self.lock:
-                self.d["last"] = {"month": month, "eras": past_eras(self.d["rows"], self.d["base"]), "n": len(done) - self.d["miss"], "hits": self.d["hits"]}
-                self.d.update(rows={}, base={}, done=[], miss=0, hits=0)
+                self.d["last"] = {"month": month, "eras": past_eras(self.d["rows"], self.d["base"]), "breaks": self.d["breaks"], "n": len(done) - self.d["miss"], "hits": self.d["hits"]}
+                self.d.update(rows={}, base={}, breaks={}, done=[], miss=0, hits=0)
             self.todo = None
             self.save()
             return 60
-        self.phase, self.status, rows, base, hit, ok = "stock", f"{name} 과거 자료를 거슬러 보는 중", {}, {}, 0, False
+        self.phase, self.status, rows, base, brk, hit, ok = "stock", f"{name} 과거 자료를 거슬러 보는 중", {}, {}, {}, 0, False
         try:
             bars = yahoo_long(sym[:6] if DEMO else sym)
             self.status = f"{name} {bars[0]['t'][:4]}년부터 보는 중" if bars else self.status
@@ -5265,6 +5322,8 @@ class Past(threading.Thread):
             ok = len(bars) > RULE_FIRST + 61
             if ok:
                 hit = past_tally(bars, rule, rows, base, mark)
+                if mark == "KR":
+                    past_breaks(bars, rule, brk, self.up)
         except urllib.error.HTTPError as err:
             if err.code not in (400, 404, 422):   # 없는 종목이 아니면 나중에 다시
                 raise
@@ -5272,6 +5331,8 @@ class Past(threading.Thread):
             for box, add in ((self.d["rows"], rows), (self.d["base"], base)):
                 for k, x in add.items():
                     box[k] = [round(p + q, 3) for p, q in zip(box.get(k, [0, 0, 0, 0]), x)]
+            for k, x in brk.items():
+                self.d["breaks"][k] = [round(p + q, 3) for p, q in zip(self.d["breaks"].get(k, [0] * 6), x)]
             self.d["done"].append(sym)
             self.d["miss"] += not ok
             self.d["hits"] += hit
@@ -5284,7 +5345,7 @@ class Past(threading.Thread):
             d = self.d
             eras, last = past_eras(d["rows"], d["base"]), d["last"]
             return {"on": d["on"], "status": self.status, "phase": self.phase if d["on"] else "", "day": d["day"], "near": d["near"], "usual": d.get("usual"), "crises": d["crises"], "eras": last["eras"] if last and len(d["done"]) < 300 else eras,
-                    "stocks": len(d["done"]) - d["miss"], "total": len(self.todo[1]) if self.todo else 0, "hits": d["hits"], "notes": d["notes"][:5], "facts": self.facts()}
+                    "breaks": self.broken(), "stocks": len(d["done"]) - d["miss"], "total": len(self.todo[1]) if self.todo else 0, "hits": d["hits"], "notes": d["notes"][:5], "facts": self.facts()}
 
 
 PAST = Past()

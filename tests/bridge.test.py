@@ -889,6 +889,17 @@ while not P.d["last"]:
     P.step(now)
 assert P.step(now) == 1800 and P.view()["eras"] and P.view()["phase"] == "" and "다음 달" in P.status
 assert P.step(datetime(2027, 1, 2, 3, tzinfo=B.KST)) in (0, 12, 2, 5) and P.year
+# 돌파를 사서 이탈 경고나 추세 이탈에 판 결과. 뒤 날짜를 잘라도 앞의 셈은 같고, 맞은 개수와 줄 이름이 매매 기준의 조건 수를 따름
+box, short = {}, {}
+rows = []
+random.seed(4); px = 1000.0
+for i in range(3000):
+    o = px; px = max(50, px * (1 + random.gauss(.0004, .025))); rows.append({"t": (datetime(2012, 1, 1) + timedelta(days=i)).strftime("%Y%m%d"), "o": o, "h": max(o, px) * 1.01, "l": min(o, px) * .99, "c": px, "v": 5e6 * random.uniform(.5, 3)})
+R7, every = B.rule_use(None), {x["t"] for x in rows}
+B.past_breaks(B.eng_indicators(rows), {**R7, "drop": 5, "value": 1}, box, every); B.past_breaks(B.eng_indicators(rows[:2400]), {**R7, "drop": 5, "value": 1}, short, every)
+assert box and all(x[0] >= x[1] and x[0] >= x[3] and abs(x[4] - x[5] - x[2]) < .1 for x in box.values()) and all(box[k][0] >= short[k][0] for k in short)
+assert [x["name"] for x in B.past_break_rows({"old|0": [2, 1, 3.0, 2, 5.0, 2.0], "new|1": [1, 0, -2.0, 0, 0, 2.0]}, 7)] == ["돌파 7/7 (매수)", "돌파 6/7"] and B.past_break_rows({"old|0": [2, 1, 3.0, 2, 5.0, 2.0]}, 7)[0] == {"name": "돌파 7/7 (매수)", "n": 2, "win": 50, "hit5": 100, "avg": 1.5, "pf": 2.5, "old": 1.5, "new": None}
+assert isinstance(P.view()["breaks"], list) and "돌파를사서경고나이탈까지" in P.facts()
 P.d["on"] = False; assert P.step(now) == 60 and P.view()["phase"] == ""
 # 1970년 앞의 음수 시각도 날짜로
 old_open, B.DEMO = B.urllib.request.urlopen, False
