@@ -4,7 +4,7 @@
 'use strict';
 const SHOW=[['지수',['^GSPC','^IXIC','^SOX','^DJI','^RUT']],['대표 주식',['NVDA','AAPL','MSFT','GOOGL','AMZN','META','TSLA','AVGO','AMD','MU','LLY','EWY']],['금 · 환율 · 유가',['GC=F','KRW=X','DX-Y.NYB','CL=F','^TNX']]],ALL=SHOW.flatMap(g=>g[1]);
 // 거래량이 없거나 믿기 어려운 것. 거래량 조건을 빼고 봄
-const quiet=s=>/=|^DX-|^\^TNX/.test(s),unit=s=>s==='KRW=X'?'원':s==='^TNX'?'%':/^\^|^DX-/.test(s)?'':'달러';
+const quiet=s=>/=|^DX-|^\^(TNX|VIX|K[SQ]11)/.test(s),unit=s=>s==='KRW=X'?'원':s==='^TNX'?'%':/^\^|^DX-/.test(s)?'':'달러';
 const num=(v,d=2)=>v==null||!Number.isFinite(v)?'—':v.toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const NAME={wait:'기다림',ready:'준비',hold:'들고 가기',buy:'사는 날',sell:'파는 날'};
 // 뉴욕 정규장: 현지 평일 9시 30분부터 16시. 휴장일은 모름
@@ -19,7 +19,7 @@ function create(h){const $=id=>document.getElementById(id),esc=h.esc,M=root(),go
  function show(){const d=got[sel];$('worldName').textContent=name(sel);const x=row(sel);$('worldPrice').innerHTML=x?`${num(x.price)}${unit(sel)} ${sel==='^TNX'?'':chg(x.chg)}`:'';$('worldEmpty').hidden=!!d;$('worldEmpty').textContent=bad[sel]?'시세를 받지 못했습니다. '+bad[sel]:h.connected()?'받는 중':'시세를 연결하면 받습니다';
   chart??=new M.FlowChart($('worldChart'),{select(){},hover(){}});if(d){const same=chart.key==='w:'+sel;chart.setData(d.bars,d.analysis,{key:'w:'+sel,tf:'D',easy,settings:d.set});if(!same)chart.count=innerWidth<700?90:160;chart.schedule();}else{chart.key='';chart.setData([],[],{});chart.schedule();}
   for(const [id,on] of [['worldEasy',easy],['worldFull',!easy]]){$(id).classList.toggle('active',on);$(id).setAttribute('aria-pressed',on);}
-  const g=$('worldGuide');g.hidden=!d||!easy;if(d&&easy)g.innerHTML=M.PartisanEasy.lesson(d.X,open,esc,d.bars.at(-1).c>d.bars.at(-1).upper)+(d.bars.quiet?'<p class="small-note">거래량 자료가 없어 거래량 조건은 빼고 봅니다.</p>':'');}
+  const g=$('worldGuide');g.hidden=!d||!easy;if(d&&easy)g.innerHTML=M.PartisanEasy.lesson(d.X,open,esc,d.bars.at(-1).c>d.bars.at(-1).upper,M.PartisanEasy.prices(d.bars,d.X,h.rule()))+(d.bars.quiet?'<p class="small-note">거래량 자료가 없어 거래량 조건은 빼고 봅니다.</p>':'');}
  function sectors(){const a=us?.items.filter(x=>x.group==='업종'&&!x.error).sort((p,q)=>q.chg-p.chg)||[];$('worldSectors').innerHTML=a.map(x=>`<span>${esc(x.name)} ${chg(x.chg)}</span>`).join('')||'<span>받지 않음</span>';$('worldDay').textContent=us?.day?`${+us.day.slice(4,6)}월 ${+us.day.slice(6)}일${us.live?' 장중':' 마감'}`:'';}
  function paint(){if($('worldPage').hidden&&$('abroadPage').hidden)return;const o=usOpen(h.now().ms);for(const id of ['worldOpen','abroadOpen'])$(id).textContent=o?'미국 정규장 시간':'미국 장 닫힘';if(!$('worldPage').hidden){list();show();$('worldStat').textContent=loading?`받는 중 ${Object.keys(got).length} / ${ALL.length}`:'';$('worldLoad').disabled=loading;sectors();}if(!$('abroadPage').hidden){english();h.trend.paint();}}
  async function one(s,force){const k=sig();if(!force&&got[s]&&got[s].k===k&&Date.now()-got[s].at<18e5)return;if(!force&&got[s]&&got[s].k!==k){got[s]={...got[s],...make(s,got[s].raw,h.rule(),{E,R:M.PartisanRule,Easy:M.PartisanEasy}),k};return;}

@@ -90,6 +90,10 @@ const low=new WeakMap();function holding(bars,i){const z=bars[i];if(i<120||!z?.r
 /* 넘은 신호를 보류할 까닭. 매수 조건이 아니라 신호에 붙는 주의. 지난 신호를 둘로 나눠 두 기간 모두 뚜렷했음 */
 function careful(bars,i,px){const R=globalThis.PartisanRule||require('./rule.js'),v=R.climb(bars,i,px),h=holding(bars,i),why=[];if(v>=R.HOT)why.push(`60일 저가에서 ${Math.round(v)}% 급하게 올라옴`);if(h&&!h.ok)why.push(h.near<48?'상단선 가까이에서 버틴 날이 적음':'저점을 차례로 올리지 못함');return {why,climb:v,hold:!!h?.ok,lows:h?.lows||[]};}
 
+/* 돌파 관심: 매매 기준의 조건을 다 갖추지는 못했지만 자리를 지키다가, 급하게 오르지 않은 채 상단선을 넘은 날(tools/entry_check.cjs).
+   매수 신호가 아님. 차트의 '관심'과 조건검색의 '관심'이 같이 씀 */
+function solid(bars,i){const R=globalThis.PartisanRule||require('./rule.js');return R.crossed(bars,i)&&bars[i-1].value20>=30&&!bars.slice(Math.max(0,i-R.LOOK),i+1).some(b=>b.dataBreak)&&R.climb(bars,i)<R.HOT&&!!holding(bars,i)?.ok;}
+
 /* 한 종목 전부. bars: PartisanEngine.indicators 결과 */
 function read(bars,opt={}){const anchors=[];for(let i=NEED;i<bars.length;i++)if(bars[i].ready&&bars[i].c>bars[i].upper&&bars[i-1].c<=bars[i-1].upper&&(!anchors.length||i-anchors.at(-1)>20))anchors.push(i);
  const rib=ribbon(bars,anchors),sup=supply(bars,opt.at??bars.length-1),pts=parts(bars,rib,sup.days),sc=pts.map(p=>score(p,opt.fit)),st=stages(bars,rib,pts,sc);return {rib,sup:sup.days,snap:sup.snap,pts,sc,st,piv:opt.fast?null:pivots(bars,rib),rsi:opt.fast?null:rsi(bars)};}
@@ -124,5 +128,5 @@ const USUAL=.0435;const size=b=>b?.atr>0?Math.max(.2,Math.min(1,USUAL/(b.atr/b.c
 /* 주봉으로 본 200 밴드. 일봉 돌파가 큰 흐름의 어디쯤인지 보는 것이고 매수 조건이 아님(위치에 따른 성적은 두 기간에서 엇갈렸음, docs/STRATEGY.md) */
 const WEEKS=200,weekOf=t=>Math.floor((Date.UTC(+t.slice(0,4),+t.slice(4,6)-1,+t.slice(6,8))/864e5+3)/7);
 function weekly(bars,i=bars.length-1){const c=[];let last=null;for(let k=i;k>=0&&c.length<=WEEKS;k--){const w=weekOf(String(bars[k].t));if(!(w>0))return null;if(w!==last){last=w;c.push(bars[k].c);}}if(c.length<WEEKS)return null;c.length=WEEKS;const mid=c.reduce((a,b)=>a+b,0)/WEEKS,sd=Math.sqrt(c.reduce((a,b)=>a+(b-mid)**2,0)/WEEKS),upper=mid+2*sd,p=c[0];return {upper,mid,gap:(upper/p-1)*100,at:p>upper?'상단 위':p>mid?'중심선 위':'중심선 아래'};}
-return {holding,careful,weekly,lean,size,USUAL,FAR,STEEP,THIN,VERSION,NEED,PARTS,KEYS,GROUPS,FIT,STAGE,LINES,supply,ribbon,parts,score,stages,pivots,shapes,rsi,read,cached,judge,delta,foot,clamp,ramp};
+return {holding,careful,solid,weekly,lean,size,USUAL,FAR,STEEP,THIN,VERSION,NEED,PARTS,KEYS,GROUPS,FIT,STAGE,LINES,supply,ribbon,parts,score,stages,pivots,shapes,rsi,read,cached,judge,delta,foot,clamp,ramp};
 });

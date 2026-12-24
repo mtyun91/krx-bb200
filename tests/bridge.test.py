@@ -486,6 +486,7 @@ assert [x.get("걸리는것") for x in js[1:]] == [[], ["5일선에서 멂"], ["
 def yahoo(sym, rng, iv):
     if sym == "XLK": raise OSError("막힘")
     t0 = 1761917400; return {"meta": {"gmtoffset": -18000}, "timestamp": [t0 + i * 86400 for i in range(30)], "indicators": {"quote": [{k: [100 + i for i in range(30)] for k in ("open", "high", "low", "close", "volume")}]}}
+old_naver, B.naver_index = B.naver_index, lambda s, count=12: []
 old_demo, old_y, B.DEMO, B._yahoo_chart = B.DEMO, B._yahoo_chart, False, yahoo
 us = B.market_us()
 # 지수 일봉에서 전 거래일이 비어 오면 분봉으로 채우고, 못 채우면 그날을 알림. 이틀 전과 견주지 않음
@@ -503,7 +504,10 @@ for fill in (True, False):
     B._yahoo_chart = hole(fill); B.MARKET_CACHE.clear(); x = real_index("^KS11", "1y")
     assert ([b["c"] for b in x["bars"][-3:]], x["gap"]) == (([106, 107, 110], []) if fill else ([105, 106, 110], ["20261111"])), x
     assert not fill or x["bars"][-2] == {"t": "20261111", "o": 101, "h": 109, "l": 99, "c": 107, "v": 11}
-B.MARKET_CACHE.clear(); B.DEMO, B._yahoo_chart = old_demo, old_y
+day = B._yahoo_chart("^KS11", "1y", "1d"); last = B.yahoo_days("^KS11", "1y")[1][-1]   # 최근 값은 네이버 지수로 덮어씀
+B.naver_index = lambda s, count=12: [{"t": last["t"], "o": 1.0, "h": 3.0, "l": 1.0, "c": 2.0}]
+assert B.yahoo_days("^KS11", "1y")[1][-1]["c"] == 2.0 and B.yahoo_days("^KS11", "1y")[0]["regularMarketPrice"] == 2.0
+B.MARKET_CACHE.clear(); B.DEMO, B._yahoo_chart, B.naver_index = old_demo, old_y, old_naver
 assert len(us["items"]) == 35 and sum("error" in x for x in us["items"]) == 1 and us["items"][0]["chg"] == 0.78 and us["items"][0]["diff"] == 1 and us["items"][0]["fig"]["연속상승하락일"] == 29 and us["day"] and us["live"] is False
 # 비서실장(Claude): 의견 · 지시 · 회의 요청만 받고, 한 번만 처리하고, 결과를 노션에 적음
 def letter(kind, text="", who="", code="", name="", meeting=""):

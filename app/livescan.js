@@ -2,7 +2,7 @@
    시장 전체 시세를 한 번에 받는 API가 없으므로:
    1) 준비: 전 종목을 한 번씩 받아, 오늘 상한가까지 올라도 조건에 맞을 수 없는 종목을 뺌
    2) 감시: 남은 종목만 계속 다시 확인. 조건에 가까운 종목일수록 자주, 맨 앞 몇 종목은 체결 스트림으로 */
-(function(root,factory){const node=typeof module==='object'&&module.exports,api=factory(node?require('./rule.js'):root.PartisanRule);if(node)module.exports=api;else root.PartisanLiveScan=api;})(globalThis,function(R){
+(function(root,factory){const node=typeof module==='object'&&module.exports,api=factory(node?require('./rule.js'):root.PartisanRule,node?require('./core.js'):root.PartisanCore);if(node)module.exports=api;else root.PartisanLiveScan=api;})(globalThis,function(R,C){
 'use strict';
 const STEPS=[.3,1,2,3,5,8,12,18,25,29.5],NEAR=3,HOT_MS=15000,SLOTS=8;
 // 다음에 신호가 날 수 있는 거래일: 평일 15:31 전이면 오늘, 아니면 다음 평일
@@ -51,8 +51,10 @@ class LiveScan{
  crossing(item,bars,part){const ind=this.h.E.indicators(bars.filter(b=>b.t<=this.h.now().day)),i=ind.length-1,b=ind[i],c=b?.ready&&R.crossed(ind,i)?R.check(ind,i,this.h.settings().rule):null;
   if(b?.ready&&b.value20>=30&&b.c<=b.upper&&b.upper/b.c<1.03)this.edge.add(item.code);else this.edge.delete(item.code);
   if(!c){delete this.over[item.code];return;}
-  this.over[item.code]={t:b.t,big:b.value20>=30,name:item.name,price:b.c,change:(b.c/ind[i-1].c-1)*100,met:c.met,n:c.n,miss:c.conds.filter(x=>x.ok===false).map(x=>[x.label,x.value+(part&&['width','drop'].includes(x.k)?' (어림)':'')])};}
+  this.over[item.code]={t:b.t,see:C.solid(ind,i),big:b.value20>=30,name:item.name,price:b.c,change:(b.c/ind[i-1].c-1)*100,met:c.met,n:c.n,miss:c.conds.filter(x=>x.ok===false).map(x=>[x.label,x.value+(part&&['width','drop'].includes(x.k)?' (어림)':'')])};}
  crossed(){const t=Object.values(this.over).reduce((a,x)=>x.t>a?x.t:a,'');return {day:t,rows:Object.entries(this.over).filter(([,x])=>x.t===t).map(([code,x])=>({code,...x})).sort((a,b)=>a.miss.length-b.miss.length||b.change-a.change)};}
+ // 돌파 관심: 자리를 지키다 넘었지만 매매 기준은 다 못 채운 종목. 오늘 것만
+ seen(){const hit=new Set(this.rows.map(r=>r.code)),o=this.crossed();return this.h.mode()!=='demo'&&o.day!==this.key?[]:o.rows.filter(r=>r.see&&!hit.has(r.code));}
  // 체결 스트림: 받아 둔 일봉의 오늘 봉만 바꿔 다시 판정 (종목마다 1초에 한 번)
  tick(m){const x=this.hot[m.code],k=this.h.now();if(!this.on||!x||!(m.price>0)||Date.now()-x.at<1000)return;x.at=Date.now();
   const bars=x.bars.slice(),b=bars.at(-1),t=this.h.mode()==='demo'?b.t:k.day,p=+m.price;

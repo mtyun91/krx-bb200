@@ -476,6 +476,24 @@ def _yahoo_chart(sym, rng, interval):
         return json.load(res)["chart"]["result"][0]
 
 
+KR_INDEX = {"^KS11": "KOSPI", "^KQ11": "KOSDAQ"}
+
+
+def naver_index(sym, count=12):
+    """코스피·코스닥의 최근 일봉과 지금 값. 야후는 20분쯤 늦고 전날 종가가 비어 오는 때가 있어 이 값으로 덮어씀. 못 받으면 빈 목록"""
+    if DEMO or sym not in KR_INDEX:
+        return []
+    try:
+        req = urllib.request.Request(f"https://fchart.stock.naver.com/sise.nhn?symbol={KR_INDEX[sym]}&timeframe=day&count={count}&requestType=0", headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=10) as res:
+            text = res.read().decode("euc-kr", "replace")
+        rows = [x.split("|") for x in re.findall(r'<item data="([^"]+)"', text)]
+        return [dict(zip("tohlc", (r[0], *map(float, r[1:5])))) for r in rows if len(r) >= 5 and len(r[0]) == 8 and all(float(v) > 0 for v in r[1:5])]
+    except Exception as e:
+        print(f"[{time.strftime('%H:%M:%S')}] 지수 최근 값을 받지 못했습니다: {str(e)[:80]}")
+        return []
+
+
 def yahoo_days(sym, rng):
     """(meta, 일봉, 받지 못한 날). 야후 일봉은 전 거래일이 빈 값으로 올 때가 있어, 최근에 빠진 평일은 분봉으로 채움.
     건너뛰면 이틀 전 값과 견주게 됨. 채우지 못한 날은 셋째 값으로 알림"""
@@ -508,6 +526,10 @@ def yahoo_days(sym, rng):
                 days.update(more)
             except Exception as e:
                 print(f"[{time.strftime('%H:%M:%S')}] {sym} 빠진 날을 채우지 못했습니다: {str(e)[:80]}")
+    for row in naver_index(sym):
+        if days and row["t"] >= min(days):
+            days[row["t"]] = {**row, "v": days.get(row["t"], {}).get("v", 0)}
+            d["meta"]["regularMarketPrice"] = row["c"]
     return d["meta"], [days[t] for t in sorted(days)], sorted(empty - set(days))
 
 
@@ -542,6 +564,9 @@ def market_quotes():
             if DEMO:
                 b = demo_daily(sym, 3)["bars"]
                 price, prev, tm = b[-1]["c"], b[-2]["c"], ""
+            elif len(own := naver_index(sym, 3)) > 1:
+                price, prev, k = own[-1]["c"], own[-2]["c"], datetime.now(KST)
+                tm = f"{own[-1]['t'][4:6]}.{own[-1]['t'][6:]} " + (k.strftime("%H:%M") if own[-1]["t"] == k.strftime("%Y%m%d") and 900 <= k.hour * 100 + k.minute < 1530 else "마감")
             else:
                 m = _yahoo_chart(sym, "1d", "5m")["meta"]
                 price, prev = m.get("regularMarketPrice"), m.get("chartPreviousClose") or m.get("previousClose")
