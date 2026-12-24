@@ -249,6 +249,6 @@ root.PartisanTerminal=function(h){
   if(b.id==='brokerReconcile')await reconcile();
  }catch(e){h.notify(e.message);}});
  render();loadBook();
- return {live,liveBook,code:()=>code(),refresh,prepare,reset,isBusy:()=>busy,linked:()=>{if(h.active()&&!h.pressed()&&!busy)render();},together(){group?.turn(true);},only(id,c){group?.only(id,c);},snapshot:()=>({status,balance,orders,updated,locked}),book:()=>loadBook()};
+ return {live,liveBook,code:()=>code(),refresh,prepare,reset,isBusy:()=>busy,linked:()=>{if(h.active()&&!h.pressed()&&!busy)render();},together(){group?.turn(true);},only(id,c,s){group?.only(id,c,s);},snapshot:()=>({status,balance,orders,updated,locked}),book:()=>loadBook()};
 };
 })(globalThis);

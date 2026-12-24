@@ -218,6 +218,8 @@
 161. 가까운 종목(2026-12-24): 매매 기준에 다 맞는 종목이 없는 날에도 조건검색은 준비 조건이 하나까지만 모자란 종목을 `준비 4/5 · 밴드 폭 모자람`처럼 보인다(`closeOf`, `R.ready`의 값 그대로). 사는 신호가 아니고 기준도 바꾸지 않는다. 다른 조회가 이어져도 1.5초에 한 종목은 확인해 검색이 멈추지 않는다.
 162. 체결 알림과 소리(2026-12-24): 체결은 고다은 비서실장이 말풍선과 소리로 알린다(`app/duo.js` `voice`, `filled`). 나무증권은 주문별 누적 체결, 더 연결한 계좌는 보유 수량이 앞 조회와 달라진 만큼으로 안다(`PartisanAccounts.moves`. 가격은 모르므로 말하지 않음). 계좌 이름은 말풍선과 소리에만 쓰고 기록·AI·노션에 넘기지 않는다. 위쪽 두 사람 옆 소리 단추는 비서실장은 체결, 정소율은 장중 중계를 켜고 끄며 기기마다 둔다. AI를 부르지 않고 주문과 무관하다.
 163. 투자전략부 첫 화면은 코스피와 코스닥 일봉 파르티잔 차트가 먼저다(`app/ticker.js` `board`). 종목 차트와 같은 계산이고, 작은 꺾은선은 뺐다.
+164. 차트 네 개와 전체 차트(2026-12-24): 퀀트분석부 `4개 보기`는 칸마다 종목과 봉을 따로 고른다(`app/quad.js`, 이 기기에 `partisan.quad`). 고르지 않은 칸은 보는 종목을 따라간다. 자료와 계산은 큰 차트와 같고 새 판단을 만들지 않는다. 대표실은 차트를 폭 전체로 먼저 보이고 `전체 차트`로 바꾼다(`partisan.boss.wide`). 조건검색에 뜬 종목은 일봉을 한가할 때 미리 받는다(`shownCodes`).
+165. 운용부 첫 화면(2026-12-24): 모든 계좌의 보유 종목을 종목마다 한 줄로 모으고 계좌마다 `매수`·`매도`를 둔다(`app/fund.js`). 단추는 그 계좌만 고른 주문창을 채우고, 주문은 주문창의 단추로만 나간다. 전략 연구·지켜보는 기준·운용 기록·자동 매매 자리는 맨 아래 접힌 칸에 둔다. 이 화면에 설명이나 표를 더하지 않는다.
 139. 장중 중계(2026-12-24 대표 지시, `app/onair.js`): 정소율 대리가 장 시간, 시황, 큰 뉴스, 종목 알림, 회의 결론을 읽는다. 처음에는 꺼져 있고 이 기기에만 적는다. AI를 부르지 않는다. 큰 뉴스는 시장을 멈추게 하는 말이 있고 비슷한 기사가 둘 이상일 때만 읽는다. 음성 대화나 회의 중에는 기다린다. 보유와 손익은 소리로만 읽고 보내지 않는다. 주문과 무관하다.
 137. 잘 붙는 봉(`power.finest`): 1분봉, 5분봉, 30틱봉을 한 번씩 받아 1~50분은 1분, 120분까지는 5분, 900틱까지는 30틱 간격으로 묶어 견준다. 지금까지 붙은 모습을 보이는 것이고, 다음에도 지킨다는 근거는 없었다(`tools/fit_check.cjs`). 매수 신호나 매매 기준에 쓰지 않는다. 단추를 누르면 바로 그 봉으로 바꾼다. 찾아 둔 것이 없으면 자료를 반만 받아 빨리 찾는다.
 
@@ -334,7 +336,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/app.js
 
-899줄
+912줄
 
 - `now`: 12
 - `notify`: 15
@@ -431,100 +433,103 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `addAgenda`: 280
 - `evaluateCode`: 281
 - `evaluateAll`: 296
-- `renderHoldBoard`: 298
-- `riskOf`: 300
-- `renderPortfolio`: 301
-- `toTicket`: 308
-- `ticket`: 310
-- `regionShut`: 314
-- `regionKeep`: 315
-- `regionSend`: 316
-- `regionMicOn`: 324
-- `openAnnotation`: 326
-- `renderLab`: 328
-- `settingsDialog`: 332
-- `refreshWatch`: 334
-- `setMaster`: 335
-- `runResearch`: 336
-- `download`: 344
-- `sanitizeNote`: 345
-- `importFile`: 346
-- `remembered`: 351
-- `autoConnect`: 352
-- `reconnect`: 354
-- `connectDialog`: 355
-- `caseMode`: 365
-- `openCase`: 367
-- `loadScreener`: 432
-- `saveScreener`: 433
-- `saveUi`: 437
-- `loadUi`: 438
-- `renderScreener`: 440
-- `cachedUniverse`: 451
-- `scanMarket`: 452
-- `renderScan`: 486
-- `filled`: 495
-- `liveTick`: 507
-- `refreshBars`: 520
-- `liveStatus`: 521
-- `liveFlush`: 524
-- `livePoll`: 531
-- `watchLink`: 539
-- `aiCfg`: 549
-- `aiView`: 550
-- `aiFacts`: 551
-- `aiOpen`: 563
-- `aiShow`: 564
-- `aiLoadNews`: 569
-- `aiRun`: 570
-- `staffFacts`: 580
-- `themeSet`: 605
-- `themeNews`: 606
-- `showBar`: 615
-- `orderFacts`: 647
-- `fitChart`: 666
-- `first`: 672
-- `aiPick`: 678
-- `aiHide`: 684
-- `askSave`: 685
-- `sideTab`: 686
-- `askSetup`: 687
-- `askShow`: 688
-- `askClear`: 692
-- `askFacts`: 693
-- `chartShot`: 699
-- `askSplit`: 701
-- `askRun`: 704
-- `askUndoRun`: 716
-- `askStream`: 718
-- `talkPick`: 724
-- `askSend`: 725
-- `voiceToggle`: 745
-- `sigFresh`: 751
-- `sigStat`: 752
-- `ruleSection`: 755
-- `ruleTicket`: 761
-- `ruleFacts`: 764
-- `ruleLine`: 766
-- `signalSection`: 769
-- `sigFacts`: 772
-- `runSignalReport`: 774
-- `renderSigReport`: 781
-- `sigParamsFill`: 791
-- `sigParamsDialog`: 792
-- `sigFormValues`: 793
-- `sigPreview`: 794
-- `judgeOf`: 801
-- `brokerSync`: 802
-- `tradeLines`: 807
-- `updateTrade`: 812
-- `clockTick`: 814
-- `init`: 817
-- `showVersion`: 824
-- `checkUpdate`: 825
-- `checkRemote`: 831
-- `runUpdate`: 832
-- `onairPaint`: 894
+- `riskOf`: 297
+- `renderPortfolio`: 298
+- `toTicket`: 304
+- `ticket`: 306
+- `regionShut`: 310
+- `regionKeep`: 311
+- `regionSend`: 312
+- `regionMicOn`: 320
+- `openAnnotation`: 322
+- `renderLab`: 324
+- `settingsDialog`: 328
+- `refreshWatch`: 330
+- `setMaster`: 331
+- `runResearch`: 332
+- `download`: 340
+- `sanitizeNote`: 341
+- `importFile`: 342
+- `remembered`: 347
+- `autoConnect`: 348
+- `reconnect`: 350
+- `connectDialog`: 351
+- `caseMode`: 361
+- `openCase`: 363
+- `findStock`: 367
+- `loadScreener`: 429
+- `saveScreener`: 430
+- `saveUi`: 434
+- `loadUi`: 435
+- `renderScreener`: 437
+- `cachedUniverse`: 448
+- `scanMarket`: 449
+- `renderScan`: 483
+- `filled`: 492
+- `liveTick`: 504
+- `refreshBars`: 517
+- `liveStatus`: 518
+- `liveFlush`: 521
+- `livePoll`: 528
+- `watchLink`: 536
+- `aiCfg`: 546
+- `aiView`: 547
+- `aiFacts`: 548
+- `aiOpen`: 560
+- `aiShow`: 561
+- `aiLoadNews`: 566
+- `aiRun`: 567
+- `staffFacts`: 577
+- `themeSet`: 602
+- `themeNews`: 603
+- `showBar`: 612
+- `orderFacts`: 644
+- `fitChart`: 663
+- `quadShow`: 672
+- `wideShow`: 676
+- `shownCodes`: 680
+- `first`: 685
+- `aiPick`: 691
+- `aiHide`: 697
+- `askSave`: 698
+- `sideTab`: 699
+- `askSetup`: 700
+- `askShow`: 701
+- `askClear`: 705
+- `askFacts`: 706
+- `chartShot`: 712
+- `askSplit`: 714
+- `askRun`: 717
+- `askUndoRun`: 729
+- `askStream`: 731
+- `talkPick`: 737
+- `askSend`: 738
+- `voiceToggle`: 758
+- `sigFresh`: 764
+- `sigStat`: 765
+- `ruleSection`: 768
+- `ruleTicket`: 774
+- `ruleFacts`: 777
+- `ruleLine`: 779
+- `signalSection`: 782
+- `sigFacts`: 785
+- `runSignalReport`: 787
+- `renderSigReport`: 794
+- `sigParamsFill`: 804
+- `sigParamsDialog`: 805
+- `sigFormValues`: 806
+- `sigPreview`: 807
+- `judgeOf`: 814
+- `brokerSync`: 815
+- `tradeLines`: 820
+- `updateTrade`: 825
+- `clockTick`: 827
+- `init`: 830
+- `showVersion`: 837
+- `checkUpdate`: 838
+- `checkRemote`: 844
+- `runUpdate`: 845
+- `onairPaint`: 907
 
 ## app/chart.js
 
@@ -1479,7 +1484,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/style.css
 
-481줄
+492줄
 
 
 ## nh_bridge_core.py

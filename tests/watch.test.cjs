@@ -25,7 +25,7 @@ try{const page=require('./hall.cjs')(await browser.newPage({viewport:{width:1500
   await page.locator('[data-filter=bad]').click();assert.equal(await page.locator('#watchList .scan-item').count(),1);await text('#watchList','회의에서 빼기로');await page.locator('[data-filter=good]').click();assert.equal(await page.locator('.watch-item').count(),1);
   await page.locator('[data-filter=picks]').click();await text('#watchList','백수현');await text('#watchList','확신 4 / 5');assert.equal(await page.locator('.pick-group').count(),8);await shot('watch-picks');await page.locator('[data-filter=all]').click();
   // 운용부: 합계, 막대, 위험 한 줄
-  await go('portfolio');await text('#holdBoard','+12.50%');await text('#holdBoard','1 / 1');await text('#positionsList','리스크관리부');await text('#positionsList','신용 만기까지 5일');await shot('fund-board');
+  await go('portfolio');await text('#positionsList','+12.50%');await text('#positionsList','신용 만기까지 5일');await shot('fund-board');
   // 투자전략부: 국내 증시가 먼저, 저평가 찾기
   await go('research');await text('#krMood','오른 종목 60%');await text('#krSectors','전선');await text('#krSectors','1개월 강한 업종');await text('#krCards','2,650.5');await page.locator('[data-fund=research]').click();assert.equal(await page.locator('.us-fold[open]').count(),0);await page.locator('#valueRun').click();
   for(let i=0;i<30&&!(await page.locator('#valueRows').innerText()).includes('싼기업');i++){await page.clock.runFor(1000);await page.waitForTimeout(50);}

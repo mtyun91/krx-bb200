@@ -45,7 +45,7 @@ const D=require('../app/desk.js');
   await text('#toast','체결 · 가상 알파 매도 3주 11,510원 · 남은 주문 7주');await page.waitForTimeout(300);assert.equal(hits['/trade/orders']-before,1,'burst of notices → one refresh');assert.equal(hits['/trade/pnl']-pnl,1);
   // 새로고침 사이에 체결된 것도 알림, 이미 알린 것은 반복하지 않음
   orders=[{...orders[0],filled:10,avg:11517,open:0}];streams=[];await page.reload();await text('#toast','매도 7주 11,520원');
-  await page.locator('[data-page=portfolio]').click();assert.equal((await page.locator('#tradeLog').innerText()).match(/체결/g).length>=2,true);
+  await page.locator('[data-page=portfolio]').click();await page.locator('#fundMore>summary').click();assert.equal((await page.locator('#tradeLog').innerText()).match(/체결/g).length>=2,true);
   // 가격 알림
   await page.locator('[data-fund=workspace]').click();await page.locator('.watch-item[data-code="111111"]').click();await page.locator('#alertBtn').click();await page.locator('#alertPrice').fill('11400');await page.locator('#alertForm button[type=submit]').click();await text('#alertList','11,400원 이상');await page.locator('#alertPrice').fill('11100');await page.locator('#alertForm button[type=submit]').click();await page.screenshot({path:artifacts+'/alerts.png'});await page.locator('#alertDialog [data-close]').click();assert.equal(await page.locator('#alertBtn').innerText(),'알림 2');
   for(let i=0;i<50&&!streams.length;i++)await page.waitForTimeout(100);const t=(p,code='111111')=>send({type:'tick',code,time:'094200',price:p,open:11275,high:11420,low:11235,qty:1,vol:3000200,mkt:'1'});

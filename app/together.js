@@ -14,7 +14,7 @@ function create(h){
  try{const d=JSON.parse(localStorage.getItem(KEY)||'{}');set={on:typeof d.on==='boolean'?d.on:null,pct:n(d.pct)&&d.pct<=100?+d.pct:10,off:Array.isArray(d.off)?d.off.filter(x=>typeof x==='string').slice(0,50):[]};}catch(_){}
  const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(set));}catch(_){}},lock=id=>`partisan.execution.pending:${h.identity()}:${id}`,stuck=id=>!!localStorage.getItem(lock(id));
  const linked=()=>h.rows().filter(x=>!x.trade&&x.tail),on=()=>!!solo||(set.on??linked().some(x=>x.can))&&linked().length>0,mode=()=>solo||set;
- function plan(){const p=h.order(),key=[p.code,p.side,p.credit].join();if(key!==last){last=key;typed={};if(solo&&(solo.code!==p.code||p.side!=='SELL'))solo=null;}
+ function plan(){const p=h.order(),key=[p.code,p.side,p.credit].join();if(key!==last){last=key;typed={};if(solo&&(solo.code!==p.code||p.side!==solo.side))solo=null;}
   return h.rows().filter(x=>x.tail||x.trade).map(x=>{const b=x.b,q=(b?.holdings||[]).filter(q=>q.code===p.code),mine=x.trade?h.home():null,open=(x.orders||[]).filter(o=>o.code===p.code&&o.side==='매도').reduce((a,o)=>a+(+o.qty||0)-(+o.filled||0),0),px=p.type==='MKT'?p.ref:p.price;
    const s=b?share({side:p.side,pct:mode().pct,net:x.s.net,price:px,est:p.type==='MKT'?px*1.3:px,cash:mine?mine.cash:b.orderable,cap:mine?.cap,held:mine?mine.held:q.reduce((a,q)=>a+(+q.qty||0),0)-open,worth:q.reduce((a,q)=>a+(+q.eval||0),0),max:x.max}):{qty:0,why:x.error||'잔고를 받는 중'};
    const can=!!(x.trade||x.can),lockd=!x.trade&&stuck(x.id),t=typed[x.id];return {id:x.id,label:x.label,trade:x.trade,can,claim:!can&&x.claim===true,stuck:lockd,auto:s.qty,why:s.why,qty:t!=null?t:s.qty,sum:(t!=null?t:s.qty)*(px||0),pick:can&&!lockd&&!!b&&!mode().off.includes(x.id)};});}
@@ -37,7 +37,7 @@ function create(h){
  $('groupRows').addEventListener('input',e=>{if(!e.target.matches('[data-group-qty]'))return;typed[e.target.closest('[data-group-id]').dataset.groupId]=Math.max(0,Math.floor(+e.target.value||0));h.changed();});
  $('groupRows').addEventListener('click',e=>{const own=e.target.closest('[data-group-mine]');if(own){own.disabled=true;h.claim(own.closest('[data-group-id]').dataset.groupId).then(()=>{html='';h.changed();});return;}if(!e.target.closest('[data-group-free]'))return;const id=e.target.closest('[data-group-id]').dataset.groupId;localStorage.removeItem(lock(id));html='';h.refresh(true);h.notify('증권사 앱에서 그 주문을 확인한 것으로 보고 잠금을 풀었습니다.');h.changed();});
  return {on,paint,label,jobs,place,pct(v){mode().pct=v;typed={};say();},turn(v){solo=null;set.on=v;say();},
- only(id,code){solo={code,pct:100,off:h.rows().map(x=>x.id).filter(x=>x!==id)};typed={};html='';h.changed();},clear(){typed={};html='';}};
+ only(id,code,side='SELL'){solo={code,side,pct:side==='SELL'?100:set.pct,off:h.rows().map(x=>x.id).filter(x=>x!==id)};typed={};html='';h.changed();},clear(){typed={};html='';}};
 }
 return {KEY,share,create};
 });

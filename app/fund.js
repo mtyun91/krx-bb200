@@ -1,0 +1,17 @@
+/* 운용부 첫 화면 — 모든 계좌의 보유 종목을 종목마다 한 줄로 모으고, 계좌마다 바로 사고파는 주문창으로 감.
+   계좌와 잔고는 이 화면에서만 쓰고 AI·노션에 보내지 않음. 여기서는 주문하지 않고 주문창만 채움 */
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanFund=api;})(globalThis,function(){
+'use strict';
+const n=v=>Number.isFinite(+v)?+v:0;
+// 같은 종목은 계좌가 달라도 한 줄. 한 계좌 안의 현금과 신용은 합치고 신용 수량을 따로 셈
+function group(rows){const m=new Map();for(const x of rows)for(const q of x.b?.holdings||[]){if(!(n(q.qty)>0))continue;const usd=q.currency==='USD',key=(usd?'$':'')+q.code,o=m.get(key)||{code:q.code,name:q.name||q.code,usd,qty:0,eval:0,pnl:0,lines:[]};m.set(key,o);let l=o.lines.find(l=>l.id===x.id);if(!l){l={id:x.id,label:x.label,can:!usd&&!!(x.trade||x.can),qty:0,credit:0,eval:0,pnl:0,cost:0};o.lines.push(l);}
+  l.qty+=n(q.qty);if(q.credit)l.credit+=n(q.qty);l.eval+=n(q.eval);l.pnl+=n(q.pnl);l.cost+=n(q.avg)*n(q.qty);o.qty+=n(q.qty);o.eval+=n(q.eval);o.pnl+=n(q.pnl);}
+ const rate=o=>o.eval-o.pnl>0?o.pnl/(o.eval-o.pnl)*100:0;for(const o of m.values()){o.rate=rate(o);for(const l of o.lines){l.rate=rate(l);l.avg=l.qty?l.cost/l.qty:0;}o.lines.sort((a,b)=>b.eval-a.eval);}
+ return [...m.values()].sort((a,b)=>a.usd-b.usd||b.eval-a.eval);}
+/* h: {esc, money, todo(code):{k,t,why}|null, risk(code):걸리는 말|'' } */
+function html(rows,h){const {esc,money}=h,cls=v=>v>0?'up':v<0?'down':'',pc=v=>`${v>0?'+':''}${v.toFixed(2)}%`,won=(v,usd)=>usd?'$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):money(Math.round(v))+'원',num=v=>v.toLocaleString('ko-KR',{maximumFractionDigits:6}),L=group(rows),own=rows.filter(x=>x.b),krw=L.filter(o=>!o.usd),sum=krw.reduce((a,o)=>a+o.eval,0),pnl=krw.reduce((a,o)=>a+o.pnl,0);
+ const top=`<div class="fund-sum"><div><span>보유 평가금액</span><strong>${won(sum)}</strong></div><div><span>손익</span><strong class="${cls(pnl)}">${pnl>0?'+':''}${won(pnl)} <small>${pc(sum-pnl>0?pnl/(sum-pnl)*100:0)}</small></strong></div>${rows.map(x=>`<div><span>${esc(x.label)}</span><strong>${x.s?.net!=null?won(x.s.net):x.b?won(n(x.b.total)):'—'}</strong><small>${x.b?`주문 가능 ${won(n(x.b.orderable))}`:esc(x.error||'잔고를 받는 중')}</small></div>`).join('')}</div>`;
+ const list=L.map(o=>{const t=o.usd?null:h.todo(o.code),r=o.usd?'':h.risk(o.code);return `<article class="fund-row"><div class="fund-name">${o.usd?`<b>${esc(o.name)}</b>`:`<button type="button" class="symbol-link" data-open="${esc(o.code)}"><b>${esc(o.name)}</b></button>`}${t?`<em class="todo-${t.k}">${esc(t.t)}</em>`:''}${r||t&&t.k!=='hold'?`<small>${esc([t&&t.k!=='hold'?t.why:'',r].filter(Boolean).join('. '))}</small>`:''}</div><div class="fund-num"><b>${won(o.eval,o.usd)}</b><small>${num(o.qty)}주</small></div><div class="fund-num ${cls(o.pnl)}"><b>${pc(o.rate)}</b><small>${o.pnl>0?'+':''}${won(o.pnl,o.usd)}</small></div><div class="fund-accts">${o.lines.map(l=>`<div><span>${esc(l.label)}</span><span>${num(l.qty)}주${l.credit?` <small>신용 ${num(l.credit)}</small>`:''}</span><span><small>평균</small> ${won(l.avg,o.usd)}</span><b class="${cls(l.pnl)}">${pc(l.rate)}</b>${l.can?`<button type="button" class="button buy" data-fund-order="BUY" data-id="${esc(l.id)}" data-code="${esc(o.code)}">매수</button><button type="button" class="button sell" data-fund-order="SELL" data-id="${esc(l.id)}" data-code="${esc(o.code)}">매도</button>`:'<small class="fund-look">조회만</small>'}</div>`).join('')}</div></article>`;}).join('');
+ return top+(list||`<div class="empty-note">${own.length?'보유 종목이 없습니다.':'잔고를 불러오는 중입니다.'}</div>`);}
+return {group,html};
+});
