@@ -680,6 +680,7 @@ def toss_plain(req):
            "/api/v1/stocks/111111/credit-trades": {"records": [{"date": f"2026-11-{29 - i:02d}", "updatedAt": "", "marginLoan": {"newQuantity": "1", "returnQuantity": "1", "balanceQuantity": str(1100 - i * 20), "balanceRate": "0.0042", "tradingRate": "0.09"} if i != 2 else None, "stockLoan": None} for i in range(25)]},
            "/api/v1/stocks/111111/securities-lending": {"records": []},
            "/api/v1/sectors/rankings": {"rankings": [{"rank": 1, "sectorId": "100", "name": "가상 업종", "changeRate": "0.0179", "tradingAmount": None, "marketCapitalization": "1", "currency": "KRW"}]},
+           "/api/v1/commissions": [{"marketCountry": "KR", "commissionRate": "0.0001", "startDate": "2020-01-01", "endDate": "2020-12-31"}, {"marketCountry": "KR", "commissionRate": "0.00015", "startDate": "2026-01-01", "endDate": None}, {"marketCountry": "US", "commissionRate": "0.001", "startDate": None, "endDate": None}],
            "/api/v1/buying-power": {"currency": "KRW", "cashBuyingPower": "250000"},
            "/api/v1/orders": {"orders": [{"orderId": "x", "symbol": "111111", "side": "BUY", "orderType": "LIMIT", "timeInForce": "DAY", "status": "PENDING", "price": "99000", "quantity": "3", "currency": "KRW", "orderedAt": "2026-11-05T09:30:00+09:00", "execution": {"filledQuantity": "1"}}], "nextCursor": None, "hasNext": False}}[path]
     return io.BytesIO(json.dumps({"result": out}).encode())
@@ -693,6 +694,8 @@ try:
     b = v["balance"]
     assert (b["total"], b["totalUsd"], b["pnl"], b["rate"], b["orderable"]) == (1100000, 120.5, 100000, 10.77, 250000), b
     assert b["holdings"][0]["qty"] == 10 and b["holdings"][0]["rate"] == 10 and v["orders"][0]["filled"] == 1 and v["orders"][0]["side"] == "매수"
+    assert v["fee"] == .015, v["fee"]
+    n = len(sent); B.broker_view("toss-6789"); assert not any("commissions" in u for _, u, _ in sent[n:]), "수수료율은 하루 한 번"
     assert state["tok"] == 2, "만료된 토큰은 한 번만 다시 받음"
     assert all(m == "GET" for m, u, h in sent if "/api/v1/" in u) and all(h["x-tossinvest-account"] == "7" for m, u, h in sent if "/api/v1/" in u and "accounts" not in u)
     assert not any(w in json.dumps([got, v], ensure_ascii=False) for w in ("KEYKEY", "SECRET", "3456789", "T2"))

@@ -37,7 +37,7 @@ function create(h){
  // 키는 이 화면에서 받지 않음. PC에 연결 창만 띄움
  const HOW='PC의 파르티잔 폴더에서 윈도우_증권사_연결.bat 을 실행하세요';async function link(){if(!h.connected()){h.notify('시세를 먼저 연결하세요',true);return;}try{await h.request('/broker/window',{});h.notify('PC에 연결 창을 열었습니다. 키는 그 창에 넣으세요');}catch(e){h.notify(/not found/.test(e.message)?HOW:e.message,true);}}
  $('brokerLink').addEventListener('click',link);$('acctAll').addEventListener('click',e=>{if(e.target.closest('[data-acct-go]'))h.go();});$('acctGo').addEventListener('click',()=>h.go());
- return {over,link,repaint,of:c=>{const x=c.tail&&all().find(x=>x.client?.id===c.id);return x?{...x,s:sums(x,fx)}:null;},paint(){repaint();refresh();},title,reload(){names=load();repaint();h.changed();}};
+ return {over,link,repaint,of:c=>{const x=c.tail&&all().find(x=>c.id?x.client?.id===c.id:!x.trade&&x.broker===c.broker&&x.tail===c.tail);return x?{...x,fee:seen[x.id]?.fee,s:sums(x,fx)}:null;},spare:b=>all().filter(x=>x.who&&x.tail&&!x.client&&x.broker===b),paint(){repaint();refresh();},title,reload(){names=load();repaint();h.changed();}};
 }
 return {KEY,clean,sums,create};
 });

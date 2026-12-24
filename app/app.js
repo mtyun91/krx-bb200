@@ -623,7 +623,7 @@ $('kpiRun').addEventListener('click',()=>kpi.run(true));
 // 성과평가부: 일의 순서마다 빠진 것과 추가할 일
 audit=PartisanAudit.create({store:localStorage,escape:esc,now,weekday:()=>![0,6].includes(new Date(Date.now()+324e5).getUTCDay()),connected:()=>state.connection.ok,loaded:()=>staff.ready(),fetch:()=>staff.fetch(),meetings:()=>staff.records(),briefs:()=>staff.briefs(),notes:()=>staff.notes(),plans:()=>staff.plans(),deals:()=>kpi.deals(),classify:PartisanStaff.classify,split:PartisanEvidence.split,label:id=>staff.label(id),note:(w,t)=>staff.order(w,t),plan:t=>staff.addPlan(t),report:(id,t)=>staff.report(id,t),notify,busy:()=>staff.meeting(),visible:()=>!$('labPage').hidden});
 accounts=PartisanAccounts.create({esc,money,notify,request:bridge,connected:()=>state.connection.ok,account,clients:()=>clients?.list()||[],enroll:x=>clients.enroll(x),go:()=>page('clients'),changed(){$('ownName').textContent=accounts.title();}});$('ownName').textContent=accounts.title();
-clients=PartisanClients.create({esc,money,now,notify,account,pnl:()=>desk.pnl(),linked:c=>accounts.of(c),link:()=>accounts.link(),changed(){accounts.repaint();}});
+clients=PartisanClients.create({esc,money,now,notify,account,pnl:()=>desk.pnl(),linked:c=>accounts.of(c),spare:b=>accounts.spare(b),link:()=>accounts.link(),changed(){accounts.repaint();}});
 // 사옥 아래 공용 메뉴
 hall=PartisanHall.create({boss:()=>state.page==='boss',toBoss:()=>page('boss'),accounts:()=>accounts.over(),esc,name,price,money,shown:()=>!$('staffPage').hidden,
  facts(){const today=now().day,held=Object.fromEntries(holdings().map(q=>[q.code,{rate:Number.isFinite(+q.rate)?+q.rate:null,phase:state.data[q.code]?.analysis.at(-1)?.phase}])),seen=new Set(),decided=[];

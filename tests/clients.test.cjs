@@ -7,6 +7,8 @@ c.paid.push({id:'p001',day:'20261103',amount:47500});assert.equal(C.settle(c).du
 // 정산 뒤 손실이 나면 다음 수익으로 메울 때까지 받을 돈이 없음
 c.deals.push({id:'d002',day:'20261104',name:'나',buy:1e6,sell:950000,interest:0});s=C.settle(c);assert(s.net<95000&&s.due<0,JSON.stringify(s));assert.equal(s.ours+s.theirs,s.net);
 c.deals=[c.deals[1]];c.paid=[];s=C.settle(c);assert(s.net<0);assert.deepEqual([s.ours,s.due,s.theirs],[0,0,s.net]);
+// 증권사 요율: 증권사가 알려 준 값이 먼저, 모르는 곳은 비움
+assert.deepEqual([C.rates('나무증권').fee,C.rates('토스증권').fee,C.rates('토스증권',.0036396).fee,C.rates('토스증권',0).fee,C.rates('토스증권',null).fee,C.rates('삼성증권').fee,C.rates('기타').fee,C.rates('키움증권').tax],[.01,.015,.0036396,0,.015,null,null,.2]);for(const k in C.FEES)assert(C.BROKERS.includes(k),k);
 // 깨진 값
 const bad=C.clean({list:[{id:'x'},null,{...c0,tail:'12345678901',fee:'<b>',share:900,broker:'<img>',deals:[{id:'d',day:'x'}],secret:'키'}]}).list;assert.equal(bad.length,1);assert.deepEqual([bad[0].tail,bad[0].fee,bad[0].share,bad[0].broker,bad[0].deals.length,'secret' in bad[0]],['',0,100,'기타',0,false]);
 for(const x of [null,[],'x',{list:5}])assert.deepEqual(C.clean(x),{list:[]});

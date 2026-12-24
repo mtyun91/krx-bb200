@@ -3354,6 +3354,7 @@ class Toss:
     def __init__(self, key, secret):
         self._key, self._secret, self._lock = key, secret, threading.Lock()
         self._tok, self._until, self._last, self._accts, self._seen = "", 0.0, 0.0, [], 0.0
+        self._fees = {}
 
     def _open(self, req):
         wait = 0.25 - (time.time() - self._last)
@@ -3414,6 +3415,17 @@ class Toss:
                 "orderable": _num(won.get("cashBuyingPower")), "orderableUsd": _num(usd.get("cashBuyingPower")),
                 "holdings": [{"code": str(r.get("symbol") or ""), "name": str(r.get("name") or ""), "currency": str(r.get("currency") or ""), "qty": _num(r.get("quantity")), "avg": _num(r.get("averagePurchasePrice")), "price": _num(r.get("lastPrice")),
                               "eval": _num((r.get("marketValue") or {}).get("amount")), "pnl": _num((r.get("profitLoss") or {}).get("amount")), "rate": _r2(_num((r.get("profitLoss") or {}).get("rate")) * 100)} for r in d["items"]]}
+
+    def fee(self, no):
+        """토스증권이 알려 주는 이 계좌의 국내주식 수수료율(%). 하루 한 번만 묻고, 모르면 None"""
+        day = datetime.now(KST).strftime("%Y-%m-%d")
+        if self._fees.get(no, ("",))[0] != day:
+            rate = None
+            for r in self._get("commissions", no) or []:
+                if r.get("marketCountry") == "KR" and str(r.get("startDate") or "") <= day <= str(r.get("endDate") or "9999"):
+                    rate = round(float(r["commissionRate"]) * 100, 7)
+            self._fees[no] = (day, rate)
+        return self._fees[no][1]
 
     def orders(self, no):
         side = {"BUY": "매수", "SELL": "매도"}
@@ -3536,7 +3548,12 @@ def broker_view(id_):
     if len(hit) != 1:
         raise RuntimeError("끝 4자리가 같은 계좌가 둘 이상입니다" if hit else "연결된 계좌를 찾지 못했습니다")
     b, no = hit[0]
-    return {"id": id_, "balance": b.balance(no), "orders": b.orders(no)}
+    out = {"id": id_, "balance": b.balance(no), "orders": b.orders(no)}
+    try:   # 수수료율을 못 받아도 잔고는 보여줌
+        out["fee"] = b.fee(no) if hasattr(b, "fee") else None
+    except (BrokerError, KeyError, TypeError, ValueError, AttributeError):
+        out["fee"] = None
+    return out
 
 
 def broker_window():
