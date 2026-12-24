@@ -22,7 +22,7 @@
 - `app/evidence.js`: 회의 근거 그림과 선택지.
 - `app/stafftalk.js`: 직원에게 한 말 읽기(누구에게·어느 종목·무슨 일).
 - `app/staff.js`: 직원 5명과 비서의 종목 회의와 의견 기록. AI 지시문은 중계기 `ASK_PURPOSE`의 `staff_*`.
-- `app/terminal.js`: 기존 중계기를 통한 계좌·주문 조회, 매번 확인하는 지정가 주문/취소, 주문 허용/정지. 실계좌 자동 주문은 아직 연결하지 않았다.
+- `app/terminal.js`: 기존 중계기를 통한 계좌·주문 조회, 한 번 눌러 나가는 주문·정정·취소, 주문 정지. 실계좌 자동 주문은 아직 연결하지 않았다.
 - `app/desk.js`: 종목 상태(시장경보·VI)·수급·체결 목록, 당일 실현손익·기간 체결 내역, 체결 알림(주문별 누적 체결 비교), 가격 알림. 조회와 알림만 하며 주문 경로가 없다.
 - `app/cases.js`: 보존된 여섯 참고 설명. 현재 UI에서 로드하지 않는다. 기본 관심종목은 비어 있다.
 - `app/worker.js`: 백테스트 전용 Worker.
@@ -57,7 +57,7 @@
 ## 4. 지켜야 할 규칙
 
 1. 증권 앱키·시크릿·계좌번호는 사용자가 기존 실행기에만 입력한다. AI가 읽거나 기록하지 않는다. 사용자가 저장을 고르면 실행기가 OS 암호화(윈도우 DPAPI → 사용자 폴더 `.partisan_keys`, 맥 키체인)로만 저장한다(2026-12-21 사용자 결정). 저장소 안·로그·화면에 값을 남기지 않는다.
-2. AI가 실제 주문을 넣지 않는다. 새 주문 화면은 사용자가 직접 사용할 기능이며 개발 검증은 가상 응답만 사용한다. 실주문은 `app/terminal.js`의 확인·지연·최신 시세·비상정지 흐름을 유지한다. 응답 미확인은 자동 재전송하지 않고 재접속 후에도 잠금을 유지한다. 자동 매매는 최종 목표이며 기능 자리(전략 · 보유 화면의 스위치)는 두되 꺼진 상태로 개발한다. 사용자가 켜라고 하기 전에는 자동 주문 경로를 연결하지 않는다(2026-12-21 사용자 결정).
+2. AI가 실제 주문을 넣지 않는다. 새 주문 화면은 사용자가 직접 사용할 기능이며 개발 검증은 가상 응답만 사용한다. 주문은 늘 켜져 있고 확인 창과 지연은 없다(2026-12-24 대표 결정). `app/terminal.js`의 주문 단추에 구분·수량·가격을 적고, 누르면 바로 한 번 보낸다. 최신 잔고·시세 확인, 엔터로는 보내지 않기, 비상정지(다시 켤 때까지 남음), 같은 요청 한 번만 보내기는 유지한다. 응답 미확인은 자동 재전송하지 않고 재접속 후에도 잠금을 유지하며, 당일 주문내역에서 그 주문 하나가 확인될 때만 스스로 푼다. 자동 매매는 최종 목표이며 기능 자리(전략 · 보유 화면의 스위치)는 두되 꺼진 상태로 개발한다. 사용자가 켜라고 하기 전에는 자동 주문 경로를 연결하지 않는다(2026-12-21 사용자 결정).
 3. 모의투자는 없앴다(2026-12-21 사용자 결정). 모의 장부·모의 체결·나무증권 모의투자 서버를 다시 넣지 않는다. 전략 안건은 실계좌 주문창으로 넘기기만 하고, 주문은 주문창의 읽음 확인·이유·1.5초 지연·최신 시세 재검사를 거친다. 자동 관찰은 자동 주문이 아니다. 예전 모의 기록(localStorage)은 지우지 않고 쓰지 않는다.
 4. 중계기 토큰은 사용자가 "이 기기에서 기억"을 켠 경우에만 그 브라우저 localStorage `partisan.v2.bridge`에 두고, 끄면 지운다(2026-12-21 사용자 결정). 내보내기·로그·git에 토큰이나 키를 넣지 않는다.
 5. 기존 `krx_state.json`, 기존 localStorage 계좌·설정, 기존 서버 동기화는 건드리지 않는다. 새 저장소 `partisan.v2.real` / `partisan.v2.demo`를 분리한다. 일봉 캐시 `krx-bars`는 재사용한다.
@@ -133,7 +133,7 @@
 74. 지수 일봉은 `yahoo_days`로만 받는다. 야후 일봉은 전 거래일이 비어 올 때가 있어 분봉으로 채우고, 채우지 못한 날(`gap`)이 있으면 등락률을 내지 않는다. 이틀 전 값과 견준 등락률을 직원에게 주지 않는다. 코스피와 코스닥은 야후가 20분쯤 늦고 전날 종가가 단일가 앞의 값으로 올 때가 있어, 최근 12일과 지금 값은 네이버 지수(`naver_index`)로 덮어쓴다. 못 받으면 야후 값을 쓴다.
 75. 2.0 사옥 메뉴(2026-12-23 대표 요청, `app/hall.js`): 로고 화면의 건물 아래를 회의·매매 흐름·결재할 것·업무 지시·기록으로 나눴다. 매매 흐름은 한 종목을 한 칸(매도 > 보유 > 매수 > 후보)에만 놓고, 이미 있는 안건·회의·보유·관심 종목을 모아 보이기만 한다. 여기서 새 매수 기준을 만들지 않고 버튼은 주문창을 채우는 데까지만 한다. 시험은 `tests/hall.cjs`로 메뉴를 먼저 누른다.
 76. 조건검색 0종목(2026-12-23): `LiveScan.crossed()`가 그날 밴드 상단을 넘은 종목마다 안 맞은 조건을 보인다. 까닭을 보이는 자료이고 매수 신호가 아니다. 조건을 늦추는 것은 대표가 정한다. 관심 종목은 ×로 바로 지우고 되돌릴 수 있으며, 보유 종목에는 ×가 없다.
-77. 운용부와 매매부는 한 부서(2026-12-23 대표 결정): 운용부 안에 보유·전략 / 주문·잔고 / 계좌 관리. 사옥 그림의 매매실은 운용부의 방이다. 주문 금액 한도(1회·하루)는 대표 결정으로 없앴다. 확인 창·정지·응답 미확인 잠금·주문가능금액 확인은 그대로 둔다.
+77. 운용부와 매매부는 한 부서(2026-12-23 대표 결정): 운용부 안에 보유·전략 / 주문·잔고 / 계좌 관리. 사옥 그림의 매매실은 운용부의 방이다. 주문 금액 한도(1회·하루)는 대표 결정으로 없앴다. 정지·응답 미확인 잠금·주문가능금액 확인은 그대로 둔다.
 78. 계좌 관리(`app/clients.js`): 회사 돈은 고유계정(프롭), 맡은 돈은 고객계정(리테일). 고객계정은 적은 거래에서 수수료·매도 세금·신용 이자를 뺀 누적 손익으로 나누고(기본 50%), 손실은 다음 수익으로 먼저 메운다. 이름·관계·메모는 AI·노션·git에 보내지 않는다. 계좌는 끝 4자리만 받는다. 화면에 앱키 칸은 없다. 고객 계좌의 키는 80번의 연결 창에서만 받고, 증권사와 끝 4자리가 같은 고객에게 잔고를 붙인다. 공식 명세에 입출금·이체 요청은 없다(2026-12-23 확인). 대표 본인의 키는 80번을 따른다. 증권사를 고르면 수수료율과 세율을 채운다(2026-12-24 대표 지시, `rates`): 연결한 토스 계좌는 토스가 알려 준 요율(`commissions`), 나머지는 `FEES`의 공개 요율이고 확인되지 않은 증권사는 지어내지 않고 비운다. 저장한 요율은 지난 정산이 달라지므로 대표가 `넣기`를 누를 때만 바꾼다.
 79. 층 화면(`app/house.js`, 2026-12-23 사용자 결정): 1층·2층·3층·옥상을 CCTV처럼 한꺼번에 보여 주고 누르면 한 층을 크게 본다. 부서 방은 없고 책상은 자유석이다. 책상이 하나뿐인 방과 사용자가 책상을 눌러 사람을 정한 자리만 지정석이다. 사람은 계단으로만 층을 옮기고 벽과 가구를 지나지 않는다(길은 0.17m 격자에서 찾고, 가구 옆 칸은 값을 비싸게 매겨 떨어져 걷는다). 가구와 사람의 크기는 같은 자(미터)로 정한다. 컴퓨터는 iMac이고, 테라스 탁자에서는 노트북을 쓴다. 사용자가 준 원본 그림은 커밋하지 않는다.
 80. 증권사 연결(2026-12-23 사용자 결정): 나무증권은 시세·잔고·주문, 더 연결한 증권사는 조회만 하며 서로 섞지 않는다. 중계기의 `BROKERS`에 `accounts()`·`balance()`·`orders()`를 가진 클래스를 더하면 연결 창(`윈도우_증권사_연결.bat`)과 화면(`app/accounts.js`)에 같이 나온다. 키는 그 창에서만 넣고 `PARTISAN_BROKERS`로 다른 키와 같이 OS 암호화로 저장한다. 키 한 벌마다 계좌 주인 이름(`who`, 대표 본인은 빈칸)을 붙인다. 고객 계좌 연결은 대표가 정했다(2026-12-24). 토스증권 약관 5조가 앱키를 본인 외 사람에게 맡기거나 알리는 것을 금하므로 창에서 알리고 확인을 받는다. 고객의 나무증권(`Namu`)은 토큰을 따로 쓰고 정해 둔 조회 주소 셋만 부른다. 대표의 나무증권 키는 여기에 넣지 않는다(토큰이 서로 끊긴다). 화면에는 증권사 이름, 주인 이름, 계좌 끝 4자리만 보낸다. 누적 수익률은 순자산과 사용자가 적은 원금을 견준 값이고, 원금이나 환율을 모르면 숫자를 지어내지 않고 비워 둔다. 토스증권에는 조회 요청만 만들었고, 주문은 대표가 조회를 확인하고 시킨 뒤에 만든다. 계좌 이름(`partisan.accounts`)과 잔고는 AI·노션에 보내지 않는다. 토스증권은 부탁하지 않아도 답을 gzip으로 보내므로 `_unzip`으로 풀어 읽고, 시험의 가짜 토스도 gzip으로 답한다. 연결 창은 키가 틀리면 어느 값인지 알려 주고 세 번까지 다시 받으며, 받은 글자 수만 보여 주고 값은 보여 주지 않는다.
@@ -1289,7 +1289,7 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/terminal.js
 
-251줄
+239줄
 
 - `dueSoon`: 15
 - `stats`: 16
@@ -1300,28 +1300,29 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `paintBook`: 39
 - `render`: 40
 - `ticketView`: 53
-- `capView`: 71
-- `capQty`: 80
-- `loadCapacity`: 81
-- `renderBook`: 91
-- `loadBook`: 100
-- `refresh`: 108
-- `refreshOnce`: 109
-- `confirm`: 124
-- `updateConfirm`: 130
-- `refPrice`: 131
-- `estimate`: 132
-- `validate`: 133
-- `payload`: 151
-- `describe`: 156
-- `review`: 157
-- `submit`: 168
-- `stop`: 205
-- `setSide`: 211
-- `setCredit`: 212
-- `prepare`: 214
-- `amount`: 225
-- `reset`: 226
+- `warning`: 72
+- `capView`: 73
+- `capQty`: 82
+- `loadCapacity`: 83
+- `renderBook`: 93
+- `loadBook`: 102
+- `refresh`: 110
+- `refreshOnce`: 111
+- `refPrice`: 126
+- `estimate`: 127
+- `validate`: 128
+- `payload`: 147
+- `settle`: 153
+- `send`: 158
+- `cancel`: 186
+- `arm`: 190
+- `reconcile`: 192
+- `stop`: 193
+- `setSide`: 199
+- `setCredit`: 200
+- `prepare`: 202
+- `amount`: 213
+- `reset`: 214
 
 ## app/desk.js
 
@@ -1360,12 +1361,12 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 
 ## app/style.css
 
-461줄
+462줄
 
 
 ## nh_bridge_core.py
 
-5,880줄
+5,891줄
 
 - `_load_token`: 44
 - `origin_allowed`: 77
@@ -1494,211 +1495,212 @@ bash ~/Downloads/krx-bb200-main/맥에서_실행.command --trade
 - `full_backup`: 2671
 - `backup_run`: 2696
 - `backup_loop`: 2735
-- `trade_available`: 2761
-- `acct_mask`: 2765
-- `nh_trade_post`: 2769
-- `_msg`: 2789
-- `_block`: 2796
-- `trade_check_acct`: 2801
-- `trade_status`: 2823
-- `trade_log`: 2831
-- `_updater`: 2837
-- `update_check`: 2845
-- `update_apply`: 2849
-- `OrderUnknown`: 2864
-- `_once`: 2871
-- `_order_failed`: 2883
-- `trade_order`: 2891
-- `trade_cancel`: 2949
-- `trade_modify`: 2965
-- `_inquiry`: 3003
-- `trade_capacity`: 3013
-- `quote_book`: 3056
-- `quote_info`: 3084
-- `_rows`: 3119
-- `quote_flow`: 3124
-- `lend_of`: 3146
-- `move`: 3161
-- `quote_lend`: 3171
-- `sector_ranks`: 3199
-- `quote_trades`: 3213
-- `trade_pnl`: 3229
-- `trade_history`: 3258
-- `trade_balance`: 3287
-- `_balance_of`: 3298
-- `lot`: 3312
-- `trade_orders`: 3327
-- `_orders_of`: 3337
-- `_unzip`: 3359
-- `broker_key`: 3365
-- `Toss`: 3370
-- `__init__`: 3379
-- `_open`: 3384
-- `_token`: 3407
-- `_get`: 3414
-- `accounts`: 3426
-- `balance`: 3433
-- `fee`: 3444
-- `orders`: 3455
-- `Namu`: 3461
-- `__init__`: 3468
-- `_open`: 3472
-- `_post`: 3488
-- `accounts`: 3506
-- `balance`: 3513
-- `orders`: 3517
-- `BrokerError`: 3521
-- `__init__`: 3522
-- `broker_rows`: 3530
-- `broker_links`: 3540
-- `broker_list`: 3552
-- `broker_view`: 3564
-- `broker_window`: 3584
-- `Handler`: 3593
-- `_cors`: 3594
-- `_json`: 3603
-- `_guard`: 3612
-- `do_OPTIONS`: 3621
-- `do_GET`: 3626
-- `_stream`: 3637
-- `_ask_stream`: 3658
-- `send`: 3666
-- `do_POST`: 3685
-- `log_message`: 3902
-- `ExclusiveServer`: 3906
-- `server_bind`: 3911
-- `hidden_input`: 3918
-- `_avg`: 3943
-- `eng_indicators`: 3950
-- `eng_context`: 4002
-- `eng_recovery`: 4036
-- `rule_clean`: 4076
-- `rule_use`: 4097
-- `rule_loose`: 4104
-- `_sums`: 4108
-- `_avg_at`: 4115
-- `rule_crossed`: 4119
-- `rule_features`: 4124
-- `hi`: 4127
-- `lo`: 4130
-- `rule_conds`: 4152
-- `add`: 4159
-- `_rule_pass`: 4178
-- `_rule_stop`: 4182
-- `_rule_retest`: 4186
-- `blocked`: 4190
-- `rule_signal`: 4217
-- `out`: 4223
-- `rule_lows`: 4238
-- `rule_careful`: 4256
-- `rule_cross_at`: 4277
-- `f`: 4282
-- `rule_ready`: 4294
-- `rule_table`: 4309
-- `eng_analyze`: 4320
-- `sig_check`: 4359
-- `staff_parse`: 4391
-- `staff_score`: 4398
-- `staff_grow`: 4417
-- `duty_session`: 4442
-- `duty_universe`: 4456
-- `duty_ai`: 4462
-- `DutyStop`: 4469
-- `Errand`: 4473
-- `load`: 4477
-- `Duty`: 4493
-- `__init__`: 4496
-- `begin`: 4502
-- `run`: 4507
-- `finish`: 4517
-- `step`: 4524
-- `_step`: 4531
-- `load`: 4560
-- `scan`: 4572
-- `meet`: 4608
-- `staff_meet`: 4639
-- `get`: 4647
-- `ask`: 4689
-- `staff_duty`: 4723
-- `yahoo_long`: 4770
-- `past_shape`: 4788
-- `past_like`: 4798
-- `past_near`: 4803
-- `past_after`: 4814
-- `past_crisis`: 4819
-- `past_tally`: 4842
-- `past_eras`: 4864
-- `Past`: 4877
-- `__init__`: 4878
-- `read`: 4884
-- `save`: 4896
-- `run`: 4905
-- `step`: 4917
-- `look`: 4930
-- `facts`: 4976
-- `write`: 4985
-- `stock`: 4999
-- `view`: 5055
-- `staff_past`: 5066
-- `_yahoo_spark`: 5082
-- `risk_width`: 5089
-- `risk_place`: 5110
-- `risk_level`: 5115
-- `risk_flow`: 5119
-- `_risk_work`: 5135
-- `risk_market`: 5175
-- `NotionError`: 5193
-- `__init__`: 5194
-- `notion_call`: 5199
-- `staff_weigh`: 5219
-- `v`: 5221
-- `staff_block`: 5228
-- `staff_kind`: 5237
-- `notion_issues`: 5253
-- `_nt`: 5267
-- `_nb`: 5274
-- `_notion_day`: 5278
-- `notion_props`: 5282
-- `_notion_body`: 5297
-- `notion_blocks`: 5312
-- `notion_review`: 5337
-- `notion_day_props`: 5345
-- `notion_brief_props`: 5359
-- `notion_brief_blocks`: 5368
-- `notion_case_props`: 5387
-- `notion_case_blocks`: 5392
-- `notion_line`: 5397
-- `chief_read`: 5408
-- `chief_stock`: 5417
-- `staff_chief`: 5425
-- `FireError`: 5439
-- `__init__`: 5440
-- `phone_fire`: 5445
-- `phone_rows`: 5464
-- `phone_hide`: 5483
-- `phone_body`: 5488
-- `Notion`: 5503
-- `__init__`: 5504
-- `status`: 5512
-- `read`: 5516
-- `write`: 5524
-- `call`: 5529
-- `find`: 5533
-- `make`: 5540
-- `propose`: 5547
-- `patch`: 5569
-- `push`: 5579
-- `sig`: 5605
-- `step`: 5608
-- `phone`: 5623
-- `phone_save`: 5653
-- `mark`: 5658
-- `inbox`: 5673
-- `take`: 5694
-- `study`: 5738
-- `upload`: 5758
-- `run`: 5817
-- `main`: 5831
+- `trade_arm`: 2762
+- `trade_available`: 2774
+- `acct_mask`: 2778
+- `nh_trade_post`: 2782
+- `_msg`: 2802
+- `_block`: 2809
+- `trade_check_acct`: 2814
+- `trade_status`: 2836
+- `trade_log`: 2844
+- `_updater`: 2850
+- `update_check`: 2858
+- `update_apply`: 2862
+- `OrderUnknown`: 2877
+- `_once`: 2884
+- `_order_failed`: 2896
+- `trade_order`: 2904
+- `trade_cancel`: 2962
+- `trade_modify`: 2978
+- `_inquiry`: 3016
+- `trade_capacity`: 3026
+- `quote_book`: 3069
+- `quote_info`: 3097
+- `_rows`: 3132
+- `quote_flow`: 3137
+- `lend_of`: 3159
+- `move`: 3174
+- `quote_lend`: 3184
+- `sector_ranks`: 3212
+- `quote_trades`: 3226
+- `trade_pnl`: 3242
+- `trade_history`: 3271
+- `trade_balance`: 3300
+- `_balance_of`: 3311
+- `lot`: 3325
+- `trade_orders`: 3340
+- `_orders_of`: 3350
+- `_unzip`: 3372
+- `broker_key`: 3378
+- `Toss`: 3383
+- `__init__`: 3392
+- `_open`: 3397
+- `_token`: 3420
+- `_get`: 3427
+- `accounts`: 3439
+- `balance`: 3446
+- `fee`: 3457
+- `orders`: 3468
+- `Namu`: 3474
+- `__init__`: 3481
+- `_open`: 3485
+- `_post`: 3501
+- `accounts`: 3519
+- `balance`: 3526
+- `orders`: 3530
+- `BrokerError`: 3534
+- `__init__`: 3535
+- `broker_rows`: 3543
+- `broker_links`: 3553
+- `broker_list`: 3565
+- `broker_view`: 3577
+- `broker_window`: 3597
+- `Handler`: 3606
+- `_cors`: 3607
+- `_json`: 3616
+- `_guard`: 3625
+- `do_OPTIONS`: 3634
+- `do_GET`: 3639
+- `_stream`: 3650
+- `_ask_stream`: 3671
+- `send`: 3679
+- `do_POST`: 3698
+- `log_message`: 3913
+- `ExclusiveServer`: 3917
+- `server_bind`: 3922
+- `hidden_input`: 3929
+- `_avg`: 3954
+- `eng_indicators`: 3961
+- `eng_context`: 4013
+- `eng_recovery`: 4047
+- `rule_clean`: 4087
+- `rule_use`: 4108
+- `rule_loose`: 4115
+- `_sums`: 4119
+- `_avg_at`: 4126
+- `rule_crossed`: 4130
+- `rule_features`: 4135
+- `hi`: 4138
+- `lo`: 4141
+- `rule_conds`: 4163
+- `add`: 4170
+- `_rule_pass`: 4189
+- `_rule_stop`: 4193
+- `_rule_retest`: 4197
+- `blocked`: 4201
+- `rule_signal`: 4228
+- `out`: 4234
+- `rule_lows`: 4249
+- `rule_careful`: 4267
+- `rule_cross_at`: 4288
+- `f`: 4293
+- `rule_ready`: 4305
+- `rule_table`: 4320
+- `eng_analyze`: 4331
+- `sig_check`: 4370
+- `staff_parse`: 4402
+- `staff_score`: 4409
+- `staff_grow`: 4428
+- `duty_session`: 4453
+- `duty_universe`: 4467
+- `duty_ai`: 4473
+- `DutyStop`: 4480
+- `Errand`: 4484
+- `load`: 4488
+- `Duty`: 4504
+- `__init__`: 4507
+- `begin`: 4513
+- `run`: 4518
+- `finish`: 4528
+- `step`: 4535
+- `_step`: 4542
+- `load`: 4571
+- `scan`: 4583
+- `meet`: 4619
+- `staff_meet`: 4650
+- `get`: 4658
+- `ask`: 4700
+- `staff_duty`: 4734
+- `yahoo_long`: 4781
+- `past_shape`: 4799
+- `past_like`: 4809
+- `past_near`: 4814
+- `past_after`: 4825
+- `past_crisis`: 4830
+- `past_tally`: 4853
+- `past_eras`: 4875
+- `Past`: 4888
+- `__init__`: 4889
+- `read`: 4895
+- `save`: 4907
+- `run`: 4916
+- `step`: 4928
+- `look`: 4941
+- `facts`: 4987
+- `write`: 4996
+- `stock`: 5010
+- `view`: 5066
+- `staff_past`: 5077
+- `_yahoo_spark`: 5093
+- `risk_width`: 5100
+- `risk_place`: 5121
+- `risk_level`: 5126
+- `risk_flow`: 5130
+- `_risk_work`: 5146
+- `risk_market`: 5186
+- `NotionError`: 5204
+- `__init__`: 5205
+- `notion_call`: 5210
+- `staff_weigh`: 5230
+- `v`: 5232
+- `staff_block`: 5239
+- `staff_kind`: 5248
+- `notion_issues`: 5264
+- `_nt`: 5278
+- `_nb`: 5285
+- `_notion_day`: 5289
+- `notion_props`: 5293
+- `_notion_body`: 5308
+- `notion_blocks`: 5323
+- `notion_review`: 5348
+- `notion_day_props`: 5356
+- `notion_brief_props`: 5370
+- `notion_brief_blocks`: 5379
+- `notion_case_props`: 5398
+- `notion_case_blocks`: 5403
+- `notion_line`: 5408
+- `chief_read`: 5419
+- `chief_stock`: 5428
+- `staff_chief`: 5436
+- `FireError`: 5450
+- `__init__`: 5451
+- `phone_fire`: 5456
+- `phone_rows`: 5475
+- `phone_hide`: 5494
+- `phone_body`: 5499
+- `Notion`: 5514
+- `__init__`: 5515
+- `status`: 5523
+- `read`: 5527
+- `write`: 5535
+- `call`: 5540
+- `find`: 5544
+- `make`: 5551
+- `propose`: 5558
+- `patch`: 5580
+- `push`: 5590
+- `sig`: 5616
+- `step`: 5619
+- `phone`: 5634
+- `phone_save`: 5664
+- `mark`: 5669
+- `inbox`: 5684
+- `take`: 5705
+- `study`: 5749
+- `upload`: 5769
+- `run`: 5828
+- `main`: 5842
 
 ## 이전 버전
 

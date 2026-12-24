@@ -104,6 +104,14 @@ except RuntimeError as e:
 # 주문 결과: 접수 · 거부 확정 · 확인 불가 (모두 가짜 응답). 금액 한도 없음
 B.trade_available = lambda: True
 B.trade_check_acct = lambda: None
+# 주문은 늘 켜져 있고, 정지는 다시 켤 때까지 파일로 남음
+assert B.TRADE["armed"] or os.path.exists(B.STOP_FILE)
+B.STOP_FILE = os.path.join(tempfile.mkdtemp(), "stop")
+B.TRADE["armed"] = True
+B.trade_arm(False)
+assert not B.TRADE["armed"] and (B.DEMO or os.path.exists(B.STOP_FILE))
+B.trade_arm(True)
+assert B.TRADE["armed"] and not os.path.exists(B.STOP_FILE)
 B.TRADE.update(armed=True, acct_ok=True)
 BUY = "/krstock/order/v1/cashBuy"
 o = lambda cid: {"code": "005930", "side": "BUY", "type": "LMT", "qty": 1, "price": 1000, "cid": cid}

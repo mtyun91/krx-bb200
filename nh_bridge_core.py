@@ -2747,15 +2747,28 @@ def backup_loop():
 
 # ---- 실계좌 주문 ----
 #  계좌번호·서버는 실행기(nh_bridge.py --ask --trade)에서만 정하고 환경변수로 받는다 — 화면(브라우저)에서는 못 바꿈
-#  중계기를 켤 때마다 '정지' 상태로 시작, 화면에서 '주문 허용'을 켜야 주문을 받는다. 정지 중에도 취소·조회는 됨
-#  금액 한도 없음 (2026-12-23 사용자 결정). 주문마다 확인 창, 정지 버튼, 응답 미확인 잠금은 그대로
+#  주문은 늘 받는다 (2026-12-24 대표 결정). 화면의 '주문 정지'를 누르면 다시 켤 때까지 멈추고, 중계기를 껐다 켜도 멈춘 채로 있음. 정지 중에도 취소·조회는 됨
+#  금액 한도 없음 (2026-12-23 사용자 결정). 확인 창 없음 (2026-12-24 대표 결정). 정지 버튼, 응답 미확인 잠금, 같은 요청 한 번만 보내기는 그대로
 ACCT_NO = os.environ.get("NH_ACCT_NO", "")
 TRADE_ENV = "demo" if DEMO and "--trade-test" in sys.argv else os.environ.get("NH_TRADE_ENV", "")
 TRADE_REST = {"live": "https://api.nhplug.com:8443"}.get(TRADE_ENV, "")   # 모의투자 서버는 쓰지 않음 (2026-12-21 사용자 결정)
-TRADE = {"armed": False, "log": [], "acct_ok": None, "acct_msg": "", "demo_no": 1000}
+STOP_FILE = os.path.join(os.path.expanduser("~"), ".partisan_stop")
+TRADE = {"armed": DEMO or not os.path.exists(STOP_FILE), "log": [], "acct_ok": None, "acct_msg": "", "demo_no": 1000}
 _trade_lock = threading.Lock()
 BOOT = secrets.token_hex(4)   # 켤 때마다 바뀜 — 업데이트 뒤 새 중계기가 켜졌는지 화면이 구분
 TRADE_ENV_NAME = {"live": "실전", "demo": "데모(가짜)"}
+
+
+def trade_arm(on):
+    if TRADE["armed"] != on:
+        TRADE["armed"] = on
+        trade_log("arm", "주문 다시 켬" if on else "주문 정지 (비상 정지)")
+    if DEMO:
+        return
+    if not on:   # 정지는 다시 켤 때까지 남김
+        open(STOP_FILE, "w").close()
+    elif os.path.exists(STOP_FILE):
+        os.remove(STOP_FILE)
 
 
 def trade_available():
@@ -2907,7 +2920,7 @@ def trade_order(req):
         raise RuntimeError("시장가 주문은 현재가를 알아야 금액을 계산할 수 있습니다")
     with _trade_lock:
         if not TRADE["armed"]:
-            raise RuntimeError("실계좌 주문이 정지 상태입니다 — 화면에서 '주문 허용'을 켜세요")
+            raise RuntimeError("주문을 정지한 상태입니다. 화면에서 '주문 다시 켜기'를 누르세요")
         trade_check_acct()
         if TRADE["acct_ok"] is not True:
             raise RuntimeError(TRADE["acct_msg"] or "계좌 확인이 아직 안 됐습니다")
@@ -2969,7 +2982,7 @@ def trade_modify(req):
         raise RuntimeError("정정할 주문번호·종목코드·가격이 필요합니다")
     with _trade_lock:
         if not TRADE["armed"]:
-            raise RuntimeError("실계좌 주문이 정지 상태입니다 — 화면에서 '주문 허용'을 켜세요")
+            raise RuntimeError("주문을 정지한 상태입니다. 화면에서 '주문 다시 켜기'를 누르세요")
         trade_check_acct()
         if TRADE["acct_ok"] is not True:
             raise RuntimeError(TRADE["acct_msg"] or "계좌 확인이 아직 안 됐습니다")
@@ -3703,9 +3716,7 @@ class Handler(BaseHTTPRequestHandler):
                         trade_check_acct()
                         if TRADE["acct_ok"] is not True:
                             return self._json(400, {"error": TRADE["acct_msg"] or "계좌 확인이 아직 안 됐습니다"})
-                    if TRADE["armed"] != on:
-                        TRADE["armed"] = on
-                        trade_log("arm", "주문 허용 켜짐" if on else "주문 정지 (비상 정지)")
+                    trade_arm(on)
                     return self._json(200, trade_status())
                 fn = {"/trade/status": lambda: trade_status(), "/trade/order": lambda: trade_order(req), "/trade/cancel": lambda: trade_cancel(req),
                       "/trade/balance": trade_balance, "/trade/orders": trade_orders,
@@ -5868,7 +5879,7 @@ def main():
     if not DEMO:
         print(f"기록 백업 폴더: {BACKUP_DIR} (하루 한 파일 · 60일 보관)")
     if trade_available():
-        print(f"실계좌 주문: {TRADE_ENV_NAME[TRADE_ENV]} · 계좌 {acct_mask()} — 지금은 '정지' 상태 (화면에서 주문 허용을 켜야 주문 가능)")
+        print(f"실계좌 주문: {TRADE_ENV_NAME[TRADE_ENV]} · 계좌 {acct_mask()} · {'주문 받음' if TRADE['armed'] else '정지 (화면에서 주문 다시 켜기)'}")
     print("종료: Ctrl+C")
     try:
         server.serve_forever()

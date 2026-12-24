@@ -801,14 +801,14 @@ let updating=false;
 async function checkRemote(){if(updating||!state.connection.ok)return;try{const r=await bridge('/update/check',{});if(updating)return;const b=$('updateBtn'),on=r.state==='available';b.textContent=on?`업데이트 ${r.next}`:'업데이트';b.classList.toggle('new',on);b.title=on?r.notes.join('\n'):r.state==='latest'?'최신 버전':'';}catch(_){}}
 async function runUpdate(){if(updating)return;
  if(!state.connection.ok){notify('먼저 연결하세요. 업데이트는 PC의 중계기가 받습니다.');return;}
- if(terminal.isBusy()||$('brokerConfirm').open){notify('주문 확인이 끝난 뒤 업데이트하세요.');return;}
+ if(terminal.isBusy()){notify('주문이 끝난 뒤 업데이트하세요.');return;}
  const b=$('updateBtn'),wait=ms=>new Promise(r=>setTimeout(r,ms));updating=true;b.disabled=true;b.textContent='받는 중';
  try{const r=await bridge('/update/apply',{});
   if(r.state==='latest'){notify(`최신 버전입니다 · ${r.version}`);b.classList.remove('new');return;}
   if(r.restart){if(!r.managed)throw Error('받았습니다. 중계기를 껐다 다시 켜면 적용됩니다.');
    b.textContent='중계기 재시작';let up=false;for(let i=0;i<150&&!up;i++){try{const h=await bridge('/health');up=h.boot!==r.boot&&(location.protocol==='file:'||(await fetch('version.json?'+Date.now(),{cache:'no-store'})).ok);if(!up)await wait(300);}catch(_){await wait(300);}}
    if(!up)throw Error('받았지만 중계기가 아직 켜지지 않았습니다. PC 바탕화면의 파르티잔 아이콘을 더블클릭하세요.');}
-  try{sessionStorage.setItem('partisan.updated',`업데이트 완료 · ${r.version}${r.restart?' · 주문 허용은 다시 켜세요':''}`);}catch(_){}
+  try{sessionStorage.setItem('partisan.updated',`업데이트 완료 · ${r.version}`);}catch(_){}
   location.reload();
  }catch(e){notify(/not found/.test(e.message)?'중계기를 한 번 껐다 켜야 업데이트 버튼을 쓸 수 있습니다.':e.message,true);}finally{updating=false;b.disabled=false;b.textContent='업데이트';}}
 const brand={n:0,at:0},texts=PartisanTexts.create({notify,isData:t=>state.master.some(x=>x.name===t)||Object.values(state.data).some(d=>d.name===t),special:(el,e)=>{const c=el.closest?.('[data-face]')?.dataset.face||el.closest?.('canvas')?.who?.(e)||el.closest?.('svg.sprite')?.closest('[data-look-of],.say,.day-box')?.querySelector('[data-staff-name]')?.dataset.staffName;if(c)return {run:()=>looks.open(c)};const id=el.closest?.('[data-staff-name]')?.dataset.staffName;return id?{value:staff.label(id),save:v=>v&&staff.rename(id,v)}:null;}});

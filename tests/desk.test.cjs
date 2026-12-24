@@ -54,8 +54,8 @@ const D=require('../app/desk.js');
   await page.evaluate(()=>localStorage.setItem('x','1'));assert(subs.at(-1).codes.includes('111111'));
   // 주문 화면: 실현손익 · 기간 내역 (늦게 온 앞 조회가 덮지 않음)
   await page.locator('#chartBuy').click();await text('#pnlStats','+12,000원');await text('#histBody','+1,500');await page.locator('[data-hist="30"]').click();await page.locator('[data-hist="7"]').click();await text('#histBody','한주');await page.waitForTimeout(500);assert((await page.locator('#histBody').innerText()).includes('한주'));assert.deepEqual(hist.map(x=>x.from),['20261006','20261029']);await text('#histBody','내역 없음');
-  // 주문 확인창에 종목 경고. 조회가 겹쳐도 주문 확인이 막히지 않음
-  await page.locator('#orderPrice').fill('11300');await page.locator('#orderQty').fill('1');hold=400;send({type:'fill',code:'111111'});await page.waitForTimeout(550);await page.locator('#brokerReview').click();await page.locator('#brokerConfirm').waitFor({state:'visible'});assert((await page.locator('#brokerConfirmDetails').innerText()).includes('주의: 투자경고 · VI 발동'));await page.screenshot({path:artifacts+'/order-warn.png'});await page.locator('#brokerConfirm [data-close]').click();hold=0;
+  // 주문창에 종목 경고가 보이고, 주문을 막지는 않음
+  await text('#orderWarn','주의: 투자경고 · VI 발동');await page.locator('#orderPrice').fill('11300');await page.locator('#orderQty').fill('1');assert(!(await page.locator('#brokerReview').isDisabled()));await page.screenshot({path:artifacts+'/order-warn.png'});
   await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:artifacts+'/desk-terminal.png',fullPage:true});
   // 중계기가 꺼졌다 켜지면 끊김을 표시하고, 잔고는 남긴 채 스스로 다시 붙음
   const port=mock.address().port;for(const s of streams)s.end();streams=[];await new Promise(z=>{mock.close(z);mock.closeAllConnections();});await page.clock.fastForward(5000);await text('#connectionStatus','연결 끊김');assert((await page.locator('#brokerHoldings').innerText()).includes('가상 알파'),'holdings kept');

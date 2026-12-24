@@ -82,7 +82,7 @@ function PartisanDesk(h){
   if(!h.connected()){hist={error:'나무증권 계좌를 연결하세요'};paintHist();return;}histBusy=true;paintHist();const to=h.now().day,d=new Date(Date.UTC(+to.slice(0,4),+to.slice(4,6)-1,+to.slice(6,8)-(+days)));
   let r;try{r=await h.request('/trade/history',{from:d.toISOString().slice(0,10).replaceAll('-',''),to});}catch(e){r={error:e.message==='not found'?'중계기를 최신으로 업데이트하면 표시됩니다':e.message};}if(tok!==hTok||g!==gen)return;histBusy=false;hist=r;paintHist();}
  function reset(){gen++;hTok++;for(const o of [info,flow,trades])for(const k in o)delete o[k];pnl=hist=null;histBusy=false;period='0';account='';paintPnl();paintHist();paint();}
- // 주문 확인창에 붙일 종목 상태. 조회가 늦거나 실패해도 주문 확인을 막지 않음
+ // 주문창에 붙일 종목 상태. 조회가 늦거나 실패해도 주문을 막지 않음
  async function status(code){if(!info[code]||info[code].error||Date.now()-info[code].got>INFO)await Promise.race([load(info,'/krx/info',code,0),new Promise(r=>setTimeout(r,3000))]);const x=info[code];return !x||x.error?'종목 상태(시장경보·VI) 확인 못 함':flagText(code)?`주의: ${flagText(code)}`:'';}
  // AI에 넘길 근거
  function facts(code){const x=info[code],f=flow[code]?.items;return {종목상태:x&&!x.error?flagText(code)||'시장경보·VI 없음':'조회 전',...(f?.length?{투자자순매수:{열:'일자,외국인,기관,개인,프로그램 (주)',값:f.slice(0,10).map(r=>[r.date,r.foreign,r.inst,r.person,r.program])}}:{}),...(x?.cap?{종목정보:{업종:x.sector,시가총액억원:Math.round(x.cap/1e8),PER:x.per,PBR:x.pbr,'신용잔고율%':x.creditRate}}:{})};}
