@@ -15,7 +15,7 @@ class FlowChart{
  setConfig(cfg){this.cfg=cfg;this.power=cfg.style.power&&this.bars.length?root.PartisanPower.read(this.bars):null;this.compute();this.schedule();}
  compute(){const P=root.PartisanPower,on=this.power&&this.tf==='D';this.guard=on?P.guard(this.bars,this.power):null;this.hot=on?P.past(this.bars,this.power):null;this.sky=on?P.cloud(this.bars):null;this.layers=this.bars.length?this.cfg.ind.filter(x=>x.on).map(x=>({x,def:IN.DEFS[x.k],lines:IN.compute(this.bars,x)})):[];}
  // 같은 종목·주기면 보던 위치와 고른 봉을 유지 (실시간 갱신)
- setData(bars,analysis=[],opts={}){const same=!!opts.key&&opts.key===this.key,follow=this.end>=this.bars.length;this.bars=bars;this.analysis=analysis;this.annotations=opts.annotations||[];this.tf=opts.tf||'D';this.prev=opts.prev;this.rule=opts.settings?.rule;this.flow=this.tf==='D'&&this.cfg.style.marks&&bars.length?root.PartisanFlow.join(root.PartisanFlow.read(bars,analysis,opts.settings||{}),bars,opts.cases):null;this.power=this.cfg.style.power&&bars.length?root.PartisanPower.read(bars):null;this.minute=this.tf!=='D';this.intraday=IN.isMinute(this.tf)||IN.isTick(this.tf);this.key=opts.key||'';
+ setData(bars,analysis=[],opts={}){const same=!!opts.key&&opts.key===this.key,follow=this.end>=this.bars.length;this.bars=bars;this.analysis=analysis;this.annotations=opts.annotations||[];this.wait=opts.wait||'';this.tf=opts.tf||'D';this.prev=opts.prev;this.rule=opts.settings?.rule;this.flow=this.tf==='D'&&this.cfg.style.marks&&bars.length?root.PartisanFlow.join(root.PartisanFlow.read(bars,analysis,opts.settings||{}),bars,opts.cases):null;this.power=this.cfg.style.power&&bars.length?root.PartisanPower.read(bars):null;this.minute=this.tf!=='D';this.intraday=IN.isMinute(this.tf)||IN.isTick(this.tf);this.key=opts.key||'';
   if(!same){this.tall=1;this.end=bars.length;this.selected=null;}else{if(follow)this.end=bars.length;this.end=Math.min(this.end,bars.length);if(this.selected>=bars.length)this.selected=null;}this.compute();this.schedule();}
  focus(from,to){const a=this.bars.findIndex(b=>b.t>=from),b=this.bars.findIndex(b=>b.t>to);if(a<0)return;const end=b<0?this.bars.length:b;this.count=Math.max(50,Math.min(700,end-a+35));this.end=Math.min(this.bars.length,end+12);this.selected=a;this.schedule();this.options.select?.(a);}
  latest(){this.end=this.bars.length;this.selected=null;this.schedule();this.options.select?.(null);}
@@ -33,7 +33,7 @@ class FlowChart{
  schedule(){if(this.frame)return;this.frame=requestAnimationFrame(()=>{this.frame=null;this.draw();});}
  draw(){
  const rect=this.el.getBoundingClientRect(),w=rect.width,h=rect.height;if(!w||!h)return;
- const dpr=devicePixelRatio||1;this.el.width=Math.round(w*dpr);this.el.height=Math.round(h*dpr);const g=this.ctx;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);if(!this.bars.length)return;
+ const dpr=devicePixelRatio||1;this.el.width=Math.round(w*dpr);this.el.height=Math.round(h*dpr);const g=this.ctx;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);if(!this.bars.length){if(this.wait){g.fillStyle='#9aa4ae';g.font='14px Noto Sans KR, Malgun Gothic, sans-serif';g.textAlign='center';g.fillText(this.wait,w/2,h/2);g.textAlign='left';}return;}
  this.el.dataset.end=this.end;
  if(this.cfg.style.core&&root.PartisanCoreChart?.prepare(this)){root.PartisanCoreChart.draw(this);return;}
  const subs=this.layers.filter(l=>l.def.pane!=='price'),room=Math.min(76,(h-34-23-110)/Math.max(1,subs.length)),{up:UPC,down:DOWNC,grid,log}=this.cfg.style;
