@@ -156,13 +156,12 @@ root.PartisanTerminal=function(h){
  function settle(){let p;try{p=JSON.parse(localStorage.getItem(pendingKey()));}catch(_){}if(p?.kind!=='order'||!Array.isArray(p.had)||String(p.at).slice(0,10)!==h.time().slice(0,10))return '';
   const hit=orders.filter(o=>!p.had.includes(String(o.no))&&o.code===p.code&&+o.qty===p.qty&&isSell(o)===(p.side==='SELL')&&!!o.credit===!!p.credit);if(hit.length!==1)return '';
   localStorage.removeItem(pendingKey());locked=false;checked=false;$('orderQty').value='';return `응답을 못 받았던 주문이 #${hit[0].no} 로 접수된 것을 확인했습니다.`;}
- const deskOpen=()=>{if(!$('claudeDesk')?.open)return false;h.notify('크롬 Claude 회의 중에는 주문을 보내지 않습니다.');return true;};
  // 단추를 누르면 바로 보냄. 최신 잔고와 시세를 한꺼번에 확인하고, 보내기 전에 잠금을 걸어 같은 주문이 두 번 나가지 않게 함
  async function send(e){
-  e.preventDefault();if(busy||deskOpen())return;busy=true;const mod=side==='MOD';
+  e.preventDefault();if(busy)return;busy=true;const mod=side==='MOD';
   try{let what='';
    if(!mod&&group?.on()){const jobs=group.jobs(),p=payload(),at=epoch;if(!jobs.length)throw Error('보낼 계좌와 수량을 확인하세요.');if(!/^[0-9A-Z]{6}$/.test(p.code)||p.type==='LMT'&&!(p.price>0)||p.type==='MKT'&&!(p.ref>0))throw Error('종목과 가격을 확인하세요.');render();
-    if(jobs.some(j=>!j.trade)){await Promise.resolve(h.quote(p.code)).catch(()=>{});if(!h.fresh(p.code))throw Error('정규장 최신 시세가 없습니다.');if(at!==epoch||!status?.armed)throw Error('주문을 정지한 상태입니다.');if(deskOpen())return;}
+    if(jobs.some(j=>!j.trade)){await Promise.resolve(h.quote(p.code)).catch(()=>{});if(!h.fresh(p.code))throw Error('정규장 최신 시세가 없습니다.');if(at!==epoch||!status?.armed)throw Error('주문을 정지한 상태입니다.');}
     what=(await Promise.all(jobs.map(j=>j.trade?one(false,{...p,qty:j.qty}).then(t=>`${j.label} ${t}`):group.place(j,p,h.time())))).join(' · ');group.clear();h.accounts().refresh(true);
    }else what=await one(mod,mod?null:payload());
    if(what){notice(what);h.notify(what);}
@@ -179,7 +178,7 @@ root.PartisanTerminal=function(h){
    if(status?.env!==d.env||status?.acct!==d.acct)throw Error('주문 계좌가 바뀌어 주문하지 않았습니다.');
    if(mod){const o=orders.find(x=>String(x.no)===String(d.payload.orderNo));if(!o||!(o.open>0))throw Error('정정할 미체결 수량이 없습니다.');if(!(d.payload.price>0)||d.payload.price===+o.price)throw Error('새 가격을 입력하세요.');if(!status.armed)throw Error('주문을 정지한 상태입니다. 주문 다시 켜기를 누르세요.');if(locked)throw Error('응답 미확인 주문을 먼저 점검하세요.');}
    else{validate(d.payload);if(!h.fresh(d.payload.code))throw Error('정규장 최신 시세가 없습니다.');}
-   if(deskOpen())return '';
+   
    had=orders.map(o=>String(o.no));key=pendingKey();localStorage.setItem(key,JSON.stringify({at:h.time(),kind:d.kind,...d.payload,had}));locked=true;checked=false;
    sent=true;const r=await h.request(mod?'/trade/modify':'/trade/order',{...d.payload,cid:d.cid});
    if(!r.ok||!(+r.orderNo>0))throw Error('접수 확인을 받지 못했습니다. 주문내역을 확인하세요.');
@@ -193,11 +192,11 @@ root.PartisanTerminal=function(h){
    locked=true;busy=false;await refresh();busy=true;return locked?'응답 미확인 · 자동 재전송하지 않습니다. 당일 주문내역을 대조하세요.':'응답을 못 받았던 주문이 접수된 것을 확인했습니다.';
   }
  }
- async function cancel(no){if(deskOpen())return;busy=true;render();try{
+ async function cancel(no){busy=true;render();try{
   if(!await refresh())throw Error('계좌 상태를 확인하지 못했습니다.');const o=orders.find(o=>String(o.no)===String(no));if(!(o?.open>0))throw Error('취소할 미체결 수량이 없습니다.');
   const r=await h.request('/trade/cancel',{orderNo:o.no,code:o.code});if(!r.ok)throw Error('취소 접수를 확인하지 못했습니다.');h.notify(`#${o.no} 취소 요청 접수`);await refresh();
  }finally{busy=false;render();}}
- async function cancelLinked(id,no){if(deskOpen())return;busy=true;render();try{const r=await h.request('/broker/cancel',{id,orderNo:no});if(!r.ok)throw Error('취소 접수를 확인하지 못했습니다.');h.notify('취소 요청 접수');await h.accounts().refresh(true);}finally{busy=false;render();}}
+ async function cancelLinked(id,no){busy=true;render();try{const r=await h.request('/broker/cancel',{id,orderNo:no});if(!r.ok)throw Error('취소 접수를 확인하지 못했습니다.');h.notify('취소 요청 접수');await h.accounts().refresh(true);}finally{busy=false;render();}}
  async function arm(){busy=true;render();try{status=await h.request('/trade/arm',{on:true});h.notify('주문을 다시 켰습니다. 자동 매매는 꺼져 있습니다.');await refresh();}finally{busy=false;render();}}
  // 첫 번째는 주문내역 새로고침, 내역을 본 뒤 두 번째에 잠금을 풂
  async function reconcile(){if(!await refresh()||!locked)return;if(!checked){checked=true;render();notice('아래 당일 주문에 있는지 보세요. 잠금을 풀어도 기존 주문은 취소되지 않습니다.');return;}localStorage.removeItem(pendingKey());locked=false;checked=false;await refresh();h.notify('잠금을 풀었습니다. 기존 주문은 취소되지 않습니다.');}

@@ -1842,17 +1842,21 @@ def staff_list():
         return {"items": list(d["meetings"]), "notes": list(d["notes"]), "briefs": list(d.get("briefs") or []), "mail": list(d.get("mail") or []), "cases": list(d.get("cases") or [])}
 
 
-BRIEF_NAME = {"pre": "장 전 회의", "close": "장 마감 회의"}
+BRIEF_NAME = {"pre": "장 전 회의", "close": "장 마감 회의", "topic": "주제 회의"}
+TOPIC_WHO = {"lead": "본부장 정리", "chart": "차트", "flow": "수급 · 뉴스", "risk": "위험", "hunt": "종목 찾기", "value": "기업 분석", "trend": "해외 뉴스", "past": "과거 시장", "audit": "채점 · 복기"}
+brief_name = lambda b: b.get("title") or BRIEF_NAME.get(b.get("kind"), "")
 
 
 def staff_brief_add(b):
     """장 전·장 마감 전체 회의. 자동으로 연 회의는 하루에 종류마다 하나만 남김(기기 두 대가 같이 열어도)"""
     if not isinstance(b, dict) or b.get("kind") not in BRIEF_NAME or not re.fullmatch(r"\d{8}", str(b.get("day"))) or not b.get("id") or not isinstance(b.get("items"), list):
         raise RuntimeError("회의 기록 형식이 맞지 않습니다")
-    text, rows = _staff_text, lambda k, n: [x for x in (b.get(k) if isinstance(b.get(k), list) else [])[:n]]
+    topic, text, rows = b["kind"] == "topic", _staff_text, lambda k, n: [x for x in (b.get(k) if isinstance(b.get(k), list) else [])[:n]]
     rec = {"id": text(b["id"], 60), "kind": b["kind"], "day": b["day"], "at": text(b.get("at"), 19), "auto": b.get("auto") is True, "stopped": b.get("stopped") is True, "usDay": text(b.get("usDay"), 8),
            "items": [{"who": o["who"], "stance": o.get("stance") if o.get("stance") in ("긍정", "중립", "부정") else "", "text": text(o.get("text"), 5000), "error": text(o.get("error"), 300), "model": text(o.get("model"), 80)}
-                     for o in rows("items", 8) if isinstance(o, dict) and o.get("who") in STAFF_WHO],
+                     for o in rows("items", 8) if isinstance(o, dict) and o.get("who") in (TOPIC_WHO if topic else STAFF_WHO)],
+           # private: 보유 종목이 들어간 회의. 이 PC에만 남기고 노션에 올리지 않음
+           **({"title": text(b.get("title"), 40), "private": b.get("private") is True} if topic else {}),
            "focus": [{"name": text(x.get("name"), 60), "issue": text(x.get("issue"), 20), "why": text(x.get("why"), 200)} for x in rows("focus", 5) if isinstance(x, dict) and x.get("name")],
            "market": [[text(x[0], 8), text(x[1], 40), _num(x[2]), _num(x[3])] for x in rows("market", 60) if isinstance(x, list) and len(x) == 4],
            "news": [{"title": text(n.get("title"), 200), "source": text(n.get("source"), 40), "link": text(n.get("link"), 600)} for n in rows("news", 20) if isinstance(n, dict) and n.get("title")],
@@ -2114,8 +2118,6 @@ def ai_ask(purpose, facts, question, provider, key, model, history=None, fast=Fa
     if image:
         system += "\n- 함께 보낸 그림은 사용자가 지금 보고 있는 차트 화면이다. 모양(추세·패턴·선)은 그림에서 읽고, 가격·날짜 같은 수치는 데이터로 말한다."
     _use.purpose = "compare" if fresh and not purpose.startswith("staff_study") else purpose
-    if provider == "chrome":   # 크롬 확장 Claude 가 화면에서 읽고 답할 글만 만듦. AI 를 부르지 않음
-        return {"prompt": system + "\n\n" + prompt}
     hit = None if fresh or history or image or purpose == "lens_ask" else ASK_CACHE.get(tag)
     if hit and time.time() - hit["at"] < 12 * 3600:   # 자료가 한 글자라도 다르면 새로 물음
         return {**hit, "cached": True}
@@ -3878,7 +3880,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, fn())
             if self.path in ("/ai/brief", "/ai/test", "/ai/ask", "/ai/stt", "/ai/tts"):
                 # 화면 설정에서 보낸 키는 이 요청에만 쓰고 저장·출력하지 않음
-                provider = "gemini" if req.get("provider") == "gemini" else "chrome" if req.get("provider") == "chrome" and self.path == "/ai/ask" and not req.get("stream") else "claude"
+                provider = "gemini" if req.get("provider") == "gemini" else "claude"
                 key, model = str(req.get("key") or "").strip(), str(req.get("model") or "").strip()[:80]
                 usage_tag(self.path[4:], req.get("run"), req.get("who"))
                 if self.path == "/ai/tts":
@@ -5525,7 +5527,7 @@ def notion_day_props(day, meetings):
 def notion_brief_props(b):
     """전체 회의 제목 — 날짜, 회의, 그날 이슈가 된 종목"""
     foc = b.get("focus") or []
-    title = " · ".join(x for x in (_notion_day(b["day"]), BRIEF_NAME[b["kind"]], ", ".join(x["name"] + (f"({x['issue']})" if x["issue"] else "") for x in foc[:4])) if x)
+    title = " · ".join(x for x in (_notion_day(b["day"]), brief_name(b), ", ".join(x["name"] + (f"({x['issue']})" if x["issue"] else "") for x in foc[:4])) if x)
     clean = lambda k: [{"name": v} for v in dict.fromkeys(x[k].replace(",", " ").strip()[:100] for x in foc) if v]
     return {"제목": {"title": _nt(title)}, "날짜": {"date": {"start": _notion_day(b["day"])}}, "구분": {"select": {"name": BRIEF_NAME[b["kind"]]}},
             "종목": {"multi_select": clean("name")}, "이슈": {"multi_select": clean("issue")}, "회의번호": {"rich_text": _nt(b["id"])}}
@@ -5534,10 +5536,10 @@ def notion_brief_props(b):
 def notion_brief_blocks(b):
     """회사 자금과 일정(own)은 올리지 않음"""
     out, items = [], {o["who"]: o for o in b["items"]}
-    for who in ("lead", "chart", "flow", "risk", "scout"):
+    for who in TOPIC_WHO if b["kind"] == "topic" else ("lead", "chart", "flow", "risk", "scout"):
         o = items.get(who)
         if o:
-            out.append(_nb("heading_2", " · ".join(x for x in ({"lead": "본부장 정리", "chart": "퀀트분석부", "flow": "투자전략부", "risk": "리스크관리부", "scout": "종목 발굴"}[who], o["stance"]) if x)))
+            out.append(_nb("heading_2", " · ".join(x for x in ((TOPIC_WHO if b["kind"] == "topic" else {"lead": "본부장 정리", "chart": "퀀트분석부", "flow": "투자전략부", "risk": "리스크관리부", "scout": "종목 발굴"})[who], o["stance"]) if x)))
             for line in (o["error"] or o["text"]).split("\n")[:16]:
                 if line.strip():
                     out.append(_nb("bulleted_list_item", line.strip()[2:]) if line.strip().startswith("- ") else _nb("paragraph", line.strip()))
@@ -5639,7 +5641,7 @@ def phone_rows(d, up, told, now):
             out.append((m["id"], m["at"], bool(head), " · ".join(x for x in (m["name"] or m["code"], staff_kind(m) or "결론 없음", head, m["at"][5:16], "회의번호 " + m["id"], link(m["id"])) if x)))
     for b in d.get("briefs") or []:
         if ok(b):
-            out.append((b["id"], b["at"], True, " · ".join((BRIEF_NAME[b["kind"]], b["at"][5:16], "회의번호 " + b["id"], link(b["id"])))))
+            out.append((b["id"], b["at"], True, " · ".join((brief_name(b), b["at"][5:16], "회의번호 " + b["id"], link(b["id"])))))
     return sorted(out, key=lambda x: x[1])
 
 
@@ -5657,7 +5659,7 @@ def phone_body(d, ids):
     for x, make in [*((m, notion_blocks) for m in d["meetings"]), *((b, notion_brief_blocks) for b in d.get("briefs") or [])]:
         if x["id"] not in ids:
             continue
-        lines = [f"[회의번호 {x['id']}] {x.get('name') or BRIEF_NAME.get(x.get('kind'), '')}"]
+        lines = [f"[회의번호 {x['id']}] {x.get('name') or brief_name(x)}"]
         for b in make(x):
             text = "".join(t["text"]["content"] for t in b[b["type"]]["rich_text"])
             lines.append({"heading_2": "## ", "heading_3": "### ", "bulleted_list_item": "- "}.get(b["type"], "") + phone_hide(text))
@@ -5927,7 +5929,7 @@ class Notion(threading.Thread):
         with _staff_lock:
             d = _staff_read()
         all_ = list(d["meetings"])
-        briefs = [b for b in reversed(d.get("briefs") or []) if b["id"] not in st["m"]]
+        briefs = [b for b in reversed(d.get("briefs") or []) if b["id"] not in st["m"] and not b.get("private")]
         rows = [m for m in reversed(all_) if (lambda o: not o or not o.get("bad") and (o["sig"] != self.sig(m) or not o.get("line")))(st["m"].get(m["id"]))]
         cases = [x for x in reversed(d.get("cases") or []) if (lambda o: not o or not o.get("bad") and o.get("chief", "") != x["chief"])(st["m"].get(x["id"]))]
         self.left = len(rows) + len(briefs) + len(cases)

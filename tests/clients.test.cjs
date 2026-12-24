@@ -14,5 +14,5 @@ const bad=C.clean({list:[{id:'x'},null,{...c0,tail:'12345678901',fee:'<b>',share
 for(const x of [null,[],'x',{list:5}])assert.deepEqual(C.clean(x),{list:[]});
 // 매매 흐름: 한 종목은 한 칸에만
 const f=H.flow({watch:[{code:'1',section:'good',label:'신호 대기'},{code:'2',section:'mid',label:'조건 근접'},{code:'3',section:'mid',label:'관찰'},{code:'4',section:'hold',label:'보유'}],scan:['1','5'],held:{4:{rate:3},6:{rate:-2},7:{rate:1,phase:'FAIL'}},risk:{4:{'5일선거리%':2,'5일선':100},6:{'5일선거리%':-1}},agendas:[{id:'a',code:'5',side:'BUY',reason:'기준'}],decided:[{code:'4',side:'매수',entry:1,stop:1,meet:'m'}],open:false});
-assert.deepEqual(Object.fromEntries(Object.entries(f).map(([k,v])=>[k,v.map(x=>x.code)])),{cand:['1','2'],buy:['5'],hold:['4'],sell:['6','7']});assert.equal(f.sell[0].why,'5일선을 종가로 깸');
+assert.deepEqual(Object.fromEntries(Object.entries(f).map(([k,v])=>[k,v.map(x=>x.code)])),{find:['2'],wait:[],buy:['5','1'],hold:['4'],sell:['6','7'],back:[]},JSON.stringify(f));assert.equal(f.sell[0].why,'5일선을 종가로 깸');
 console.log('CLIENTS PASS');

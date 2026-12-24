@@ -38,9 +38,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');const root
  await page.waitForFunction(()=>!document.querySelector('#groupBox').hidden);assert(await page.locator('#groupPick [data-group="1"]').evaluate(e=>e.classList.contains('active')),'주문되는 계좌를 더 연결하면 처음부터 함께');await page.locator('#groupPick [data-group=""]').click();
  await page.locator('#orderQty').fill('1000');await page.locator('#brokerReview').click();await page.waitForFunction(()=>document.querySelector('#toast').textContent.includes('주문 가능 금액이 부족'));assert.equal(orderCount(),0);
  stale=true;await page.locator('#orderQty').fill('1');await page.locator('#brokerReview').click();await page.waitForFunction(()=>document.querySelector('#toast').textContent.includes('최신 시세가 없습니다'));stale=false;await idle();
- // 엔터로는 나가지 않고, 크롬 Claude 회의 중에도 나가지 않음
+ // 엔터로는 나가지 않음
  await page.locator('#orderQty').fill('1');await page.locator('#orderQty').press('Enter');await page.waitForTimeout(300);assert.equal(orderCount(),0);
- await page.evaluate(()=>{const d=document.querySelector('#claudeDesk');d.show();document.querySelector('#brokerReview').click();if(!document.querySelector('#toast').textContent.includes('크롬 Claude 회의 중에는'))throw Error('크롬 Claude 회의 중 주문이 막히지 않음');d.close();});assert.equal(orderCount(),0);
  // 단추에 내용이 보이고, 한 번 누르면 바로 한 번만 나감
  assert.equal(await page.locator('#brokerReview').innerText(),'현금 매수 1주 11,300원');await page.locator('#brokerReview').dblclick();await until(()=>orderCount()===1);await page.waitForFunction(()=>document.querySelector('#brokerOrders').textContent.includes('미체결')&&!document.querySelector('#orderQty').value);await idle();assert.equal(orderCount(),1);
  await page.locator('[data-broker-cancel="1001"]').click();await until(()=>orders[0].open===0);

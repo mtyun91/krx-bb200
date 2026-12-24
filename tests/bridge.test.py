@@ -393,7 +393,16 @@ for who in ("chart", "flow", "risk", "lead"):
     assert B.ai_ask("staff_" + who, {"종목": "가상"}, "", "gemini", "", "")["text"].startswith("의견: 중립")
 assert len(set(seen)) == 4 and all("의견: 찬성 · 확신 3" in x for x in seen)
 n = len(seen)
-assert "의견: 찬성" in B.ai_ask("staff_chart", {"종목": "크롬"}, "", "chrome", "", "")["prompt"] and len(seen) == n, "크롬 요청은 AI를 부르지 않음"
+# 주제 회의: 제목과 전문 직원까지 남고, 보유 종목이 들어간 회의는 노션에 올리지 않음
+_t = {"id": "topic-1", "kind": "topic", "title": "시장 분석", "day": "20261105", "at": "2026-11-05 10:00:00", "items": [{"who": "value", "stance": "긍정", "text": "가"}, {"who": "lead", "stance": "중립", "text": "나"}, {"who": "x", "text": "다"}]}
+_old = (B._staff_read, B._staff_write)
+_box = {"meetings": [], "notes": [], "briefs": []}
+B._staff_read, B._staff_write = lambda: _box, lambda d: None
+assert B.staff_brief_add(_t) and B.staff_brief_add({**_t, "id": "topic-2", "title": "보유 점검", "private": True})
+_r = next(x for x in _box["briefs"] if x["id"] == "topic-1")
+assert [o["who"] for o in _r["items"]] == ["value", "lead"] and _r["title"] == "시장 분석" and _box["briefs"][0]["private"] is True
+assert "시장 분석" in str(B.notion_brief_props(_r)["제목"]) and "기업 분석" in str(B.notion_brief_blocks(_r))
+B._staff_read, B._staff_write = _old
 # 부서 비율 판정: 기술 60 · 리서치 20 · 리스크 20. 화면(JS)과 모든 의견 조합에서 같아야 함
 import itertools
 combo = [{"way": 2, **({"block": "정리매매"} if bl else {}), "items": [{"who": w, "stance": st, "conf": cf} for w, st, cf in (("scout", a, None), ("chart", b, c1), ("flow", c, 3), ("risk", d, 4), ("lead", e, 3)) if st]}

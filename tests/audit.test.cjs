@@ -19,6 +19,9 @@ const go=(list,o={})=>A.check({day:'20261105',list,briefs:[],notes:[],deals:null
 { // 대표 매매
  const T=(o)=>({code:'111111',from:'20261020',to:'20261022',team:'괜찮음',kept:'yes',buys:[['20261020',1,1]],...o}),r=go([M('체결없음','20261020',{code:'222222',grade:G,reviewed:true,decision:{side:'매수'}}),M('체결','20261019',{grade:G,reviewed:true,decision:{side:'매수'}}),M('아직','20261103',{code:'333333',decision:{side:'매수'}})],{deals:[T({}),T({team:'',kept:'late'}),T({team:'',skip:'일봉 없음'})]});
  assert.deepEqual([of(r,'nomeet').n,of(r,'nomeet').of,of(r,'late').n,of(r,'fill').n,of(r,'fill').of],[1,2,1,1,2]);assert(of(r,'late').own&&of(r,'nomeet').own&&of(r,'fill').own);}
+{ // 신호가 났을 때만 정하라고 하고, 신호대로 산 매매는 회의가 없어도 걸리지 않음
+ const m=M('가','20261103',{decision:undefined});assert.equal(go([m]).gaps.some(g=>g.id==='pick'),true);assert.equal(go([m],{due:()=>false}).gaps.some(g=>g.id==='pick'),false);
+ const t={code:'222222',from:'20261020',to:'20261022',team:'',buys:[['20261020',1,1]]};assert.equal(of(go([],{deals:[t]}),'nomeet').n,1);assert.equal(of(go([],{deals:[{...t,signal:['BUY']}]}),'nomeet'),undefined);}
 { // 앞 30일과 비교
  const r=go([M('가','20261103',{news:[]}),M('나','20260925',{news:[]}),M('다','20260925')]);assert.deepEqual([of(r,'nodata').n,of(r,'nodata').prev],[1,[1,2]]);}
 (async()=>{const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),posts=[],notes=[],saved=[M('손<b>절','20261103',{items:items({},'결론')}),M('나종목','20261103',{decision:undefined})];
@@ -34,7 +37,7 @@ const go=(list,o={})=>A.check({day:'20261105',list,briefs:[],notes:[],deals:null
   assert.equal(await page.locator('.flow-steps li').count(),8);assert.equal(await page.locator('#flowBody small b').count(),0,'종목 이름은 글자로만');await text('#flowBody','살펴보지 않았습니다');await page.locator('#labPage').screenshot({path:artifacts+'/audit.png'});
   assert.equal(posts.filter(x=>x[0]==='/staff/note').length,0,'누르기 전에는 수첩에 적지 않음');
   await page.locator('[data-gap-add=stop]').click();await text('[data-gap-add=stop]','넣음');assert.deepEqual([notes.length,notes[0].who],[1,'lead']);assert(await page.locator('[data-gap-add=stop]').isDisabled());
-  await page.locator('[data-gap-add=pick]').click();await text('[data-gap-add=pick]','넣음');assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('partisan.plans')).length),1);
+  assert.equal(await page.locator('[data-gap-add=pick]').count(),0,'신호가 나지 않은 종목은 재촉하지 않음');
   await page.locator('#flowRun').click();await text('#toast','업무 순서 점검 · 빠진 것');
   // 장중에는 보고하지 않고, 16시 뒤 하루 한 번만
   await page.clock.runFor(61000);assert.equal(await feed(),0);await page.clock.fastForward(7200000);await page.clock.runFor(61000);assert.equal(await feed(),1);await page.clock.runFor(120000);assert.equal(await feed(),1);

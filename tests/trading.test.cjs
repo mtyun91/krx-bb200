@@ -34,7 +34,7 @@ case '/ai/ask':{const q=JSON.parse(route.request().postData());aiCalls.push(q);d
  // 전략 안건 → 주문창 (모의 체결 없음)
  await page.locator('[data-fund=workspace]').click();await page.locator('#search').fill('067310');await page.locator('[data-search-code="067310"]').click();
  await page.waitForFunction(()=>document.querySelector('#stockPrice').textContent.includes('11,300'));assert(await page.locator('#chartSell').isDisabled(),'cannot sell what is not held');
- await page.locator('#createAgenda').click();await page.waitForFunction(()=>document.querySelector('#agendaList').textContent.includes('매수 검토'));
+ await page.locator('[data-fund=portfolio]').click();await page.locator('#evaluateBtn').click();await page.waitForFunction(()=>document.querySelector('#agendaList').textContent.includes('매수 검토'));
  await page.locator('[data-approve]').first().click();await page.waitForFunction(()=>!document.querySelector('#terminalPage').hidden);
  assert.equal(await page.locator('#orderCode').inputValue(),'067310');assert.equal(await page.locator('#orderSide').inputValue(),'BUY');assert(+await page.locator('#orderQty').inputValue()>0,'qty sized from broker cash');
  // 보유 종목의 구조 붕괴 → 매도 안건 → 주문창
