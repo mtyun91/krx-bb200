@@ -4,14 +4,14 @@
 'use strict';
 const STATE='partisan.v2.real',ALERTS='partisan.v2.alerts',PLANS='partisan.plans',META='partisan.sync',STUDY='partisan.study';
 const CLIENTS='partisan.clients';
-const KEYS=[STATE,ALERTS,'partisan.v2.chart','partisan.v2.tf','partisan.v2.chartind','partisan.v2.drawings','partisan.v2.askcfg','partisan.v2.aiview','partisan.v2.sigreport','partisan.staff','partisan.texts','partisan.ui','partisan.plans','partisan.themes','partisan.trend','partisan.crew','partisan.looks',STUDY,CLIENTS,'partisan.accounts','partisan.house','partisan.music','partisan.checkup','partisan.pay','partisan.work','partisan.shadow','partisan.me','partisan.late','partisan.hq.items','partisan.hq.people','partisan.hq.mine','partisan.hq.homes'];
+const KEYS=[STATE,ALERTS,'partisan.v2.chart','partisan.v2.tf','partisan.v2.chartind','partisan.v2.drawings','partisan.v2.askcfg','partisan.v2.aiview','partisan.v2.sigreport','partisan.staff','partisan.texts','partisan.ui','partisan.plans','partisan.themes','partisan.trend','partisan.crew','partisan.looks',STUDY,CLIENTS,'partisan.accounts','partisan.house','partisan.music','partisan.checkup','partisan.pay','partisan.work','partisan.shadow','partisan.buycards','partisan.me','partisan.late','partisan.hq.items','partisan.hq.people','partisan.hq.mine','partisan.hq.homes'];
 const json=s=>{try{return s==null?undefined:JSON.parse(s);}catch(_){return undefined;}},same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),plain=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const idOf=x=>x&&typeof x==='object'?String(x.id??JSON.stringify(x)):String(x);
 // 목록: 다른 기기의 목록에 여기서 더한 것·고친 것·지운 것을 반영
 function list(b,l,r){b=Array.isArray(b)?b:[];const B=new Map(b.map(x=>[idOf(x),x])),L=new Map(l.map(x=>[idOf(x),x])),R=new Set(r.map(idOf));
  return [...l.filter(x=>!B.has(idOf(x))&&!R.has(idOf(x))),...r.filter(x=>!B.has(idOf(x))||L.has(idOf(x))).map(x=>{const k=idOf(x);return B.has(k)&&!same(L.get(k),B.get(k))?L.get(k):x;})];}
 // base: 마지막으로 맞춘 값. 여기서 바꾼 항목만 여기 값, 나머지는 받은 값
-function merge(key,base,local,remote){if(local==null||local===base)return remote;if(remote===base)return local;const b=json(base),l=json(local),r=json(remote),deep=[STATE,ALERTS,PLANS,'partisan.crew',STUDY,CLIENTS,'partisan.shadow'].includes(key);
+function merge(key,base,local,remote){if(local==null||local===base)return remote;if(remote===base)return local;const b=json(base),l=json(local),r=json(remote),deep=[STATE,ALERTS,PLANS,'partisan.crew',STUDY,CLIENTS,'partisan.shadow','partisan.buycards'].includes(key);
  if(deep&&Array.isArray(l)&&Array.isArray(r))return JSON.stringify(list(b,l,r));
  if(!plain(l)||!plain(r))return base==null?remote:local;
  const out={...r};for(const k of new Set([...Object.keys(l),...Object.keys(plain(b)?b:{})])){const was=plain(b)?b[k]:undefined;

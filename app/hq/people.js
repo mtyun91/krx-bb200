@@ -279,7 +279,7 @@ class Person{
   front(i,gap){const d=T[i.t],q=spin({x:(rnd()-.5)*Math.max(0,d.w-.9),z:d.d/2+gap},i.x,i.z,i.a),p=near(i.lv,q.x,q.z,1.1);return p&&[p,i]}
   pick(f){const L=items.filter(f);return L[rnd()*L.length|0]}
   plan(dt,t){
-    if(this.chg||this.away||this.path||this.sitK>0&&this.sitK<1)return;this.left-=dt;if(this.left>0)return;const tired=drowsy(this);if(tired&&this.mode==='sit'&&!this.wet&&!this.desk&&!this.guest&&(T[byId(this.seat?.id)?.t]?.lie?.bed||this.asleep)){this.slept=true;this.left=20+rnd()*20;return}
+    if(this.chg||this.away||this.path||this.sitK>0&&this.sitK<1)return;/* 회의나 퇴근이 정해지면 쉬던 것을 곧 끝냄 */if(this.left>8&&(this.duty==='off'||this.duty==='meet'&&this.seat?.id!==this.chairAt))this.left=rnd()*8;this.left-=dt;if(this.left>0)return;const tired=drowsy(this);if(tired&&this.mode==='sit'&&!this.wet&&!this.desk&&!this.guest&&(T[byId(this.seat?.id)?.t]?.lie?.bed||this.asleep)){this.slept=true;this.left=20+rnd()*20;return}
     const D=this.duty,home={id:this.home,n:0};
     if(D==='meet'&&this.chairAt){if(this.mode==='sit'&&this.seat.id===this.chairAt){this.left=4;return}}
     else if(D==='work'&&!this.errand&&this.mode==='sit'&&this.seat.id===this.home&&rnd()<.72){this.left=20+rnd()*30;return}

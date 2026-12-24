@@ -48,8 +48,10 @@ function PartisanDesk(h){
   const hit=alerts.filter(a=>a.code===m.code&&(a.dir==='up'?+m.price>=a.price:+m.price<=a.price));if(!hit.length)return;
   alerts=alerts.filter(a=>!hit.includes(a));write(ALERT_KEY,alerts);for(const a of hit)tell('가격 알림',a.code,`${h.name(a.code)} ${money(a.price)}원 ${a.dir==='up'?'이상':'이하'} 도달 · 현재 ${money(+m.price)}원`);paintAlerts();h.changed();}
  // ── 알림
- function tell(kind,code,text){if(kind!=='체결')h.said?.(kind,text);h.notify(`${kind} · ${text}`,true);h.log(kind,code,text);
-  try{if(read(PUSH_KEY,false)&&root.Notification?.permission==='granted'){const n=new Notification(kind,{body:text,tag:kind+code+text});n.onclick=()=>{root.focus();n.close();};}}catch(_){}}
+ function tell(kind,code,text){if(kind!=='체결')h.said?.(kind,text);h.notify(`${kind} · ${text}`,true);h.log(kind,code,text);pop(kind,code,text);}
+ // 다른 창을 보고 있을 때의 브라우저 알림. 누르면 그 종목 차트로
+ function pop(kind,code,text){
+  try{if(read(PUSH_KEY,false)&&root.Notification?.permission==='granted'){const n=new Notification(kind,{body:text,tag:kind+code+text});n.onclick=()=>{root.focus();n.close();if(code)h.go?.(code);};}}catch(_){}}
  async function push(on){if(!on){write(PUSH_KEY,false);return paintAlerts();}
   if(!root.Notification){h.notify('이 주소에서는 브라우저가 알림을 막습니다. PC의 127.0.0.1 주소나 https 주소로 열면 켤 수 있습니다.');return paintAlerts();}
   const p=await Notification.requestPermission();write(PUSH_KEY,p==='granted');if(p!=='granted')h.notify('브라우저 설정에서 이 사이트의 알림을 허용하세요.');paintAlerts();}
@@ -90,7 +92,7 @@ function PartisanDesk(h){
  document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='alertBtn')openAlerts();else if(b.dataset.alertDel){alerts=alerts.filter(a=>a.id!==b.dataset.alertDel);write(ALERT_KEY,alerts);paintAlerts();h.changed();}else if(b.dataset.hist!=null)loadHist(b.dataset.hist);});
  setInterval(()=>{const c=h.selected();if(!c||document.hidden||!h.connected()||!['workspace','boss'].includes(h.page())||!h.open())return;load(info,'/krx/info',c,30000);if(tab==='info')load(flow,'/krx/flow',c,FLOW);},5000);
  paintPnl();paintHist();paintAlerts();
- return {firm:c=>({info:info[c],flow:flow[c]?.items}),select:()=>{select();paintAlerts();},show,paint:paintFlags,tick,notice,orders,reset,facts,status,alerts:()=>alerts,reloadAlerts(){alerts=cleanAlerts(read(ALERT_KEY,[]));paintAlerts();h.changed();},loadPnl,pnl:()=>pnl};
+ return {tell,pop,firm:c=>({info:info[c],flow:flow[c]?.items}),select:()=>{select();paintAlerts();},show,paint:paintFlags,tick,notice,orders,reset,facts,status,alerts:()=>alerts,reloadAlerts(){alerts=cleanAlerts(read(ALERT_KEY,[]));paintAlerts();h.changed();},loadPnl,pnl:()=>pnl};
 }
 PartisanDesk.fillDiff=fillDiff;PartisanDesk.cleanAlerts=cleanAlerts;root.PartisanDesk=PartisanDesk;
 if(typeof module!=='undefined')module.exports=PartisanDesk;

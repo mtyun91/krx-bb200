@@ -68,11 +68,13 @@ root.PartisanTerminal=function(h){
   const label=mod?(modOrder?`#${modOrder.no} 가격 정정`:'미체결 주문의 정정 버튼을 누르세요'):`${cr?'신용':'현금'} ${sell?(cr?'상환 매도':'매도'):'매수'}`,q=+$('orderQty').value,pr=+$('orderPrice').value,mk=$('orderType').value==='MKT',tail=mod?(modOrder&&pr>0?` ${money(pr)}원`:''):q>0&&(mk||pr>0)?` ${money(q)}주 ${mk?'시장가':money(pr)+'원'}`:'';
   const btn=$('brokerReview');btn.dataset.kind=label;btn.textContent=busy?'보내는 중':label+tail;btn.className=`button full ${mod?'primary':sell?'sell':'buy'}`;
   if(mod&&!modOrder)btn.disabled=true;
-  capView();amount();warning(c);
+  capView();amount();warning(c);cardView();
   if(group?.paint(mod)){btn.textContent=busy?'보내는 중':group.label();btn.disabled=busy||!status?.armed||!group.jobs().length;}
  }
  // 시장경보와 추세 이탈을 주문창에 알림. 주문을 막지 않음
- function warning(c){if(warn[0]===c)return;warn=[c,''];$('orderWarn').textContent='';if(!/^[0-9A-Z]{6}$/.test(c)||!h.connected()){warn[0]='';return;}Promise.resolve(h.status(c)).then(w=>{if(warn[0]===c){warn[1]=w||'';$('orderWarn').textContent=warn[1];}}).catch(()=>{});}
+ function warning(c){if(warn[0]===c)return;warn=[c,''];if($('orderWhy'))$('orderWhy').value='';cardView();if(!/^[0-9A-Z]{6}$/.test(c)||!h.connected()){warn[0]='';return;}Promise.resolve(h.status(c)).then(w=>{if(warn[0]===c){warn[1]=w||'';cardView();}}).catch(()=>{});}
+ // 사기 전 확인 카드(app/buycard.js)와 시장경보. 팔 때는 살 때 적어 둔 것. 주문을 막지 않음
+ let cardHtml='',tileHtml='';function cardView(){const c=code(),ok=/^[0-9A-Z]{6}$/.test(c)&&side!=='MOD',html=ok?(h.card?.(c,side)||'')+(warn[0]===c&&warn[1]?`<p class="flags">${esc(warn[1])}</p>`:''):'',tl=ok&&side==='BUY'?h.tiles?.(c)||'':'';$('orderWhy').hidden=!ok||side!=='BUY';if(tl!==tileHtml){tileHtml=tl;$('orderTiles').innerHTML=tl;}if(html===cardHtml)return;cardHtml=html;$('orderWarn').innerHTML=html;}
  function capView(){
   const el=$('orderCapacity'),c=capacity;
   if(side==='MOD'){el.textContent=modOrder?`미체결 ${money(modOrder.open)}주 · 현재 주문가 ${money(modOrder.price)}원`:'정정할 주문을 고르세요';return;}
@@ -107,7 +109,7 @@ root.PartisanTerminal=function(h){
   if(h.active()&&!document.hidden&&h.connected()&&/^[0-9A-Z]{6}$/.test(c)&&!bookBusy){bookBusy=true;
    try{const r=await h.request('/krx/book',{code:c});if(r.code===code())book=r;}catch(_){if(book?.code!==c)book=null;}finally{bookBusy=false;}if(h.pressed())paintBook();else renderBook();}
   else if(book?.code!==c){book=null;renderBook();}
-  bookTimer=setTimeout(loadBook,3000);
+  if(h.active()&&!h.pressed())cardView();bookTimer=setTimeout(loadBook,3000);
  }
  // 조회가 겹치면 앞 조회가 끝난 뒤 새로 조회 (체결 통보로 조회가 잦아져도 주문 확인이 실패하지 않게)
  async function refresh(){while(refreshing)await refreshing;if(!h.connected())return false;const run=refreshOnce();refreshing=run;try{return await run;}finally{if(refreshing===run)refreshing=null;}}
@@ -155,7 +157,7 @@ root.PartisanTerminal=function(h){
  // 응답을 못 받은 주문이 오늘 주문내역에 하나로 확인되면 잠금을 풂. 다시 보내지는 않음
  function settle(){let p;try{p=JSON.parse(localStorage.getItem(pendingKey()));}catch(_){}if(p?.kind!=='order'||!Array.isArray(p.had)||String(p.at).slice(0,10)!==h.time().slice(0,10))return '';
   const hit=orders.filter(o=>!p.had.includes(String(o.no))&&o.code===p.code&&+o.qty===p.qty&&isSell(o)===(p.side==='SELL')&&!!o.credit===!!p.credit);if(hit.length!==1)return '';
-  localStorage.removeItem(pendingKey());locked=false;checked=false;$('orderQty').value='';return `응답을 못 받았던 주문이 #${hit[0].no} 로 접수된 것을 확인했습니다.`;}
+  localStorage.removeItem(pendingKey());locked=false;checked=false;$('orderQty').value='';if(p.side==='BUY')bought(p,'');return `응답을 못 받았던 주문이 #${hit[0].no} 로 접수된 것을 확인했습니다.`;}
  // 단추를 누르면 바로 보냄. 최신 잔고와 시세를 한꺼번에 확인하고, 보내기 전에 잠금을 걸어 같은 주문이 두 번 나가지 않게 함
  async function send(e){
   e.preventDefault();if(busy)return;busy=true;const mod=side==='MOD';
@@ -167,7 +169,8 @@ root.PartisanTerminal=function(h){
    if(what){notice(what);h.notify(what);}
   }catch(e){h.notify(e.message);}finally{busy=false;render();}
  }
- async function one(mod,pay){const d={kind:mod?'modify':'order',cid:crypto.randomUUID(),identity:h.identity(),epoch,env:status?.env,acct:status?.acct};let sent=false,key='',had=[];
+ const bought=(p,why)=>{try{h.bought?.(p,why);$('orderWhy').value='';}catch(_){}};   // 카드를 못 적어도 주문 결과는 그대로
+ async function one(mod,pay,why=$('orderWhy').value){const d={kind:mod?'modify':'order',cid:crypto.randomUUID(),identity:h.identity(),epoch,env:status?.env,acct:status?.acct};let sent=false,key='',had=[];
   try{
    if(mod){if(!modOrder)throw Error('정정할 주문을 고르세요.');d.payload={code:modOrder.code,orderNo:modOrder.no,price:Math.round(Number($('orderPrice').value)||0)};}
    else{d.payload=pay;validate(d.payload);}
@@ -182,7 +185,7 @@ root.PartisanTerminal=function(h){
    had=orders.map(o=>String(o.no));key=pendingKey();localStorage.setItem(key,JSON.stringify({at:h.time(),kind:d.kind,...d.payload,had}));locked=true;checked=false;
    sent=true;const r=await h.request(mod?'/trade/modify':'/trade/order',{...d.payload,cid:d.cid});
    if(!r.ok||!(+r.orderNo>0))throw Error('접수 확인을 받지 못했습니다. 주문내역을 확인하세요.');
-   localStorage.removeItem(key);locked=false;sent=false;
+   localStorage.removeItem(key);locked=false;sent=false;if(!mod&&d.payload.side==='BUY')bought(d.payload,why);
    if(mod){modOrder=null;setSide('BUY');}$('orderQty').value='';
    await refresh();return `${mod?'정정':'주문'} #${r.orderNo} 접수 · 체결은 주문내역에서 확인하세요.`;
   }catch(e){
@@ -197,7 +200,7 @@ root.PartisanTerminal=function(h){
   try{render();if(!await refresh())throw Error('계좌 상태를 확인하지 못해 주문하지 않았습니다.');await Promise.resolve(h.quote(o.code)).catch(()=>{});const now=h.price(o.code),t=tick(o.price),price=Math.round(o.price/t)*t;
    if(!['BUY','SELL'].includes(o.side)||!(now>0))throw Error('현재가를 확인하지 못해 주문하지 않았습니다.');if(o.side==='BUY'?price>now*1.05:price<now*.95)throw Error(`정한 값이 지금 ${money(now)}원과 5% 넘게 달라 주문하지 않았습니다.`);
    const jobs=[];let left=o.qty;if(o.side==='BUY')jobs.push({qty:left,credit:''});else{for(const q of [...lots(o.code)].sort((a,b)=>!!b.credit-!!a.credit||String(a.due).localeCompare(String(b.due)))){const n=Math.min(left,Math.floor(+q.qty||0));if(n>0){jobs.push({qty:n,credit:q.credit?'AA':'',...(q.credit?{loanDate:q.loanDate}:{})});left-=n;}}if(left>0)throw Error('가진 수량보다 많아 주문하지 않았습니다.');}
-   for(const j of jobs){const text=await one(false,{code:o.code,side:o.side,type:'LMT',price,ref:refPrice(o.code),...j});said.push(jobs.length>1?`${j.credit?'신용':'현금'} ${money(j.qty)}주 ${text}`:text);if(/^주문 #\d+ 접수/.test(text)){ok=true;continue;}unsure=locked;break;}
+   for(const j of jobs){const text=await one(false,{code:o.code,side:o.side,type:'LMT',price,ref:refPrice(o.code),...j},o.why||'');said.push(jobs.length>1?`${j.credit?'신용':'현금'} ${money(j.qty)}주 ${text}`:text);if(/^주문 #\d+ 접수/.test(text)){ok=true;continue;}unsure=locked;break;}
   }catch(e){said.push(e.message);}finally{busy=false;render();}
   const text=said.join(' · ');notice(text);return {ok,unsure,text};}
  async function cancel(no){busy=true;render();try{
