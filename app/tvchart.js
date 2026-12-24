@@ -116,7 +116,7 @@ class TVChart{
  }
  signs(){const [bars,analysis,opts]=this.args,marks=[],daily=opts.tf==='D';this.signAt=Date.now();this.lastT=bars.at(-1)?.t;
   if(daily&&this.cfg.style.marks){
-   const F=root.PartisanFlow,q=this.flow=F.join(F.read(bars,analysis,opts.settings||{}),bars,opts.cases);for(const m of q.marks){const [,color,s]=F.KIND[m.k];marks.push({time:ts(m.t),position:s==='down'?'aboveBar':'belowBar',shape:s==='down'?'arrowDown':s==='dot'?'circle':'arrowUp',color,text:m.text,...(m.k==='buy'?{size:2}:{})});}
+   const F=root.PartisanFlow,q=this.flow=F.join(F.read(bars,analysis,opts.settings||{}),bars,opts.cases);for(const m of q.marks){const s=F.KIND[m.k][2],color=m.col||F.KIND[m.k][1];marks.push({time:ts(m.t),position:s==='down'?'aboveBar':'belowBar',shape:s==='down'?'arrowDown':s==='dot'?'circle':'arrowUp',color,text:m.text,...(m.k==='buy'?{size:2}:{})});}
   }else this.flow=null;
   this.markers.setMarkers(marks.sort((a,b)=>a.time<b.time?-1:a.time>b.time?1:0));
   for(const l of this.lines)this.candle.removePriceLine(l);this.lines=[];

@@ -23,5 +23,5 @@ const AGAIN=60;function again(bars,i,end){const b=bars[i],p=bars[i-1];if(!p||i-e
 const HOLD=10;const crossed=(b,i)=>b[i].upper!=null&&b[i-1]?.upper!=null&&b[i].c>b[i].upper&&b[i-1].c<=b[i-1].upper&&b[i].c>b[i].o;
 const broke=(b,i,end=b.length-1)=>{for(let j=i+1;j<=Math.min(end,i+HOLD);j++)if(b[j].c<b[i].l)return j;return 0;};
 function own(b,i=b.length-1){let n=0,fake=0,last=null;for(let j=1;j<=i;j++)if(crossed(b,j)){if(j+HOLD<=i){n++;if(broke(b,j,i))fake++;}if(i-j<=HOLD){const k=broke(b,j,i);last={i:j,low:b[j].l,broken:k,vol:b[j].v/(b[j-1].vol20||Infinity)};}}return {n,fake,last,move:b[i].atr/b[i].c*100};}
-return {again,HOLD,crossed,broke,own,NEED,setMarket,marketKey,began,check,slam};
+return {above:t=>market.get(t)??null,again,HOLD,crossed,broke,own,NEED,setMarket,marketKey,began,check,slam};
 });

@@ -21,4 +21,10 @@ assert.equal(j.marks.length,all.marks.length+1);assert.equal(all.marks.filter(m=
 // 직원 역량: 20번 전에는 비율을 말하지 않음
 {const m=(i,stance,ex,text='')=>({id:'m'+i,code:String(i),name:'가상'+i,day:'20260101',items:[{who:'chart',stance,conf:i%2?5:3,text}],grade:{from:'20260101',ex}}),l=[m(1,'찬성',2,'가\n다르게 보면: 거래량이 준 것은 팔 사람이 없는 것'),m(2,'반대',1)];assert.deepEqual(S.grow(l,'chart'),{채점:2,다른생각:[{종목:'가상1',날짜:'20260101',생각:'거래량이 준 것은 팔 사람이 없는 것','지수대비%p':2}]});
  const many=Array.from({length:20},(_,i)=>m(i,i<12?'찬성':'반대',i%3?1:-1)),g=S.grow(many,'chart');assert.equal(g.채점,20);assert.equal(g.찬성,'12번 가운데 8번 맞음');assert.equal(g.반대,'8번 가운데 3번 맞음'.replace('3',String(many.slice(12).filter(x=>x.grade.ex<0).length)));assert(g.확신높음);assert(!g.교육,'절반 넘게 맞히면 교육하지 않음');const bad=Array.from({length:24},(_,i)=>m(i,'찬성',i%4?-1:1)),t=S.grow(bad,'chart');assert.equal(t.교육.약한점,'확신이 높을 때');const back=[...Array.from({length:10},(_,i)=>m(50+i,'찬성',1)),...bad];assert(!S.grow(back,'chart').교육,'최근 10번이 좋아지면 마침');}
+// 5/7·6/7 돌파의 시장·자리와 쉬고 다시: 매수 신호를 바꾸지 않고, 뒤 날짜가 앞의 표시를 바꾸지 않음
+{const T=require('../app/start.js'),R=require('../app/rule.js'),H=require('../app/shadow.js'),kq=raw.map((b,i)=>({t:b.t,c:100+i}));T.setMarket(kq);let seen={firm:0,rest:0};
+ for(let k=1;k<=60;k++){s=k*977;let q=10000;const w=[];for(let i=0;i<900;i++){const o=q,c=q*(1+(r()-.485)*.04+Math.sin(i/(18+k%9))*.006);w.push({t:raw[i].t,o,h:Math.max(o,c)*(1+r()*.01),l:Math.min(o,c)*(1-r()*.01),c,v:3e6*(.5+r()*2)});q=c;}const b=E.indicators(w),f=F.read(b,E.timeline(b),{});
+  for(const m of f.marks.filter(m=>m.tags)){const c=R.check(b,m.i,null);assert(m.k==='cross'&&[1,2].includes(c.n-c.met));for(const g of m.tags){seen[g]++;assert(m.text.includes(F.TAG[g])&&m.short.includes(F.TAG[g]));}assert.deepEqual(F.tags(b.slice(0,m.i+1),m.i,null),m.tags);assert(m.tags.every(g=>H.found(b.slice(0,m.i+1),false,null).includes(g)));}
+  if(seen.firm&&seen.rest&&k>20)break;}
+ assert(seen.firm&&seen.rest,JSON.stringify(seen));T.setMarket(kq.map((b,i)=>({...b,c:2000-i})));s=977;}
 console.log('flow: 차트 흐름·복기·역량 통과');
