@@ -5133,9 +5133,11 @@ def past_breaks(bars, rule, box, up):
             hit = hit or b["h"] >= e * 1.05
             slam = b["c"] < b["ma5"] and b["o"] - b["c"] > 1.2 * b["atr"] and b["v"] > p["vol20"]
             if slam or b["c"] < min(x["l"] for x in bars[j - 10:j]) or b["c"] < b["ma20"] and b["c"] < b["o"] and b["v"] >= 1.2 * p["vol20"]:
-                end = next((k for k in range(j + 1, n) if not stuck(k, -1)), n - 1)
+                end = next((k for k in range(j + 1, n) if bars[k]["brk"] or not stuck(k, -1)), n - 1)
                 hit = hit or any(x["h"] >= e * 1.05 for x in bars[j + 1:end])
                 px = bars[end]["o"]
+                if bars[end]["brk"]:   # 거래정지와 감자 뒤 다시 열린 값은 견줄 수 없어 멈추기 전 값에 판 것으로 봄
+                    end, px = end - 1, bars[end - 1]["c"]
                 break
         v, t = (px / e - 1) * 100 - .35, bars[i]["t"]
         if not held:

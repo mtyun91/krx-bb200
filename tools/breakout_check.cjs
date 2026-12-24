@@ -15,7 +15,7 @@ if(part!=null){const E=require('../app/engine.js'),F=require('../app/flow.js'),R
   const M=F.read(b,an,{}).marks,sells=M.filter(m=>m.k==='warn'||m.k==='exit'),exits=M.filter(m=>m.k==='exit');
   const trade=(i,next)=>{// next(j): j봉 종가에 파는 표시가 떴는가
    if(i+1>=n||!dead&&i+LONG+2>=n||b[i+1].dataBreak||R.stuck(b,i+1,true)||!(b[i+1].o>0))return null;const e=b[i+1].o,r={e,tp:TPS.map(()=>null),fw:{},hi:{},lo:{}};let top=0,low=0,sell=null,ex=null,end=Math.min(n-1,i+LONG);
-   const out=j=>{let q=j+1;while(q<n&&R.stuck(b,q,false))q++;return q<n?[q,b[q].o]:[n-1,b[n-1].c];};
+   const out=j=>{let q=j+1;while(q<n&&!b[q].dataBreak&&R.stuck(b,q,false))q++;if(b[q]?.dataBreak)return [q-1,b[q-1].c];/* 감자 뒤 다시 열린 값은 견줄 수 없음 */return q<n?[q,b[q].o]:[n-1,b[n-1].c];};
    for(let j=i+1;j<=end;j++){if(b[j].dataBreak){end=j-1;break;}
     if(!sell)TPS.forEach((t,k)=>{if(r.tp[k]==null&&b[j].h>=e*(1+t/100))r.tp[k]=[(Math.max(b[j].o,e*(1+t/100))/e-1)*100-COST,j-i];});
     top=Math.max(top,b[j].h/e-1);low=Math.min(low,b[j].l/e-1);const w=j-i;if([5,20,60].includes(w)){r.fw[w]=(b[j].c/e-1)*100;r.hi[w]=top*100;r.lo[w]=low*100;}
@@ -26,7 +26,7 @@ if(part!=null){const E=require('../app/engine.js'),F=require('../app/flow.js'),R
   const S0=new Set(sells.map(m=>m.i)),X0=new Set(exits.map(m=>m.i));let busy={};
   for(const m of M){const i=m.i;if(!['cross','buy'].includes(m.k)||i<FROM||b[i].t>=till)continue;const c=R.check(b,i,null);if(!c)continue;const g=m.k==='buy'?7:c.met;const dup=busy[g]>=i||undefined,x=trade(i,(j,w)=>(w?X0:S0).has(j));if(!x){out.push({t:b[i].t,code,i,seg:till,c:b[i].c,g,no:i+LONG+2>=n&&!dead?'아직':'못 삼'});continue;}if(!dup)busy[g]=x.end;
    const p=b[i-1],w=C.careful(b,i);let peak=0;for(let k=i-250;k<i;k++)peak=Math.max(peak,b[k].h);
-   let pb=null;for(let j=i+1;j<=i+10&&j<n;j++){if(j>i+1&&b[j-1].c<b[i].l||b[j].dataBreak)break;let s=0;for(let k=j-5;k<j;k++)s+=b[k].c;s/=5;if(b[j].l<=s&&!R.stuck(b,j,true)){const e=Math.min(b[j].o,s);let q=null;for(let k=j;k<Math.min(n,j+LONG);k++)if(S0.has(k)){let z=k+1;while(z<n&&R.stuck(b,z,false))z++;q=z<n?b[z].o:b[n-1].c;break;}pb=((q??b[Math.min(n-1,j+LONG-1)].c)/e-1)*100-COST;break;}}
+   let pb=null;for(let j=i+1;j<=i+10&&j<n;j++){if(j>i+1&&b[j-1].c<b[i].l||b[j].dataBreak)break;let s=0;for(let k=j-5;k<j;k++)s+=b[k].c;s/=5;if(b[j].l<=s&&!R.stuck(b,j,true)){const e=Math.min(b[j].o,s);let q=null;for(let k=j;k<Math.min(n,j+LONG);k++)if(S0.has(k)){let z=k+1;while(z<n&&!b[z].dataBreak&&R.stuck(b,z,false))z++;q=b[z]?.dataBreak?b[z-1].c:z<n?b[z].o:b[n-1].c;break;}pb=((q??b[Math.min(n-1,j+LONG-1)].c)/e-1)*100-COST;break;}}
    out.push({t:b[i].t,code,i,seg:till,c:b[i].c,dup,sell:x.end,g,miss:c.conds.filter(z=>z.ok===false).map(z=>z.k),ret:x.ret,days:x.days,ex:x.ex,exDays:x.exDays,tp:x.tp,fw:x.fw,hi:x.hi,lo:x.lo,pb,f:{vol:p.vol20>0?b[i].v/p.vol20:0,move:(b[i].c/p.c-1)*100,close:b[i].h>b[i].l?(b[i].c-b[i].l)/(b[i].h-b[i].l)*100:100,climb:w.climb,hold:w.hold,mkt:up.get(b[i].t)??null,high:b[i].c>peak,value:b[i-1].value20,gap:(x.e/b[i].c-1)*100,above:b[i].ma20>b[i].ma60&&b[i].ma60>b[i-5].ma60}});}
   // 견줄 바탕: 거래대금 30억이 넘는 아무 날
   for(let i=FROM+(+code%25||0);i<n;i+=25){if(b[i].t>=till||!(b[i].value20>=30)||R.crossed(b,i))continue;const x=trade(i,(j,w)=>F.broke(b,j,{})?.hit||!w&&T.slam(b,j));if(x)out.push({t:b[i].t,code,g:0,miss:[],ret:x.ret,days:x.days,ex:x.ex,exDays:x.exDays,tp:x.tp,fw:x.fw,hi:x.hi,lo:x.lo,f:{}});}}

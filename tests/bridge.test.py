@@ -901,6 +901,9 @@ assert box and all(x[0] >= x[1] and x[0] >= x[3] and abs(x[4] - x[5] - x[2]) < .
 assert [x["name"] for x in B.past_break_rows({"old|0": [2, 1, 3.0, 2, 5.0, 2.0], "new|1": [1, 0, -2.0, 0, 0, 2.0]}, 7)] == ["돌파 7/7 (매수)", "돌파 6/7"] and B.past_break_rows({"old|0": [2, 1, 3.0, 2, 5.0, 2.0]}, 7)[0] == {"name": "돌파 7/7 (매수)", "n": 2, "win": 50, "hit5": 100, "avg": 1.5, "pf": 2.5, "old": 1.5, "new": None}
 assert isinstance(P.view()["breaks"], list) and "돌파를사서경고나이탈까지" in P.facts()
 assert {"soon", "rest"} & {k.split("|")[1] for k in box} and [x["name"] for x in B.past_break_rows({"new|rest": [2, 1, 3.0, 2, 5.0, 2.0], "new|full": [1, 0, -2.0, 0, 0, 2.0]}, 7)] == ["21~40일 쉬고 더 높은 값에서 다시", "5/7·6/7 뒤에 7/7"]
+# 파는 표시 뒤 거래가 멈췄다가 감자로 값이 20배가 되어 열려도 번 것으로 치지 않음
+halt = rows[666:1566] + [{**x, **{z: rows[1565]["c"] for z in "ohlc"}, "v": 0} for x in rows[1566:1569]] + [{**x, **{z: x[z] * 20 for z in "ohlc"}} for x in rows[1569:1696]]; box = {}
+B.past_breaks(B.eng_indicators(halt), {**R7, "drop": 5, "value": 1}, box, every); assert box and max(x[4] for x in box.values()) < 200, box
 # 장이 끝나면 퀀트분석부 세 사람이 나눠 보고, 장중에는 윤가람 혼자
 assert B.PAST_TEAM == ("past", "chart", "hunt") and set(P.view()["team"]) <= set(B.PAST_TEAM)
 P.d["on"] = False; assert P.step(now) == 60 and P.view()["phase"] == ""
