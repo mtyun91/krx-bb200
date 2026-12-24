@@ -44,6 +44,14 @@ const skinM=toon({vertexColors:true,side:THREE.DoubleSide});
 const lath=(a,p0=0,pl=Math.PI*2)=>new THREE.LatheGeometry(a.map(v=>new THREE.Vector2(...v)),24,p0,pl);
 const ball=(r=1)=>new THREE.SphereGeometry(r,14,10);
 const tubeL=(r0,r1,l,open)=>lath(open?[[r1-.004,-l+.004],[r1,-l],[(r0+r1)/2,-l/2],[r0,0],[r0*.78,r0*.58],[.001,r0*.9]]:[[.001,-l-r1],[r1*.7,-l-r1*.7],[r1,-l],[(r0+r1)/2,-l/2],[r0,0],[r0*.72,r0*.62],[.001,r0*.9]]);
+const smoothz=z=>{const t=Math.max(0,Math.min(1,(z+.7)/1.1));return t*t*(3-2*t)};
+/* 움직이는 것의 그림자: 발밑의 옅은 그늘과, 해의 반대쪽으로 눕는 부드러운 그림자 */
+const UNDER=(()=>{const mk=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t};
+  return{spot:mk(64,64,c=>{const g=c.createRadialGradient(32,32,2,32,32,31);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.45,'rgba(255,255,255,.62)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,64,64)}),
+    cast:mk(128,256,c=>{c.filter='blur(5px)';c.fillStyle='#fff';c.beginPath();c.roundRect(45,120,17,128,8);c.roundRect(66,120,17,128,8);c.fill();c.beginPath();c.roundRect(40,52,48,92,18);c.fill();c.beginPath();c.roundRect(55,36,18,30,6);c.ellipse(64,31,15,19,0,0,7);c.fill()})}})();
+class Under{constructor(r,h,w=.62){const m=(map,o)=>new THREE.MeshBasicMaterial({map,color:'#2c332f',transparent:true,opacity:o,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,clippingPlanes:CUT});this.h=h;this.r=r;this.w=w;this.a=new THREE.Mesh(UNDER.g1??=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),m(UNDER.spot,.34));this.b=new THREE.Mesh(UNDER.g2??=new THREE.PlaneGeometry(1,1).translate(0,.5,0).rotateX(-Math.PI/2),m(UNDER.cast,.2));this.a.renderOrder=this.b.renderOrder=1;scene.add(this.a,this.b)}
+  on(p,k,s,vis,lift_=0){const y=p.y+.004,q=Math.hypot(sunDir.x,sunDir.z),cave=p.y<-1;this.a.visible=vis;this.a.position.set(p.x,y-lift_,p.z);this.a.scale.set(this.r*2*s,1,this.r*2*s);const o=cave?0:k*.3*Math.min(1,sun.intensity/1.5);this.b.visible=vis&&o>.01;if(!this.b.visible)return;this.b.material.opacity=o;this.b.position.set(p.x,y+.002-lift_,p.z);this.b.rotation.y=Math.atan2(sunDir.x,sunDir.z);this.b.scale.set(this.w*s,1,this.h*s*Math.min(1.7,q/Math.max(.2,sunDir.y)))}
+  off(){scene.remove(this.a,this.b)}}
 class Person{
   constructor(sp){this.g=new THREE.Group();this.ph=rnd()*6;this.v=0;this.w=0;this.seed=rnd()*9;this.sitK=0;this.stand=[0,0];this.lv=1;this.y0=Y0+.012;this.act={k:'type',t:rnd()*6,w:{}};this.hw=[0,0];this.soles=null;this.ax=0;this.dy=0;this.look2=0;this.tr=TRAIT0;this.dress(sp)}
   dress(sp){this.lgs=null;
@@ -71,7 +79,7 @@ class Person{
     });
     const nk=J(ch,0,.46,0);set(nk,add=>add(cap(.043+.004*(L-1),.09).translate(0,.04,0),ID,skin));
     /* 머리 */
-    const hd=this.head=J(nk,0,.115,.004);hd.scale.setScalar(1.09);
+    const hd=this.head=J(nk,0,.094,.006);hd.scale.setScalar(1.09);
     set(hd,add=>{add(headGeo(sp),ID,skin);const hw=.097*HEADS[sp.head][1];for(const s of[-1,1])add(ball(1),TR(s*hw,.095,-.002,0,0,0,.011,.025,.018),skin);add(new THREE.ConeGeometry(.0105,.034,8),TR(0,.077,.112,-.12),mixC(skin,'#d98873',.12));
       const id=sp.hair,ht=sp.hat,cover={beanie:1,cap:1,capb:1,bucket:1,wide:1,flat:1}[ht];const strand=(x,y,z)=>{const a=Math.atan2(x,z);return Math.max(0,Math.cos(a*11+y*14))**3*.09+Math.exp(-(((y-.178-Math.cos(a*7)*.007)/.016)**2))*.13-Math.max(0,-Math.cos(a*11+y*14))**4*.22};add(hairGeo(sp),ID,hair,id==='buzz'?null:strand);
       if(id==='low')add(ball(1),TR(0,.035,-.115,0,0,0,.05,.046,.042),hair);if(id==='bun'&&!cover)add(ball(1),TR(0,.245,-.045,0,0,0,.052,.044,.05),hair);
@@ -100,7 +108,7 @@ class Person{
       set(th,add=>{add(tubeL(t1,t2,.41),ID,skin);const o={slacks:.01,slim:.004,wide:.022,shorts:.02}[sp.bot]??0;if(!sk){if(sp.bot==='shorts')add(tubeL(t1+.012,t2+.034,.3,1),ID,bc);else add(tubeL(t1+o,t2+o+(wide?.016:0),.41),ID,bc)}});
       const kn=J(th,0,-.41,0);set(kn,add=>{add(lath([[.001,-.42],[t3*.8,-.415],[t3,-.39],[t3*1.02,-.33],[t2*.98,-.15],[t2*.96,-.04],[t2,0],[t2*.7,t2*.7],[.001,t2]]),ID,skin);if(!sk&&sp.bot!=='shorts'){const o=sp.bot==='slim'?.005:wide?.036:.013,e=sp.bot==='slim'?t3+.007:wide?t2+.04:t3+.022,l=sp.shoe==='boot'?.3:wide?.385:.372;add(sp.bot==='slim'?lath([[t3+.004,-.365],[t3+.008,-.37],[t3*1.02+.008,-.32],[t2*.98+.008,-.15],[t2*.96+.008,-.04],[t2+.006,0],[t2*.72,t2*.72]]):tubeL(t2+(wide?.038:.011),e,l,1),ID,bc)}});
       const ft=J(kn,0,-.4,0),sc=sp.sc,sf=.88+.12*L;
-      set(ft,add=>{add(ball(1),ID.clone().makeScale(t3*1.05,.045,t3*1.1),skin);const sole=(c,h)=>add(new THREE.RoundedBoxGeometry(.088*sf,h,.245,3,Math.min(h/2.1,.012)).translate(0,-.062+h/2,.048),ID,c),foot=(c,o=0)=>{add(ball(1),TR(0,-.03,.058,.1,0,0,.04*sf+o,.028+o,.112+o),c);add(ball(1),TR(0,-.018,-.018,0,0,0,.037*sf+o,.044+o,.05+o),c)};
+      set(ft,add=>{add(ball(1),ID.clone().makeScale(t3*1.05,.045,t3*1.1),skin);/* 밑창: 신발 둘레를 따라 앞은 둥글고 뒤꿈치는 좁게 */const sole=(c,h)=>{const s=new THREE.Shape();for(let i=0;i<=40;i++){const t=i/40*6.2832,z=Math.cos(t),x=Math.sin(t),w=(.0365+.0065*smoothz(z))*sf;s[i?'lineTo':'moveTo'](x*w,.048+z*.123)}add(new THREE.ExtrudeGeometry(s,{depth:h,bevelEnabled:false}).rotateX(Math.PI/2).scale(1,1,1).translate(0,-.062+h,0),ID,c)},foot=(c,o=0)=>{add(ball(1),TR(0,-.03,.058,.1,0,0,.04*sf+o,.028+o,.112+o),c);add(ball(1),TR(0,-.018,-.018,0,0,0,.037*sf+o,.044+o,.05+o),c)};
         if(sp.shoe==='sandal'){sole('#a5825c',.018);foot(skin);for(const[z,w]of[[.105,.03],[.028,.026]])add(new THREE.TorusGeometry(.043*sf,.006,6,14,Math.PI).scale(1,z>.1?.72:1.05,w/.012),TR(0,-.05,z),sc)}
         else if(sp.shoe==='sneak'){sole('#fbfaf5',.026);foot(sc,.004);add(lath([[.045*sf,-.03],[.045*sf,.012],[.041*sf,.02]]).scale(1,1,1.15),ID,sc);for(let i=0;i<3;i++)add(new THREE.BoxGeometry(.04,.004,.007),TR(0,.0-i*.0045,.052+i*.02,.2),'#fbfaf5')}
         else if(sp.shoe==='boot'){sole('#4b3c31',.022);foot(sc,.004);add(lath([[t3+.018,-.035],[t3+.018,.02],[t3+.028,.09],[t3+.032,.125],[t3+.02,.127]]).scale(1,1,1.06),ID,sc)}
@@ -110,7 +118,7 @@ class Person{
     /* 치마: 다리를 따라 매번 모양을 잡음 */
     this.skirt=null;const SK=sk||(top==='trench'?.75:0);if(SK){const N=20,R=9,q=new THREE.BufferGeometry(),I=[];q.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*(R+1)*3),3));q.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(N*(R+1)*3),3));const c=new THREE.Color(tc===bc||dress||top==='trench'?tc:bc),C=new Float32Array(N*(R+1)*3);for(let i=0;i<C.length;i+=3){C[i]=c.r;C[i+1]=c.g;C[i+2]=c.b}q.setAttribute('color',new THREE.BufferAttribute(C,3));for(let j=0;j<R;j++)for(let i=0;i<N;i++){const a=j*N+i,b=j*N+(i+1)%N;I.push(a,a+N,b,b,a+N,b+N)}q.setIndex(I);const m=new THREE.Mesh(q,skinM);m.castShadow=true;m.frustumCulled=false;const k=new THREE.Mesh(q,INKP);k.frustumCulled=false;hip.add(m,k);this.skirt={q,N,R,len:SK,hx,r0:.15*(H_+W)/2+.008,hip:.158*H_+(top==='trench'?.03:.012),t:.085*L+.014,fl:sk?1:.8}}
     const cup=this.cup=new THREE.Group();{const b=new Batch();b.tube(.03,.075,0,-.03,0,'#fbf7ee',.036,14);const m=b.build();m.traverse(o=>o.castShadow=false);cup.add(m)}cup.position.set(0,-.075,.035);cup.rotation.x=Math.PI/2;cup.visible=false;this.arm[0][3].add(cup);
-    const sd=new THREE.Mesh(new THREE.CircleGeometry(.34,20),new THREE.MeshBasicMaterial({color:'#2c3a30',transparent:true,opacity:.16,depthWrite:false}));sd.userData.own=1;sd.rotation.x=-Math.PI/2;sd.position.y=.006;g.add(sd);g.scale.setScalar(this.k);
+    g.traverse(m=>m.castShadow=false);g.scale.setScalar(this.k);
   }
   drape(){const s=this.skirt;if(!s)return;const P=s.q.attributes.position.array,k=[],a=[];for(const[th,kn]of this.leg){const u=V(0,-.41,0).applyQuaternion(th.quaternion).add(th.position);k.push(u);a.push(V(0,-.4,0).applyQuaternion(kn.quaternion).applyQuaternion(th.quaternion).add(u))}
     const mid=(p,q)=>p.clone().add(q).multiplyScalar(.5),A=V(0,.1,0),B=V(0,-.03,0),K=mid(k[0],k[1]),E=mid(a[0],a[1]),pt=[A,B,K,E],at_=u=>u<0?A.clone().lerp(B,u+1):u<1?B.clone().lerp(K,u):K.clone().lerp(E,u-1),gap=u=>u<0?0:u<1?Math.abs(k[0].z-k[1].z)*u:THREE.MathUtils.lerp(Math.abs(k[0].z-k[1].z),Math.abs(a[0].z-a[1].z),u-1),gy=u=>u<0?0:u<1?Math.abs(k[0].y-k[1].y)*u:Math.abs(a[0].y-a[1].y);
@@ -126,10 +134,10 @@ class Person{
     if(walking&&!this.solo)this.walk(dt);else if(!this.path)this.v*=Math.exp(-dt*6);
     /* 몸은 속도가 바뀌는 쪽으로 기울고, 돌 때 안쪽으로 기움 */const acc=(this.v-(this.vp??this.v))/Math.max(dt,.001);this.vp=this.v;this.ax+=(K.clamp(acc,-3,3)-this.ax)*Math.min(1,dt*7);
     const idle=1-Math.min(1,this.v/.7),p=this.ph;
-    this.hip.position.set(0,.892+Math.sin(t*1.6+s)*.003*idle,0);this.hip.rotation.set(0,0,0);
+    const low=crouch(this);this.hip.position.set(0,.892+Math.sin(t*1.6+s)*.003*idle-low*.4,-low*.1);this.hip.rotation.set(0,0,0);
     if(e<.35)this.step(dt,t,idle,e);
     this.chest.rotation.set(.035*Math.min(1,this.v)+this.ax*.035+Math.sin(t*1.6+s)*.009,-this.tw*.55,-(this.w*this.v)*.02);
-    this.head.rotation.set(-this.ax*.015,this.tw*.35+K.clamp(this.w*.22,-.45,.45)+Math.sin(t*.6+s)*.28*idle*(1-Math.min(1,Math.abs(this.look2)*3))+this.look2,0);
+    this.chest.rotation.x+=low*.62;this.head.rotation.set(-this.ax*.015,this.tw*.35+K.clamp(this.w*.22,-.45,.45)+Math.sin(t*.6+s)*.28*idle*(1-Math.min(1,Math.abs(this.look2)*3))+this.look2,0);
     this.arm.forEach(([sh,el,k,ha],i)=>{const q=(this.sw?.[i]||0);sh.rotation.set(-q*.62-.03,0,k*(.1+.03*idle));el.rotation.set(-(.2+Math.max(0,q)*.5)*(1-idle)-.13*idle,0,0);ha.rotation.set(0,k*-.9,0)});
     if(!this.path&&this.face0!=null&&e<=0){let a=this.face0-g.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));g.rotation.y+=a*Math.min(1,dt*3.5)}
     if(!this.path&&!this.solo){const y=floorY(this.lvNow())+.012;if(e<=0&&Math.abs(y-g.position.y)<.6)g.position.y=y+(this.lvNow()===4?elev(g.position.x+11,g.position.z+13,g.position.y-Y0)+Y0:0)}
@@ -137,7 +145,7 @@ class Person{
     if(e>0&&S_){const w=this.stand,da=Math.atan2(Math.sin(S_.a-this.a0),Math.cos(S_.a-this.a0)),f=Math.min(1,this.sitK*1.7),ff=f*f*(3-2*f);g.position.set(K.lerp(w[0],S_.x,ff),floorY(S_.lv)+.012,K.lerp(w[1],S_.z,ff));g.rotation.y=this.a0+da*ff;(S_.lie?this.recline:this.settle).call(this,S_,K.clamp((this.sitK-.3)/.7,0,1),dt,t)}
     else if(e<=0)this.standing(dt,t);if(e>.3)this.soles=null;
     /* 눈 깜박임 */const bl=this.asleep||(t*.23+s)%1<.035||(t*.11+s*2)%1<.012;if(this.faceM.material.map!==this.face[bl?1:0])this.faceM.material.map=this.face[bl?1:0];
-    this.drape();
+    patting(this,dt,t);if(!this.solo)(this.under??=new Under(.36,1.62)).on(g.position,1-e,this.k,g.visible);this.drape();
   }
   /* 발 디딤: 디딘 발은 바닥에 붙어 움직이지 않고, 다른 발이 다음 디딜 자리로 넘어감. 무릎은 늘 앞으로만 굽음 */
   step(dt,t,idle,e){
@@ -222,7 +230,7 @@ class Person{
   speaks(t){const o=this.pal||this.host,i=folk.indexOf(this),j=o?folk.indexOf(o):-1,q=Math.sin(t*.62+Math.min(i,j)*1.3)+Math.sin(t*.23)*.5;return(q>0)===(i<j)}
   /* 앞으로 부딪칠 사람을 미리 보고, 오른쪽으로 비켜 지나감 */
   dodge(){const g=this.g,a=g.rotation.y,vx=Math.sin(a)*this.v,vz=Math.cos(a)*this.v;let side=0,slow=1;const my=folk.indexOf(this);
-    for(const o of folk){if(o===this||o.away||o.sitK>.6||Math.abs(o.g.position.y-g.position.y)>1)continue;const ex=o.g.position.x-g.position.x,ez=o.g.position.z-g.position.z,e=Math.hypot(ex,ez);if(e>3||e<.001)continue;const b=o.g.rotation.y,ov=o.path?o.v:0,rx=vx-Math.sin(b)*ov,rz=vz-Math.cos(b)*ov,rr=rx*rx+rz*rz,tc=rr>.01?Math.max(0,Math.min(2.4,(ex*rx+ez*rz)/rr)):0,cx=ex-rx*tc,cz=ez-rz*tc,near_=Math.hypot(cx,cz),ahead=(ex*Math.sin(a)+ez*Math.cos(a))/e;if(ahead<-.1)continue;const w=smooth(.95,.35,near_)*smooth(2.4,.4,tc);if(w<=0)continue;
+    for(const o of[...folk,dog]){if(o===this||!o.g||o.away||o.sitK>.6||o===dog&&(dog.wait===this||dog.play?.p===this)||Math.abs(o.g.position.y-g.position.y)>1)continue;const ex=o.g.position.x-g.position.x,ez=o.g.position.z-g.position.z,e=Math.hypot(ex,ez);if(e>3||e<.001)continue;const b=o.g.rotation.y,ov=o.path?o.v:0,rx=vx-Math.sin(b)*ov,rz=vz-Math.cos(b)*ov,rr=rx*rx+rz*rz,tc=rr>.01?Math.max(0,Math.min(2.4,(ex*rx+ez*rz)/rr)):0,cx=ex-rx*tc,cz=ez-rz*tc,near_=Math.hypot(cx,cz),ahead=(ex*Math.sin(a)+ez*Math.cos(a))/e;if(ahead<-.1)continue;const w=smooth(.95,.35,near_)*smooth(2.4,.4,tc);if(w<=0)continue;
       const r=ex*-Math.cos(a)+ez*Math.sin(a),facing=ov>.1&&Math.cos(b-a)<-.3;side+=w*(facing||Math.abs(r)<.12?1:r>0?-1:1);if(ov>.1&&Math.cos(b-a)>.3||!facing&&my>folk.indexOf(o)&&ov>.1)slow=Math.min(slow,1-w*.85);if(e<.75&&ahead>.55)slow=Math.min(slow,my>folk.indexOf(o)||!o.path?.12:.55)}
     return[Math.max(-1,Math.min(1,side)),slow]}
   walk(dt){
@@ -267,7 +275,7 @@ class Person{
     if(this.errand&&!this.errand.told){const h=folk.find(o=>o.id===this.errand.to);if(h&&!h.away){h.left=Math.max(h.left,45);if(this.do_visit(true,h))return;if((this.errand.n=(this.errand.n||0)+1)<6){this.stay('idle',null,3);return}}this.errand=null}else if(this.errand)this.errand=null;
     if(D==='meet'){const q=near(2,3.6+rnd()*4.2,6.35,1.4);if(q&&this.goTo(2,q,()=>this.stay('idle',Math.PI,8)))return}
     const back=this.coffee&&rnd()<.62||this.out&&rnd()<(D==='work'?1:.72);if(back&&this.out!=='drink'){this.out=null;if(byId(this.home)&&!taken(home,this)&&this.toSeat(home))return}
-    this.out=null;const c=this.tr,L=D==='work'?[[2*c.coffee,'brew'],[1.2*c.social,'visit'],[.6,'wash'],[.6*c.tidy,'hand'],[.5,'stretch']]:[[1.7*c.coffee,'brew'],[1.5*c.social,'visit'],[1.3*c.social,'chat'],[.9,'seat'],[.45,'wash'],[.9*c.tidy,'water'],[.7*c.quiet,'read'],[.5,'stretch'],[.6*c.tidy,'hand'],[pleasant()?1.7*c.sun:0,'sun'],[lateNight()?3.2:0,'sleep'],[dry()?.55*c.sun+.15:0,'stroll'],[(onMusic?2.4:.75)*c.music,'cellar']];
+    this.out=null;const c=this.tr,L=D==='work'?[[2*c.coffee,'brew'],[1.2*c.social,'visit'],[.6,'wash'],[.6*c.tidy,'hand'],[.5,'stretch']]:[[1.7*c.coffee,'brew'],[1.5*c.social,'visit'],[1.3*c.social,'chat'],[.9,'seat'],[.45,'wash'],[.9*c.tidy,'water'],[.7*c.quiet,'read'],[.5,'stretch'],[.6*c.tidy,'hand'],[pleasant()?1.7*c.sun:0,'sun'],[lateNight()?3.2:0,'sleep'],[1.1*c.social,'pet'],[.8*c.lively,'fetch'],[dry()?.55*c.sun+.15:0,'stroll'],[(onMusic?2.4:.75)*c.music,'cellar']];
     for(let k=0;k<5;k++){let u=rnd()*L.reduce((a,x)=>a+x[0],0),n=0;while(n<L.length-1&&(u-=L[n][0])>0)n++;if(this['do_'+L[n][1]]())return}
     this.stay('idle',null,1+rnd()*2);
   }
@@ -312,7 +320,7 @@ function crowd(){
   /* 처음부터 몇 사람은 돌아다님 */for(const i of[1,4,6,8,11])folk[i].left=.2+i*.35;for(const i of[2,9])folk[i].left=6+i;
 }
 function seatAll(){folk.forEach((p,i)=>{const h={id:p.home,n:0};if(byId(p.home)&&p.sitOn(h,true)){p.left=16+rnd()*60}else{const s=near(1,11,18.5+i*.3)||[11,19];p.g.position.set(X(s[0]),p.y0,Z(s[1]));p.mode='idle';p.left=1+i}})}
-function live(dt,t){greets(dt);for(const p of folk){if(p.brew>0&&p.mode==='brew'){p.brew-=dt;if(p.brew<=0)p.coffee=true}if(!p.path&&['idle','up','sit','talk','stretch'].includes(p.mode))p.spot=null;if(mode!=='items')p.plan(dt,t);if(!p.away)p.tick(dt,t)}}
+function live(dt,t){greets(dt);for(const p of folk){if(p.brew>0&&p.mode==='brew'){p.brew-=dt;if(p.brew<=0)p.coffee=true}if(!p.path&&['idle','up','sit','talk','stretch'].includes(p.mode))p.spot=null;if(mode!=='items')p.plan(dt,t);if(!p.away)p.tick(dt,t);else p.under?.on(p.g.position,0,1,false)}}
 /* 마주 지나가면 눈을 맞추고 인사 */
 function greets(dt){for(const p of folk)p.hi=Math.max(0,(p.hi||0)-dt);for(let i=0;i<folk.length;i++){const p=folk[i];if(!p.path||p.hi>0||p.away||p.pal)continue;const a=p.g.position,A=p.g.rotation.y;for(let j=0;j<folk.length;j++){const o=folk[j];if(o===p||o.hi>0||o.away||o.mode==='sit'||o.mode==='talk')continue;const b=o.g.position,dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d>2.7||d<.8||Math.abs(a.y-b.y)>.7)continue;if((dx*Math.sin(A)+dz*Math.cos(A))/d<.6||(-dx*Math.sin(o.g.rotation.y)-dz*Math.cos(o.g.rotation.y))/d<.4)continue;if(!sees(p.lvNow(),p.where(),o.where()))continue;const w=q=>q.tr.social*q.tr.lively>1.25;p.greet={o,t:1.5,wave:w(p)};o.greet={o:p,t:1.6,wave:w(o)};p.hi=o.hi=22;break}}}
 /* 가구가 바뀐 뒤: 길을 다시 찾고, 막힌 자리에 선 사람은 옆으로 */

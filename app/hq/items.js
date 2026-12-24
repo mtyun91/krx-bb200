@@ -41,7 +41,6 @@ const F={ /* 모두 앞쪽이 +z */
 /* 평면도 좌표(왼쪽 위가 0,0, 미터)를 그대로 씀. 가로 22, 세로 26 */
 const X=p=>p-11,Z=p=>p-13,Y0=.3,H=7.2,UP=3.47;
 /* ── 가구: 하나하나 옮길 수 있는 물건 ── */
-const INK={value:new THREE.Vector2(.002,.002)};
 const inkMat=c=>new THREE.ShaderMaterial({side:THREE.BackSide,clipping:true,clippingPlanes:CUT,uniforms:{px:INK,c:{value:new THREE.Color(c)}},vertexShader:`#include <clipping_planes_pars_vertex>
 uniform vec2 px;void main(){vec4 mvPosition=modelViewMatrix*vec4(position,1.);
 #include <clipping_planes_vertex>
@@ -89,6 +88,7 @@ def('togo2','토고 2인',1,1.74,1.05,.7,b=>F.togo(b,2),{sit:[-.435,.435].map(x=
 def('low','낮은 석재 탁자',1,1.5,.9,.36,b=>F.low(b,0,0,0,0,1.5,.9));
 def('cork','코르크 스툴',1,.32,.32,.36,b=>F.cork(b,0,0,0,0));def('cork2','코르크 스툴 둘째',1,.32,.32,.36,b=>F.cork(b,0,0,0,1));
 def('bench','모겐센 벤치',1,1.8,.42,.46,b=>F.bench(b),{sit:[-.45,.45].map(x=>({x,z:.02,a:0,h:.55}))});
+def('dogbed','강아지 방석',1,.86,.7,.14,b=>{const o=at(b,0,0,0);o.pad(.86,.07,.7,0,0,0,'#efe9dc',0,0,.06);for(const[w,d,x,z]of[[.86,.13,0,-.285],[.13,.7,-.365,0],[.13,.7,.365,0],[.3,.12,-.28,.29],[.3,.12,.28,.29]])o.pad(w,.13,d,x,.01,z,'#d9d2c2',0,0,.055)});
 def('rug','깔개',1,5,4.6,.02,b=>b.box(5,.012,4.6,0,.002,0,'#ebe5d8',0),{flat:1});
 def('usm2','USM 할러 2칸',2,1.52,.4,.78,b=>F.haller(b,0,0,0,0,2,2));def('usm3','USM 할러 3칸',2,2.28,.4,.78,b=>F.haller(b,0,0,0,0,3,2));def('usm33','USM 할러 3단',2,2.28,.4,1.13,b=>F.haller(b,0,0,0,0,3,3));
 def('vitsoe','비초에 606',2,3.7,.42,2.7,b=>F.track(b,0,0,0,0,4));def('vitsoe2','비초에 606 2칸',2,1.9,.42,2.7,b=>F.track(b,0,0,0,0,2));def('montana','몬타나 선반',2,2.1,.4,1.5,b=>F.montana(b));
@@ -186,7 +186,7 @@ function bake(list,fade){
   const G=new THREE.Group(),sum=k=>list.reduce((a,i)=>a+shape(i.t)[k].length,0),P=new Float32Array(sum('p')),N=new Float32Array(P.length),C=new Float32Array(P.length),L=new Float32Array(sum('l')),Q=new Float32Array(sum('g'));let p=0,l=0,g=0;
   for(const i of list){const s=shape(i.t),c=Math.cos(i.a),d=Math.sin(i.a),x=X(i.x),z=Z(i.z),mv=(A,B,o,x,z)=>{for(let k=0;k<A.length;k+=3){const u=A[k],w=A[k+2];B[o+k]=x+u*c+w*d;B[o+k+1]=A[k+1];B[o+k+2]=z-u*d+w*c}};mv(s.p,P,p,x,z);mv(s.n,N,p,0,0);C.set(s.c,p);p+=s.p.length;mv(s.l,L,l,x,z);l+=s.l.length;mv(s.g,Q,g,x,z);g+=s.g.length}
   const f=a=>new THREE.BufferAttribute(a,3),mk=m=>{if(!fade)return m;m=dup(m);m.transparent=true;m.userData.base=m.opacity;fade.push(m);return m};
-  if(P.length){const q=new THREE.BufferGeometry();q.setAttribute('position',f(P));q.setAttribute('normal',f(N));q.setAttribute('color',f(C));const m=new THREE.Mesh(q,mk(flat));m.castShadow=m.receiveShadow=true;const k=new THREE.Mesh(q,INKM);k.name='ink';G.add(m,k);const e=new THREE.BufferGeometry();e.setAttribute('position',f(L));const n=new THREE.LineSegments(e,mk(lineM));n.renderOrder=3;G.add(n)}
+  if(P.length){const q=new THREE.BufferGeometry();q.setAttribute('position',f(P));q.setAttribute('normal',f(N));q.setAttribute('color',f(C));const m=new THREE.Mesh(q,mk(flat));m.castShadow=m.receiveShadow=true;const k=new THREE.Mesh(q,INKM);k.name='ink';G.add(m,k);G.add(stroke(L,mk(lineM)))}
   const by=new Map();for(const i of list)for(const[sh,k,h,y,r,x=0,z=0]of T[i.t].leaf||[]){const q=spin({x,z},i.x,i.z,i.a),S=typeof sh==='string'?SHEET[sh]:sh;(by.get(S)||by.set(S,[]).get(S)).push([X(q.x),Z(q.z),h,k,y+perch(i),r])}
   for(const[sheet,L]of by){const m=wood(L,{sheet,still:1,cut:1,keep:!Object.values(SHEET).includes(sheet)});m.name='leaves';G.add(m)}
   return G;

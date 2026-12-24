@@ -5,22 +5,28 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const WHITE='#ffffff',CONC='#eceeea',FLOOR='#dfe2de',LINE='#454b48',WOOD='#dccbb0',DARK='#4a5150';
 
 /* 화면 */
-const renderer=new THREE.WebGLRenderer({canvas:$('view'),antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate=false;
+const renderer=new THREE.WebGLRenderer({canvas:$('view'),antialias:true,powerPreference:'high-performance'});
+/* 선명도: 보통 모니터에서도 두 배로 그려 줄임. 느린 기기는 main.js 의 pace 가 낮춤 */const FINE={k:1},touch_=matchMedia('(pointer:coarse)').matches,/* 그래픽 장치 없이 셈만으로 그리는 PC */soft=(()=>{try{const g=renderer.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');return/swiftshader|llvmpipe|basic render|software/i.test(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER))}catch{return false}})()&&parent!==window,crisp=()=>Math.max(.8,Math.min(soft?1:Math.max(devicePixelRatio,2),2.5,Math.sqrt(8.3e6/Math.max(1,innerWidth*innerHeight)))*FINE.k);renderer.setPixelRatio(crisp());const ANISO=Math.min(16,renderer.capabilities.getMaxAnisotropy()); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate=false;
 renderer.localClippingEnabled=true;const scene=new THREE.Scene(); scene.background=new THREE.Color('#dfe8da');
 const camera=new THREE.OrthographicCamera(-1,1,1,-1,1,1400), FAR=300;
 const ctl=new THREE.OrbitControls(camera,renderer.domElement); ctl.enableDamping=true; ctl.maxPolarAngle=1.545; ctl.minZoom=1.1; ctl.maxZoom=28; ctl.zoomToCursor=true; ctl.rotateSpeed=.8;
+/* 마우스: 왼쪽 끌기는 이동, 오른쪽 끌기는 돌리기. 옮긴 뒤 도는 중심을 바닥 높이로 되돌림(보이는 그림은 그대로) */
+ctl.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.ROTATE};let ground=null;ctl.addEventListener('start',()=>{ground=ctl.target.y});ctl.addEventListener('end',()=>{const d=ctl.target.clone().sub(camera.position).normalize();if(ground===null||Math.abs(d.y)<.12)return;const k=(ground-ctl.target.y)/d.y;ctl.target.addScaledVector(d,k);camera.position.addScaledVector(d,k)});
 const hemi=new THREE.HemisphereLight('#ffffff','#dfe3dd',1.86);scene.add(hemi);
-const sun=new THREE.DirectionalLight('#fffdf8',1.5); sun.position.set(-30,72,50); sun.castShadow=true; sun.shadow.mapSize.set(4096,4096); sun.shadow.bias=-.0006; sun.shadow.normalBias=.05;
-Object.assign(sun.shadow.camera,{left:-62,right:62,top:62,bottom:-62,near:1,far:220}); scene.add(sun);
+const sun=new THREE.DirectionalLight('#fffdf8',1.5); sun.position.set(-30,72,50); sun.castShadow=true; sun.shadow.mapSize.set(4096,4096); sun.shadow.bias=-.0002; sun.shadow.normalBias=.03;
+Object.assign(sun.shadow.camera,{left:-62,right:62,top:62,bottom:-62,near:1,far:260}); scene.add(sun,sun.target);
+/* 그림자: 보고 있는 만큼만 비추어 가까이 볼수록 또렷하게 */
+const sunDir=new THREE.Vector3(-.4,.8,.5),FIT={e:0,x:0,z:0,t:0};
+function shadeFit(h,x,z,force){const w=Math.min(62,Math.max(9,h*Math.max(1,innerWidth/innerHeight)*.72+5)),e=[9,13,19,28,42,62].find(v=>v>=w-.01)||62,step=e>=62?1e9:e*.22;let X=Math.round(x/step)*step||0,Z_=Math.round(z/step)*step||0;if(e>=62)X=Z_=0;if(!force&&e===FIT.e&&Math.abs(x-FIT.x)<step&&Math.abs(z-FIT.z)<step)return;Object.assign(FIT,{e,x:X,z:Z_});
+  sun.target.position.set(X,0,Z_);sun.position.copy(sunDir).multiplyScalar(110).add(sun.target.position);const c=sun.shadow.camera;c.left=c.bottom=-e;c.right=c.top=e;c.updateProjectionMatrix();const tx=2*e/4096;sun.shadow.bias=-(tx*2.2+.004)/260;sun.shadow.normalBias=tx*1.6+.006;renderer.shadowMap.needsUpdate=true}
 
 /* 색 두 단계로 끊어 그림처럼 보이게 */
-const steps=new THREE.DataTexture(new Uint8Array([150,205,255]),3,1,THREE.RedFormat); steps.needsUpdate=true;
+/* 단의 경계는 붓이 번진 만큼만 부드럽게 */const steps=(()=>{const n=96,a=new Uint8Array(n),e=(p,w,x)=>{const t=Math.max(0,Math.min(1,(x-p+w)/(2*w)));return t*t*(3-2*t)};for(let i=0;i<n;i++){const x=(i+.5)/n;a[i]=150+55*e(1/3,.055,x)+50*e(2/3,.055,x)}const t=new THREE.DataTexture(a,n,1,THREE.RedFormat);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t})();
 /* 빛: 층마다 위에서 본 램프 불빛 그림(lm) 한 장. 켜진 램프 둘레는 물감처럼 번지고, 눈과 비는 바깥에만 닿음.
    색 값에 2를 더해 둔 조각('@#…')은 스스로 빛나는 등갓과 화면 */
 const U={lm0:{value:null},lm1:{value:null},lm2:{value:null},on:{value:0},snow:{value:0},wet:{value:0},tone:{value:new THREE.Color(1,1,1)},haze:{value:new THREE.Color('#dfe8da')},hazeK:{value:.16},shade:{value:0},drift:{value:new THREE.Vector2()},hole:{value:0},deep:{value:0},clouds:{value:null}};
 const LAMP=`uniform sampler2D lm0,lm1,lm2;uniform float on,deep;
-vec3 lamp(vec3 w){vec2 q=vec2((w.x+28.)/56.,1.-(w.z+22.)/56.);bool room=abs(w.x)<11.3&&w.z>-13.3&&w.z<13.3;vec3 c=w.y>7.1?vec3(0.):w.y>3.58&&room?texture2D(lm2,q).rgb*on:w.y<-.15?texture2D(lm0,q).rgb:texture2D(lm1,q).rgb*on*(1.-deep);float m=max(c.r,max(c.g,c.b));if(m<.004)return vec3(0.);float l=m*m;l=mix(l,smoothstep(0.,1.,l),.35);l=.8*(1.-exp(-l*1.7));return c/m*vec3(1.04,.97,.86)*mix(l,floor(l*7.+.5)/7.,.16);}`;
+vec3 lamp(vec3 w){vec2 q=vec2((w.x+28.)/56.,1.-(w.z+22.)/56.);bool room=abs(w.x)<11.3&&w.z>-13.3&&w.z<13.3;vec3 c=w.y>7.1?vec3(0.):w.y>3.58&&room?texture2D(lm2,q).rgb*on:w.y<-.15?texture2D(lm0,q).rgb:texture2D(lm1,q).rgb*on*(1.-deep);float m=max(c.r,max(c.g,c.b));if(m<.004)return vec3(0.);float l=m*m;l=mix(l,smoothstep(0.,1.,l),.35);l=.8*(1.-exp(-l*1.7));return c/m*vec3(1.04,.97,.86)*mix(l,floor(l*7.+.5)/7.,.03);}`;
 const CUT=[new THREE.Plane(new THREE.Vector3(0,-1,0),40)];
 const bound=s=>{for(const k in U)s.uniforms[k]=U[k]};
 function paint(m,cut=true){
@@ -33,10 +39,23 @@ function paint(m,cut=true){
     .replace('#include <opaque_fragment>',`bool cave=wp.y<-.15&&wp.x>-9.7&&wp.x<6.6&&wp.z<8.4&&(wp.x>-6.&&wp.z<.6||wp.z>.1);if(cave)outgoingLight=diffuseColor.rgb*mix(vec3(.3,.25,.215),vec3(.42,.355,.31),clamp(up,0.,1.));outgoingLight+=diffuseColor.rgb*lamp(wp)*1.15;outgoingLight=mix(outgoingLight,diffuseColor.rgb*1.12,em*(cave?1.:on));
 #include <opaque_fragment>`)};
   m.customProgramCacheKey=()=>'hq';return m}
-const dup=m=>{const c=m.clone();c.onBeforeCompile=m.onBeforeCompile;c.customProgramCacheKey=m.customProgramCacheKey;c.clippingPlanes=m.clippingPlanes;c.clipShadows=m.clipShadows;return c};
+const dup=m=>{if(m.userData.c){const c=m.clone();c.clippingPlanes=m.clippingPlanes;c.userData.c=m.userData.c;return inked(c)}const c=m.clone();c.onBeforeCompile=m.onBeforeCompile;c.customProgramCacheKey=m.customProgramCacheKey;c.clippingPlanes=m.clippingPlanes;c.clipShadows=m.clipShadows;return c};
 const toon=(o={})=>paint(new THREE.MeshToonMaterial({gradientMap:steps,...o}));
 const flat=paint(new THREE.MeshLambertMaterial({vertexColors:true})), glassM=paint(new THREE.MeshLambertMaterial({color:'#cfe0de',transparent:true,opacity:.27,depthWrite:false,side:THREE.DoubleSide}));
-const lineOf=(color,opacity)=>{const m=new THREE.LineBasicMaterial({color,transparent:true,opacity});m.clippingPlanes=CUT;return m};
+/* 모서리 선: 화면에서 늘 같은 굵기로 그리는 얇은 띠. 면 속으로 파묻혀 끊기지 않게 조금 앞으로 당김 */
+const INK={value:new THREE.Vector2(.002,.002)};
+const lineOf=(color,opacity,cut=true)=>{const m=new THREE.ShaderMaterial({transparent:true,opacity,depthWrite:false,side:THREE.DoubleSide,clipping:cut,clippingPlanes:cut?CUT:null,uniforms:{},vertexShader:`#include <clipping_planes_pars_vertex>
+attribute vec3 to;attribute float sd;uniform vec2 px;void main(){vec4 mvPosition=modelViewMatrix*vec4(position,1.);
+#include <clipping_planes_vertex>
+vec4 p=projectionMatrix*mvPosition,q=projectionMatrix*modelViewMatrix*vec4(to,1.);vec2 d=(q.xy-p.xy)/px;d/=max(length(d),.0001);if(sd<0.)d=-d;float s=abs(sd)-2.;p.xy+=(vec2(-d.y,d.x)*s-d*.5)*px*.33;p.z-=.00002;gl_Position=p;}`,fragmentShader:`#include <clipping_planes_pars_fragment>
+uniform vec3 c;uniform float op;void main(){vec4 diffuseColor=vec4(1.);
+#include <clipping_planes_fragment>
+gl_FragColor=vec4(c,op);
+#include <colorspace_fragment>
+}`});m.userData.c=new THREE.Color(color);return inked(m)};
+const inked=m=>{m.uniforms={px:INK,c:{value:m.userData.c.isColor?m.userData.c:new THREE.Color(m.userData.c)},op:{get value(){return m.opacity}}};return m};
+const stroke=(P,m)=>{const n=P.length/6,A=new Float32Array(n*12),B=new Float32Array(n*12),S=new Float32Array(n*4),I=new Uint32Array(n*6);for(let i=0;i<n;i++){for(let k=0;k<4;k++){const e=k>1?3:0;for(let j=0;j<3;j++){A[i*12+k*3+j]=P[i*6+e+j];B[i*12+k*3+j]=P[i*6+3-e+j]}/* 부호: 어느 끝점, 크기 1·3: 어느 쪽 */S[i*4+k]=(k>1?-1:1)*(k%2?3:1)}const v=i*4;I.set([v,v+1,v+2,v+2,v+1,v+3],i*6)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(A,3));g.setAttribute('to',new THREE.BufferAttribute(B,3));g.setAttribute('sd',new THREE.BufferAttribute(S,1));g.setIndex(new THREE.BufferAttribute(I,1));const o=new THREE.Mesh(g,m);o.renderOrder=3;o.name='line';return o};
 
 const LINEM=lineOf(LINE,.6);
 /* 여러 조각을 한 덩어리로 묶는 그릇 */
@@ -54,14 +73,14 @@ class Batch{
     const G=new THREE.Group(),f=(a,k=3)=>new THREE.Float32BufferAttribute(a,k), mk=m=>{if(!fade)return m;m=dup(m);m.transparent=true;m.userData.base=m.opacity;fade.push(m);return m};
     if(this.p.length){const g=new THREE.BufferGeometry();g.setAttribute('position',f(this.p));g.setAttribute('normal',f(this.n));g.setAttribute('color',f(this.c));const m=new THREE.Mesh(g,mk(flat));m.castShadow=m.receiveShadow=true;G.add(m)}
     if(this.g.length){const g=new THREE.BufferGeometry();g.setAttribute('position',f(this.g));g.computeVertexNormals();const m=new THREE.Mesh(g,mk(glassM));m.renderOrder=2;G.add(m)}
-    if(this.l.length){const g=new THREE.BufferGeometry();g.setAttribute('position',f(this.l));const m=new THREE.LineSegments(g,mk(LINEM));m.renderOrder=3;G.add(m)}
+    if(this.l.length){G.add(stroke(this.l,mk(LINEM)))}
     return G;
   }
 }
 
 /* 숲: 먹선으로 그린 나무 그림(trees.webp, 4×4 칸)을 늘 보는 쪽으로 세움. 화분 그림(plants.webp, 4×2 칸)도 같은 방법 */
 const R2=(s=>()=>((s=Math.imul(s^s>>>15,2246822519)+0x6D2B79F5|0)>>>0)/4294967296)(4242), mixC=(a,b,k)=>'#'+new THREE.Color(a).lerp(new THREE.Color(b),k).getHexString();
-const load=(u,f)=>new THREE.TextureLoader().load(u,t=>{f?.(t)}),pic=t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.premultiplyAlpha=true;return t},atlas=pic(load('trees.webp')),plants=pic(load('plants.webp')),things=pic(load('things.webp'));
+const load=(u,f)=>new THREE.TextureLoader().load(u,t=>{f?.(t)}),pic=t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANISO;t.premultiplyAlpha=true;return t},atlas=pic(load('trees.webp')),plants=pic(load('plants.webp')),things=pic(load('things.webp'));
 const SHEET={trees:{map:atlas,nx:4,ny:4,k:.8,foot:.012},plants:{map:plants,nx:4,ny:2,k:.8,foot:.014},things:{map:things,nx:8,ny:5,k:1,foot:.017}};
 const clearing={value:0},toward={value:new THREE.Vector2(0,1)},wind={value:0},SHADE=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=256;const c=cv.getContext('2d');for(let i=0;i<520;i++){const t=R2()*6.283,e=Math.sqrt(R2())*100;c.fillStyle='rgba(0,0,0,.5)';c.beginPath();c.ellipse(128+Math.cos(t)*e,128+Math.sin(t)*e,9+R2()*9,5+R2()*5,R2()*3,0,7);c.fill()}return new THREE.CanvasTexture(cv)})();
 const blobM=new THREE.MeshBasicMaterial({map:SHADE,color:'#1e3324',transparent:true,opacity:.36,depthWrite:false});blobM.onBeforeCompile=s=>{s.uniforms.clearing=clearing;s.uniforms.toward=toward;s.vertexShader='uniform float clearing;uniform vec2 toward;varying float gone;\n'+s.vertexShader.replace('#include <project_vertex>','vec2 o=instanceMatrix[3].xz;gone=1.-clearing*smoothstep(12.,19.,dot(o,toward))*(1.-smoothstep(60.,75.,abs(dot(o,vec2(-toward.y,toward.x)))));\n#include <project_vertex>');s.fragmentShader='varying float gone;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.a*=gone;')};
@@ -97,13 +116,13 @@ const BEDS=[[-10.6,16.9,-3.1,24.6],[3.1,16.9,10.6,22.6],[-14.2,-12,-12.2,12],[12
   const dab=(n,cols,inside)=>{for(let i=0;i<n;i++){const x=(R2()-.5)*W,z=(R2()-.5)*W,e=Math.max(Math.abs(x),Math.abs(z));if(inside!==(e<29.5+R2()*3))continue;c.globalAlpha=.1+R2()*.2;c.fillStyle=cols[R2()*cols.length|0];c.beginPath();c.ellipse(px(x),px(z),6+R2()*26,3+R2()*10,R2()*3.1,0,7);c.fill()}c.globalAlpha=1};
   dab(9000,['#6b8459','#8ca173','#5e774f','#94a579','#7a8a5e'],false);
   /* 가까운 땅은 따로 곱게: 가로세로 72미터 */
-  const M=2048,Q=72,near=document.createElement('canvas');near.width=near.height=M;const g=near.getContext('2d'),nx=v=>(v+Q/2)/Q*M;g.drawImage(cv,px(-Q/2),px(-Q/2),Q/W*N,Q/W*N,0,0,M,M);
-  const lawn=(c,px)=>{c.fillStyle='#a9bf8c';c.beginPath();for(let i=0;i<=220;i++){const t=i/220*6.2832,co=Math.cos(t),s=Math.sin(t),k=30.5/(Math.abs(co)**5+Math.abs(s)**5)**.2+Math.sin(i*1.7)*.4+Math.sin(i*.6)*.5;c.lineTo(px(co*k),px(s*k))}c.fill()};lawn(c,px);lawn(g,nx);
+  const M=2048,Q=72,near=document.createElement('canvas'),fine=touch_||renderer.capabilities.maxTextureSize<4096?1:2;near.width=near.height=M*fine;const g=near.getContext('2d');g.scale(fine,fine);const nx=v=>(v+Q/2)/Q*M;g.drawImage(cv,px(-Q/2),px(-Q/2),Q/W*N,Q/W*N,0,0,M,M);
+  const lawn=(c,px)=>{c.fillStyle='#a9bf8c';c.beginPath();for(let i=0;i<=900;i++){const t=i/900*6.2832,co=Math.cos(t),s=Math.sin(t),k=30.5/(Math.abs(co)**5+Math.abs(s)**5)**.2+Math.sin(t*37)*.16+Math.sin(t*21+1)*.3+Math.sin(t*9)*.45;c.lineTo(px(co*k),px(s*k))}c.fill()};lawn(c,px);lawn(g,nx);
   for(let i=0;i<30000;i++){const x=(R2()-.5)*62,z=(R2()-.5)*62;if(Math.max(Math.abs(x),Math.abs(z))>29.6)continue;g.globalAlpha=.2+R2()*.3;g.strokeStyle=['#93ad76','#bccf9f','#9db883','#c7d7a9'][R2()*4|0];g.lineWidth=1+R2()*1.2;g.beginPath();g.moveTo(nx(x),nx(z));g.lineTo(nx(x)+(R2()-.5)*5,nx(z)-4-R2()*8);g.stroke()}g.globalAlpha=1;
-  const blob=(x1,z1,x2,z2,grow,col)=>{g.fillStyle=col;g.beginPath();const w=(x2-x1)/2+grow,h=(z2-z1)/2+grow,cx=(x1+x2)/2,cz=(z1+z2)/2;for(let i=0;i<=80;i++){const t=i/80*6.2832,co=Math.cos(t),s=Math.sin(t),k=1/(Math.abs(co)**6+Math.abs(s)**6)**(1/6)+Math.sin(i*.9+x1)*.02;g.lineTo(nx(cx+co*k*w),nx(cz+s*k*h))}g.fill()};
+  const blob=(x1,z1,x2,z2,grow,col)=>{g.fillStyle=col;g.beginPath();const w=(x2-x1)/2+grow,h=(z2-z1)/2+grow,cx=(x1+x2)/2,cz=(z1+z2)/2;for(let i=0;i<=320;i++){const t=i/320*6.2832,co=Math.cos(t),s=Math.sin(t),k=1/(Math.abs(co)**6+Math.abs(s)**6)**(1/6)+Math.sin(t*11+x1)*.018;g.lineTo(nx(cx+co*k*w),nx(cz+s*k*h))}g.fill()};
   for(const[a,b,d,e]of BEDS){blob(a,b,d,e,.32,'#8f927f');blob(a,b,d,e,.28,'#dcdacf');for(let i=0;i<(d-a)*(e-b)*26;i++){const x=a-.2+R2()*(d-a+.4),z=b-.2+R2()*(e-b+.4);g.fillStyle=['#c6c4b8','#eeece4','#b1b0a4'][R2()*3|0];g.beginPath();g.ellipse(nx(x),nx(z),1.3+R2()*1.4,1+R2(),R2()*3,0,7);g.fill()}
     blob(a+.45,b+.45,d-.45,e-.45,0,'#6f8a55');for(let i=0;i<(d-a)*(e-b)*60;i++){const x=a+.5+R2()*(d-a-1),z=b+.5+R2()*(e-b-1);g.globalAlpha=.7;g.strokeStyle=['#5b7645','#87a268','#9cb67a','#4e683d'][R2()*4|0];g.lineWidth=1.3;g.beginPath();g.moveTo(nx(x),nx(z));g.lineTo(nx(x)+(R2()-.5)*5,nx(z)-3-R2()*5);g.stroke()}g.globalAlpha=1}
-  const tex=v=>{const t=new THREE.CanvasTexture(v);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t};
+  const tex=v=>{const t=new THREE.CanvasTexture(v);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANISO;return t};
   {const v=document.createElement('canvas');v.width=v.height=256;const k=v.getContext('2d');k.fillStyle='#000';k.fillRect(0,0,256,256);k.fillStyle='#fff';for(let i=0;i<9;i++){const x=R2()*256,y=R2()*256;for(let j=0;j<7;j++)for(const ox of[-256,0,256])for(const oy of[-256,0,256]){k.beginPath();k.ellipse(x+(j-3)*13+ox,y+Math.sin(j*2+i)*8+oy,13+j%3*6,11+j%2*5,0,0,7);k.fill()}}const t=new THREE.CanvasTexture(v);t.wrapS=t.wrapT=THREE.RepeatWrapping;U.clouds.value=t}
   const earth=new THREE.MeshLambertMaterial({map:tex(cv)}),near_={value:tex(near)};
   earth.onBeforeCompile=s=>{bound(s);s.uniforms.near=near_;s.vertexShader='varying vec3 wp;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nwp=(modelMatrix*vec4(transformed,1.)).xyz;');
@@ -119,8 +138,8 @@ const underM=new THREE.MeshBasicMaterial({color:'#748a60',side:THREE.DoubleSide}
 /* 낮은 생울타리: 잎을 한 장씩 그린 무늬를 네모로 다듬은 덩어리에 입힘 */
 {
   const S=512,cv=document.createElement('canvas');cv.width=cv.height=S;const c=cv.getContext('2d');c.fillStyle='#3f6234';c.fillRect(0,0,S,S);for(let i=0;i<1500;i++){const x=R2()*S,y=R2()*S,a=R2()*6.28,l=15+R2()*8;c.fillStyle=['#4d7440','#668f47','#668f47','#82aa56','#96b963'][R2()*5|0];c.strokeStyle='#2c3a28';c.lineWidth=1.5;for(const ox of[-S,0,S])for(const oy of[-S,0,S]){if(x+ox<-30||x+ox>S+30||y+oy<-30||y+oy>S+30)continue;c.save();c.translate(x+ox,y+oy);c.rotate(a);c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(l*.4,-l*.42,l,0);c.quadraticCurveTo(l*.4,l*.42,0,0);c.fill();c.stroke();c.restore()}}
-  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;const m=paint(new THREE.MeshLambertMaterial({map:t}),false),k=new THREE.LineBasicMaterial({color:'#2c3a28',transparent:true,opacity:.7});m.customProgramCacheKey=()=>'hedge';
-  for(const[x,z,w,d,h]of HEDGE){const g=new THREE.BoxGeometry(w,h,d),u=g.attributes.uv,n=g.attributes.normal,p=g.attributes.position;for(let i=0;i<u.count;i++){const X_=Math.abs(n.getX(i))>.5?p.getZ(i):p.getX(i),Y_=Math.abs(n.getY(i))>.5?p.getZ(i):p.getY(i);u.setXY(i,(X_+x)/1.5,(Y_+z)/1.5)}const q=new THREE.Mesh(g,m);q.position.set(x,h/2,z);q.castShadow=q.receiveShadow=true;const e=new THREE.LineSegments(new THREE.EdgesGeometry(g),k);e.position.copy(q.position);land.add(q,e)}
+  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=ANISO;const m=paint(new THREE.MeshLambertMaterial({map:t}),false),k=lineOf('#2c3a28',.7);m.customProgramCacheKey=()=>'hedge';
+  for(const[x,z,w,d,h]of HEDGE){const g=new THREE.BoxGeometry(w,h,d),u=g.attributes.uv,n=g.attributes.normal,p=g.attributes.position;for(let i=0;i<u.count;i++){const X_=Math.abs(n.getX(i))>.5?p.getZ(i):p.getX(i),Y_=Math.abs(n.getY(i))>.5?p.getZ(i):p.getY(i);u.setXY(i,(X_+x)/1.5,(Y_+z)/1.5)}const q=new THREE.Mesh(g,m);q.position.set(x,h/2,z);q.castShadow=q.receiveShadow=true;const e=stroke(new THREE.EdgesGeometry(g).attributes.position.array,k);e.position.copy(q.position);land.add(q,e)}
 }
 const gardenNear={value:0},GARDEN=[ /* 정원: 여러 줄기 단풍, 돌, 회양목, 잎 넓은 풀 */
   [-7.9,20.9,8.2,0],[7.7,19.9,8.4,3],[-18.6,17.5,9.6,1],[18.8,9.5,9.8,2],[-19.5,-6,9.2,6],[19.6,-9,8.6,7],[-20,-19,9.6,2],[7.4,-16.4,7.4,7],[-6.8,-16.3,7.6,0],[21,22.5,9.4,0],[-24,5.5,9,3],[13.2,25.4,7,7],

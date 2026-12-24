@@ -728,18 +728,19 @@
 
 ## app/hq/world.js
 
-140줄
+159줄
 
-- `paint`: 26
-- `Batch`: 43
-- `wood`: 70
+- `shadeFit`: 20
+- `paint`: 32
+- `Batch`: 62
+- `wood`: 89
 
 ## app/hq/items.js
 
 257줄
 
 - `at`: 5
-- `ins`: 69
+- `ins`: 68
 - `layout0`: 139
 - `chairsOf`: 172
 - `spin`: 173
@@ -778,17 +779,18 @@
 
 ## app/hq/people.js
 
-319줄
+327줄
 
 - `headGeo`: 18
 - `drawFace`: 20
 - `hairGeo`: 35
-- `Person`: 47
-- `crowd`: 309
-- `seatAll`: 314
-- `live`: 315
-- `greets`: 317
-- `reroute`: 319
+- `Under`: 52
+- `Person`: 55
+- `crowd`: 317
+- `seatAll`: 322
+- `live`: 323
+- `greets`: 325
+- `reroute`: 327
 
 ## app/hq/ui.js
 
@@ -840,19 +842,19 @@
 
 ## app/hq/sky.js
 
-63줄
+64줄
 
 - `sunAt`: 6
 - `weather`: 8
 - `heaven`: 12
 - `lampMap`: 29
-- `halos`: 40
-- `fall`: 59
-- `clouds_`: 63
+- `halos`: 41
+- `fall`: 60
+- `clouds_`: 64
 
 ## app/hq/link.js
 
-67줄
+52줄
 
 - `hire`: 7
 - `leave`: 9
@@ -864,8 +866,27 @@
 - `cam_`: 40
 - `filmed`: 41
 - `air`: 51
-- `dogMake`: 55
-- `dogRun`: 61
+
+## app/hq/dog.js
+
+98줄
+
+- `dogMake`: 8
+- `dogGo`: 29
+- `dogStay`: 30
+- `beside`: 32
+- `patMe`: 35
+- `dogVisit`: 36
+- `dogOut`: 37
+- `dogIn`: 38
+- `dogNap`: 39
+- `dogFollow`: 41
+- `dogPlan`: 42
+- `playing`: 52
+- `dogAt`: 60
+- `dogHi`: 61
+- `patting`: 63
+- `dogRun`: 69
 
 ## app/hq/main.js
 

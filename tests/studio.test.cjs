@@ -39,6 +39,11 @@ const root=path.resolve(__dirname,'..'),out=path.join(root,'work','test-output')
   const seat=await H('h.seats()[0]');assert(seat.no);assert.equal(await H('h.sit(a,"audit")',seat.id),seat.no);assert.equal(JSON.parse(await page.evaluate(()=>localStorage.getItem('partisan.hq.homes'))).audit,seat.id);
   // 사람을 누르면 그 직원 카드가 열리고 같은 자리를 비춤
   await page.evaluate(()=>document.querySelector('.studio iframe').contentWindow.hqTell('open','risk'));await page.locator('#staffCard').waitFor();await page.waitForFunction(()=>/^(1층|2층|지하|마당)/.test(document.querySelector('#staffCam b').textContent));await page.screenshot({path:out+'/studio-card.png'});await page.locator('#staffCard [data-close]').first().click();
+  // 마우스: 왼쪽 끌기는 이동, 오른쪽 끌기는 돌리기. 강아지를 누르면 반김
+  {const st=()=>page.evaluate(()=>{const s=document.querySelector('.studio iframe').contentWindow.stage;return{az:s.cam.az,x:s.cam.x,z:s.cam.z}}),box=await page.locator('.studio iframe').boundingBox(),X=box.x+box.width*.3,Y=box.y+box.height*.35,drag=async button=>{await page.mouse.move(X,Y);await page.mouse.down({button});for(let i=1;i<6;i++)await page.mouse.move(X+i*18,Y+i*4);await page.mouse.up({button});await page.waitForTimeout(400)},till=(f,v,m)=>page.waitForFunction(([f,v])=>{const c=document.querySelector('.studio iframe').contentWindow.stage.cam;return f?Math.hypot(c.x-v.x,c.z-v.z)>.5:Math.abs(c.az-v.az)>3},[f,v],{timeout:20000}).catch(()=>assert.fail(m));
+   await page.evaluate(()=>{const s=document.querySelector('.studio iframe').contentWindow.stage;s.snap(3)});await page.waitForTimeout(400);
+   const a=await st();await drag('left');await till(1,a,'왼쪽 끌기는 이동');const b=await st();assert(Math.abs(b.az-a.az)<.5,'왼쪽 끌기에 돌아감');await drag('right');await till(0,b,'오른쪽 끌기는 돌리기');
+   assert(await page.evaluate(()=>{const s=document.querySelector('.studio iframe').contentWindow.stage;s.dogHi();return s.dog.joy>0&&!!s.dog.g}),'강아지');}
   // 휴대폰
   await page.setViewportSize({width:390,height:844});await page.waitForTimeout(600);assert(await page.evaluate(()=>document.documentElement.scrollWidth)<=390);assert(await H('document.querySelector(".studio iframe").contentDocument.documentElement.scrollWidth<=390'));await page.screenshot({path:out+'/studio-phone.png'});}
   await c.close();};

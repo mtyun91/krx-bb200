@@ -73,7 +73,7 @@ function gate(root,[px,pz,w,d,o,lv,kind],fade){
   root.add(f.build(fade));gates.push({h,kn:wc?kn:null,x:X(px+q),z:Z(pz),w,y:lv===2?Y0+UP:book||room_?floorY(0):Y0,lv:book||room_?0:lv===2?2:1,hx,d,s:d*o,k:0,v:0,main:!lv,hold:0});
 }
 const passes=(p,g)=>{const a=p.g.position,dx=a.x-g.x,dz=a.z-g.z;if(p.mode!=='walk'||!p.path||Math.abs(a.y-g.y)>1||Math.hypot(dx,dz)>1.9)return false;if(g.k>.25&&Math.abs(dz)<.95&&Math.abs(dx)<g.w/2+.25)return true;let x=a.x,z=a.z;for(let i=p.i;i<Math.min(p.path.length,p.i+5);i++){const u=X(p.path[i][0]),v=Z(p.path[i][1]);if((z-g.z)*(v-g.z)<0){const m=x+(u-x)*(g.z-z)/(v-z);if(Math.abs(m-g.x)<g.w/2+.2)return true}x=u;z=v}return false};
-function swing(dt){dt=Math.min(dt,.1);for(const g of gates){const who=folk.find(p=>passes(p,g));g.hold=Math.max(0,g.hold-dt);const on=who||g.hold>0||g.main&&tw&&VIEWS[view].open&&tw.b.open>tw.a.open;if(who&&g.k<.02)g.s=g.d*(who.g.position.z>g.z?1:-1);
+function swing(dt){dt=Math.min(dt,.1);for(const g of gates){const who=folk.find(p=>passes(p,g))||(dog.g&&passes(dog,g)?dog:null);g.hold=Math.max(0,g.hold-dt);const on=who||g.hold>0||g.main&&tw&&VIEWS[view].open&&tw.b.open>tw.a.open;if(who&&g.k<.02)g.s=g.d*(who.g.position.z>g.z?1:-1);
   /* 손잡이를 누르고, 밀려 열리고, 천천히 닫힘 */
   const w=on?6.4:3.2;for(let n=0;n<4;n++){const e=dt/4;g.v+=(((on?1:0)-g.k)*w*w-2*w*(on?.86:1)*g.v)*e;g.k+=g.v*e}if(!on&&g.k<.001&&Math.abs(g.v)<.01){g.k=0;g.v=0}
   g.h.rotation.y=g.s*g.k*1.5;if(g.kn)g.kn.rotation.z=g.d*.6*(on?Math.max(0,1-g.k*2.2):0)}}
