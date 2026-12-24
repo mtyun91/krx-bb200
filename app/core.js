@@ -70,7 +70,8 @@ function pivots(bars,rib,k=2.5){const out=[];let dir=0,hi=0,lo=0;for(let i=1;i<b
  return out;}
 function rsi(bars,n=14){let g=0,l=0;return bars.map((b,i)=>{if(!i)return 50;const d=b.c-bars[i-1].c,a=1/Math.min(i,n);g+=(Math.max(0,d)-g)*a;l+=(Math.max(0,-d)-l)*a;return g+l?100*g/(g+l):50;});}
 const FIB=[.382,.5,.618];
-function shapes(bars,piv,R,i,atr){const P=piv.filter(x=>x.at<=i).slice(-9),out=[],b=bars[i],n=P.length,add=(name,dir,power,say,more={})=>out.push({name,dir,power,say,...more}),won=v=>Math.round(v).toLocaleString('ko-KR');if(n<3)return out;
+const NF=new Intl.NumberFormat('ko-KR');
+function shapes(bars,piv,R,i,atr){const P=piv.filter(x=>x.at<=i).slice(-9),out=[],b=bars[i],n=P.length,add=(name,dir,power,say,more={})=>out.push({name,dir,power,say,...more}),won=v=>NF.format(Math.round(v));if(n<3)return out;
  const lows=P.filter(x=>x.k<0),highs=P.filter(x=>x.k>0),same=(x,y)=>Math.abs(x.p-y.p)<=Math.max(atr*1.2,y.p*.03);
  // 쌍바닥·삼중바닥, 쌍봉·삼중봉. 값이 비슷하고 10봉 넘게 떨어져 있을 때만
  for(const [L,k] of [[lows,-1],[highs,1]]){const z=L.at(-1);if(!z||i-z.i>80)continue;const m=[z];for(let j=L.length-2;j>=0&&m.length<3;j--)if(same(L[j],z)&&m[0].i-L[j].i>=10)m.unshift(L[j]);else if(k<0?L[j].p<z.p:L[j].p>z.p)break;if(m.length<2)continue;
@@ -102,7 +103,7 @@ function read(bars,opt={}){const anchors=[];for(let i=NEED;i<bars.length;i++)if(
 const kept=new WeakMap();function cached(bars){const z=bars.at(-1),key=`${bars.length}|${z.c}|${z.v}`,had=kept.get(bars);if(had?.key===key)return had.x;const x=read(bars);kept.set(bars,{key,x});return x;}
 
 /* 결론 하나. x: read 결과. more: {rule 기준 신호, high 고가권 점검, guard 지키는 선, flow 수급, strong 지수보다 강함} */
-function judge(bars,x,i,more={}){const s=x.st[i],p=x.pts[i],q=x.sc[i];if(!s)return null;const b=bars[i],r=x.rib[i],won=v=>Math.round(v).toLocaleString('ko-KR'),S=shapes(bars,x.piv||[],x.rsi||[],i,r.atr),pro=[],con=[],put=(d,w,t)=>(d>0?pro:con).push([w,t]);
+function judge(bars,x,i,more={}){const s=x.st[i],p=x.pts[i],q=x.sc[i];if(!s)return null;const b=bars[i],r=x.rib[i],won=v=>NF.format(Math.round(v)),S=shapes(bars,x.piv||[],x.rsi||[],i,r.atr),pro=[],con=[],put=(d,w,t)=>(d>0?pro:con).push([w,t]);
  for(const z of S)put(z.dir,z.power,z.say);const after=s.s==='burst'||s.s==='run'||s.s==='cool';
  if(!after)for(const k of KEYS){if(p[k]>=.7)put(1,p[k]*.6,PARTS[k][1]);if(p[k]<=.25&&k!=='near')put(-1,(1-p[k])*.6,{updown:'내린 날 거래량이 더 많음',obv:'누적 거래량이 따라오지 않음',cmf:'종가가 봉 아래쪽에서 끝남',kept:'바닥 물량이 빠졌거나 덜 쌓임',width:'200일 밴드가 아직 넓음',knot:'이평선이 흩어져 있음',calm:'흔들림이 아직 큼',dry:'거래가 아직 마르지 않음',turn:'200일선이 아직 내려감',rise:'모은 선이 아직 내려감',clear:'위쪽에 물린 물량이 많음'}[k]);}
  else{put(x.sup[i].kept>=.5?1:-1,.8,`바닥에서 산 물량이 ${Math.round(x.sup[i].kept*100)}% 남은 것으로 추정`);if(more.high?.n)put(-1,.4+more.high.n*.25,more.high.names.join(', '));if(b.c>=r.line)put(1,.5,'모은 선 위');else put(-1,.9,'모은 선 아래로 내려옴');}

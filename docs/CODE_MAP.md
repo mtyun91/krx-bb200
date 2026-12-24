@@ -249,7 +249,7 @@
 
 ## app/core.js
 
-132줄
+133줄
 
 - `edge`: 10
 - `rankOf`: 12
@@ -260,17 +260,17 @@
 - `stages`: 60
 - `pivots`: 67
 - `rsi`: 71
-- `shapes`: 73
-- `holding`: 89
-- `careful`: 91
-- `solid`: 95
-- `read`: 98
-- `cached`: 102
-- `judge`: 105
-- `delta`: 121
-- `foot`: 122
-- `lean`: 125
-- `weekly`: 130
+- `shapes`: 74
+- `holding`: 90
+- `careful`: 92
+- `solid`: 96
+- `read`: 99
+- `cached`: 103
+- `judge`: 106
+- `delta`: 122
+- `foot`: 123
+- `lean`: 126
+- `weekly`: 131
 
 ## app/corechart.js
 

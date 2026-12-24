@@ -19,7 +19,7 @@ const RULES=Object.freeze({
  PB:{name:'추세 눌림 재개',kind:'entry',color:'#4aa3ff',mark:'눌림',desc:'상승 추세에서 20일선까지 눌린 뒤 전일 고가 회복'},
  EXIT:{name:'추세 이탈',kind:'exit',color:'#f0a83a',mark:'이탈',desc:'10일 저가 종가 이탈 또는 매도량 동반 20일선 이탈'}
 });
-const won=v=>Math.round(v).toLocaleString('ko-KR');
+const NF=new Intl.NumberFormat('ko-KR'),won=v=>NF.format(Math.round(v)); // toLocaleString은 부를 때마다 새로 준비해 느림. 종목 하나에 수만 번 씀;
 const fx=(v,d=2)=>Number.isFinite(v)?+v.toFixed(d):null;
 const hiOf=(bars,a,b)=>{let m=-Infinity;for(let k=Math.max(0,a);k<=b;k++)m=Math.max(m,bars[k].h);return m;};
 const loOf=(bars,a,b)=>{let m=Infinity;for(let k=Math.max(0,a);k<=b;k++)m=Math.min(m,bars[k].l);return m;};

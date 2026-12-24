@@ -3,7 +3,7 @@
 (function(root,factory){const node=typeof module==='object'&&module.exports,api=factory(node?require('./rule.js'):root.PartisanRule,node?require('./signals.js'):root.PartisanSignals,node?require('./start.js'):root.PartisanStart);if(node)module.exports=api;else root.PartisanFlow=api;})(globalThis,function(R,S,T){
 'use strict';
 const KIND={buy:['매수','#19c3a0','up'],cross:['상단 돌파','#f2c14e','up'],wait:['매수 대기','#c8923f','dot'],start:['추세 시작','#46b5c4','up'],pull:['눌림','#7f9be0','dot'],back:['회복','#b28cff','up'],warn:['이탈 경고','#ffb36b','down'],exit:['추세 이탈','#ff8a5c','down'],study:['복기','#ffffff','dot']};
-const GAP=10,won=v=>Math.round(v).toLocaleString('ko-KR'),day=t=>`${t.slice(0,4)}.${t.slice(4,6)}.${t.slice(6,8)}`,cache=new WeakMap();
+const GAP=10,NF=new Intl.NumberFormat('ko-KR'),won=v=>NF.format(Math.round(v)),day=t=>`${t.slice(0,4)}.${t.slice(4,6)}.${t.slice(6,8)}`,cache=new WeakMap();
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* 매수 신호로 시작한 추세는 매매 기준의 손절(돌파한 날 저가)과 매도선으로 끝냄. 나머지 추세의 ① 종가가 직전 10일 저가 아래 ② 거래량이 평균보다 많은 음봉으로 20일선 아래 */
 function broke(bars,i,settings){const c=S.check(bars,i,settings);if(!c)return null;const P=S.params?.(settings)||{},n=P.exitLook||10,x=c.items[2],b=bars[i];let low=Infinity;for(let k=Math.max(0,i-n);k<i;k++)low=Math.min(low,bars[k].l);
