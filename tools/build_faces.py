@@ -40,6 +40,8 @@ def back(c, A, seed):
     solid = (A > 120).astype(np.uint8); inner = cv2.erode(solid, np.ones((7, 7), np.uint8)); fill = hull & inner & (np.arange(H)[:, None] < 326 - 24 * ((np.arange(W)[None] - 205) / 75) ** 2)
     dk = (c.sum(2) / 3 < 120) & (A > 200); long = dk[362:376, 90:175].sum() > 260 and dk[362:376, 235:330].sum() > 260
     if long: X = np.arange(W); fill |= (inner & (np.arange(H)[:, None] > 250) & (np.abs(X[None] - 205) < 62) & (np.arange(H)[:, None] < 384 + 7 * np.sin(X / 7.)[None] + 4 * np.sin(X / 3.1)[None]))
+    if long:      # 긴 머리 사이로 보이던 귀와 살빛은 머리카락으로 덮음
+        Y, X = np.mgrid[0:H, 0:W]; near = (np.linalg.norm(c - np.array(t[0, 0], float), axis=2) < 95) & (c.sum(2) > 300) & (Y > 130) & ((np.abs(X - 205) > 46) | (Y < 380)); fill = (fill | (cv2.dilate(near.astype(np.uint8), np.ones((9, 9), np.uint8)) & inner)).astype(np.uint8)
     g = c.sum(2) / 3; hair = (solid > 0) & (hull == 0) & (np.arange(H)[:, None] < 330) & (g < 165)
     out = c.copy(); yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); cx = p[:, 0].mean() - 22; rng = np.random.default_rng(seed)
     if seed in HAT and seed in HAIR: base = np.ones((H, W, 3)) * np.array(HAIR[seed], float)
@@ -52,7 +54,7 @@ def back(c, A, seed):
     else:      # 이마의 남은 살빛 줄
         top_ = int(np.argwhere(hull)[:, 0].min()); face = np.linalg.norm(c - np.array(t[0, 0], float), axis=2); gap = (face < 80) & (g > 105) & (yy > top_ - 50) & (yy < top_ + 60) & (np.abs(xx - cx) < 96) & (inner > 0); fill = (fill | (cv2.dilate(gap.astype(np.uint8), np.ones((7, 7), np.uint8)) & inner)).astype(np.uint8)
     d9 = np.ones((9, 9), np.uint8); hairy = (solid > 0) & (cv2.dilate(cv2.morphologyEx(((A > 200) & (g < 118)).astype(np.uint8), cv2.MORPH_OPEN, d9), d9) > 0) & ((np.abs(xx - 212) > 66) | (yy < 250))      # 가는 선과 수염은 머리카락이 아님
-    if long: hairy |= (solid > 0) & (yy > 250) & (np.abs(xx - 205) > 54) & (np.abs(xx - 205) < 72) & (g < 118)
+    if long: hairy |= (solid > 0) & (yy > 250) & (np.abs(xx - 205) > 46) & (np.abs(xx - 205) < 78) & (g < 118)
     if seed in HAT: hairy |= (solid > 0) & (yy > 250) & (np.linalg.norm(c - np.array(HAIR.get(seed, (44, 48, 58)), float), axis=2) < 46) & (np.abs(xx - 212) > 66); hairy &= cv2.dilate(cv2.morphologyEx(hairy.astype(np.uint8), cv2.MORPH_OPEN, d9), d9) > 0
     if not long:      # 짧은 머리: 뒷목에서 끝나고 아래는 살빛
         nape = 292 - 26 * np.abs((xx - cx) / 72) ** 2.4; low = (fill > 0) & (yy > nape); fill = ((fill > 0) & ~low).astype(np.uint8); under = cv2.GaussianBlur((low | ((yy > 262) & (np.abs(xx - 205) < 80) & ~hairy)).astype(np.float32), (0, 0), 1.2)[..., None]; sk = np.array(t[0, 0], float) * np.where(yy < nape + 13, .9, 1)[..., None]; out = out * (1 - under) + sk * under
@@ -64,7 +66,7 @@ def back(c, A, seed):
     neck = (np.abs(xx - 205) < 48 + 26 * (1 - np.clip((yy - 262) / 60, 0, 1)) ** 2) & (yy > 262) & (yy < 426); keep = (yy < 250) | hairy | (fill > 0) | neck
     edge = np.abs(xx - cx) > 78; body = cv2.morphologyEx(solid, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (23, 23))); keep &= ~(edge & (yy > 165) & (yy < 262) & (body == 0) & ~hairy)      # 옆으로 나온 안경다리
     add = neck & (A < 200); out[add] = np.array(t[0, 0], float); K = np.where(neck, 255, A * keep).astype(np.float32); K[int(426):] = 0
-    q = (K > 128).astype(np.uint8); lowq = cv2.morphologyEx(q, cv2.MORPH_OPEN, np.ones((9, 9), np.uint8)); q = np.where((yy > 236) & ~hairy, lowq, q).astype(np.uint8); m_, lb, st, _ = cv2.connectedComponentsWithStats(q); K *= cv2.dilate((lb == 1 + int(np.argmax(st[1:, 4]))).astype(np.uint8), np.ones((3, 3), np.uint8))
+    q = (K > 128).astype(np.uint8); lowq = cv2.morphologyEx(q, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (21, 21))); q = np.where((yy > 190) & (yy < 360) & ~hairy, lowq, q).astype(np.uint8); m_, lb, st, _ = cv2.connectedComponentsWithStats(q); K *= cv2.dilate((lb == 1 + int(np.argmax(st[1:, 4]))).astype(np.uint8), np.ones((3, 3), np.uint8))
     return np.clip(out, 0, 255), cv2.GaussianBlur(K, (0, 0), .7)
 # 눈동자 자리를 스스로 못 찾는 얼굴은 손으로 적음 (400×440 칸 기준)
 IRIS = {0: (224, 195, 295, 195), 6: (223, 195, 292, 195), 17: (156, 208, 243, 208), 24: (210, 193, 284, 191), 25: (213, 188, 290, 188), 28: (216, 188, 289, 187), 34: (228, 203, 293, 201), 37: (225, 203, 290, 201), 42: (214, 213, 289, 211), 45: (214, 216, 290, 215), 46: (222, 211, 298, 210),

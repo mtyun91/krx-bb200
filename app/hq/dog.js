@@ -1,26 +1,37 @@
 /* 새 사옥 — 강아지. 갈색 곱슬 푸들: 직원 곁에 가서 쓰다듬음을 받고, 따라다니고, 문을 나가 마당에서 놀다 들어옴 */
 'use strict';
 const dog={mode:'sit',left:4,v:0,t:0,ph:0,y:0,lv:1,a:.6,by:null,joy:0,P:{}};
-const FUR={c:'#9d623f',l:'#ab6f4a',d:'#8b5333',m:'#c2a086',e:'#8a5b3f',t:'#ab8b77',k:'#33231d'};
+const FUR={c:'#a8643e',l:'#bd7a50',d:'#8c4f31',k:'#2b201d',i:'#4a2a20'};
+/* 윤곽선을 조금 뒤로 물려 바깥 테두리와 귀 · 다리의 경계만 남김 */const DOGINK=(()=>{const m=INKP.clone();m.uniforms.px=INKP.uniforms.px;m.clippingPlanes=INKP.clippingPlanes;m.vertexShader=m.vertexShader.replace(/\}\s*$/,'gl_Position.z+=.013*abs(projectionMatrix[2][2])*gl_Position.w;}').replace('*px*','*px*1.45*');return m})();
 const mild=()=>{const h=((SKY.ms||Date.now())/36e5+9)%24;return SKY.rain<.1&&h>=6.5&&h<20.5};
 const toilet=(lv,x,z)=>lv===1&&x>17&&z<10.6||lv===2&&x>16.4&&z<5.6;
 const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
 function dogMake(){const g=dog.g=new THREE.Group();g.scale.setScalar(1.24);
-  const part=(p,x,y,z,f)=>{const b=new Batch();f(at(b,0,0,0),b);const m=b.build(),s=m.children[0];s.material=skinM;m.add(new THREE.Mesh(s.geometry,INKP));m.position.set(x,y,z);p.add(m);return m};
-  const ball=(b,r,x,y,z,sx,sy,sz,c)=>b.add(new THREE.SphereGeometry(r,14,10),new THREE.Matrix4().makeScale(sx,sy,sz).setPosition(x,y,z),c,0);
-  /* 곱슬 털: 둥근 몸에 작은 털 뭉치를 고르게 둘러 윤곽이 몽글몽글함 */
-  let sd=7;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
-  const wool=(b,x,y,z,rx,ry,rz,n,r,c,skip)=>{b.add(new THREE.SphereGeometry(1,16,12),new THREE.Matrix4().makeScale(rx,ry,rz).setPosition(x,y,z),c[0],0);for(let i=0;i<n;i++){const h=1-2*(i+.5)/n,q=Math.sqrt(1-h*h),f=i*2.39996+R()*.5,u=[Math.cos(f)*q,h,Math.sin(f)*q];if(skip?.(...u))continue;const k=r*(.8+R()*.45);b.add(new THREE.SphereGeometry(k,8,6),new THREE.Matrix4().setPosition(x+u[0]*rx*.97,y+u[1]*ry*.97,z+u[2]*rz*.97),c[R()*c.length|0],0)}};
-  const C=[FUR.c,FUR.c,FUR.c,FUR.l,FUR.d];
-  dog.body=part(g,0,.2,0,(_,b)=>{wool(b,0,.02,.075,.088,.09,.092,46,.022,C);wool(b,0,.015,-.045,.086,.086,.112,54,.022,C)});
-  dog.head=part(dog.body,0,.135,.155,(_,b)=>{wool(b,0,.04,0,.084,.08,.08,60,.021,C,(x,y,z)=>z>.72&&y<.45);wool(b,0,.098,-.004,.058,.036,.054,20,.021,[FUR.c,FUR.l]);
-    wool(b,0,.01,.072,.05,.036,.036,26,.013,[FUR.m,FUR.m,FUR.l]);ball(b,.0165,0,.026,.112,1.2,.85,.8,FUR.k)});
-  dog.eyes=part(dog.head,0,.05,.079,(_,b)=>{for(const s of[-1,1]){ball(b,.0145,s*.037,0,0,1,1.1,.62,'#241712');ball(b,.0042,s*.037+.004,.006,.0088,1,1,.6,'#ffffff')}});
-  dog.lids=part(dog.head,0,.047,.083,(_,b)=>{for(const s of[-1,1])ball(b,.014,s*.037,0,0,1,.16,.4,FUR.k)});
-  dog.tongue=part(dog.head,0,-.02,.1,(_,b)=>ball(b,.014,0,-.008,0,.8,1.25,.45,'#e59a95'));
-  dog.ears=[-1,1].map(s=>part(dog.head,s*.076,.068,-.008,(_,b)=>{wool(b,s*.012,-.04,0,.024,.05,.036,26,.017,[FUR.e,FUR.e,FUR.d]);wool(b,s*.014,-.078,.002,.02,.022,.03,12,.015,[FUR.t,FUR.m])}));
-  dog.tail=part(dog.body,0,.07,-.145,(_,b)=>{b.add(new THREE.CapsuleGeometry(.014,.04,4,8),new THREE.Matrix4().setPosition(0,.02,-.004),FUR.c,0);wool(b,0,.062,-.008,.026,.028,.026,16,.014,[FUR.c,FUR.l])});
-  dog.legs=[[-.052,.095],[.052,.095],[-.052,-.1],[.052,-.1]].map(([x,z])=>part(g,x,.17,z,(_,b)=>{wool(b,0,-.062,0,.028,.075,.03,24,.014,C);wool(b,0,-.146,.012,.027,.018,.034,14,.011,[FUR.c,FUR.l])}));
+  /* 보내 준 그림의 갈색 푸들: 매끈한 털에 가장자리만 몽글몽글하고, 윗면은 밝고 아랫면은 짙음 */
+  const mesh=(b,ink)=>{const q=new THREE.BufferGeometry(),f=a=>new THREE.Float32BufferAttribute(a,3);q.setAttribute('position',f(b.p));q.setAttribute('normal',f(b.n));q.setAttribute('color',f(b.c));const o=[new THREE.Mesh(q,skinM)];if(ink)o.push(new THREE.Mesh(q,DOGINK));return o};
+  const part=(p,x,y,z,f)=>{const b=new Batch(),w=new Batch(),m=new THREE.Group();f(b,w);if(b.p.length)m.add(...mesh(b,true));if(w.p.length)m.add(...mesh(w));m.position.set(x,y,z);p.add(m);return m};
+  const ball=(b,r,x,y,z,sx,sy,sz,c)=>b.add(new THREE.SphereGeometry(r,16,12),new THREE.Matrix4().makeScale(sx,sy,sz).setPosition(x,y,z),c,0);
+  const line=(w,P,r=.0022,c=FUR.i)=>w.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.map(q=>V(...q))),10,r,5),new THREE.Matrix4(),c,0);
+  /* 여러 타원을 하나로 이어 붙인 덩어리. E: [x,y,z,rx,ry,rz], curl: 털 뭉치 간격, tone: 위아래 명암 */
+  const fur=(b,E,curl,amp,tone=1,n=44)=>{const C=E.reduce((a,e)=>[a[0]+e[0]/E.length,a[1]+e[1]/E.length,a[2]+e[2]/E.length],[0,0,0]),g=new THREE.SphereGeometry(1,n,n*.7|0),p=g.attributes.position,B=[],D=[];
+    for(let i=0;i<p.count;i++){const u=[p.getX(i),p.getY(i),p.getZ(i)];let s=0;for(const e of E){const o=[C[0]-e[0],C[1]-e[1],C[2]-e[2]];let A=0,H=0,G=-1;for(let k=0;k<3;k++){const q=e[3+k]**2;A+=u[k]*u[k]/q;H+=u[k]*o[k]/q;G+=o[k]*o[k]/q}const d=H*H-A*G;if(d>0){const t=(-H+Math.sqrt(d))/A;if(t>0)s+=t**14}}const r=s**(1/14);B.push([C[0]+u[0]*r,C[1]+u[1]*r,C[2]+u[2]*r]);D.push(u)}
+    const S=[];for(let i=0;i<B.length;i++){const q=B[(i*7919)%B.length];if(S.every(o=>Math.hypot(o[0]-q[0],o[1]-q[1],o[2]-q[2])>curl))S.push(q)}
+    B.forEach((q,i)=>p.setXYZ(i,...q));g.computeVertexNormals();const N=g.attributes.normal;/* 이음매 */for(let j=0;j<=(n*.7|0);j++){const a=j*(n+1),z=a+n,x=N.getX(a)+N.getX(z),y=N.getY(a)+N.getY(z),w=N.getZ(a)+N.getZ(z),l=Math.hypot(x,y,w)||1;N.setXYZ(a,x/l,y/l,w/l);N.setXYZ(z,x/l,y/l,w/l)}
+    /* 털 뭉치: 색은 뭉치마다 하나, 명암은 바탕 면을 따라가서 안쪽에는 금이 가지 않음 */
+    const put=(geo,col,nn)=>{const i0=b.n.length;b.add(geo,new THREE.Matrix4(),col,0);if(nn)for(let i=i0;i<b.n.length;i+=3){b.n[i]=nn[0];b.n[i+1]=nn[1];b.n[i+2]=nn[2]}},mix=(x,y,k)=>'#'+new THREE.Color(x).lerp(new THREE.Color(y),k).getHexString(),T=y=>y>.62?mix(FUR.c,FUR.l,tone):y<-.5?mix(FUR.c,FUR.d,tone*.8):FUR.c;
+    const at0=b.c.length;put(g,FUR.c);{const I=g.index.array;for(let i=0;i<I.length;i+=3){const q=new THREE.Color(T((N.getY(I[i])+N.getY(I[i+1])+N.getY(I[i+2]))/3));for(let k=0;k<3;k++){b.c[at0+(i+k)*3]=q.r;b.c[at0+(i+k)*3+1]=q.g;b.c[at0+(i+k)*3+2]=q.b}}}
+    for(const q of S){const i=B.indexOf(q),nn=[N.getX(i),N.getY(i),N.getZ(i)],k=curl*.66;put(new THREE.SphereGeometry(k,9,7).translate(q[0]+nn[0]*(amp-k*.62),q[1]+nn[1]*(amp-k*.62),q[2]+nn[2]*(amp-k*.62)),T(nn[1]),nn)}};
+  dog.body=part(g,0,.2,0,b=>fur(b,[[0,.03,.085,.082,.092,.088],[0,.022,.01,.078,.08,.1],[0,.026,-.085,.084,.086,.088]],.03,.004,1,40));
+  dog.head=part(dog.body,0,.135,.155,(b,w)=>{fur(b,[[0,.045,0,.083,.078,.078],[0,.1,-.006,.076,.062,.07]],.029,.005,1,40);fur(b,[[0,.006,.06,.062,.041,.054]],.021,.003,.7,36);
+    ball(b,.0165,0,.03,.1165,1.12,.8,.72,FUR.k);ball(w,.004,-.004,.037,.127,1.5,.7,.5,'#8d8480');
+    /* 웃는 입 */line(w,[[0,.018,.12],[0,.005,.1215]]);line(w,[[-.026,.006,.1115],[-.02,-.003,.1165],[-.01,-.005,.12],[0,.004,.1215],[.01,-.005,.12],[.02,-.003,.1165],[.026,.006,.1115]]);
+    for(const s of[-1,1]){w.add(new THREE.SphereGeometry(.0165,14,10),new THREE.Matrix4().makeRotationY(s*.42).multiply(new THREE.Matrix4().makeRotationZ(-s*.28)).scale(V(1.2,.42,.3)).setPosition(s*.038,.083,.081),'#96573a',0)}});
+  dog.eyes=part(dog.head,0,.06,.0835,(b,w)=>{for(const s of[-1,1]){ball(w,.0118,s*.036,0,0,1,1.12,.45,'#1d1513');ball(w,.0038,s*.036-.0035,.005,.0046,1,1,.5,'#ffffff')}});
+  dog.lids=part(dog.head,0,.058,.09,(b,w)=>{for(const s of[-1,1])line(w,[[s*.036-.012,.001,-.003],[s*.036,-.0055,0],[s*.036+.012,.001,-.003]],.0024)});
+  dog.tongue=part(dog.head,0,-.006,.1165,(b,w)=>{ball(w,.011,0,-.006,0,.9,1,.42,'#ee9f9c');line(w,[[0,-.001,.0048],[0,-.007,.0048]],.0011,'#c9706e')});
+  dog.ears=[-1,1].map(s=>part(dog.head,s*.074,.088,-.006,b=>fur(b,[[s*.014,-.03,0,.026,.04,.036],[s*.021,-.075,.003,.032,.046,.042]],.026,.004,.9,32)));
+  dog.tail=part(dog.body,0,.06,-.15,b=>fur(b,[[0,.012,-.006,.02,.026,.022],[0,.062,-.014,.036,.05,.036]],.024,.004,.9,28));
+  dog.legs=[[-.05,.095],[.05,.095],[-.052,-.1],[.052,-.1]].map(([x,z],i)=>part(g,x,.17,z,(b,w)=>{const h=i>1;fur(b,h?[[0,-.005,.004,.04,.062,.058],[0,-.09,-.006,.029,.06,.031],[0,-.142,.012,.029,.026,.038]]:[[0,-.03,0,.036,.06,.038],[0,-.09,0,.031,.06,.032],[0,-.142,.01,.03,.026,.037]],.024,.003,.8,30);for(const k of[-1,0,1])line(w,[[k*.0105,-.139,.0535-Math.abs(k)*.0035],[k*.0115,-.152,.0545-Math.abs(k)*.0035]],.0015)}));
   dog.ball=(()=>{const b=new Batch(),m=(b.add(new THREE.SphereGeometry(.042,14,10),new THREE.Matrix4(),'#dcdf9d',0),b.build());m.children[0].material=skinM;m.add(new THREE.Mesh(m.children[0].geometry,INKP));m.visible=false;scene.add(m);return m})();
   const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.lineJoin='round';x.beginPath();x.moveTo(32,55);x.bezierCurveTo(2,34,8,9,24,11);x.quadraticCurveTo(30,12,32,20);x.quadraticCurveTo(34,12,40,11);x.bezierCurveTo(56,9,62,34,32,55);x.fillStyle='#e08274';x.fill();x.lineWidth=4;x.strokeStyle='#4a3732';x.stroke();const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;
   dog.hearts=[0,1,2].map(()=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthWrite:false}));s.visible=false;scene.add(s);return s});
@@ -89,10 +100,10 @@ function dogRun(dt){if(!dog.g)dogMake();const d=dog,g=d.g,K=THREE.MathUtils,P=d.
   d.body.position.set(0,.2-L*.112-S*.035+UPP*.075-RO*.085+Math.abs(Math.sin(d.ph))*(.012+run*.03)*b+Math.sin(d.t*(N>.5?1.5:2.4))*.002,-UPP*.03);
   d.body.rotation.set(-S*.52-UPP*1.0+Math.sin(d.ph)*.16*run,Math.sin(d.t*13)*.1*(J+PET*.6)*(1-L),sh+RO*(2.75+Math.sin(d.t*6)*.35));
   const calm_=(1-b)*(1-L)*(1-PET)*(1-SN);d.head.rotation.set(S*.45+UPP*.62+L*.12+N*.3+SN*(.95+Math.sin(d.t*9)*.08)-PET*.28+J*-.15-run*.1,Math.sin(d.t*.37)*.4*calm_+Math.sin(d.t*.9)*.35*SN,N*.25+Math.sin(d.t*.5)*.16*calm_+PET*Math.sin(d.t*2.1)*.12+sh*.9);d.head.position.y=.135-SN*.075-N*.035-RO*.15;d.head.position.z=.155+SN*.03;
-  const wag=1-N*.98;d.tail.rotation.set(-.25-run*.3+PET*.1,0,Math.sin(d.t*(8+J*14+PET*10+b*3))*(.4+J*.35+PET*.3)*wag);
+  const wag=1-N*.98;d.tail.rotation.set(-.42-run*.3+PET*.1-Math.max(L,S)*1.45,0,Math.sin(d.t*(8+J*14+PET*10+b*3))*(.4+J*.35+PET*.3)*wag);
   d.ears.forEach((e,i)=>{const s=i?1:-1;e.rotation.set(run*.5,0,s*(.05+Math.abs(Math.sin(d.ph))*.35*b*(.4+run)+J*Math.abs(Math.sin(d.t*8.5))*.4)+sh*1.6)});
-  const shut=N>.5||PET>.6&&Math.sin(d.t*1.1)>-.3||RO>.5||d.t%4.1<.13;d.eyes.visible=!shut;d.lids.visible=shut;d.tongue.visible=(run>.4||J>.5||d.lv===4&&L>.6||UPP>.6)&&!d.mouth;
-  d.legs.forEach((q,i)=>{const back=i>1,f=run>.5?(back?Math.PI*.9:0)+(i%2)*.35:i===0||i===3?0:Math.PI,x=i%2?.052:-.052;q.rotation.set(Math.sin(d.ph+f)*(.55+run*.35)*b+L*(back?1.45:-1.5)+S*(back?-1.1:.05)+UPP*(back?-.12:-1.25+Math.sin(d.t*3+i)*.08)+SN*(back?0:-.12)+RO*(-2.75+Math.sin(d.t*8+i)*.35),0,L*(i%2?.12:-.12));q.position.set(x*(1-RO*.2),.17-L*.137-(back?S*.085:0)+(back?0:UPP*.15)-RO*.03,(back?-.1:.095)+(back?S*.02:UPP*-.055))});
+  const shut=N>.5||PET>.6&&Math.sin(d.t*1.1)>-.3||RO>.5||d.t%4.1<.13;d.eyes.visible=!shut;d.lids.visible=shut;d.tongue.visible=!d.mouth&&N<.5;
+  d.legs.forEach((q,i)=>{const back=i>1,f=run>.5?(back?Math.PI*.9:0)+(i%2)*.35:i===0||i===3?0:Math.PI,x=i%2?.052:-.052;q.rotation.set(Math.sin(d.ph+f)*(.55+run*.35)*b+L*(back?-1.32:-1.5)+S*(back?-1.1:.05)+UPP*(back?-.12:-1.25+Math.sin(d.t*3+i)*.08)+SN*(back?0:-.12)+RO*(-2.75+Math.sin(d.t*8+i)*.35),0,L*(i%2?.12:-.12)*(back?2.2:1));q.position.set(x*(1-RO*.2+(back?L*.62:0)),.17-L*.137-(back?S*.085:0)+(back?0:UPP*.15)-RO*.03,(back?-.1:.095)+(back?S*.02:UPP*-.055))});
   /* 공을 물고 옴 */if(d.mouth){g.updateMatrixWorld(true);d.ball.position.copy(d.head.localToWorld(V(0,-.002,.125)))}
   const happy=d.by&&PET>.7||d.joy>0;d.hearts.forEach((s,i)=>{const e=(d.t*.5+i/3)%1,on=happy&&g.visible;s.visible=on;if(!on)return;const r=.1*(.5+.5*Math.min(1,e*4));s.scale.set(r,r,1);s.position.set(g.position.x+Math.sin(d.t*1.3+i*2.1)*.09,g.position.y+.6+e*.5,g.position.z+Math.cos(i*2.1)*.09);s.material.opacity=Math.min(1,(1-e)*2)});
   g.visible=!(lift>.15&&d.y+Y0>2.6)&&(bas<.5||d.lv===0)&&(d.lv!==0||open>.3);d.under.on(g.position,1,1,g.visible,hop+snow)}

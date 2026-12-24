@@ -784,7 +784,7 @@
 
 ## app/hq/people.js
 
-345줄
+346줄
 
 - `faceTex`: 21
 - `facePic`: 24
@@ -793,15 +793,15 @@
 - `hairGeo`: 45
 - `Under`: 63
 - `Person`: 66
-- `crowd`: 335
-- `seatAll`: 340
-- `live`: 341
-- `greets`: 343
-- `reroute`: 345
+- `crowd`: 336
+- `seatAll`: 341
+- `live`: 342
+- `greets`: 344
+- `reroute`: 346
 
 ## app/hq/ui.js
 
-86줄
+85줄
 
 - `place`: 8
 - `read`: 9
@@ -832,8 +832,8 @@
 - `wear`: 60
 - `marks`: 62
 - `options`: 63
-- `preview`: 76
-- `lates`: 79
+- `preview`: 75
+- `lates`: 78
 
 ## app/hq/photo.js
 
@@ -877,24 +877,24 @@
 
 ## app/hq/dog.js
 
-98줄
+109줄
 
-- `dogMake`: 8
-- `dogGo`: 29
-- `dogStay`: 30
-- `beside`: 32
-- `patMe`: 35
-- `dogVisit`: 36
-- `dogOut`: 37
-- `dogIn`: 38
-- `dogNap`: 39
-- `dogFollow`: 41
-- `dogPlan`: 42
-- `playing`: 52
-- `dogAt`: 60
-- `dogHi`: 61
-- `patting`: 63
-- `dogRun`: 69
+- `dogMake`: 9
+- `dogGo`: 40
+- `dogStay`: 41
+- `beside`: 43
+- `patMe`: 46
+- `dogVisit`: 47
+- `dogOut`: 48
+- `dogIn`: 49
+- `dogNap`: 50
+- `dogFollow`: 52
+- `dogPlan`: 53
+- `playing`: 63
+- `dogAt`: 71
+- `dogHi`: 72
+- `patting`: 74
+- `dogRun`: 80
 
 ## app/hq/life.js
 
