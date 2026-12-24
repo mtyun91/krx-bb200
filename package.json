@@ -24,6 +24,7 @@
     "test:kpi": "node tests/kpi.test.cjs",
     "test:checkup": "node tests/checkup.test.cjs",
     "test:topics": "node tests/topics.test.cjs",
+    "test:shift": "node tests/shift.test.cjs",
     "test:audit": "node tests/audit.test.cjs",
     "test:patrol": "node tests/patrol.test.cjs",
     "test:proxy": "node tests/proxy.test.cjs",

@@ -4,7 +4,7 @@
 
 ## partisan_investment.html
 
-105줄
+106줄
 
 
 ## app/rule.js
@@ -43,7 +43,7 @@
 
 ## app/app.js
 
-883줄
+884줄
 
 - `now`: 12
 - `notify`: 15
@@ -187,50 +187,50 @@
 - `themeSet`: 597
 - `themeNews`: 598
 - `showBar`: 607
-- `orderFacts`: 635
-- `fitChart`: 654
-- `first`: 660
-- `aiPick`: 666
-- `aiHide`: 672
-- `askSave`: 673
-- `sideTab`: 674
-- `askSetup`: 675
-- `askShow`: 676
-- `askClear`: 680
-- `askFacts`: 681
-- `chartShot`: 687
-- `askSplit`: 689
-- `askRun`: 692
-- `askUndoRun`: 704
-- `askStream`: 706
-- `talkPick`: 712
-- `askSend`: 713
-- `voiceToggle`: 733
-- `sigFresh`: 739
-- `sigStat`: 740
-- `ruleSection`: 743
-- `ruleTicket`: 749
-- `ruleFacts`: 752
-- `ruleLine`: 754
-- `signalSection`: 757
-- `sigFacts`: 760
-- `runSignalReport`: 762
-- `renderSigReport`: 769
-- `sigParamsFill`: 779
-- `sigParamsDialog`: 780
-- `sigFormValues`: 781
-- `sigPreview`: 782
-- `judgeOf`: 789
-- `brokerSync`: 790
-- `tradeLines`: 795
-- `updateTrade`: 800
-- `clockTick`: 802
-- `init`: 805
-- `showVersion`: 812
-- `checkUpdate`: 813
-- `checkRemote`: 819
-- `runUpdate`: 820
-- `onairPaint`: 878
+- `orderFacts`: 636
+- `fitChart`: 655
+- `first`: 661
+- `aiPick`: 667
+- `aiHide`: 673
+- `askSave`: 674
+- `sideTab`: 675
+- `askSetup`: 676
+- `askShow`: 677
+- `askClear`: 681
+- `askFacts`: 682
+- `chartShot`: 688
+- `askSplit`: 690
+- `askRun`: 693
+- `askUndoRun`: 705
+- `askStream`: 707
+- `talkPick`: 713
+- `askSend`: 714
+- `voiceToggle`: 734
+- `sigFresh`: 740
+- `sigStat`: 741
+- `ruleSection`: 744
+- `ruleTicket`: 750
+- `ruleFacts`: 753
+- `ruleLine`: 755
+- `signalSection`: 758
+- `sigFacts`: 761
+- `runSignalReport`: 763
+- `renderSigReport`: 770
+- `sigParamsFill`: 780
+- `sigParamsDialog`: 781
+- `sigFormValues`: 782
+- `sigPreview`: 783
+- `judgeOf`: 790
+- `brokerSync`: 791
+- `tradeLines`: 796
+- `updateTrade`: 801
+- `clockTick`: 803
+- `init`: 806
+- `showVersion`: 813
+- `checkUpdate`: 814
+- `checkRemote`: 820
+- `runUpdate`: 821
+- `onairPaint`: 879
 
 ## app/chart.js
 
@@ -446,7 +446,7 @@
 
 ## app/staff.js
 
-480줄
+481줄
 
 - `parse`: 15
 - `strange`: 17
@@ -489,56 +489,56 @@
 - `paintChief`: 203
 - `paintTaught`: 206
 - `targets`: 216
-- `openCard`: 219
-- `paintOffice`: 220
-- `paintDuty`: 222
-- `dutySet`: 225
-- `dutyPoll`: 227
-- `news`: 229
-- `scanned`: 234
-- `render`: 235
-- `runBrief`: 248
-- `topicView`: 259
-- `briefView`: 261
-- `runTopic`: 267
-- `says`: 308
-- `canDo`: 309
-- `whoIs`: 310
-- `did`: 311
-- `tasks`: 313
-- `dayOf`: 323
-- `card`: 324
-- `card0`: 325
-- `found`: 330
-- `decide`: 333
-- `manager`: 339
-- `byManager`: 340
-- `managerBox`: 341
-- `quickAi`: 343
-- `stock`: 345
-- `proxy`: 349
-- `redo`: 358
-- `lab`: 363
-- `note`: 366
-- `review`: 367
-- `settle`: 371
-- `load`: 372
-- `paintAsk`: 374
-- `paintProxy`: 376
-- `reply`: 377
-- `answer`: 378
-- `autoSet`: 382
-- `tallyBy`: 383
-- `tally`: 384
-- `autoStep`: 385
-- `trialFacts`: 400
-- `trial`: 402
-- `run`: 404
-- `deptFacts`: 456
+- `openCard`: 220
+- `paintOffice`: 221
+- `paintDuty`: 223
+- `dutySet`: 226
+- `dutyPoll`: 228
+- `news`: 230
+- `scanned`: 235
+- `render`: 236
+- `runBrief`: 249
+- `topicView`: 260
+- `briefView`: 262
+- `runTopic`: 268
+- `says`: 309
+- `canDo`: 310
+- `whoIs`: 311
+- `did`: 312
+- `tasks`: 314
+- `dayOf`: 324
+- `card`: 325
+- `card0`: 326
+- `found`: 331
+- `decide`: 334
+- `manager`: 340
+- `byManager`: 341
+- `managerBox`: 342
+- `quickAi`: 344
+- `stock`: 346
+- `proxy`: 350
+- `redo`: 359
+- `lab`: 364
+- `note`: 367
+- `review`: 368
+- `settle`: 372
+- `load`: 373
+- `paintAsk`: 375
+- `paintProxy`: 377
+- `reply`: 378
+- `answer`: 379
+- `autoSet`: 383
+- `tallyBy`: 384
+- `tally`: 385
+- `autoStep`: 386
+- `trialFacts`: 401
+- `trial`: 403
+- `run`: 405
+- `deptFacts`: 457
 
 ## app/art.js
 
-117줄
+118줄
 
 - `sun`: 7
 - `light`: 14
@@ -551,7 +551,7 @@
 - `bend`: 95
 - `foot`: 97
 - `person`: 100
-- `portrait`: 115
+- `portrait`: 116
 
 ## app/plan.js
 
@@ -581,13 +581,13 @@
 
 ## app/furniture.js
 
-88줄
+93줄
 
 - `build`: 24
 
 ## app/house.js
 
-156줄
+186줄
 
 - `talk`: 7
 - `lobby`: 11
@@ -598,31 +598,38 @@
 - `choose`: 29
 - `beside`: 33
 - `go`: 37
-- `goalOf`: 38
-- `step`: 41
-- `stop`: 42
-- `begin`: 43
-- `plan`: 46
-- `move`: 56
-- `parts`: 65
-- `size`: 68
-- `sun`: 73
-- `floor`: 75
-- `figure`: 83
-- `water`: 97
-- `doors`: 107
-- `steam`: 109
-- `zzz`: 110
-- `mosaic`: 112
-- `screen`: 113
-- `notes`: 115
-- `draw`: 116
-- `words`: 126
-- `pass`: 128
-- `frame`: 130
-- `assign`: 140
-- `relay`: 143
-- `save`: 144
+- `goalOf`: 40
+- `step`: 43
+- `stop`: 44
+- `begin`: 45
+- `plan`: 48
+- `dogPlan`: 60
+- `dog`: 64
+- `move`: 65
+- `parts`: 74
+- `size`: 77
+- `bake`: 78
+- `sun`: 82
+- `floor`: 84
+- `figure`: 94
+- `water`: 108
+- `doors`: 118
+- `steam`: 120
+- `zzz`: 121
+- `mosaic`: 123
+- `screen`: 124
+- `notes`: 126
+- `draw`: 127
+- `words`: 137
+- `pass`: 139
+- `frame`: 141
+- `doing`: 150
+- `party`: 152
+- `film`: 153
+- `shoot`: 163
+- `assign`: 168
+- `relay`: 171
+- `save`: 172
 
 ## app/housedit.js
 
@@ -898,7 +905,7 @@
 
 ## app/depts.js
 
-143줄
+149줄
 
 - `clean`: 21
 - `joined`: 23
@@ -906,24 +913,26 @@
 - `last`: 33
 - `raise`: 39
 - `bring`: 48
-- `grid`: 54
-- `outside`: 60
-- `facade`: 61
-- `man`: 67
-- `more`: 72
-- `stocks`: 76
-- `bar`: 77
-- `talk`: 82
-- `paint`: 85
-- `put`: 86
-- `meet`: 88
-- `chat`: 99
-- `manage`: 107
-- `research`: 114
-- `readAll`: 117
-- `risk`: 120
-- `accountRisk`: 124
-- `check`: 127
+- `crewUp`: 56
+- `grid`: 60
+- `outside`: 64
+- `facade`: 65
+- `man`: 71
+- `more`: 76
+- `stocks`: 80
+- `lens`: 82
+- `bar`: 83
+- `talk`: 88
+- `paint`: 91
+- `put`: 92
+- `meet`: 94
+- `chat`: 105
+- `manage`: 113
+- `research`: 120
+- `readAll`: 123
+- `risk`: 126
+- `accountRisk`: 130
+- `check`: 133
 
 ## app/hall.js
 
@@ -1009,6 +1018,32 @@
 - `create`: 17
 - `look`: 20
 - `paint`: 21
+
+## app/me.js
+
+16줄
+
+- `create`: 8
+- `open`: 10
+
+## app/shift.js
+
+33줄
+
+- `state`: 8
+- `casual`: 13
+- `furniture`: 16
+- `home`: 17
+
+## app/puppy.js
+
+29줄
+
+- `next`: 7
+- `curl`: 9
+- `draw`: 12
+- `ear`: 26
+- `tail`: 27
 
 ## app/evidence.js
 
@@ -1131,7 +1166,7 @@
 
 ## app/style.css
 
-473줄
+477줄
 
 
 ## nh_bridge_core.py
