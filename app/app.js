@@ -842,7 +842,7 @@ init().then(()=>{try{const m=sessionStorage.getItem('partisan.updated');if(m){se
 // Strategy monitoring never calls the broker order endpoint. Terminal confirmation owns execution.
 /* 장중 중계 (비서 정소율). 소리는 브라우저 기본 음성이라 비용이 없음. 이 기기에서 켠 경우에만 읽음 */
 let newsSeen={at:0,items:[]};const onairMouth=new VoiceTalk({notify,stop(){},tts:null,canStt:()=>false,mouth(){},state(){},partial(){},heard(){}});
-{const V=PartisanPersona.VOICE.sec;onairMouth.h.tone={man:V[0],rate:V[1],pitch:V[2],n:Object.keys(PartisanPersona.VOICE).indexOf('sec')};}
+onairMouth.h.tone=PartisanPersona.tone('sec');
 const onairBlocked=()=>voice.on||regionEar.on||staff.inside.sounding()||!!world?.busy?.(),paused=()=>!('speechSynthesis' in window)||navigator.userActivation&&!navigator.userActivation.hasBeenActive;
 onair=PartisanOnair.create({store:localStorage,now,clock:()=>Date.now(),weekday:marketDay,connected:()=>state.connection.ok&&state.mode==='real',ready:()=>!paused(),blocked:onairBlocked,speak:(t,vol)=>{onairMouth.h.vol=vol;return onairMouth.speak(t);},hush:()=>onairMouth.quiet(),
  quotes:async()=>(await bridge('/market/quotes',{})).items||[],news:async()=>{if(Date.now()-newsSeen.at>24e4)newsSeen={at:Date.now(),items:(await Promise.all(['','BUSINESS','NATION'].map(kind=>bridge(kind?'/news/top':'/news',kind?{kind}:{q:'증시',n:20}).then(r=>r.items||[]).catch(()=>[])))).flat()};return newsSeen.items;},

@@ -4,21 +4,27 @@
 // 읽기는 브라우저 음성(문장이 나오는 대로 바로) 또는 Gemini 음성(/ai/tts, 실패하면 브라우저 음성).
 const IDLE_MS=120000,SILENCE_MS=1300,phone=/Android|iPhone|iPad/i.test(navigator.userAgent);
 const plain=t=>String(t).replace(/https?:\/\/\S+/g,'').replace(/[•#*_<>{}\[\]"`★✓]/g,' ').replace(/(\d),(?=\d{3})/g,'$1').replace(/\s+/g,' ').trim();
-// 읽는 목소리. 직원의 성별에 맞는 것 가운데 자연스러운 것을 먼저, 직원 번호(n)마다 다른 것을 고름. 성별이 맞는 목소리가 없으면 fit:false
-const MAN=/injoon|hyunsu|bongjin|gookmin|minsu|eddy|reed|rocko|grandpa|(^|[^e])male|남/i;
-function pickVoice(voices,tone){const ko=voices.filter(v=>/^ko/i.test(v.lang)),good=a=>{const x=a.filter(v=>/natural|online|neural|google/i.test(v.name));return x.length?x:a;};if(!tone)return {voice:good(ko)[0],fit:true};
- const same=good(ko.filter(v=>MAN.test(v.name)===!!tone.man));return same.length?{voice:same[(tone.n||0)%same.length],fit:true}:{voice:good(ko)[0],fit:false};}
+// 읽는 목소리. 직원의 성별에 맞는 것 가운데 자연스러운 것을 먼저, 직원 번호(n)마다 다른 것을 고름. 성별이 맞는 목소리가 없으면 fit:false, 사람 목소리에 가까우면 natural
+const MAN=/injoon|hyunsu|bongjin|gookmin|minsu|eddy|reed|rocko|grandpa|(^|[^e])male|남/i,NAT=/natural|online|neural|premium|enhanced|siri|고품질|고급|향상/i,OLD=/\b(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|junior|ralph|kathy|fred|espeak)\b/i;
+const best=a=>{for(const r of [NAT,/google/i]){const x=a.filter(v=>r.test(v.name));if(x.length)return x;}return a;},human=a=>{const x=a.filter(v=>!OLD.test(v.name));return x.length?x:a;};
+function pickVoice(voices,tone){const ko=human(voices.filter(v=>/^ko/i.test(v.lang))),out=(v,fit)=>({voice:v,fit,natural:!!v&&NAT.test(v.name)});if(!tone)return out(best(ko)[0],true);
+ const same=best(ko.filter(v=>MAN.test(v.name)===!!tone.man));return same.length?out(same[(tone.n||0)%same.length],true):out(best(ko)[0],false);}
 const english=t=>!/[가-힣]/.test(t)&&(t.match(/[A-Za-z]{2,}/g)||[]).length>1;
 const parts=t=>/[가-힣]/.test(t)&&/[A-Za-z]{2,}[^가-힣]*\s[A-Za-z]{2,}/.test(t)?t.split(/(?<=[가-힣][.!?,:]?)\s+(?=[^가-힣]*[A-Za-z]{2,}[^가-힣]*\s[A-Za-z]{2,})|(?<=[A-Za-z][.!?,"')]*)\s+(?=\S*[가-힣])/).map(x=>x.trim()).filter(Boolean):[t];
-function enVoice(voices,tone){const en=voices.filter(v=>/^en[-_]US/i.test(v.lang)),all=en.length?en:voices.filter(v=>/^en/i.test(v.lang)),man=/\b(guy|david|mark|christopher|eric|roger|steffan|brian|andrew|alex|fred|aaron|male)\b/i,same=tone?all.filter(v=>man.test(v.name)===!!tone.man):all,good=same.filter(v=>/natural|online|neural|google|premium|enhanced/i.test(v.name));return good[0]||same[0]||all[0];}
-root.PartisanVoicePick=pickVoice;root.PartisanVoiceParts=parts;if('speechSynthesis' in root)speechSynthesis.getVoices();   // 처음 부를 때는 비어 있어 미리 불러 둠
+function enVoice(voices,tone){const all=human(voices.filter(v=>/^en/i.test(v.lang))),us=all.filter(v=>/^en[-_]US/i.test(v.lang)),man=/\b(guy|david|mark|christopher|eric|roger|steffan|brian|andrew|alex|aaron|daniel|ryan|male)\b/i,sex=a=>tone?a.filter(v=>man.test(v.name)===!!tone.man):a;return best(sex(us))[0]||best(sex(all))[0]||best(us)[0]||all[0];}
+// 기호를 그대로 읽으면 끊기거나 빠지므로 한국어 문장에서는 말로 바꿈
+const aloud=t=>t.replace(/(\d)\s*[~～]\s*(\d)/g,'$1에서 $2').replace(/%p/g,'퍼센트포인트').replace(/%/g,'퍼센트').replace(/(^|[\s(])\+(?=\d)/g,'$1플러스 ').replace(/(^|[\s(])[-−](?=\d)/g,'$1마이너스 ').replace(/&/g,'앤').replace(/\s*[·→|]\s*/g,', ').replace(/\s*[()]\s*/g,' ').replace(/\s+/g,' ').trim();
+let cutAt=0;const hushAll=()=>{if('speechSynthesis' in root&&(speechSynthesis.speaking||speechSynthesis.pending)){speechSynthesis.cancel();cutAt=Date.now();}},rest=ms=>new Promise(r=>setTimeout(r,ms));
+// 목소리 목록이 아직 비었으면 처음 한 번 1초까지 기다리고(없는 채로 읽으면 가장 낮은 품질로 나옴), 방금 끊었으면 잠깐 쉼(바로 읽으면 첫소리가 잘림)
+let waited=0;async function settle(){while(waited<10&&!speechSynthesis.getVoices().length){waited++;await rest(100);}if(Date.now()-cutAt<90)await rest(90);}
+root.PartisanVoicePick=pickVoice;root.PartisanVoiceParts=parts;root.PartisanVoiceAloud=aloud;if('speechSynthesis' in root)speechSynthesis.getVoices();   // 처음 부를 때는 비어 있어 미리 불러 둠
 class VoiceTalk{
  // h: {mouth(읽는 글|null, {rate, at():0~1}), state(s), partial(text), heard(text), stop(), stt(b64,mime):Promise<text>, tts:null|(text)=>Promise<{audio,mime,rate}>, canStt():bool, notify(text)}
  constructor(h){this.h=h;this.on=false;this.gen=0;this.noSR=false;this.queue=[];this.keep=null;}
  set(s){this.mode=s;this.h.state(s);}
  start(first=''){if(this.on)return;
   if(!root.isSecureContext){this.h.notify('마이크는 https 주소나 PC의 127.0.0.1 주소에서만 쓸 수 있습니다');return;}
-  this.on=true;this.idle=Date.now();if('speechSynthesis' in root){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}   // 휴대폰은 누른 순간에 한 번 소리를 내야 이후 읽기가 됨
+  this.on=true;this.idle=Date.now();if('speechSynthesis' in root){hushAll();const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}   // 휴대폰은 누른 순간에 한 번 소리를 내야 이후 읽기가 됨
   if(first){this.set('think');this.begin();this.feed(first,true);}else this.listen();}
  stop(msg){if(!this.on)return;this.on=false;this.gen++;this.quiet();this.mute();this.set('off');if(msg)this.h.notify(msg);}
  mute(){const r=this.rec;this.rec=null;clearTimeout(this.silence);try{r?.abort?r.abort():r?.cancel?.();}catch(_){}}
@@ -54,18 +60,19 @@ class VoiceTalk{
   else{let part=text.slice(this.said);const m=end?part.length:(()=>{let at=0;for(const x of part.matchAll(/[.!?。…](?=\s)|\n/g))at=x.index+x[0].length;return at;})();if(m){this.said+=m;for(const s of part.slice(0,m).split(/(?<=[.!?。…])\s+|\n+/)){const t=plain(s);if(t)this.queue.push(t);}}}
   this.ended=!!end;this.pump();}
  async pump(){if(this.talking)return;const token=this.talk=(this.talk||0)+1;this.talking=true;
-  while(this.on&&token===this.talk&&this.queue.length){this.set('speak');const t=this.queue.shift();if(this.h.tts){const a=await this.fetch(t);if(token!==this.talk)return;if(a)await this.play(a,token,t);else{this.h.tts=null;await this.speak(t);}}else await this.speak(t);}
+  while(this.on&&token===this.talk&&this.queue.length){this.set('speak');let t=this.queue.shift();if(!this.h.tts)while(this.queue.length&&t.length+this.queue[0].length<140)t+=' '+this.queue.shift();   // 문장마다 끊으면 뚝뚝 끊겨 들려 이어 읽음
+   if(this.h.tts){const a=await this.fetch(t);if(token!==this.talk)return;if(a)await this.play(a,token,t);else{this.h.tts=null;await this.speak(t);}}else await this.speak(t);}
   if(token!==this.talk)return;this.talking=false;if(this.on&&this.ended&&!this.queue.length){this.idle=Date.now();this.listen();}}
  async fetch(t){try{return await this.h.tts(t);}catch(e){this.h.notify('Gemini 음성을 쓸 수 없어 기본 음성으로 읽습니다');return null;}}
  // 한글이 없는 영어 문장은 영어 목소리로, 섞인 말은 영어 부분만 나눠 읽음
- async speak(t){const token=this.talk;for(const p of parts(t)){if(token!==this.talk)return;await this.one(p);}}
- one(t){return new Promise(res=>{if(!('speechSynthesis' in root)){res();return;}const u=new SpeechSynthesisUtterance(t),en=english(t);u.lang=en?'en-US':'ko-KR';if(this.h.vol>0)u.volume=this.h.vol;const tone=this.h.tone,{voice:v,fit}=en?{voice:enVoice(speechSynthesis.getVoices(),tone),fit:true}:pickVoice(speechSynthesis.getVoices(),tone);u.rate=en?this.h.enRate||.92:tone?.rate||1.08;u.pitch=(tone?.pitch||1)*(!fit&&tone?.man?.55:1);if(v)u.voice=v;   // 남자 목소리가 없는 PC에서는 아주 낮춰 읽음
+ async speak(t){const token=this.talk;if('speechSynthesis' in root)await settle();for(const p of parts(t)){if(token!==this.talk)return;await this.one(p);}}
+ one(t){return new Promise(res=>{if(!('speechSynthesis' in root)){res();return;}const en=english(t),u=new SpeechSynthesisUtterance(en?t:aloud(t));u.lang=en?'en-US':'ko-KR';if(this.h.vol>0)u.volume=this.h.vol;const tone=this.h.tone,L=speechSynthesis.getVoices(),{voice:v,fit,natural}=en?{voice:enVoice(L,tone),fit:true,natural:true}:pickVoice(L,tone);u.rate=en?this.h.enRate||.92:tone?.rate||1.03;u.pitch=natural?1:fit?tone?.pitch||1:.92;if(v)u.voice=v;   // 높이를 크게 바꾸면 소리가 깨져 거의 건드리지 않음
 
   const done=e=>{clearTimeout(w);this.finish=null;this.h.mouth?.(null,{done:e?.type==='end'});res();},w=setTimeout(done,4000+t.length*280);this.keep=u;this.finish=done;u.onstart=()=>{if(this.finish===done)this.h.mouth?.(t,{rate:u.rate});};u.onend=u.onerror=done;speechSynthesis.speak(u);});}   // 브라우저가 끝났다고 알려 주지 않는 경우 대비
  play(r,token,t=''){return new Promise(res=>{const raw=atob(r.audio),n=raw.length,wav=/wav|mpeg|mp3|ogg|webm/.test(r.mime||''),b=new Uint8Array(n+(wav?0:44));for(let i=0;i<n;i++)b[i+(wav?0:44)]=raw.charCodeAt(i);
   if(!wav){const v=new DataView(b.buffer),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0))),rate=r.rate||24000;w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n,true);}
-  const url=URL.createObjectURL(new Blob([b],{type:wav?r.mime.split(';')[0]:'audio/wav'})),a=new Audio(url),done=()=>{URL.revokeObjectURL(url);this.finish=null;this.h.mouth?.(null,{});res();};this.audio=a;this.finish=()=>{a.pause();done();};a.onended=a.onerror=done;a.onplaying=()=>this.h.mouth?.(t,{at:()=>a.duration>0&&isFinite(a.duration)?a.currentTime/a.duration:-1});a.play().catch(done);});}
- quiet(){this.talk=(this.talk||0)+1;this.talking=false;this.queue=[];const f=this.finish;this.finish=null;if('speechSynthesis' in root)speechSynthesis.cancel();f?.();}
+  const url=URL.createObjectURL(new Blob([b],{type:wav?r.mime.split(';')[0]:'audio/wav'})),a=new Audio(url);if(this.h.vol>0)a.volume=Math.min(1,this.h.vol);const done=()=>{URL.revokeObjectURL(url);this.finish=null;this.h.mouth?.(null,{});res();};this.audio=a;this.finish=()=>{a.pause();done();};a.onended=a.onerror=done;a.onplaying=()=>this.h.mouth?.(t,{at:()=>a.duration>0&&isFinite(a.duration)?a.currentTime/a.duration:-1});a.play().catch(done);});}
+ quiet(){this.talk=(this.talk||0)+1;this.talking=false;this.queue=[];const f=this.finish;this.finish=null;hushAll();f?.();}
  // 말을 끊고 바로 다시 듣기
  interrupt(){if(!this.on)return;this.quiet();this.h.stop();this.idle=Date.now();this.listen();}
 }

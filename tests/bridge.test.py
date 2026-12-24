@@ -649,14 +649,21 @@ except RuntimeError: pass
 B.DEMO = old_demo; assert "partisan.trend" in B.SETTINGS_KEYS and {"TECHNOLOGY", "WORLD", "SCIENCE"} <= set(B.TOP_NEWS_URL) and "staff_trend" in B.ASK_PURPOSE
 
 # 더 연결한 증권사 — 토스증권 명세의 필드 이름으로 만든 가짜 응답만. 조회 요청만 나가고 주문·계좌번호 전체·키는 나오지 않음
+import gzip
 import urllib.error
 sent, state = [], {"tok": 0, "dead": True, "deny": False}
-def toss(req, timeout=0):
+def toss(req, timeout=0):   # 진짜 토스처럼 답도 오류도 gzip 으로 보냄
+    try:
+        return io.BytesIO(gzip.compress(toss_plain(req).read()))
+    except urllib.error.HTTPError as err:
+        raise urllib.error.HTTPError(err.url, err.code, "", {}, io.BytesIO(gzip.compress(err.read())))
+def toss_plain(req):
     url, head = req.full_url, {k.lower(): v for k, v in req.header_items()}
     sent.append((req.get_method(), url, head))
     path = url.split("tossinvest.com")[1].split("?")[0]
     def bad(code, body): raise urllib.error.HTTPError(url, code, "", {}, io.BytesIO(json.dumps(body).encode()))
     if path == "/oauth2/token":
+        if state.get("wrong"): bad(401, {"error": "invalid_client", "error_description": "Client authentication failed: " + state["wrong"]})
         if state["deny"]: bad(403, {"error": "access_denied"})
         state["tok"] += 1
         return io.BytesIO(json.dumps({"access_token": f"T{state['tok']}", "token_type": "Bearer", "expires_in": 86400}).encode())
@@ -706,6 +713,28 @@ try:
         except RuntimeError: pass
     state["deny"], B.LINKS = True, B.broker_links('[{"kind":"toss","key":"KEYKEYKEY","secret":"SECRETSECRET"}]')
     assert "허용 IP" in B.broker_list()["items"][0]["error"] and "허용 IP" in B.quote_lend("111111")["error"]
+    for w in ("client_id", "client_secret"):
+        state["wrong"] = w
+        assert f"{w} 값을 받아 주지" in B.broker_list()["items"][0]["error"]
+    assert B.broker_key(' "\ufeffab\x16c-1"\r\n') == "abc-1"
+    # 연결 창: 틀리면 그 자리에서 다시 받고, 맞은 키만 저장함. 키 값은 화면에 나오지 않음
+    import contextlib, builtins
+    import nh_bridge as N
+    def window(keys, wrong):
+        kept, keys, out = [], iter(keys), io.StringIO()
+        old = N.load_keys, N.save_keys, N.hidden_input, builtins.input, sys.argv
+        def ask(prompt): state["wrong"], v = (wrong.pop(0) if wrong and "client_secret" in prompt else state["wrong"]), next(keys); return v
+        N.load_keys, N.save_keys, N.hidden_input, builtins.input, sys.argv = (lambda *a: {"NH_APPKEY": "NHKEY", "NH_APPSECRET": "x"}), (lambda d: kept.append(dict(d))), ask, (lambda p="": "1" if "번호" in p else ""), ["nh_bridge.py", "--link-broker"]
+        try:
+            with contextlib.redirect_stdout(out): N.main()
+        except SystemExit as e: out.write(f"exit{e.code}")
+        finally: N.load_keys, N.save_keys, N.hidden_input, builtins.input, sys.argv = old
+        return kept, out.getvalue()
+    state["deny"] = False
+    kept, out = window(["WRONGWRONG", "SECRETSECRET", "KEYKEYKEY", "SECRETSECRET"], ["client_id", ""])
+    assert len(kept) == 1 and "KEYKEYKEY" in kept[0]["PARTISAN_BROKERS"] and "client_id 값을 받아" in out and "끝 6789" in out and "SECRET" not in out and "KEYKEY" not in out, out
+    kept, out = window(["WRONGWRONG", "SECRETSECRET"] * 3, ["client_secret"] * 3)
+    assert not kept and out.count("client_secret 값을 받아") == 3 and out.endswith("exit1"), out
 finally:
     B.urllib.request.urlopen, B.LINKS = real_open, []
 # 고객 계좌: 나무증권은 앱키마다 토큰을 따로 쓰고 조회 요청만 나감. 대표의 앱키는 두 번 쓰지 않음

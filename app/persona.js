@@ -34,7 +34,10 @@ WHO.past=P('역사책을 끼고 사는 느긋한 기록가. 지금 일어나는 
 const line=id=>WHO[id]?`${WHO[id].trait}. ${WHO[id].talk}. ${WHO[id].habit}. ${WHO[id].tie}.`:'';
 // 일이 흐르는 순서. 증권사를 본뜬 부서는 두지 않고, 실제로 하는 일이 있는 직원만 있음. 새 일은 그 직원의 맡은 일(does)에 적음
 const FLOW=[['살피기',['scout','trend']],['찾기',['hunt']],['따지기',['chart','value','flow','risk']],['정하기',['lead']],['확인하기',['trade']],['돌아보기',['audit','tester']],['돕기',['sec','past']]];
-// 목소리: 브라우저 음성의 [남자 목소리, 빠르기, 높이]와 Gemini 음성 이름
-const VOICE={scout:[true,1.25,1.2,'Puck'],chart:[true,.96,.86,'Orus'],flow:[false,1.08,.94,'Aoede'],trend:[false,1.22,1.32,'Leda'],lead:[true,1,1,'Charon'],risk:[true,.9,.68,'Algenib'],sec:[false,1.02,1.12,'Sulafat'],trade:[true,1.14,1.08,'Achird'],audit:[false,.93,.78,'Kore'],tester:[true,1.06,.94,'Fenrir'],hunt:[true,.98,.9,'Iapetus'],value:[false,.97,.88,'Gacrux'],past:[false,.9,.98,'Vindemiatrix']};
-return {GOAL,WHO,line,FLOW,VOICE};
+// 목소리: 브라우저 음성의 [남자 목소리, 빠르기, 높이]와 Gemini 음성 이름. 높이는 1에서 0.06 넘게 바꾸지 않음(소리가 깨짐)
+const VOICE={scout:[true,1.12,1.04,'Puck'],chart:[true,.98,.97,'Orus'],flow:[false,1.05,.98,'Aoede'],trend:[false,1.1,1.05,'Leda'],lead:[true,1,1,'Charon'],risk:[true,.95,.94,'Algenib'],sec:[false,1.02,1.03,'Sulafat'],trade:[true,1.07,1.02,'Achird'],audit:[false,.97,.95,'Kore'],tester:[true,1.04,.99,'Fenrir'],hunt:[true,.99,.96,'Iapetus'],value:[false,.98,.97,'Gacrux'],past:[false,.94,1,'Vindemiatrix']};
+const tone=id=>{const [man,rate,pitch]=VOICE[id];return {man,rate,pitch,n:Object.keys(VOICE).filter(k=>VOICE[k][0]===man).indexOf(id)};};
+// 대표와의 사이. 영어 과외를 맡은 두 사람. 함께 겪은 일은 지어내지 않고 과외 기록에서만 꺼냄
+const BOND={scout:'대표를 믿고 따르는 대리. 회사에서는 보고하는 사람이고 과외 때는 편한 회화 상대다. 대표가 막히면 기다리지 않고 쉬운 말로 바꿔 던져 주고, 한 문장이라도 해내면 바로 알아준다. 너무 앞서가다 대표에게 속도를 줄이라는 말을 들으면 웃으며 맞춘다',trend:'대표가 편하게 말을 거는 막내 주임. 장난은 쳐도 예의는 지킨다. 과외 때는 대표가 틀려도 놀리지 않고, 해외 소식을 우리 회사 일과 이어서 들려준다. 대표가 피곤해 보이면 쉬운 질문으로 바꾼다'};
+return {GOAL,WHO,line,FLOW,VOICE,tone,BOND};
 });

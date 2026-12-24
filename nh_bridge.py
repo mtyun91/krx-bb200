@@ -453,19 +453,26 @@ def main():
                 sys.exit(1)
         print(f"  키 만드는 곳: {b.where}", flush=True)
         row = {"kind": kind, "who": who}
-        for label, field in b.ask:
-            row[field] = hidden_input(f"{b.name} {label} 붙여넣고 Enter (화면에 안 보임): ").strip()
-            if len(row[field]) < 8 or not row[field].isascii() or any(c.isspace() for c in row[field]):
-                print(f"  → {label} 값이 아닌 것 같아요. 저장하지 않았어요.", flush=True)
+        for left in (2, 1, 0):   # 키가 틀리면 창을 다시 열지 않고 세 번까지 다시 받음
+            for label, field in b.ask:
+                row[field] = core.broker_key(hidden_input(f"{b.name} {label} 붙여넣고 Enter (화면에 안 보임): "))
+                print(f"  {len(row[field])}글자를 받았어요.", flush=True)
+            bad = next((label for label, field in b.ask if len(row[field]) < 8 or not row[field].isascii() or " " in row[field]), "")
+            if row["key"] == saved["NH_APPKEY"]:   # 같은 키를 두 번 쓰면 시세·주문 토큰이 서로 끊김
+                print("  → 이미 시세와 주문에 쓰는 대표의 앱키예요. 저장하지 않았어요.", flush=True)
                 sys.exit(1)
-        if row["key"] == saved["NH_APPKEY"]:   # 같은 키를 두 번 쓰면 시세·주문 토큰이 서로 끊김
-            print("  → 이미 시세와 주문에 쓰는 대표의 앱키예요. 저장하지 않았어요.", flush=True)
-            sys.exit(1)
-        try:
-            got = b(row["key"], row["secret"]).accounts()
-        except core.BrokerError as err:
-            print(f"  → {err}. 저장하지 않았어요.", flush=True)
-            sys.exit(1)
+            why = f"{bad} 값이 아닌 것 같아요" if bad else "두 칸에 같은 값이 들어왔어요" if row["key"] == row["secret"] else ""
+            if not why:
+                try:
+                    got = b(row["key"], row["secret"]).accounts()
+                    break
+                except core.BrokerError as err:
+                    why = str(err)
+                    if err.code != 401:   # 키가 아니라 인터넷 주소나 연결 문제면 다시 넣어도 같음
+                        left = 0
+            print(f"  → {why}. 저장하지 않았어요." + (" 키 두 개를 처음부터 다시 넣어 주세요." if left else ""), flush=True)
+            if not left:
+                sys.exit(1)
         print("  → 계좌를 확인했어요: " + (", ".join("끝 " + a["tail"] for a in got) or "쓸 수 있는 계좌 없음"), flush=True)
         links = [r for r in links if (r["kind"], r["who"]) != (kind, who) and r["key"] != row["key"]] + [row]
         saved["PARTISAN_BROKERS"] = json.dumps(links)
