@@ -5103,17 +5103,23 @@ def past_eras(rows, base):
 
 def past_breaks(bars, rule, box, up):
     """상단 돌파를 다음 날 시가에 사서 차트에 이탈 경고나 추세 이탈이 뜬 다음 날 시가에 판 결과(tools/breakout_check.cjs 와 같은 식). 비용 0.35%.
-    box: '시기|모자란 조건 수' 와 '시기|good' → [건수, 이익, 합, +5% 먼저, 번 합, 잃은 합]. good 은 하나나 둘 모자란 돌파 가운데 코스닥 60일선 위이면서 자리를 지킨 것. up: 코스닥이 60일선 위인 날"""
-    n, busy = len(bars), {}
+    box: '시기|모자란 조건 수' 와 '시기|good' → [건수, 이익, 합, +5% 먼저, 번 합, 잃은 합]. good 은 하나나 둘 모자란 돌파 가운데 코스닥 60일선 위이면서 자리를 지킨 것.
+    이은 돌파(앞 돌파가 살아 있어도 따로 셈): rest 는 앞 돌파에서 21~40거래일 쉬고 더 높은 값에서 다시, soon 은 10거래일 안에 다시, full 은 60거래일 안에 모자란 돌파가 먼저 나온 뒤의 매수. up: 코스닥이 60일선 위인 날"""
+    n, busy, prev = len(bars), {}, None
     s = _sums(bars)
     stuck = lambda j, w: not bars[j]["v"] > 0 or bars[j]["o"] == bars[j]["h"] == bars[j]["l"] and (bars[j]["o"] / bars[j - 1]["c"] - 1) * w > (.13 if bars[j]["t"] < "20150615" else .25)
     for i in range(RULE_FIRST, n - 122):
         if i % 250 == 0:
             time.sleep(.01)
-        if not rule_crossed(bars, i) or any(x["brk"] for x in bars[i - RULE_LOOK + 1:i + 2]) or stuck(i + 1, 1):
+        if not rule_crossed(bars, i) or any(x["brk"] for x in bars[i - RULE_LOOK + 1:i + 2]):
             continue
         miss = sum(not c[1] for c in rule_conds(rule_features(bars, s, i), rule))
-        if miss > 2 or busy.get(miss, 0) >= i:
+        if miss > 2:
+            continue
+        gap, was, prev = i - prev[0] if prev else 999, prev, (i, bars[i]["c"], miss)
+        tags = ["rest"] * (20 < gap <= 40 and bars[i]["c"] > was[1]) + ["soon"] * (gap <= 10) + ["full"] * (gap <= 60 and not miss and was[2] > 0)
+        held = busy.get(miss, 0) >= i
+        if stuck(i + 1, 1) or held and not tags:
             continue
         e, hit, end, px = bars[i + 1]["o"], False, i + 120, bars[i + 120]["c"]
         for j in range(i + 1, i + 121):
@@ -5128,9 +5134,11 @@ def past_breaks(bars, rule, box, up):
                 hit = hit or any(x["h"] >= e * 1.05 for x in bars[j + 1:end])
                 px = bars[end]["o"]
                 break
-        busy[miss], v, t = end, (px / e - 1) * 100 - .35, bars[i]["t"]
-        good = 0 < miss and t in up and not any("상단선" in w or "저점" in w for w in rule_careful(bars, i))
-        for k in [miss] + ["good"] * good:
+        v, t = (px / e - 1) * 100 - .35, bars[i]["t"]
+        if not held:
+            busy[miss] = end
+        good = not held and 0 < miss and t in up and not any("상단선" in w or "저점" in w for w in rule_careful(bars, i))
+        for k in [miss] * (not held) + ["good"] * good + tags:
             key = f"{'new' if t >= '2022' else 'old'}|{k}"
             box[key] = [round(x + y, 3) for x, y in zip(box.get(key, [0] * 6), [1, int(v > 0), v, int(hit), max(v, 0), max(-v, 0)])]
 
@@ -5138,7 +5146,7 @@ def past_breaks(bars, rule, box, up):
 def past_break_rows(box, n):
     """화면과 직원이 읽는 줄. n: 매매 기준의 조건 수(상단 넘음 포함)"""
     out = []
-    for k, name in [(m, f"돌파 {n - m}/{n}" + ("" if m else " (매수)")) for m in (0, 1, 2)] + [("good", "하나둘 모자라도 시장과 자리가 받친 것")]:
+    for k, name in [(m, f"돌파 {n - m}/{n}" + ("" if m else " (매수)")) for m in (0, 1, 2)] + [("good", "하나둘 모자라도 시장과 자리가 받친 것"), ("rest", "21~40일 쉬고 더 높은 값에서 다시"), ("soon", "10일 안에 다시"), ("full", f"{n - 2}/{n}·{n - 1}/{n} 뒤에 {n}/{n}")]:
         a, b = (box.get(f"{e}|{k}") or [0] * 6 for e in ("old", "new"))
         x = [p + q for p, q in zip(a, b)]
         if x[0]:
@@ -5147,12 +5155,15 @@ def past_break_rows(box, n):
     return out
 
 
+PAST_TEAM = ("past", "chart", "hunt")   # 장이 끝나면 퀀트분석부 세 사람이 종목을 하나씩 나눠 봄(2026-12-24 대표 지시)
+
+
 class Past(threading.Thread):
     def __init__(self):
         super().__init__(daemon=True)
         self.wake, self.lock, self.series, self.now = threading.Event(), threading.Lock(), None, {}
         self.status, self.phase, self.year, self.cand, self.seen, self.fails, self.todo = "", "", 0, {}, {}, 0, None
-        self.up = None
+        self.up, self.team = None, {}
         self.d = self.read()
 
     def read(self):
@@ -5191,7 +5202,7 @@ class Past(threading.Thread):
     def step(self, now):
         """한 가지 일만 하고 다음 일까지 쉴 시간(초)을 돌려줌"""
         if not self.d["on"]:
-            self.status = self.phase = ""
+            self.status, self.phase, self.team = "", "", {}
             return 60
         day = now.strftime("%Y%m%d")
         if self.d["day"] != day:
@@ -5202,6 +5213,7 @@ class Past(threading.Thread):
         return self.stock(now)
 
     def look(self, day):
+        self.team = {}
         if self.series is None or self.year == 0:
             self.phase, self.status = "market", "지수 자료 받는 중"
             got = {}
@@ -5279,7 +5291,7 @@ class Past(threading.Thread):
     def stock(self, now):
         with _staff_lock:
             rule = rule_use((_staff_read().get("duty") or {}).get("rule") or None)
-        key, month = json.dumps(rule, sort_keys=True) + "+돌파", now.strftime("%Y%m")   # 셈이 늘면 뒤 글자를 바꿔 처음부터 다시 셈
+        key, month = json.dumps(rule, sort_keys=True) + "+이은돌파", now.strftime("%Y%m")   # 셈이 늘면 뒤 글자를 바꿔 처음부터 다시 셈
         if self.d["rule"] != key:   # 매매 기준이 바뀌면 처음부터 다시 셈
             with self.lock:
                 self.d.update(rule=key, rows={}, base={}, breaks={}, done=[], miss=0, hits=0, last=None)
@@ -5287,6 +5299,7 @@ class Past(threading.Thread):
         if self.todo is None or self.todo[0] != month:
             if (self.d["last"] or {}).get("month") == month:
                 self.status, self.phase = "종목을 모두 봄. 다음 달에 새 자료로 다시 시작", ""
+                self.team = {}
                 return 1800
             items = [[c, n, "코스피"] for c, n in DEMO_NAMES.items()] if DEMO else krx_master()["items"]
             mk = {c: m for c, _, m in items}
@@ -5313,9 +5326,13 @@ class Past(threading.Thread):
             self.save()
             return 60
         self.phase, self.status, rows, base, brk, hit, ok = "stock", f"{name} 과거 자료를 거슬러 보는 중", {}, {}, {}, 0, False
+        open_ = now.weekday() < 5 and "0850" <= now.strftime("%H%M") < "1540"   # 장중에는 시세와 주문이 먼저라 윤가람 혼자 천천히
+        who = "past" if open_ else PAST_TEAM[len(done) % len(PAST_TEAM)]
+        self.team = {**({} if open_ else self.team), who: self.status}
         try:
             bars = yahoo_long(sym[:6] if DEMO else sym)
             self.status = f"{name} {bars[0]['t'][:4]}년부터 보는 중" if bars else self.status
+            self.team = {**self.team, who: self.status}
             if mark == "US":   # 거래대금 조건은 원화 기준이라 미국 회사에서는 늘 맞게 함
                 bars = [{**b, "v": b["v"] * 1e6} for b in bars]
             bars = eng_indicators(bars)
@@ -5338,13 +5355,13 @@ class Past(threading.Thread):
             self.d["hits"] += hit
         self.fails = 0
         self.save()
-        return 0 if DEMO else 45
+        return 0 if DEMO else 45 if open_ else 15
 
     def view(self):
         with self.lock:
             d = self.d
             eras, last = past_eras(d["rows"], d["base"]), d["last"]
-            return {"on": d["on"], "status": self.status, "phase": self.phase if d["on"] else "", "day": d["day"], "near": d["near"], "usual": d.get("usual"), "crises": d["crises"], "eras": last["eras"] if last and len(d["done"]) < 300 else eras,
+            return {"on": d["on"], "status": self.status, "phase": self.phase if d["on"] else "", "team": dict(self.team) if d["on"] else {}, "day": d["day"], "near": d["near"], "usual": d.get("usual"), "crises": d["crises"], "eras": last["eras"] if last and len(d["done"]) < 300 else eras,
                     "breaks": self.broken(), "stocks": len(d["done"]) - d["miss"], "total": len(self.todo[1]) if self.todo else 0, "hits": d["hits"], "notes": d["notes"][:5], "facts": self.facts()}
 
 

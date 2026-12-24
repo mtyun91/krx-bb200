@@ -900,6 +900,9 @@ B.past_breaks(B.eng_indicators(rows), {**R7, "drop": 5, "value": 1}, box, every)
 assert box and all(x[0] >= x[1] and x[0] >= x[3] and abs(x[4] - x[5] - x[2]) < .1 for x in box.values()) and all(box[k][0] >= short[k][0] for k in short)
 assert [x["name"] for x in B.past_break_rows({"old|0": [2, 1, 3.0, 2, 5.0, 2.0], "new|1": [1, 0, -2.0, 0, 0, 2.0]}, 7)] == ["돌파 7/7 (매수)", "돌파 6/7"] and B.past_break_rows({"old|0": [2, 1, 3.0, 2, 5.0, 2.0]}, 7)[0] == {"name": "돌파 7/7 (매수)", "n": 2, "win": 50, "hit5": 100, "avg": 1.5, "pf": 2.5, "old": 1.5, "new": None}
 assert isinstance(P.view()["breaks"], list) and "돌파를사서경고나이탈까지" in P.facts()
+assert {"soon", "rest"} & {k.split("|")[1] for k in box} and [x["name"] for x in B.past_break_rows({"new|rest": [2, 1, 3.0, 2, 5.0, 2.0], "new|full": [1, 0, -2.0, 0, 0, 2.0]}, 7)] == ["21~40일 쉬고 더 높은 값에서 다시", "5/7·6/7 뒤에 7/7"]
+# 장이 끝나면 퀀트분석부 세 사람이 나눠 보고, 장중에는 윤가람 혼자
+assert B.PAST_TEAM == ("past", "chart", "hunt") and set(P.view()["team"]) <= set(B.PAST_TEAM)
 P.d["on"] = False; assert P.step(now) == 60 and P.view()["phase"] == ""
 # 1970년 앞의 음수 시각도 날짜로
 old_open, B.DEMO = B.urllib.request.urlopen, False
@@ -933,7 +936,12 @@ class Desk:
     def claude(self): return self.wins
     def show(self, h): self.now = h; self.log.append(("show", h))
     def hide(self, h): self.now = 0; self.log.append(("hide", h))
+    def mic(self, h): self.log.append(("mic", h))
 urls = []; k_ = N_.ClaudeKey(Desk(), urls.append)
-k_.press(); k_.press(); k_.press(); k_.press(); assert k_.desk.log == [("show", 7), ("hide", 7), ("show", 3)] * 2 and not urls, k_.desk.log
+k_.press(); k_.press(); k_.press(); k_.press(); assert k_.desk.log == [("show", 7), ("mic", 7), ("hide", 7), ("show", 3)] * 2 and not urls, k_.desk.log
+k_.desk.now = 7; k_.desk.log.clear(); k_.press(); k_.press(); assert k_.desk.log == [("mic", 7)] * 2   # 이미 Claude 를 보던 중이면 창은 그대로 두고 받아쓰기만 켜고 끔
+k_.press(); k_.desk.now = 3; k_.desk.log.clear(); k_.press(); assert k_.desk.log == [("show", 7), ("mic", 7)]   # 그새 다른 창으로 갔으면 다시 부름
+sent = []; d_ = N_.ClaudeDesk.__new__(N_.ClaudeDesk); d_.u = type("U", (), {"keybd_event": staticmethod(lambda *a: sent.append(a[0]))})()
+d_.front = lambda: 3; d_.mic(7); assert not sent; d_.front = lambda: 7; d_.mic(7); assert sent == [0x5B, 0x48, 0x48, 0x5B]   # 다른 창에는 키를 보내지 않음
 k_.desk.wins = []; k_.press(); assert urls == [N_.CLAUDE_CHAT] and N_.CLAUDE_CHAT in open("app/staff.js", encoding="utf-8").read()
 print("BRIDGE PASS")

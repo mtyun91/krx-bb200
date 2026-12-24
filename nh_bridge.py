@@ -321,23 +321,29 @@ CLAUDE_CHAT = "https://claude.ai/code/session_01HndQq7Yro96ZGUSQH3e1j5"   # 비�
 
 class ClaudeKey(threading.Thread):
     """포즈(Pause) 키: 어느 화면에서든 Claude 창을 앞으로 올리고, 다시 누르면 내리고 하던 창으로 돌아감.
+    올린 다음 윈도우 받아쓰기(Win+H)를 켜 바로 말할 수 있게 함. Claude 통화 단추에는 알려진 단축키가 없음. 보내기(엔터)는 누르지 않음.
     앱이 떠 있지 않으면 브라우저로 비서실장 대화를 엶. 다른 프로그램의 키 입력은 보지 않고 이 키 하나만 받음"""
 
     def __init__(self, desk=None, link=None):
         super().__init__(daemon=True)
-        self.desk, self.link, self.back, self.tid = desk, link, 0, 0
+        self.desk, self.link, self.back, self.tid, self.mine = desk, link, 0, 0, False
 
     def press(self):
         d, front = self.desk, self.desk.front()
         wins = d.claude()
-        if front in wins:
-            d.hide(front)
-            if self.back and self.back not in wins:
+        if front in wins and self.mine:
+            self.mine = False
+            if self.back:   # 창을 벗어나면 받아쓰기도 멈춤
+                d.hide(front)
                 d.show(self.back)
+            else:           # 이미 Claude 를 보던 중이면 받아쓰기만 끔
+                d.mic(front)
             self.back = 0
         elif wins:
-            self.back = front
-            d.show(wins[0])
+            self.back, self.mine = 0 if front in wins else front, True
+            if front not in wins:
+                d.show(wins[0])
+            d.mic(front if front in wins else wins[0])
         else:
             self.link(CLAUDE_CHAT)
 
@@ -411,6 +417,18 @@ class ClaudeDesk:
 
     def hide(self, h):
         self.u.ShowWindow(h, 6)
+
+    def mic(self, h):
+        """그 창이 앞에 나온 것을 확인한 다음에만 윈도우 받아쓰기(Win+H)를 켜고 끔. 다른 창에 받아 적지 않게 함"""
+        for _ in range(20):
+            if self.front() == h:
+                break
+            time.sleep(.05)
+        else:
+            return
+        time.sleep(.15)   # 입력칸이 잡힐 시간
+        for key, up in ((0x5B, 0), (0x48, 0), (0x48, 2), (0x5B, 2)):
+            self.u.keybd_event(key, 0, up, 0)
 
 
 def open_app():

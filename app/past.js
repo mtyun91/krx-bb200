@@ -31,7 +31,7 @@ function create(h){const $=id=>document.getElementById(id),esc=h.esc;let v=null,
    if(see==='risk'&&t-rAt>(r?.busy||!r?4000:600000)){rAt=t;try{r=await h.request('/risk/market',{});}catch(_){r??={error:1};}risk();}}finally{busy=false;}}
  $('pastPick').addEventListener('click',e=>{const k=e.target.dataset?.past;if(k){which=k;past();}});
  $('pastToggle').addEventListener('click',async()=>{try{v=await h.request('/staff/past',{on:v?.on===false});}catch(_){error='중계기에서 받지 못함';}past();h.changed?.();});
- return {load,paint(){past();risk();load();},now:()=>!v?'':!v.on?'쉬는 중':v.status||'다음 자료 기다림',busy:()=>!!(h.connected()&&v?.on&&v.phase),facts:()=>v?.facts||'아직 없음',
+ return {load,paint(){past();risk();load();},now:()=>!v?'':!v.on?'쉬는 중':v.team?.past||v.status||'다음 자료 기다림',team:id=>h.connected()&&v?.on&&v.phase==='stock'&&v.team?.[id]||'',busy:()=>!!(h.connected()&&v?.on&&v.phase),facts:()=>v?.facts||'아직 없음',
   risk:()=>r&&(r.width||r.fx)?{시장체력:r.width?{'200일선위%':r.width.above,'200일밴드상단위%':r.width.top,'1년가운데자리%':r.width.place,판정:r.width.level}:null,원달러:r.fx?{값:r.fx.price,'5일%':r.fx.chg5,'20일%':r.fx.chg20}:null,외국인큰종목순매수억원:r.foreign?{'5일':r.foreign.sum5,'20일':r.foreign.sum20}:null,주의:'시장 전체의 위험을 보는 참고. 종목의 찬성·반대나 매매 기준을 이것으로 바꾸지 않음'}:'확인 전'};}
 return {create,pair,span,line,money};
 });
