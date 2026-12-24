@@ -192,6 +192,14 @@ root.PartisanTerminal=function(h){
    locked=true;busy=false;await refresh();busy=true;return locked?'응답 미확인 · 자동 재전송하지 않습니다. 당일 주문내역을 대조하세요.':'응답을 못 받았던 주문이 접수된 것을 확인했습니다.';
   }
  }
+ /* 회의에서 대표가 승인한 주문. 주문창은 거치지 않지만 잔고·시세·비상정지·잠금 확인과 한 번만 보내기는 one 그대로. 대표 본인 계좌로만 보내고, 팔 때 대출 건이 섞여 있으면 신용부터 나눠 보냄 */
+ async function fire(o){if(busy)return {ok:false,unsure:false,text:'다른 주문을 보내는 중입니다. 끝난 뒤 다시 승인하세요.'};busy=true;const said=[];let ok=false,unsure=false;
+  try{render();if(!await refresh())throw Error('계좌 상태를 확인하지 못해 주문하지 않았습니다.');await Promise.resolve(h.quote(o.code)).catch(()=>{});const now=h.price(o.code),t=tick(o.price),price=Math.round(o.price/t)*t;
+   if(!['BUY','SELL'].includes(o.side)||!(now>0))throw Error('현재가를 확인하지 못해 주문하지 않았습니다.');if(o.side==='BUY'?price>now*1.05:price<now*.95)throw Error(`정한 값이 지금 ${money(now)}원과 5% 넘게 달라 주문하지 않았습니다.`);
+   const jobs=[];let left=o.qty;if(o.side==='BUY')jobs.push({qty:left,credit:''});else{for(const q of [...lots(o.code)].sort((a,b)=>!!b.credit-!!a.credit||String(a.due).localeCompare(String(b.due)))){const n=Math.min(left,Math.floor(+q.qty||0));if(n>0){jobs.push({qty:n,credit:q.credit?'AA':'',...(q.credit?{loanDate:q.loanDate}:{})});left-=n;}}if(left>0)throw Error('가진 수량보다 많아 주문하지 않았습니다.');}
+   for(const j of jobs){const text=await one(false,{code:o.code,side:o.side,type:'LMT',price,ref:refPrice(o.code),...j});said.push(jobs.length>1?`${j.credit?'신용':'현금'} ${money(j.qty)}주 ${text}`:text);if(/^주문 #\d+ 접수/.test(text)){ok=true;continue;}unsure=locked;break;}
+  }catch(e){said.push(e.message);}finally{busy=false;render();}
+  const text=said.join(' · ');notice(text);return {ok,unsure,text};}
  async function cancel(no){busy=true;render();try{
   if(!await refresh())throw Error('계좌 상태를 확인하지 못했습니다.');const o=orders.find(o=>String(o.no)===String(no));if(!(o?.open>0))throw Error('취소할 미체결 수량이 없습니다.');
   const r=await h.request('/trade/cancel',{orderNo:o.no,code:o.code});if(!r.ok)throw Error('취소 접수를 확인하지 못했습니다.');h.notify(`#${o.no} 취소 요청 접수`);await refresh();
@@ -249,6 +257,6 @@ root.PartisanTerminal=function(h){
   if(b.id==='brokerReconcile')await reconcile();
  }catch(e){h.notify(e.message);}});
  render();loadBook();
- return {live,liveBook,code:()=>code(),refresh,prepare,reset,isBusy:()=>busy,linked:()=>{if(h.active()&&!h.pressed()&&!busy)render();},together(){group?.turn(true);},only(id,c,s){group?.only(id,c,s);},snapshot:()=>({status,balance,orders,updated,locked}),book:()=>loadBook()};
+ return {fire,live,liveBook,code:()=>code(),refresh,prepare,reset,isBusy:()=>busy,linked:()=>{if(h.active()&&!h.pressed()&&!busy)render();},together(){group?.turn(true);},only(id,c,s){group?.only(id,c,s);},snapshot:()=>({status,balance,orders,updated,locked}),book:()=>loadBook()};
 };
 })(globalThis);

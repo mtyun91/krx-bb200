@@ -33,7 +33,8 @@ class LiveScan{
  load(){this.clear();this.set=JSON.stringify(this.h.settings());try{const d=JSON.parse(localStorage.getItem(this.store())||'null');if(d?.v===2&&d.set===this.set&&Array.isArray(d.rows)){this.key=d.key;this.done=new Set(d.done);this.pool=d.pool||{};this.rows=d.rows;this.over=d.over||{};this.last=d.last||'';}}catch(_){}this.h.changed();}
  save(){try{localStorage.setItem(this.store(),JSON.stringify({v:2,key:this.key,set:this.set,done:[...this.done],pool:this.pool,rows:this.rows,over:this.over,last:this.last}));}catch(_){}}
  near(){const hit=new Set(this.rows.map(r=>r.code));return Object.entries(this.pool).filter(([c,x])=>x.gap<=NEAR&&!hit.has(c)).map(([code,x])=>({code,...x})).sort((a,b)=>a.gap-b.gap);}
- codes(){return this.on&&this.h.open()?[...this.rows.map(r=>r.code),...this.near().map(x=>x.code)].slice(0,SLOTS):[];}
+ watched(){return this.h.watch?.()||[];}
+ codes(){return this.on&&this.h.open()?[...new Set([...this.rows.map(r=>r.code),...this.watched(),...this.near().map(x=>x.code)])].slice(0,SLOTS):[];}
  toggle(on){this.on=on;this.save();this.h.changed();}
  status(){const n=this.total,left=n-this.done.size;if(this.error)return this.error;if(!this.on)return this.last?`꺼짐 · ${this.last}`:'꺼짐';if(n&&left>0)return `준비 ${this.done.size.toLocaleString()} / ${n.toLocaleString()}`;
   return `${this.h.open()?`감시 ${Object.keys(this.pool).length.toLocaleString()}종목`:'장 마감'}${this.last?' · '+this.last:''}`;}
@@ -62,7 +63,7 @@ class LiveScan{
   const had=this.rows.some(r=>r.code===m.code);this.judge(x.item,bars);this.checked[m.code]=Date.now();if(had!==this.rows.some(r=>r.code===m.code))this.save();this.h.changed();}
  pick(items){
   const open=this.h.open(),age=c=>Date.now()-(this.checked[c]||0),map=this.map,old=l=>l.sort((a,b)=>(this.checked[a]||0)-(this.checked[b]||0))[0];
-  const hot=open?old([...this.rows.map(r=>r.code),...this.near().map(x=>x.code)].filter(c=>map.has(c)&&age(c)>HOT_MS)):null,fresh=items.find(x=>!this.done.has(x.code));
+  const hot=open?old([...this.watched(),...this.rows.map(r=>r.code),...this.near().map(x=>x.code)].filter(c=>map.has(c)&&age(c)>HOT_MS)):null,fresh=items.find(x=>!this.done.has(x.code));
   this.turn++;if(hot&&(!fresh||this.turn%2))return map.get(hot);if(fresh)return fresh;
   return open?map.get(old([...new Set([...Object.keys(this.pool),...Object.keys(this.over).filter(c=>this.over[c].big),...this.edge])].filter(c=>map.has(c)&&age(c)>HOT_MS))):null;
  }

@@ -591,6 +591,25 @@ asked = []; B.ai_ask = lambda purpose, facts, q, *a, **k: (asked.append((purpose
 x = letter("질문", "지금 자리를 어떻게 보나", who="차트", name="삼성E&A"); assert (x["state"], x["out"], x["who"]) == ("완료", "107원 위에서 버팁니다", "chart") and asked[-1][0] == "staff_talk" and asked[-1][2] == "지금 자리를 어떻게 보나" and asked[-1][1]["종목자료"]["현재가"] == 107 and "뉴스" not in asked[-1][1]["종목자료"] and len(B.staff_list()["items"]) == n1, x
 x = letter("질문", "요즘 배운 점", who="성과평가"); assert x["state"] == "완료" and "종목자료" not in asked[-1][1] and asked[-1][1]["직원"]["담당"] == "성과평가"
 assert letter("질문", "가")["state"] == letter("질문", "가", who="전 직원")["state"] == letter("질문", "가" * 501, who="차트")["state"] == "거절" and len(asked) == 2
+# 결정: 고다은과 이야기해 정한 것을 회의에 적기만 하고, 주문 함수는 부르지 않음. 승인 표시(sent)는 한 번만
+real_order = B.trade_order; B.trade_order = lambda *a, **k: (_ for _ in ()).throw(AssertionError("노션 결정으로 주문이 나감"))
+now_ = B.datetime.now(B.KST)
+for i_, extra in (("d1", {"step": "now"}), ("d2", {"sell": "지지선이 깨졌습니다"})):
+    B.staff_add({"id": i_, "at": now_.strftime("%Y-%m-%d %H:%M:%S"), "day": now_.strftime("%Y%m%d"), "code": "111111" if i_ == "d1" else "222222", "name": "가상", "price": 100, "items": [{"who": "lead", "stance": "찬성", "text": "결론"}], **extra})
+one_ = lambda i_: next(m for m in B.staff_list()["items"] if m["id"] == i_)
+assert one_("d1")["step"] == "now" and one_("d2")["sell"] == "지지선이 깨졌습니다"
+x = letter("결정", "산다 12,300원 10주: 선 위에서 버팀", code="111111"); c_ = one_("d1")["decision"]; assert x["state"] == "완료" and "승인" in x["out"] and (c_["side"], c_["entry"], c_["qty"], c_["by"], c_["why"], c_["final"]) == ("매수", 12300, 10, "chief", "선 위에서 버팀", True) and "sent" not in c_, (x, c_)
+assert letter("결정", "판다: 까닭", code="111111")["state"] == letter("결정", "그냥 사자", code="111111")["state"] == letter("결정", "산다: 까닭", code="333333")["state"] == "거절"
+x = letter("결정", "더 본다: 종가를 보고", code="222222"); assert x["state"] == "완료" and one_("d2")["decision"]["side"] == "관망", x
+def fails(req):
+    try: B.staff_note(req)
+    except RuntimeError: return True
+assert fails({"op": "sent", "meeting": "d2"}) and fails({"op": "sent", "meeting": "없음"}), "사거나 팔기로 확정한 것만"
+B.staff_note({"op": "sent", "meeting": "d1", "at": "2026-11-05 10:41"}); assert fails({"op": "sent", "meeting": "d1"}) and letter("결정", "안 산다: 까닭", code="111111")["state"] == "거절", "두 번 보내지 않음"
+B.staff_note({"op": "sent", "meeting": "d1", "undo": True}); assert "sent" not in one_("d1")["decision"]
+Clock.at = "20261106 10:00"; assert fails({"op": "sent", "meeting": "d1"}), "어제 정한 것은 다시 정해야 함"; Clock.at = "20261105 10:40"
+B.staff_note({"op": "talk", "meeting": "d2", "talk": [{"who": "boss", "side": "매도", "text": "팔자"}, {"who": "risk", "ok": "맞음", "text": "그렇습니다", "marks": [{"t": "지지", "v": 95}, {"t": "나쁨", "v": "x"}]}]}); t_ = one_("d2")["talk"]; assert t_[0]["side"] == "매도" and t_[1]["ok"] == "맞음" and t_[1]["marks"] == [{"t": "지지", "v": 95}], t_
+B.trade_order = real_order
 B.datetime, B.nh_daily, B.duty_ai, B.ai_ask, B.DEMO = old
 real_box = B.NOTE_BOOK.inbox; B.NOTE_BOOK.inbox = lambda: boom(B.NotionError(400, "no property"))(0); B.NOTE_BOOK.step(); s_ = B.NOTE_BOOK.status(); assert "칸이 없습니다" in s_["mailError"] and not s_["error"]; B.NOTE_BOOK.inbox = real_box
 js = json.loads(subprocess.run(["node", "-e", "const s=require('fs').readFileSync('app/staff.js','utf8'),f=/const chiefOf=(.*?);\\n/.exec(s)[1];const h={now:()=>({day:'20261105'})},mail=JSON.parse(require('fs').readFileSync(0));console.log(JSON.stringify(eval(f)('028050')))"], input=json.dumps(B.staff_list()["mail"]), capture_output=True, text=True, check=True, cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).stdout)

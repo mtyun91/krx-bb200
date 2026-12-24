@@ -16,7 +16,7 @@ function flow(x){const out={find:[],wait:[],buy:[],hold:[],sell:[],back:[]},put=
  for(const a of x.agendas)if(a.side==='BUY')add('buy',{code:a.code,why:a.reason,agenda:a.id});
  for(const code of new Set([...x.scan,...x.watch.map(r=>r.code)]))if(fit[code]==='signal'||!fit[code]&&x.scan.includes(code))add('buy',{code,why:'매매 기준에 맞는 신호',order:true});
  for(const d of x.decided)if(d.side==='매수'&&!d.late){const px=x.price?.[d.code];if(px>0&&d.stop>0&&px<d.stop)add('find',{code:d.code,why:`손절로 정한 ${won(d.stop)}원보다 내려감 · 다시 따질 것`});else add('buy',{code:d.code,why:`사기로 정함${d.entry>0?` · 진입 ${won(d.entry)}원`:''}${d.stop>0?` · 손절 ${won(d.stop)}원`:''}${fit[d.code]?'':' · 기준 신호는 아직 없음'}`,meet:d.meet});}
- for(const a of x.ask||[])add('wait',{code:a.code,why:'회의 끝남 · 살지 말지 정할 차례',again:a.meet});
+ for(const a of x.ask||[])add('wait',{code:a.code,why:a.sell?'긴급 회의 끝남 · 팔지 정할 차례':'회의 끝남 · 살지 말지 정할 차례',again:a.meet});
  for(const code of new Set([...x.scan,...x.watch.map(r=>r.code)]))if(fit[code]==='hold')add('wait',{code,why:'신호는 났지만 보류를 권함'});
  for(const code of new Set([...x.watch.map(r=>r.code),...Object.keys(met)]))if(met[code]?.kind!=='제외'&&!x.no?.includes(code)&&(fit[code]==='ready'||met[code]?.kind==='괜찮음'))add('wait',{code,why:x.line?.[code]>0?`${won(Math.round(x.line[code]))}원 위에서 마감하면 신호`:'매수 신호가 아직 없음'});
  for(const r of x.watch)if(r.section==='good'||r.section==='mid'&&r.label==='조건 근접')add('find',{code:r.code,why:r.label});

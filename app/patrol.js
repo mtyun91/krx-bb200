@@ -37,7 +37,7 @@ class Patrol{
  load(){let d={};try{d=JSON.parse(this.h.store.getItem('partisan.patrol')||'{}')||{};}catch(_){}this.day=d.day||'';this.said=d.said||{};this.news=d.news||{};this.prep=d.prep||'';}
  save(){try{this.h.store.setItem('partisan.patrol',JSON.stringify({day:this.day,said:this.said,news:this.news,prep:this.prep}));}catch(_){}}
  roll(){const day=this.h.now().day;if(day!==this.day){this.day=day;this.said={};this.news={};this.at={};}}
- tell(who,code,o,urgent=false){const k=`${code}|${o.key}`;if(this.said[k])return;this.said[k]=who;this.save();this.h.say(who,`${code?this.h.name(code)+' · ':''}${o.text}`,urgent,o.tone||'');}
+ tell(who,code,o,urgent=false){const k=`${code}|${o.key}`;if(this.said[k])return;this.said[k]=who;this.save();if(code&&['support','drop5','drop10'].includes(o.key))this.h.alarm?.(code,o.text.replace(/ 보유 [\d,]+주\./,''));this.h.say(who,`${code?this.h.name(code)+' · ':''}${o.text}`,urgent,o.tone||'');}
  status(who){return !this.on?'직원 보고 꺼짐':!this.h.codes().length?'확인할 종목 없음':this.doing[who]||'';}
  toggle(on){this.on=on;this.busy='';this.h.changed();}
  async step(){if(!this.on||this.run||!this.h.ready())return;const k=this.h.now();this.roll();
