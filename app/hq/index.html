@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>숲속 하얀 사옥</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<canvas id="view" aria-label="숲속 사옥 모형"></canvas>
+<div id="wait">건물을 세우는 중</div>
+<div id="tags" aria-hidden="true"></div>
+<div id="cam" role="group" aria-label="돌리기와 확대">
+<button id="cl" aria-label="왼쪽으로 돌리기"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M7 2v4h4"/></svg></button>
+<button id="cr" aria-label="오른쪽으로 돌리기"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2M17 2v4h-4"/></svg></button>
+<button id="zi" aria-label="크게"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+<button id="zo" aria-label="작게"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button></div>
+<nav id="nav"><div id="make"><button id="goItems">가구 배치</button><button id="goPeople">인물 꾸미기</button></div><div id="looks" role="group" aria-label="보는 자리"></div></nav>
+<div id="tool" hidden role="group" aria-label="고른 가구"><button id="rot">돌리기</button><button id="dup">하나 더</button><button id="del">치우기</button><span id="tname" hidden></span></div>
+<section id="shop" class="panel" hidden aria-label="가구 배치"><header><b>가구 배치</b><span id="lvs" style="display:flex"><button data-lv="1">1층</button><button data-lv="2">2층</button><button data-lv="0">지하</button><button data-lv="4">마당</button></span><i></i><button id="undo" disabled>되돌리기</button><button id="reset">처음 배치로</button><button id="endItems">마침</button></header><div id="grp" class="row"></div><div id="shelf" class="row"></div></section>
+<aside id="side" class="panel" hidden aria-label="인물 꾸미기"><header><b id="wname"></b><i></i><button id="walk" aria-pressed="false">걷기</button><button id="endPeople">마침</button></header><div id="who" class="row"></div><canvas id="pv"></canvas><div id="tabs" class="row"></div><div id="opts"></div></aside>
+<input id="pick" type="file" accept="image/*" hidden>
+<form id="photo" class="panel" hidden aria-label="사진으로 넣기" onsubmit="return false"><img id="phImg" alt="바꾼 그림"><label>이름<input id="phName" maxlength="16" autocomplete="off"></label><label><span id="phOut"></span><input id="phH" type="range" min="15" max="320" step="5"></label><label class="ck"><input id="phLamp" type="checkbox">밤에 켜지는 등</label><div class="row"><button id="phNo" type="button">그만두기</button><button id="phOk" aria-pressed="true">넣기</button></div></form>
+<div id="note" role="status"></div>
+<script defer src="../vendor/three.min.js"></script>
+<script defer src="world.js"></script>
+<script defer src="items.js"></script>
+<script defer src="build.js"></script>
+<script defer src="people.js"></script>
+<script defer src="ui.js"></script>
+<script defer src="photo.js"></script>
+<script defer src="sky.js"></script>
+<script defer src="link.js"></script>
+<script defer src="main.js"></script>
+</body></html>

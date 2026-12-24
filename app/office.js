@@ -153,6 +153,6 @@ function room(h){const cv=h.canvas;let st={people:[],meeting:false,night:false,k
  return {set(n){st={...st,...n};e.update(Object.fromEntries(st.people.map(p=>[p.id,{at:st.meeting?'seat':'desk',bubble:p.work?'work':'',work:p.work}])));}};}
 // 그림이 있으면 house.js 의 층 화면으로, 없으면 위의 도트 방으로. 고르기 전에 온 지시는 모아 둠
 const pick=(make,art)=>{let real=null,held={};globalThis.PartisanArt.ready.then(i=>{real=i?art():make();real.set(held);});return {set(n){held={...held,...n};real?.set(held);},looks(){real?.looks?.();}};};
-const lobby=h=>{let st={meeting:null,phase:'',waiting:{},progress:0,night:false,talk:null};const p=pick(()=>create(h),()=>globalThis.PartisanHouse.lobby(h,plan));return {looks:p.looks,set(n){st={...st,...n};p.set(st);},down:id=>{const g=plan(st)[id];return !!g&&g.at!=='desk';}};};
+const lobby=h=>{let st={meeting:null,phase:'',waiting:{},progress:0,night:false,talk:null};const p=pick(()=>create(h),()=>(globalThis.PartisanStudio?.on()?PartisanStudio:globalThis.PartisanHouse).lobby(h,plan));return {looks:p.looks,set(n){st={...st,...n};p.set(st);},down:id=>{const g=plan(st)[id];return !!g&&g.at!=='desk';}};};
 return {IDS,ALL,layout,plan,create:lobby,room:h=>pick(()=>room(h),()=>({set(){}}))};
 });

@@ -1760,7 +1760,8 @@ STAFF_KEEP = 2000
 # 화면 설정 — 화면이 바꾼 설정을 저절로 내보내는 파일. 토큰·AI 키·주문 잠금은 받지 않음
 SETTINGS_FILE = os.environ.get("NH_SETTINGS_FILE") or os.path.join(os.path.expanduser("~"), ".partisan_settings.json")
 SETTINGS_KEYS = {"partisan.v2.real", "partisan.v2.alerts", "partisan.v2.chart", "partisan.v2.tf", "partisan.v2.chartind", "partisan.v2.drawings", "partisan.v2.askcfg", "partisan.v2.aiview",
-                 "partisan.v2.sigreport", "partisan.staff", "partisan.texts", "partisan.ui", "partisan.plans", "partisan.themes", "partisan.trend", "partisan.crew", "partisan.looks", "partisan.study", "partisan.clients", "partisan.accounts", "partisan.house", "partisan.music", "partisan.checkup", "partisan.pay", "partisan.work", "partisan.shadow", "partisan.me"}
+                 "partisan.v2.sigreport", "partisan.staff", "partisan.texts", "partisan.ui", "partisan.plans", "partisan.themes", "partisan.trend", "partisan.crew", "partisan.looks", "partisan.study", "partisan.clients", "partisan.accounts", "partisan.house", "partisan.music", "partisan.checkup", "partisan.pay", "partisan.work", "partisan.shadow", "partisan.me",
+                 "partisan.hq.items", "partisan.hq.people", "partisan.hq.mine", "partisan.hq.homes"}
 _settings_lock = threading.Lock()
 
 

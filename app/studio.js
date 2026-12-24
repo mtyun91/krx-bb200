@@ -1,0 +1,27 @@
+/* 사옥 화면(새 건물). app/hq 의 입체 건물을 한 칸에 띄우고, 예전 사옥(house.js)과 같은 이름으로 다룸.
+   예전 사옥은 지우지 않음: 이 기기에서 localStorage 'partisan.building' 을 'old' 로 두면 예전 사옥이 나옴 */
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanStudio=api;})(globalThis,function(){
+'use strict';
+const KEYS=['partisan.hq.items','partisan.hq.people','partisan.hq.mine','partisan.hq.homes'];
+let yes=null;
+function on(){if(yes!==null)return yes;try{yes=localStorage.getItem('partisan.building')!=='old'&&/^http/.test(location.protocol)&&!!document.createElement('canvas').getContext('webgl2');}catch(_){yes=false;}return yes;}
+let world=null,plan0={},hall=null;
+// 회의 자리. office.js 의 계획(누가 회의에 있는지)을 그대로 받음
+function lobby(h,plan){plan0=plan({waiting:{}});hall=h;h.canvas.look=()=>{const l=world?.look()||{};return Object.fromEntries(Object.keys(plan0).filter(id=>l[id]).map(id=>[id,{...l[id],at:plan0[id].at,bubble:plan0[id].bubble||''}]));};return {set(n){plan0=plan(n);world?.wake();},looks(){}};}
+// o: {host, build, esc, open(id), dj(), market():장중, shown():사옥이 보이는지, first():처음 들어왔는지}
+function create(o){
+ const box=document.createElement('div');box.className='studio';box.innerHTML='<iframe title="사옥"></iframe><p role="status">사옥을 여는 중</p>';o.host.append(box);const fr=box.firstChild,note=box.lastChild;
+ let S=null,people=[],music=false,last=0,cost=0,want=false,sent='',editing=false;const films=new Map();
+ function load(){if(want)return;want=true;fr.src=`app/hq/index.html?v=${o.build}`;const t0=Date.now(),t=setInterval(()=>{let s=null;try{s=fr.contentWindow.stage;}catch(_){}if(s){clearInterval(t);ready(s);}else if(Date.now()-t0>45000){clearInterval(t);note.innerHTML='이 기기에서 새 사옥을 그리지 못했습니다 <button type="button" class="button">이전 사옥으로</button>';note.lastChild.onclick=()=>{localStorage.setItem('partisan.building','old');location.reload();};}},120);}
+ function ready(s){S=s;note.hidden=true;fr.contentWindow.hqTell=(k,v)=>{if(k==='open')o.open(v);else if(k==='dj')o.dj?.();else if(k==='table')hall?.table?.();else if(k==='edit')editing=v;else if(k==='items'||k==='people')o.save?.();};S.music(music);sent='';give();for(const [c,f] of films)S.film(c,f.id,f.tell);S.begin(o.first());roll();}
+ function give(){if(!S||!people.length)return;const m=o.market(),k=JSON.stringify([people,plan0,m]);if(k===sent)return;sent=k;S.staff(people,plan0,m);}
+ // 한 곳에서만 돌림: 사옥이 보이면 전체, 아니면 직원 카드 화면만. 가만히 볼 때는 1초에 30장. 느린 기기에서는 그리는 데 걸린 시간의 두 배를 쉬어 주문과 차트가 밀리지 않게 함
+ let start=0;
+ function roll(now){requestAnimationFrame(roll);const t=performance.now();if(start){cost+=(Math.max(0,(t-start)/1000-.017)-cost)*.4;start=0;}if(!S||document.hidden)return;now??=t;const dt=(now-last)/1000,all=o.shown()&&fr.clientWidth>0;if(!all&&!films.size||dt<Math.max(all&&S.busy()?.012:.031,cost>.02?Math.min(3,cost*3):0))return;last=now;start=t;if(all)S.frame(dt);else S.only(dt);}
+ const api={studio:true,load,set(n){if(n.people)people=n.people;give();},wake:give,ready:()=>!!S,
+  zones:()=>[],trips:()=>({}),bring:(id,to,text)=>!!S?.bring(id,to,text),look:()=>S?.walks()||{},editing:()=>editing,edit(){load();const go=()=>S?S.openItems():setTimeout(go,200);go();},reload(){if(S&&!editing){S=null;want=false;note.hidden=false;load();}},relay(){},save(){},cheer:id=>S?.cheer(id),music(x){music=!!x;S?.music(music);},inside(){S?.inside();},
+  cam(c,id,tell){if(id){if(films.get(c)?.id===id){films.get(c).tell=tell;return;}const f={id,tell};films.set(c,f);load();S?.film(c,id,x=>films.get(c)?.tell?.(x));}else{films.delete(c);S?.film(c,'');}},
+  seats:()=>S?.seats()||[],sit:(chair,id)=>S?.sit(chair,id)||'',where:id=>S?.where(id),stage:()=>S};
+ return o.host.house=world=api;}
+return {KEYS,on,lobby,create};
+});
