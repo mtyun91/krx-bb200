@@ -1,4 +1,4 @@
-/* 한눈 차트 셈: 미래 참조가 없는지, 추세 시작·이탈 경고·각도·비중·붙는 선·그림자 기록·결론 합치기 */
+/* 파르티잔 차트 셈: 미래 참조가 없는지, 추세 시작·이탈 경고·각도·비중·붙는 선·그림자 기록·결론 합치기 */
 const assert=require('node:assert/strict'),E=require('../app/engine.js'),C=require('../app/core.js'),T=require('../app/start.js'),P=require('../app/power.js'),F=require('../app/flow.js'),S=require('../app/shadow.js'),V=require('../app/verdict.js');
 let seed=11;const rnd=()=>(seed=(seed*1103515245+12345)&0x7fffffff)/0x7fffffff-.5;
 const day=i=>{const d=new Date(Date.UTC(2020,0,1+i));return d.toISOString().slice(0,10).replace(/-/g,'');};

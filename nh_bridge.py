@@ -316,6 +316,103 @@ def tell(text):
         print(text, flush=True)
 
 
+CLAUDE_CHAT = "https://claude.ai/code/session_01HndQq7Yro96ZGUSQH3e1j5"   # 비서실장과 이어 가는 대화 (app/staff.js chiefLink 와 같음)
+
+
+class ClaudeKey(threading.Thread):
+    """포즈(Pause) 키: 어느 화면에서든 Claude 창을 앞으로 올리고, 다시 누르면 내리고 하던 창으로 돌아감.
+    앱이 떠 있지 않으면 브라우저로 비서실장 대화를 엶. 다른 프로그램의 키 입력은 보지 않고 이 키 하나만 받음"""
+
+    def __init__(self, desk=None, link=None):
+        super().__init__(daemon=True)
+        self.desk, self.link, self.back, self.tid = desk, link, 0, 0
+
+    def press(self):
+        d, front = self.desk, self.desk.front()
+        wins = d.claude()
+        if front in wins:
+            d.hide(front)
+            if self.back and self.back not in wins:
+                d.show(self.back)
+            self.back = 0
+        elif wins:
+            self.back = front
+            d.show(wins[0])
+        else:
+            self.link(CLAUDE_CHAT)
+
+    def run(self):
+        import ctypes
+        import ctypes.wintypes as wt
+        import webbrowser
+        u = ctypes.WinDLL("user32", use_last_error=True)
+        self.desk, self.link = self.desk or ClaudeDesk(), self.link or webbrowser.open
+        self.tid = ctypes.windll.kernel32.GetCurrentThreadId()
+        if not u.RegisterHotKey(None, 1, 0x4000, 0x13):   # 누르고 있어도 한 번만, VK_PAUSE
+            print("포즈 키를 다른 프로그램이 쓰고 있어 비서실장 부르기 키를 켜지 못했습니다.", flush=True)
+            return
+        msg = wt.MSG()
+        while u.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+            if msg.message == 0x0312:
+                try:
+                    self.press()
+                except OSError:
+                    pass
+        u.UnregisterHotKey(None, 1)
+
+    def stop(self):
+        """새 실행기가 키를 이어받게 놓아 줌"""
+        if self.tid:
+            import ctypes
+            ctypes.windll.user32.PostThreadMessageW(self.tid, 0x0012, 0, 0)
+            self.join(2)
+
+
+class ClaudeDesk:
+    """윈도우의 창 다루기"""
+
+    def __init__(self):
+        import ctypes
+        import ctypes.wintypes as wt
+        self.c, self.wt, self.u, self.k = ctypes, wt, ctypes.WinDLL("user32"), ctypes.WinDLL("kernel32")
+        self.proc = ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
+        for f, args, res in ((self.u.GetForegroundWindow, [], wt.HWND), (self.u.EnumWindows, [self.proc, wt.LPARAM], wt.BOOL), (self.u.IsWindowVisible, [wt.HWND], wt.BOOL),
+                             (self.u.GetWindowTextLengthW, [wt.HWND], ctypes.c_int), (self.u.GetWindowThreadProcessId, [wt.HWND, ctypes.POINTER(wt.DWORD)], wt.DWORD),
+                             (self.u.IsIconic, [wt.HWND], wt.BOOL), (self.u.ShowWindow, [wt.HWND, ctypes.c_int], wt.BOOL), (self.u.SetForegroundWindow, [wt.HWND], wt.BOOL),
+                             (self.k.OpenProcess, [wt.DWORD, wt.BOOL, wt.DWORD], wt.HANDLE), (self.k.CloseHandle, [wt.HANDLE], wt.BOOL),
+                             (self.k.QueryFullProcessImageNameW, [wt.HANDLE, wt.DWORD, wt.LPWSTR, ctypes.POINTER(wt.DWORD)], wt.BOOL)):
+            f.argtypes, f.restype = args, res
+
+    def front(self):
+        return self.u.GetForegroundWindow() or 0
+
+    def claude(self):
+        """Claude 앱의 보이는 창. 앞에 있는 것부터"""
+        out = []
+
+        def each(h, _):
+            if self.u.IsWindowVisible(h) and self.u.GetWindowTextLengthW(h):
+                pid = self.wt.DWORD()
+                self.u.GetWindowThreadProcessId(h, self.c.byref(pid))
+                p = self.k.OpenProcess(0x1000, False, pid.value)
+                if p:
+                    buf, n = self.c.create_unicode_buffer(1024), self.wt.DWORD(1024)
+                    if self.k.QueryFullProcessImageNameW(p, 0, buf, self.c.byref(n)) and buf.value.lower().endswith("\\claude.exe"):
+                        out.append(h)
+                    self.k.CloseHandle(p)
+            return True
+        self.u.EnumWindows(self.proc(each), 0)
+        return out
+
+    def show(self, h):
+        if self.u.IsIconic(h):
+            self.u.ShowWindow(h, 9)
+        self.u.SetForegroundWindow(h)
+
+    def hide(self, h):
+        self.u.ShowWindow(h, 6)
+
+
 def open_app():
     """검은 창 없이 켜기 (바탕화면 아이콘 · 윈도우에서_실행.bat). 이미 켜져 있으면 화면만 엶"""
     import webbrowser
@@ -615,6 +712,9 @@ def main():
     pull_on_start()
     if os.name == "nt":   # 새 로고 등이 이미 만든 바탕화면 아이콘에도 반영되게
         threading.Thread(target=install_desktop_icon, args=(True,), daemon=True).start()
+    hotkey = ClaudeKey()
+    if os.name == "nt":
+        hotkey.start()
     mtime = times(CORE, UPDATER)
     started = start()
     broken_mtime = None   # 시작하자마자 죽은 버전 — 파일이 다시 바뀔 때까지 재시작하지 않음
@@ -633,6 +733,7 @@ def main():
                     py_compile.compile(os.path.abspath(__file__), doraise=True)
                     log("실행기가 바뀌었습니다 → 다시 시작 (키 재입력 불필요)")
                     stop()
+                    hotkey.stop()
                     # 키는 새 실행기의 메모리(환경변수)로만 넘김. 이 창은 새 실행기가 끝날 때까지 그대로 있음
                     began = time.time()
                     code = subprocess.call([sys.executable, "-u", os.path.abspath(__file__)] + args, env=dict(env, NH_RELAUNCH="1"),
@@ -640,7 +741,9 @@ def main():
                     if code == 0 or time.time() - began > 20:
                         sys.exit(code)
                     log(f"새 실행기가 켜지지 않아 지금 실행기로 계속합니다 (코드 {code})")
-                    mtime, started = times(CORE, UPDATER), start()
+                    mtime, started, hotkey = times(CORE, UPDATER), start(), ClaudeKey()
+                    if os.name == "nt":
+                        hotkey.start()
                     continue
                 m = times(CORE, UPDATER)
             except py_compile.PyCompileError as err:

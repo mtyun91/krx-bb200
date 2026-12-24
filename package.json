@@ -7,7 +7,7 @@
     "test": "node tests/engine.test.cjs",
     "test:talk": "node tests/talk.test.cjs",
     "test:world": "node tests/world.test.cjs",
-    "test:easy": "node tests/easy.test.cjs",
+    "test:entry": "node tests/entry.test.cjs",
     "test:rule": "node tests/rule.test.cjs",
     "test:chief": "node tests/chief.test.cjs",
     "test:ui": "node tests/ui.test.cjs",

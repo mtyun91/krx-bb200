@@ -567,6 +567,11 @@ Clock.at = "20261105 10:40"; B.ai_ask = lambda *a, **k: boom(RuntimeError("한�
 with B._staff_lock:
     d = B._staff_read(); d["mail"][0]["state"] = "진행 중"; B._staff_write(d)
 B.NOTE_BOOK.first = True; B.NOTE_BOOK.step(); assert "꺼져" in B.staff_list()["mail"][0]["out"], "꺼졌던 회의를 저절로 다시 열지 않음"
+# 질문: 담당 한 사람이 맡은 자료로 답하고, 그 답이 노션으로 돌아감. 회의 기록은 늘지 않음
+asked = []; B.ai_ask = lambda purpose, facts, q, *a, **k: (asked.append((purpose, facts, q)), {"text": "107원 위에서 버팁니다", "model": "m"})[-1]; n1 = len(B.staff_list()["items"])
+x = letter("질문", "지금 자리를 어떻게 보나", who="차트", name="삼성E&A"); assert (x["state"], x["out"], x["who"]) == ("완료", "107원 위에서 버팁니다", "chart") and asked[-1][0] == "staff_talk" and asked[-1][2] == "지금 자리를 어떻게 보나" and asked[-1][1]["종목자료"]["현재가"] == 107 and "뉴스" not in asked[-1][1]["종목자료"] and len(B.staff_list()["items"]) == n1, x
+x = letter("질문", "요즘 배운 점", who="성과평가"); assert x["state"] == "완료" and "종목자료" not in asked[-1][1] and asked[-1][1]["직원"]["담당"] == "성과평가"
+assert letter("질문", "가")["state"] == letter("질문", "가", who="전 직원")["state"] == letter("질문", "가" * 501, who="차트")["state"] == "거절" and len(asked) == 2
 B.datetime, B.nh_daily, B.duty_ai, B.ai_ask, B.DEMO = old
 real_box = B.NOTE_BOOK.inbox; B.NOTE_BOOK.inbox = lambda: boom(B.NotionError(400, "no property"))(0); B.NOTE_BOOK.step(); s_ = B.NOTE_BOOK.status(); assert "칸이 없습니다" in s_["mailError"] and not s_["error"]; B.NOTE_BOOK.inbox = real_box
 js = json.loads(subprocess.run(["node", "-e", "const s=require('fs').readFileSync('app/staff.js','utf8'),f=/const chiefOf=(.*?);\\n/.exec(s)[1];const h={now:()=>({day:'20261105'})},mail=JSON.parse(require('fs').readFileSync(0));console.log(JSON.stringify(eval(f)('028050')))"], input=json.dumps(B.staff_list()["mail"]), capture_output=True, text=True, check=True, cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).stdout)
@@ -903,4 +908,16 @@ B.DEMO = old_demo
 import inspect
 for f in (B.rule_signal, B.rule_table, B.eng_analyze, B.sig_check):
     assert not any(k in inspect.getsource(f) for k in ("RISK_MARKET", "PAST", "risk_market")), f.__name__
+
+# 포즈 키: 누르면 Claude 창이 앞으로, 다시 누르면 내려가고 하던 창으로. 앱이 없으면 비서실장 대화 주소를 엶
+import nh_bridge as N_
+class Desk:
+    wins, now, log = [7], 3, []
+    def front(self): return self.now
+    def claude(self): return self.wins
+    def show(self, h): self.now = h; self.log.append(("show", h))
+    def hide(self, h): self.now = 0; self.log.append(("hide", h))
+urls = []; k_ = N_.ClaudeKey(Desk(), urls.append)
+k_.press(); k_.press(); k_.press(); k_.press(); assert k_.desk.log == [("show", 7), ("hide", 7), ("show", 3)] * 2 and not urls, k_.desk.log
+k_.desk.wins = []; k_.press(); assert urls == [N_.CLAUDE_CHAT] and N_.CLAUDE_CHAT in open("app/staff.js", encoding="utf-8").read()
 print("BRIDGE PASS")

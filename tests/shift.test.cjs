@@ -20,7 +20,7 @@ assert.deepEqual(M.clean({name:'<b>가상\n 대표',title:''}),{name:'b 가상 �
   const same=await page.evaluate(()=>{const l=document.querySelector('#hqFloors').house.look().sec;return document.querySelector('#staffCam b').textContent.startsWith(PartisanPlan.floorOf(l.floor).name);});assert(same,'사옥에 있는 층과 같음');await page.locator('#staffCard [data-close]').click();await run(1);assert(await page.locator('#staffCam').isHidden(),'닫으면 카메라도 멈춤');
   // 18:30: 대문까지 걸어가 퇴근. 대표는 남음
   await page.clock.runFor(63000);let steps=0;for(let i=0;i<70;i++){await H('h.skip(1)');const l=await H('h.look()');if(Object.entries(l).some(([k,x])=>k!=='boss'&&x.walk))steps++;if(Object.keys(l).length===1)break;}
-  assert.deepEqual(Object.keys(await H('h.look()')),['boss'],'할 일이 없으면 모두 퇴근');assert(steps>2,'걸어서 나감');assert((await H('h.out()')).includes('chart'));
+  assert.deepEqual(Object.keys(await H('h.look()')),['boss','chief'],'할 일이 없으면 직원은 모두 퇴근, 대표와 비서실장은 남음');assert(steps>2,'걸어서 나감');assert((await H('h.out()')).includes('chart'));
   await page.locator('.duo-face[data-duo-face=sec]').click();await run(6);assert.equal(await page.locator('#staffCam b').innerText(),'집');assert(await ink('#staffCam')>20);await page.locator('#staffCard [data-close]').click();
   // 강아지는 층을 돌아다니고 사람 목록에는 들어가지 않음
   const seen=new Set();for(let i=0;i<12;i++){await page.clock.fastForward(60000);await run(1);await H('h.skip(20)');const p=await H('h.pet()');seen.add(`${p.floor}|${p.u.toFixed(0)}|${p.v.toFixed(0)}`);}assert(seen.size>3,'강아지가 움직이지 않음');

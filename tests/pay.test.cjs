@@ -10,6 +10,6 @@ assert.equal(P.money(10400),'1억 400만원');assert.equal(P.money(5000),'5,000�
 assert.deepEqual(P.clean({lv:99,p:-3,stocks:['<b>','111111'],slots:9},0),{...P.clean(null,0),lv:14,stocks:['111111'],slots:3});
 // 시장 날씨
 {const t=M.tiles([{cap:3},{cap:2},{cap:1},{cap:1}],100,50),a=t.reduce((s,x)=>s+(x.w*x.h),0);assert.equal(t.length,4);assert(Math.abs(a-5000)<1);}
-assert(M.scene('rain').includes('sky-rain')&&M.scene('sun').includes('sky-sun')&&M.scene('storm').includes('sky-bolt'));
+assert.equal(new Set(['sun','fair','cloud','rain','storm'].map(M.icon)).size,5);assert.equal(M.icon('x'),'');
 // 책상에서 일하고 걸어감: 한 번에 멀리 뛰지 않음
 console.log('pay: 레벨·연봉·시장 날씨 통과');

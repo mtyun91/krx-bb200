@@ -1,4 +1,4 @@
-/* 한눈 차트의 계산. 목표는 하나: 많이 내린 종목이 매집을 끝내고 200일 밴드가 좁아졌다가 터지는 때를, 너무 이르지 않게 찾는 것.
+/* 파르티잔 차트의 계산. 목표는 하나: 많이 내린 종목이 매집을 끝내고 200일 밴드가 좁아졌다가 터지는 때를, 너무 이르지 않게 찾는 것.
    여러 기법을 따로 보이지 않고 선 하나(모은 선), 점수 하나(준비도), 단계 하나, 결론 하나로 모음.
    모두 그날까지의 자료로만 계산함. 매수 기준은 app/rule.js 하나뿐이고(65번) 여기서는 새 매수 신호를 내지 않음. 주문과 이어지지 않음 */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanCore=api;})(globalThis,function(){

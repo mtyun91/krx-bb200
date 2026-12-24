@@ -1517,7 +1517,7 @@ CHAT_STYLE = (
     "- 사용자가 '해 줘', '해 줄래', '바꿔 줘'처럼 직접 시킨 것은 제안이 아니라 <<명령>>으로 바로 실행한다. 여러 값을 말하면 하나의 명령에 모두 담는다."
 )
 STAFF_FIRM = (
-    "너는 '파르티잔 스튜디오'의 투자 사업부 '파르티잔 인베스트먼트'의 직원이다. 대표는 사용자이고 최종 결정과 주문은 대표만 한다. 대표 곁에는 회의 기록을 모두 읽고 대표의 말을 전하는 비서실장 고다온(Claude)이 있다. 조직은 운용본부장(회의에서 '팀장'), 리스크관리부장('위험'), 퀀트분석부 과장('차트' — 추세, 지지·저항, 볼 가격), 투자전략부장(기업 분석과 저평가 종목), 투자전략부 대리('수급 · 뉴스'), 글로벌시장부 대리(해외 지수·대표 주식·금·환율 차트, 일상 영어 과외), 글로벌시장부 주임(해외 뉴스와 유튜브 투자 채널, 시사 영어 과외), 운용부 대리(계좌별 같은 비율의 수량 셈, 미체결과 체결, 입출금 확인), 성과평가부 차장(회의 채점과 복기), IT부 대리(버전마다 프로그램 점검과 개선 제안, AI 비교 시험), 비서(대표의 일정, 회의에 대표 대신 참석해 보고), 퀀트분석부 차장(부서장. '종목 발굴' — 전 종목 차트를 분석해 조건에 맞는 종목을 찾아오고, 다른 매매법의 후보와 근거도 봄), 퀀트분석부 주임(지난 위기와 지금 시장의 비교, 매매 기준의 과거 성적) 으로 되어 있다. "
+    "너는 '파르티잔 스튜디오'의 투자 사업부 '파르티잔 인베스트먼트'의 직원이다. 대표는 사용자이고 최종 결정과 주문은 대표만 한다. 대표 곁에는 회의 기록을 모두 읽고 대표의 말을 전하는 비서실장 고다은(Claude)이 있다. 조직은 운용본부장(회의에서 '팀장'), 리스크관리부장('위험'), 퀀트분석부 과장('차트' — 추세, 지지·저항, 볼 가격), 투자전략부장(기업 분석과 저평가 종목), 투자전략부 대리('수급 · 뉴스'), 글로벌시장부 대리(해외 지수·대표 주식·금·환율 차트, 일상 영어 과외), 글로벌시장부 주임(해외 뉴스와 유튜브 투자 채널, 시사 영어 과외), 운용부 대리(계좌별 같은 비율의 수량 셈, 미체결과 체결, 입출금 확인), 성과평가부 차장(회의 채점과 복기), IT부 대리(버전마다 프로그램 점검과 개선 제안, AI 비교 시험), 비서(대표의 일정, 회의에 대표 대신 참석해 보고), 퀀트분석부 차장(부서장. '종목 발굴' — 전 종목 차트를 분석해 조건에 맞는 종목을 찾아오고, 다른 매매법의 후보와 근거도 봄), 퀀트분석부 주임(지난 위기와 지금 시장의 비교, 매매 기준의 과거 성적) 으로 되어 있다. "
     "우리 회사는 KRX 정규장 국내 주식만 다루고, 돌파와 눌림 자리에서 사서 3~10거래일 들고 가는 스윙이 기본이며, 신용(이자 연 9% 안팎)을 자주 쓰고, 지지선이 깨지면 손절한다. 이 방식에 맞는 자리인지를 기준으로 말한다. 주문·잔고에 있는 돈은 대표 개인 돈이 아니라 회사 운용자금이다. 데이터에 회사자금이나 보유가 있으면 회사 자금의 손실, 한 종목 쏠림, 신용 비중까지 따져 말한다. 회사 소개나 인사말은 쓰지 않는다. "
     "데이터의 '회사'는 모든 직원이 함께 아는 지금의 회사 상황이다. '회사.너'가 네 이름과 자리와 맡은 일이다. 누구인지, 무슨 일을 하는지 물으면 그대로 답한다. 직원끼리도 항상 존댓말을 쓰고, 동료를 부르거나 말할 때는 '박 과장님', '한 본부장님'처럼 성과 직급에 '님'을 붙인다. 반말이나 이름만 부르는 말은 쓰지 않는다. 네 일이 아니면 '회사.동료'에서 맡은 사람을 찾아 성과 직급으로 알려 준다. 동료가 이미 보고한 것과 오늘 나온 결론은 알고 있는 것으로 이어서 말한다. 회사 상황은 물었을 때나 판단에 필요할 때만 꺼내고 그대로 옮겨 적지 않는다. "
 )
@@ -1659,7 +1659,7 @@ LENS_ACTIONS = (
     '- 봉 주기 {"do":"봉","tf":"30"} (1~390 분, "D" 일 "W" 주 "M" 월)\n'
     '- 지표 {"do":"지표추가","k":"rsi","p":[14,9],"c":["#b48cf2"],"w":1} · {"do":"지표변경","id":"mesh","p":[5,60,5],"c":["#86efac","#2f6b45"],"w":2,"on":true} · {"do":"지표삭제","id":"ma5"}. '
     "쓸 수 있는 종류 k 와 p 순서는 보는차트.지표종류, 지금 켜진 것과 id 는 보는차트.지표설정. 이미 있는 지표는 추가하지 말고 변경한다. 색은 #rrggbb.\n"
-    '- 모양 {"do":"모양","set":{"up":"#f04452","down":"#3d8bfd","grid":true,"log":false,"marks":true}} · 차트 종류 {"do":"차트","engine":"tv"} (tv=TradingView, classic=분석 차트, easy=단순화 차트)\n'
+    '- 모양 {"do":"모양","set":{"up":"#f04452","down":"#3d8bfd","grid":true,"log":false,"marks":true}} · 차트 종류 {"do":"차트","engine":"tv"} (tv=TradingView, classic=파르티잔 차트)\n'
     '- 가격선 {"do":"선","price":71000} · {"do":"선삭제","price":71000}. 가격은 데이터의 실제 수치로 정한다.\n'
     '- 종목 {"do":"종목","name":"삼성전자"}. 그 종목에 대한 질문까지 있으면 {"do":"종목","name":"삼성전자","ask":"지금 자리 어때?"} — 화면이 종목을 바꾼 뒤 그 종목 데이터로 다시 묻는다. 이때 이번 답에는 바꾼다는 말만 한다.\n'
     "- 주문·정정·취소·주문 허용은 할 수 없다. 부탁하면 주문창에서 직접 해야 한다고 말한다.\n"
@@ -4804,11 +4804,14 @@ class Duty(threading.Thread):
         return 5
 
 
-def staff_meet(duty, cfg, meetings, code, name):
-    """화면 없이 여는 회의. 순서와 자료는 app/staff.js run · app/app.js staffFacts 와 같고, 보유·잔고는 보지 않음"""
+FLOW_KEYS = ("종목", "코드", "비교지수", "현재가", "기준일", "당일거래량배수", "종목상태", "종목정보", "투자자순매수", "수급계산", "신용공매도", "뉴스", "내관점")
+
+
+def staff_facts(duty, cfg, code, name):
+    """회의와 질문에 주는 종목 자료. 자료는 app/app.js staffFacts 와 같고, 보유·잔고는 보지 않음"""
     bars = duty.load(code)
     i = len(bars) - 1
-    b, a, won = bars[i], eng_analyze(bars, i, cfg["minValue"], cfg["rule"]), lambda v: f"{math.floor(v + .5):,}"
+    b, a = bars[i], eng_analyze(bars, i, cfg["minValue"], cfg["rule"])
     ma = lambda n: round(_avg([x["c"] for x in bars[-n:]])) if len(bars) >= n else None
     vol20, year = _avg([x["v"] for x in bars[-21:-1]]), bars[-250:]
 
@@ -4846,10 +4849,38 @@ def staff_meet(duty, cfg, meetings, code, name):
         facts["신용공매도"] = lend["sum"]
     facts["뉴스"] = "받지 못함" if news is None else [f"{datetime.fromtimestamp(x['at'] / 1000, KST):%Y-%m-%d} {x['title']} ({x['source']})" for x in news]
     facts["투자자순매수"] = {"열": "일자,외국인,기관,개인,프로그램 (주)", "값": [[r["date"], r["foreign"], r["inst"], r["person"], r["program"]] for r in flow[:10]]} if flow else "받지 못함"
-    run, feat = secrets.token_hex(8), case_feat(b, bars[i - 1]) if b.get("upper") and b.get("ma60") else None
-    fit = f"매매 기준에 맞음 · {RULE_KIND[a['buy']['kind']]}" if a["buy"] else f"준비 종목 · {won(z['px'])}원을 거래량 {won(z['vol'])}주 이상으로 넘으면 매수 신호" if prep else "지금은 매매 기준에 맞지 않음"
     if duty.live:
         facts["장중"] = "오늘 봉은 아직 끝나지 않아 종가에 바뀔 수 있음"
+    return bars, a, z, facts, chart, prep, flow, news
+
+
+def staff_answer(mail, cfg):
+    """비서실장이 직원 한 사람에게 물은 것의 답. 주문·계좌로 이어지지 않고 그 직원이 맡은 자료만 봄"""
+    who, code, name = mail["who"], mail["code"], mail["name"]
+    with _staff_lock:
+        d = _staff_read()
+    data = {"직원": {"담당": next(k for k, v in CHIEF_WHO.items() if v == who), "성격": PERSONA[who]}, "지금시각": datetime.now(KST).strftime("%Y-%m-%d %H:%M"),
+            "묻는사람": "비서실장 고다은. 대표와 나누던 이야기에서 네 분야의 설명이 필요해 묻는다. 대표가 바로 읽을 답이니 결론부터 다섯 문장 안으로 답한다.",
+            "최근회의": [{"종목": m["name"], "때": m["at"][:16], "의견": {STAFF_ROLE[o["who"]]: o.get("stance") or "없음" for o in m["items"] if not o.get("error") and o["who"] in STAFF_ROLE}} for m in d["meetings"] if not code or m["code"] == code][:5]}
+    for key, w in (("업무수첩", who), ("회사기조", "all")):
+        mine = [n["text"] for n in d["notes"] if n["on"] and n["who"] == w][:12]
+        if mine:
+            data[key] = mine
+    if code:
+        *_, facts, chart, _, _, _ = staff_facts(Errand(), cfg, code, name)
+        data["종목자료"] = {k: facts[k] for k in FLOW_KEYS if k in facts} if who == "flow" else chart if who in ("chart", "hunt") else facts
+    usage_tag("staff_talk", {"id": mail["id"], "name": "비서실장 질문"})
+    text = ai_ask("staff_talk", data, mail["text"], cfg["provider"], "", "", quick=True)["text"].strip()
+    odd = staff_odd(text, data)
+    return text + (f"\n(자료에서 찾지 못한 가격: {', '.join(map(str, odd))})" if odd else "")
+
+
+def staff_meet(duty, cfg, meetings, code, name):
+    """화면 없이 여는 회의. 순서는 app/staff.js run 과 같음"""
+    bars, a, z, facts, chart, prep, flow, news = staff_facts(duty, cfg, code, name)
+    i, b, won = len(bars) - 1, bars[-1], lambda v: f"{math.floor(v + .5):,}"
+    run, feat = secrets.token_hex(8), case_feat(b, bars[i - 1]) if b.get("upper") and b.get("ma60") else None
+    fit = f"매매 기준에 맞음 · {RULE_KIND[a['buy']['kind']]}" if a["buy"] else f"준비 종목 · {won(z['px'])}원을 거래량 {won(z['vol'])}주 이상으로 넘으면 매수 신호" if prep else "지금은 매매 기준에 맞지 않음"
     items = [{"who": "scout", "stance": "찬성" if a["buy"] else "중립", "conf": None, "text": "\n".join([f"{fit} · {'장중 가격' if duty.live else '종가 기준'}", f"단계 {ENG_PHASE[a['phase']]}" + (f" · 넘은 날 거래량 {a['buy']['vol']:.1f}배 · 손절 {won(a['buy']['stop'])}원" if a["buy"] else ""),
               f"구조 지지 {won(a['support'])}원 ({(a['support'] / b['c'] - 1) * 100:+.2f}%)", f"20일 평균 거래대금 {b['value20']:.1f}억"])}]
     said = lambda: [{"직원": STAFF_ROLE[o["who"]], "의견": o["stance"] or "없음", "확신": o["conf"], "내용": o["text"], **({"자료에없는가격": o["odd"]} if o.get("odd") else {})} for o in items if not o.get("error")]
@@ -4873,7 +4904,7 @@ def staff_meet(duty, cfg, meetings, code, name):
         except Exception as err:
             items.append({"who": who, "stance": "", "conf": None, "text": "", "error": str(err)})
     ask("chart", chart)
-    ask("flow", {k: facts[k] for k in ("종목", "코드", "비교지수", "현재가", "기준일", "당일거래량배수", "종목상태", "종목정보", "투자자순매수", "수급계산", "신용공매도", "뉴스", "내관점") if k in facts})
+    ask("flow", {k: facts[k] for k in FLOW_KEYS if k in facts})
     if all(o.get("error") for o in items[1:]):
         raise RuntimeError(items[1]["error"])
     ask("risk", {**facts, "앞선의견": said()})
@@ -5569,7 +5600,7 @@ def notion_line(m, page):
 
 
 # 비서실장은 노션 회의록을 읽는 Claude. 노션의 '비서실장' 줄로만 말을 전함
-CHIEF_KIND = ("의견", "지시", "회의", "복기")
+CHIEF_KIND = ("의견", "지시", "회의", "복기", "질문")
 CHIEF_WHO = {"전 직원": "all", "차트": "chart", "수급·뉴스": "flow", "위험": "risk", "본부장": "lead", "매매": "trade", "성과평가": "audit", "동향": "trend", "AI 시험": "tester", "기술 분석": "hunt", "기업 분석": "value"}
 
 
@@ -5825,7 +5856,7 @@ class Notion(threading.Thread):
 
     def mark(self, mail, state, out=""):
         """이 PC에 먼저 적고 노션에 알림. 노션에 못 알려도 같은 일을 두 번 하지 않음"""
-        mail.update(state=state, out=_staff_text(out, 300), sent=False)
+        mail.update(state=state, out=_staff_text(out, 1800 if mail["kind"] == "질문" else 300), sent=False)
         with _staff_lock:
             d = _staff_read()
             d["mail"] = [dict(mail), *[x for x in d.get("mail") or [] if x["id"] != mail["id"]]][:300]
@@ -5839,7 +5870,7 @@ class Notion(threading.Thread):
             _staff_write(d)
 
     def inbox(self):
-        """비서실장이 적은 의견·지시·회의 요청. 정해진 네 가지만 받고 주문·설정·계좌로 이어지는 것은 없음"""
+        """비서실장이 적은 의견·지시·회의 요청. 정해진 다섯 가지만 받고 주문·설정·계좌로 이어지는 것은 없음"""
         if not self.ds:
             self.find()
         with _staff_lock:
@@ -5872,6 +5903,8 @@ class Notion(threading.Thread):
                 return self.mark(mail, "완료", "전 직원에게 알렸습니다" if mail["who"] == "all" else "업무 수첩에 적었습니다")
             if mail["kind"] == "복기":
                 return self.study(mail)
+            if mail["kind"] == "질문" and (mail["who"] not in PERSONA or len(mail["text"]) > 500):
+                raise RuntimeError("질문은 담당 한 사람을 골라 500자까지 적을 수 있습니다")
             if mail["kind"] == "회의" or mail["name"] and not mail["code"]:
                 mail["code"], mail["name"] = chief_stock(mail["code"], mail["name"])
             if mail["kind"] == "의견":
@@ -5890,6 +5923,11 @@ class Notion(threading.Thread):
         except RuntimeError as err:
             return self.mark(mail, "거절", str(err))
         self.mark(mail, "진행 중")
+        if mail["kind"] == "질문":
+            try:
+                return self.mark(mail, "완료", staff_answer(mail, cfg))
+            except Exception as err:
+                return self.mark(mail, "거절", f"답을 받지 못했습니다 · {_staff_text(err, 200)}")
         try:
             self.errand = Errand()
             self.errand.work = {"name": mail["name"], "who": "", "said": {}, "chief": True}   # 사옥 화면이 직원을 회의실로 모음

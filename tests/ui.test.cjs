@@ -13,7 +13,7 @@ const root=path.resolve(__dirname,'..');const artifacts=path.join(root,'work','t
  await page.locator('#fileInput').setInputFiles({name:'fixtures.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({series}))});await page.waitForFunction(()=>document.querySelector('#chartEmpty').hidden);
  await page.locator('#connectionStatus').evaluate(el=>el.textContent='● 가상 데이터로 화면 검증 중');
  await page.screenshot({path:artifacts+'/v2-desktop.png',fullPage:true});
- assert(await page.locator('#tvChart canvas').count()>0,'TradingView chart renders by default');await page.locator('#classicBtn').click();
+ assert(await page.locator('#chart').isVisible(),'파르티잔 차트가 처음 차트');await page.locator('#tvBtn').click();await page.waitForFunction(()=>document.querySelectorAll('#tvChart canvas').length>0);await page.locator('#classicBtn').click();
  const canvas=page.locator('#chart'),rect=await canvas.boundingBox();
  await page.keyboard.down('Shift');await page.mouse.move(rect.x+rect.width*.35,rect.y+100);await page.mouse.down();await page.mouse.move(rect.x+rect.width*.60,rect.y+110,{steps:8});await page.mouse.up();await page.keyboard.up('Shift');
  await page.locator('#annotationDialog').waitFor({state:'visible'});await page.locator('#annotationRole').selectOption('hold');await page.locator('#annotationNote').fill('작은 봉의 지지 유지 · 5일선 단독 손절 아님');await page.locator('#annotationForm button[type=submit], #annotationForm button.primary').click();

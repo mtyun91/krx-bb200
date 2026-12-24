@@ -50,7 +50,7 @@ for line in sys.stdin:
   await pc.locator('#globalStop').click();await text(pc,'#toast','주문 글자는');assert(await pc.locator('#textDialog').isHidden());await pc.screenshot({path:artifacts+'/text-edit.png'});
   await edit('#dutyBtn','<b>근무</b>');assert.equal(await pc.locator('#dutyBtn b').count(),0,'글자로만 들어감');await pc.locator('#textMove').click();await pc.locator('[data-fund=workspace]').click();assert(await pc.locator('#workspacePage').isVisible());await pc.locator('#textDone').click();
   // 차트 설정을 바꾸면 PC 파일에 저절로 남음 · 토큰과 AI 키는 나가지 않음
-  await pc.locator('[data-ind-del]').first().click();const chips=await pc.locator('.ind-chip').count();await pc.locator('#classicBtn').click();await pc.locator('#search').fill('111111');await pc.locator('[data-search-code="111111"]').click();
+  await pc.locator('#tvBtn').click();await pc.locator('[data-ind-del]').first().click();const chips=await pc.locator('.ind-chip').count();await pc.locator('#classicBtn').click();await pc.locator('#search').fill('111111');await pc.locator('[data-search-code="111111"]').click();
   await until(()=>disk()['partisan.v2.chart']?.v==='classic'&&P(disk()['partisan.v2.real']?.v||'{}').watch?.includes('111111')&&disk()['partisan.texts']?.v.includes('CIO'),'파일에 저장되지 않음');
   assert(!sent.join().includes('SECRET')&&!fs.readFileSync(file,'utf8').includes('SECRET'));
   // 브라우저 저장이 통째로 지워져도 마지막 설정 그대로

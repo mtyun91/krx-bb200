@@ -1,6 +1,6 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanIndicators=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
-// 두 차트(TradingView · 분석 차트)가 같이 쓰는 봉 주기 묶기와 보조지표 계산·설정. 화면 표시용이며 전략 엔진 계산은 건드리지 않음.
+// 두 차트(TradingView · 파르티잔 차트)가 같이 쓰는 봉 주기 묶기와 보조지표 계산·설정. 화면 표시용이며 전략 엔진 계산은 건드리지 않음.
 const KEY='partisan.v2.chartind',OLD_KEY='partisan.v2.indicators',MAX=20;
 const BASES=[30,15,10,5,3,1];   // 60분봉은 마감 전 30분이 남아 30분봉 두 개로 만듦
 // ── 계산 ──

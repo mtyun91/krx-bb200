@@ -4,7 +4,7 @@
 'use strict';
 const KEY='partisan.together',n=v=>Number.isFinite(+v)&&+v>0?+v:0;
 /* 한 계좌의 수량. net 순자산, cash 주문 가능 금액, price 살 값, est 최대로 들 수 있는 값(시장가는 상한가), held 가진 수량, worth 그 종목 평가액, max 한 종목 최대 비중 % */
-function share(q){const pct=Math.min(100,n(q.pct)),px=n(q.price);if(q.side==='SELL'){const h=Math.floor(n(q.held));return {qty:Math.floor(h*pct/100),why:h?'':'보유 없음'};}
+function share(q){const pct=Math.min(100,n(q.pct)),px=n(q.price);if(q.side==='SELL'){const h=Math.floor(n(q.held));return {qty:Math.floor(h*pct/100),why:!h?'보유 없음':h*pct/100<1?`${h}주의 ${pct}%는 1주가 안 됨`:''};}
  if(!px||!n(q.net))return {qty:0,why:q.net==null?'순자산을 모름':'가격 확인'};let qty=Math.floor(n(q.net)*pct/100/px),why='';
  const room=n(q.max)?Math.max(0,Math.floor((n(q.net)*Math.min(100,n(q.max))/100-n(q.worth))/px)):Infinity,can=q.cap!=null?Math.floor(n(q.cap)):Math.floor(n(q.cash)/((n(q.est)||px)*1.001));
  if(room<qty){qty=room;why=`한 종목 최대 ${q.max}%까지`;}if(can<qty){qty=can;why='주문 가능 금액까지';}return {qty,why};}
@@ -23,7 +23,7 @@ function create(h){
  function paint(mod){const has=linked().length>0;$('groupRow').hidden=!has||mod;const live=on()&&!mod;$('groupBox').hidden=!live;for(const id of ['qtyRow','orderCapacity'])$(id).hidden=live;$('orderQty').required=!live;
   document.querySelectorAll('#groupPick .pick').forEach(b=>b.classList.toggle('active',!!b.dataset.group===on()));if(!live)return false;
   const p=h.order(),rows=plan(),sell=p.side==='SELL';if(document.activeElement!==$('groupPct'))$('groupPct').value=mode().pct;$('groupBase').textContent=sell?'보유 수량의':'순자산의';
-  const out=rows.map(x=>`<div class="group-line ${x.can?'':'only'}" data-group-id="${esc(x.id)}">${x.can?`<input type="checkbox" data-group-pick aria-label="${esc(x.label)} 주문에 넣기" ${x.pick?'checked':''} ${x.stuck?'disabled':''}>`:'<i></i>'}<span><b>${esc(x.label)}</b><small>${x.stuck?'응답 미확인':x.can?p.credit&&!x.trade?'현금만':esc(x.why):'직접 주문'+(x.why?' · '+esc(x.why):'')}</small></span>${x.stuck?`<button type="button" class="button small" data-group-free>확인했음</button>`:x.can?`<input type="number" min="0" step="1" data-group-qty value="${x.qty}" aria-label="${esc(x.label)} 수량">`:`<b>${money(x.qty)}주</b>`}<em>${x.sum?money(Math.round(x.sum))+'원':'—'}</em></div>`).join('');
+  const out=rows.map(x=>`<div class="group-line ${x.can?'':'only'}" data-group-id="${esc(x.id)}">${x.can?`<input type="checkbox" data-group-pick aria-label="${esc(x.label)} 주문에 넣기" ${x.pick?'checked':''} ${x.stuck?'disabled':''}>`:'<i></i>'}<span><b>${esc(x.label)}</b><small>${x.stuck?'응답 미확인':x.can?p.credit&&!x.trade?'현금만':esc(x.why):'조회만 · 증권사 앱에서 주문'+(x.why?' · '+esc(x.why):'')}</small></span>${x.stuck?`<button type="button" class="button small" data-group-free>확인했음</button>`:x.can?`<input type="number" min="0" step="1" data-group-qty value="${x.qty}" aria-label="${esc(x.label)} 수량">`:`<b>${money(x.qty)}주</b>`}<em>${x.sum?money(Math.round(x.sum))+'원':'—'}</em></div>`).join('');
   const el=$('groupRows');const typing=el.contains(document.activeElement)&&document.activeElement.type==='number';if(out!==html&&!typing){html=out;el.innerHTML=out;}else if(typing)rows.forEach(x=>{const e=el.querySelector(`[data-group-id="${x.id}"] em`);if(e)e.textContent=x.sum?money(Math.round(x.sum))+'원':'—';});
   $('orderAmount').textContent=money(Math.round(jobs().reduce((a,x)=>a+x.sum,0)))+'원';return true;}
  // 더 연결한 계좌 하나에 보냄. 보내기 전에 그 계좌를 잠그고, 접수나 거절이 분명할 때만 풂

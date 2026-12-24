@@ -1,4 +1,4 @@
-/* 한눈 차트 검증. node tools/core_check.cjs <일봉 폴더> [train|test] [일꾼번호 일꾼수]
+/* 파르티잔 차트 검증. node tools/core_check.cjs <일봉 폴더> [train|test] [일꾼번호 일꾼수]
    폴더: 종목마다 {c, r:[[날짜,시,고,저,종,거래량],…]} 한 파일. 2021년까지로만 수치를 맞추고(train) 2022년부터는 정한 뒤 한 번 봄(test).
    일꾼마다 중간 합을 한 줄 JSON 으로 내고, tools/core_sum.cjs 가 합침 */
 const fs=require('fs'),path=require('path'),E=require('../app/engine.js'),C=require('../app/core.js'),R=require('../app/rule.js');

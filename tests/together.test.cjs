@@ -5,7 +5,7 @@ assert.equal(buy(1e7).qty*2,buy(2e7).qty);assert.equal(buy(1e7).qty,100);
 assert.deepEqual(buy(1e7,{cash:5e5}),{qty:49,why:'주문 가능 금액까지'});assert.equal(buy(null).qty,0);assert.equal(buy(1e7,{price:0}).qty,0);
 assert.equal(buy(1e7,{est:13000,cash:1e6}).qty,76);assert.equal(buy(1e7,{cap:30}).qty,30,'신용은 가능 수량까지');
 assert.deepEqual(buy(1e7,{max:15,worth:1e6}),{qty:50,why:'한 종목 최대 15%까지'});assert.equal(buy(1e7,{max:5,worth:1e6}).qty,0);
-const sell=(held,pct)=>T.share({side:'SELL',pct,held,price:1});assert.equal(sell(9,50).qty,4);assert.equal(sell(9,100).qty,9);assert.equal(sell(9,500).qty,9);assert.deepEqual(sell(0,50),{qty:0,why:'보유 없음'});assert.equal(sell(-3,50).qty,0);
+const sell=(held,pct)=>T.share({side:'SELL',pct,held,price:1});assert.equal(sell(9,50).qty,4);assert.equal(sell(9,100).qty,9);assert.equal(sell(9,500).qty,9);assert.deepEqual(sell(0,50),{qty:0,why:'보유 없음'});assert.equal(sell(-3,50).qty,0);assert.deepEqual(sell(5,10),{qty:0,why:'5주의 10%는 1주가 안 됨'});
 const rows=[{day:'20260102',in:true,amt:100,use:true},{day:'20260103',in:false,amt:30,use:true},{day:'20260104',in:true,amt:5,use:false}],key=A.flowKey('toss-6789',rows[2]);
 assert.equal(A.deposit('toss-6789',rows,{}).won,70);assert.equal(A.deposit('toss-6789',rows,{[key]:'1'}).won,75);assert.equal(A.deposit('toss-6789',rows,{[A.flowKey('toss-6789',rows[1])]:'0'}).won,100);
 assert.deepEqual(A.clean({[key]:'1','fix:toss-6789':'1','max:namu':'20','max:nh-1':'20','max:toss-6789':'500','won:toss-6789':'70','flow:toss-6789:2026+5':'1'}),{[key]:'1','fix:toss-6789':'1','max:namu':'20','won:toss-6789':'70'});

@@ -30,8 +30,8 @@ const root=path.resolve(__dirname,'..');
   assert.equal(asks.length,2);assert(asks[0].question.startsWith('[구간] 가상 전자'));assert(asks[0].question.includes('저점을 지켰어 이런 데를 봐 줘'));assert(!JSON.stringify(asks).includes('전달해 줘'));assert.equal(asks[0].facts.대표가표시한구간.length,1);
   await g.locator('#regionChief').click();await has('#regionSay','차트 복기에 적었습니다');const n=notes.find(x=>x.op==='case');assert.equal(n.kind,'note');assert(n.why.length<=600&&n.why.includes('대표: 여기서'));
   await g.locator('#regionSave').click();assert(await g.locator('#annotationDialog').isHidden());const st=await g.evaluate(()=>JSON.parse(localStorage.getItem('partisan.v2.real')).notes);assert.equal(st.length,1,'같은 구간은 한 번만 남음');assert.match(st[0].from,/^\d{8}$/);
-  // 단순화 차트에서도 같음
-  await g.locator('#easyBtn').click();await g.locator('#annotateBtn').click();await drag();assert(await g.locator('#annotationDialog').isVisible());await g.locator('#regionClose').click();assert(await g.locator('#annotationDialog').isHidden());
+  // 창을 닫아도 표시만 남지 않음
+  await g.locator('#annotateBtn').click();await drag();assert(await g.locator('#annotationDialog').isVisible());await g.locator('#regionClose').click();assert(await g.locator('#annotationDialog').isHidden());
   // 중계: 꺼져 있으면 말이 없고, 켜면 지수가 크게 밀린 것과 장 시간을 한 번씩 읽음
   await run(12);assert.equal(await g.evaluate(()=>spoken.length),0);await g.locator('#onairBtn').click();await g.locator('#onairToggle').click();await has('#onairBtn','중계 켜짐');await run(24);await has('#onairLog','큰일');const one=await g.evaluate(()=>spoken.filter(x=>x.includes('큰일')).length);assert.equal(one,1);
   await g.clock.setSystemTime(new Date('2026-11-05T06:00:10Z'));await run(12);await has('#onairLog','30분 남았습니다');await g.screenshot({path:out+'/onair.png'});await g.clock.setSystemTime(new Date('2026-11-05T06:30:10Z'));await run(12);await has('#onairLog','장이 끝났습니다');await run(24);assert.equal(await g.evaluate(()=>spoken.filter(x=>x.includes('30분 남았')).length),1);

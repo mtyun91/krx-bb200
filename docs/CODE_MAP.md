@@ -112,7 +112,7 @@
 - `insideBar`: 194
 - `customTf`: 196
 - `setEngine`: 197
-- `renderEasy`: 198
+- `renderEntry`: 199
 - `chartOpts`: 200
 - `renderPrice`: 201
 - `renderChart`: 202
@@ -265,7 +265,7 @@
 
 ## app/corechart.js
 
-63줄
+64줄
 
 - `prepare`: 6
 - `judge`: 8
@@ -296,35 +296,35 @@
 
 ## app/world.js
 
-50줄
+48줄
 
 - `usOpen`: 11
 - `make`: 13
 - `create`: 15
 - `list`: 18
 - `show`: 19
-- `sectors`: 23
-- `paint`: 24
-- `one`: 25
-- `quotes`: 27
-- `load`: 28
-- `facts`: 32
-- `english`: 37
-- `hush`: 38
-- `read`: 39
-- `repeat`: 41
-- `write`: 42
+- `sectors`: 22
+- `paint`: 23
+- `one`: 24
+- `quotes`: 26
+- `load`: 27
+- `facts`: 30
+- `english`: 35
+- `hush`: 36
+- `read`: 37
+- `repeat`: 39
+- `write`: 40
 
 ## app/ticker.js
 
-25줄
+22줄
 
 - `create`: 7
 - `bar`: 11
 - `show`: 12
-- `pull`: 17
-- `pick`: 18
-- `load`: 19
+- `pull`: 16
+- `pick`: 17
+- `load`: 18
 
 ## app/together.js
 
@@ -373,15 +373,13 @@
 - `paint`: 10
 - `tick`: 12
 
-## app/easychart.js
+## app/entry.js
 
-47줄
+25줄
 
 - `read`: 10
-- `draw`: 17
-- `stage`: 40
-- `prices`: 42
-- `lesson`: 45
+- `stage`: 17
+- `prices`: 19
 
 ## app/verdict.js
 
@@ -446,7 +444,7 @@
 
 ## app/staff.js
 
-485줄
+486줄
 
 - `parse`: 15
 - `strange`: 17
@@ -486,55 +484,55 @@
 - `hangUp`: 178
 - `company`: 187
 - `paintDeal`: 194
-- `paintChief`: 205
-- `paintTaught`: 208
-- `targets`: 218
-- `openCard`: 222
-- `paintOffice`: 223
-- `paintDuty`: 225
-- `dutySet`: 228
-- `dutyPoll`: 230
-- `news`: 232
-- `scanned`: 237
-- `render`: 238
-- `runBrief`: 252
-- `topicView`: 264
-- `briefView`: 266
-- `runTopic`: 272
-- `says`: 313
-- `canDo`: 314
-- `whoIs`: 315
-- `did`: 316
-- `tasks`: 318
-- `dayOf`: 328
-- `card`: 329
-- `card0`: 330
-- `found`: 335
-- `decide`: 338
-- `manager`: 344
-- `byManager`: 345
-- `managerBox`: 346
-- `quickAi`: 348
-- `stock`: 350
-- `proxy`: 354
-- `redo`: 363
-- `lab`: 368
-- `note`: 371
-- `review`: 372
-- `settle`: 376
-- `load`: 377
-- `paintAsk`: 379
-- `paintProxy`: 381
-- `reply`: 382
-- `answer`: 383
-- `autoSet`: 387
-- `tallyBy`: 388
-- `tally`: 389
-- `autoStep`: 390
-- `trialFacts`: 405
-- `trial`: 407
-- `run`: 409
-- `deptFacts`: 461
+- `paintChief`: 206
+- `paintTaught`: 209
+- `targets`: 219
+- `openCard`: 223
+- `paintOffice`: 224
+- `paintDuty`: 226
+- `dutySet`: 229
+- `dutyPoll`: 231
+- `news`: 233
+- `scanned`: 238
+- `render`: 239
+- `runBrief`: 253
+- `topicView`: 265
+- `briefView`: 267
+- `runTopic`: 273
+- `says`: 314
+- `canDo`: 315
+- `whoIs`: 316
+- `did`: 317
+- `tasks`: 319
+- `dayOf`: 329
+- `card`: 330
+- `card0`: 331
+- `found`: 336
+- `decide`: 339
+- `manager`: 345
+- `byManager`: 346
+- `managerBox`: 347
+- `quickAi`: 349
+- `stock`: 351
+- `proxy`: 355
+- `redo`: 364
+- `lab`: 369
+- `note`: 372
+- `review`: 373
+- `settle`: 377
+- `load`: 378
+- `paintAsk`: 380
+- `paintProxy`: 382
+- `reply`: 383
+- `answer`: 384
+- `autoSet`: 388
+- `tallyBy`: 389
+- `tally`: 390
+- `autoStep`: 391
+- `trialFacts`: 406
+- `trial`: 408
+- `run`: 410
+- `deptFacts`: 462
 
 ## app/art.js
 
@@ -910,7 +908,7 @@
 
 ## app/depts.js
 
-149줄
+151줄
 
 - `clean`: 21
 - `joined`: 23
@@ -918,26 +916,26 @@
 - `last`: 33
 - `raise`: 39
 - `bring`: 48
-- `crewUp`: 56
-- `grid`: 60
-- `outside`: 64
-- `facade`: 65
-- `man`: 71
-- `more`: 76
-- `stocks`: 80
-- `lens`: 82
-- `bar`: 83
-- `talk`: 88
-- `paint`: 91
-- `put`: 92
-- `meet`: 94
-- `chat`: 105
-- `manage`: 113
-- `research`: 120
-- `readAll`: 123
-- `risk`: 126
-- `accountRisk`: 130
-- `check`: 133
+- `crewUp`: 58
+- `grid`: 62
+- `outside`: 66
+- `facade`: 67
+- `man`: 73
+- `more`: 78
+- `stocks`: 82
+- `lens`: 84
+- `bar`: 85
+- `talk`: 90
+- `paint`: 93
+- `put`: 94
+- `meet`: 96
+- `chat`: 107
+- `manage`: 115
+- `research`: 122
+- `readAll`: 125
+- `risk`: 128
+- `accountRisk`: 132
+- `check`: 135
 
 ## app/hall.js
 
@@ -1181,12 +1179,12 @@
 
 ## app/style.css
 
-481줄
+478줄
 
 
 ## nh_bridge_core.py
 
-6,048줄
+6,086줄
 
 - `_load_token`: 44
 - `origin_allowed`: 77
@@ -1451,89 +1449,91 @@
 - `load`: 4728
 - `scan`: 4740
 - `meet`: 4776
-- `staff_meet`: 4807
-- `get`: 4815
-- `ask`: 4857
-- `staff_duty`: 4891
-- `yahoo_long`: 4938
-- `past_shape`: 4956
-- `past_like`: 4966
-- `past_near`: 4971
-- `past_after`: 4982
-- `past_crisis`: 4987
-- `past_tally`: 5010
-- `past_eras`: 5032
-- `Past`: 5045
-- `__init__`: 5046
-- `read`: 5052
-- `save`: 5064
-- `run`: 5073
-- `step`: 5085
-- `look`: 5098
-- `facts`: 5144
-- `write`: 5153
-- `stock`: 5167
-- `view`: 5223
-- `staff_past`: 5234
-- `_yahoo_spark`: 5250
-- `risk_width`: 5257
-- `risk_place`: 5278
-- `risk_level`: 5283
-- `risk_flow`: 5287
-- `_risk_work`: 5303
-- `risk_market`: 5343
-- `NotionError`: 5361
-- `__init__`: 5362
-- `notion_call`: 5367
-- `staff_weigh`: 5387
-- `v`: 5389
-- `staff_block`: 5396
-- `staff_kind`: 5405
-- `notion_issues`: 5421
-- `_nt`: 5435
-- `_nb`: 5442
-- `_notion_day`: 5446
-- `notion_props`: 5450
-- `_notion_body`: 5465
-- `notion_blocks`: 5480
-- `notion_review`: 5505
-- `notion_day_props`: 5513
-- `notion_brief_props`: 5527
-- `notion_brief_blocks`: 5536
-- `notion_case_props`: 5555
-- `notion_case_blocks`: 5560
-- `notion_line`: 5565
-- `chief_read`: 5576
-- `chief_stock`: 5585
-- `staff_chief`: 5593
-- `FireError`: 5607
-- `__init__`: 5608
-- `phone_fire`: 5613
-- `phone_rows`: 5632
-- `phone_hide`: 5651
-- `phone_body`: 5656
-- `Notion`: 5671
-- `__init__`: 5672
-- `status`: 5680
-- `read`: 5684
-- `write`: 5692
-- `call`: 5697
-- `find`: 5701
-- `make`: 5708
-- `propose`: 5715
-- `patch`: 5737
-- `push`: 5747
-- `sig`: 5773
-- `step`: 5776
-- `phone`: 5791
-- `phone_save`: 5821
-- `mark`: 5826
-- `inbox`: 5841
-- `take`: 5862
-- `study`: 5906
-- `upload`: 5926
-- `run`: 5985
-- `main`: 5999
+- `staff_facts`: 4810
+- `get`: 4818
+- `staff_answer`: 4857
+- `staff_meet`: 4878
+- `ask`: 4888
+- `staff_duty`: 4922
+- `yahoo_long`: 4969
+- `past_shape`: 4987
+- `past_like`: 4997
+- `past_near`: 5002
+- `past_after`: 5013
+- `past_crisis`: 5018
+- `past_tally`: 5041
+- `past_eras`: 5063
+- `Past`: 5076
+- `__init__`: 5077
+- `read`: 5083
+- `save`: 5095
+- `run`: 5104
+- `step`: 5116
+- `look`: 5129
+- `facts`: 5175
+- `write`: 5184
+- `stock`: 5198
+- `view`: 5254
+- `staff_past`: 5265
+- `_yahoo_spark`: 5281
+- `risk_width`: 5288
+- `risk_place`: 5309
+- `risk_level`: 5314
+- `risk_flow`: 5318
+- `_risk_work`: 5334
+- `risk_market`: 5374
+- `NotionError`: 5392
+- `__init__`: 5393
+- `notion_call`: 5398
+- `staff_weigh`: 5418
+- `v`: 5420
+- `staff_block`: 5427
+- `staff_kind`: 5436
+- `notion_issues`: 5452
+- `_nt`: 5466
+- `_nb`: 5473
+- `_notion_day`: 5477
+- `notion_props`: 5481
+- `_notion_body`: 5496
+- `notion_blocks`: 5511
+- `notion_review`: 5536
+- `notion_day_props`: 5544
+- `notion_brief_props`: 5558
+- `notion_brief_blocks`: 5567
+- `notion_case_props`: 5586
+- `notion_case_blocks`: 5591
+- `notion_line`: 5596
+- `chief_read`: 5607
+- `chief_stock`: 5616
+- `staff_chief`: 5624
+- `FireError`: 5638
+- `__init__`: 5639
+- `phone_fire`: 5644
+- `phone_rows`: 5663
+- `phone_hide`: 5682
+- `phone_body`: 5687
+- `Notion`: 5702
+- `__init__`: 5703
+- `status`: 5711
+- `read`: 5715
+- `write`: 5723
+- `call`: 5728
+- `find`: 5732
+- `make`: 5739
+- `propose`: 5746
+- `patch`: 5768
+- `push`: 5778
+- `sig`: 5804
+- `step`: 5807
+- `phone`: 5822
+- `phone_save`: 5852
+- `mark`: 5857
+- `inbox`: 5872
+- `take`: 5893
+- `study`: 5944
+- `upload`: 5964
+- `run`: 6023
+- `main`: 6037
 
 ## 이전 버전
 

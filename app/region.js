@@ -8,6 +8,6 @@ function read(bars,a,b){[a,b]=[Math.max(0,Math.min(a,b)),Math.min(bars.length-1,
  return {from:f.t,to:e.t,n:L.length,chg:(e.c/f.o-1)*100,high,low,wide:(high/low-1)*100,up:L.filter(x=>x.c>x.o).length,down:L.filter(x=>x.c<x.o).length,vol:v0>0?avg(L.map(x=>x.v))/v0:null,top:e.upper>0?(e.c/e.upper-1)*100:null,ma20:e.ma20>0?(e.c/e.ma20-1)*100:null,after:next.length?{n:next.length,high:(Math.max(...next.map(x=>x.h))/e.c-1)*100,low:(Math.min(...next.map(x=>x.l))/e.c-1)*100}:null};}
 function line(r,tf='일봉'){return `${day(r.from)}부터 ${day(r.to)}까지 ${tf} ${r.n}개, ${pc(r.chg)}. 고가 ${won(r.high)}원, 저가 ${won(r.low)}원 (폭 ${r.wide.toFixed(1)}%)${r.vol?`. 거래량은 앞 구간의 ${r.vol.toFixed(1)}배`:''}${r.top==null?'':`. 끝에서 상단선까지 ${pc(r.top)}`}${r.ma20==null?'':`, 20일선까지 ${pc(r.ma20)}`}${r.after?`. 그 뒤 봉 ${r.after.n}개에서 가장 높게 ${pc(r.after.high)}, 가장 낮게 ${pc(r.after.low)}`:''}`;}
 // 말 끝에 붙인 "직원들한테 전달해 줘", "비서실장한테 보내 줘"를 알아듣고 떼어 냄
-function order(text){const m=/\s*(직원들?|서진\S*|재혁\S*|비서실장\S{0,2}|다온\S{0,2})\s*(에게|한테|께)\s*(좀\s*)?(전달|보내|말해|전해|알려)\S*(\s*(줘|주세요|해|해\s*줘))?[.!]?\s*$/.exec(text);return m?{text:text.slice(0,m.index).trim(),to:/비서실장|다온/.test(m[1])?'chief':'staff'}:{text:String(text).trim(),to:''};}
+function order(text){const m=/\s*(직원들?|서진\S*|재혁\S*|비서실장\S{0,2}|다[은온]\S{0,2})\s*(에게|한테|께)\s*(좀\s*)?(전달|보내|말해|전해|알려)\S*(\s*(줘|주세요|해|해\s*줘))?[.!]?\s*$/.exec(text);return m?{text:text.slice(0,m.index).trim(),to:/비서실장|다[은온]/.test(m[1])?'chief':'staff'}:{text:String(text).trim(),to:''};}
 return {read,line,order};
 });

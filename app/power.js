@@ -1,4 +1,4 @@
-/* 힘 봉 — 분석 차트에서만 쓰는 봉. 이퀴볼륨과 랭코를 하루 봉 하나에 합침.
+/* 힘 봉 — 파르티잔 차트에서만 쓰는 봉. 이퀴볼륨과 랭코를 하루 봉 하나에 합침.
    폭: 그날 거래량 ÷ 앞 20일 평균. 색: 종가로 쌓은 랭코 벽돌의 방향. 진하기: 힘(거래량과 하루 움직임). 속이 빈 봉: 추세와 반대로 간 날
    그날까지의 자료로만 계산하고 지난 봉은 바뀌지 않음. 보는 방법일 뿐 매수 기준이 아님(65번) */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanPower=api;})(globalThis,function(){

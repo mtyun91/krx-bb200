@@ -1,6 +1,6 @@
 (function(root){'use strict';
 // TradingView Lightweight Charts 로 그리는 기본 차트. 시세·지표·신호는 우리 엔진(app/engine.js) 계산을 그대로 씀.
-// 봉은 app.js 가 주기에 맞게 묶어서 넘기고, 보조지표는 app/indicators.js 설정을 분석 차트와 같이 씀. 그리기(수평선·추세선)는 여기서 처리함.
+// 봉은 app.js 가 주기에 맞게 묶어서 넘기고, 보조지표는 app/indicators.js 설정을 파르티잔 차트와 같이 씀. 그리기(수평선·추세선)는 여기서 처리함.
 // 상승 빨강 · 하락 파랑. 시간은 한국 시각을 그대로 축에 표시하려고 UTC 로 취급함.
 const LW=root.LightweightCharts;
 const DRAW_KEY='partisan.v2.drawings',IN=root.PartisanIndicators;
