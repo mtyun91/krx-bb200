@@ -202,7 +202,7 @@ def pull_on_start():
         return
     try:
         r = updater.apply(link=False, ask=False)
-        log(f"최신 버전 {r['version']}" if r["state"] == "latest" else f"업데이트했습니다: {r['before']} → {r['version']}")
+        log(f"최신 버전 {r['version']}" if r["state"] == "latest" else f"되돌려 둔 {r['version']} 버전으로 켭니다" if r["state"] == "held" else f"업데이트했습니다: {r['before']} → {r['version']}")
     except (updater.UpdateError, OSError, subprocess.SubprocessError) as err:
         log(f"업데이트를 확인하지 못했습니다 — {err}")
 

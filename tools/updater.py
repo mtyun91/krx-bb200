@@ -99,6 +99,71 @@ def log(n=6):
     return out
 
 
+# ── 지난 버전으로 되돌리기(IT부). 되돌린 버전은 .git 안에 적어 두고, 화면에서 업데이트를 누를 때까지 켤 때 저절로 최신으로 가지 않게 함
+HOLD, KEEP = "partisan-hold.json", 3
+
+
+def _head():
+    return git("rev-parse", "HEAD").stdout.strip()
+
+
+def held():
+    """되돌려 둔 상태면 {rev, top}. 그 뒤 다른 방법으로 버전이 바뀌었으면 없는 것으로 봄"""
+    try:
+        with open(os.path.join(HERE, ".git", HOLD), encoding="utf-8") as f:
+            d = json.load(f)
+        return d if d["rev"] == _head() and re.fullmatch(r"[0-9a-f]{40}", d["top"]) else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _hold(d):
+    path = os.path.join(HERE, ".git", HOLD)
+    if d:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(d, f)
+    elif os.path.exists(path):
+        os.remove(path)
+
+
+def olds():
+    """되돌릴 수 있는 버전 셋. 되돌린 뒤에는 원래 쓰던 버전도 들어감. stay 가 거짓인 옛 버전은 다음에 켤 때 최신으로 돌아감"""
+    if not linked():
+        return []
+    h, now, out, names = held(), _head(), [], {_version()}
+    for row in git("log", "--first-parent", "-20", "--date=format:%Y%m%d", "--format=%H%x1f%cd%x1f%s", h["top"] if h else now).stdout.splitlines():
+        rev, day, title = (row.split("\x1f") + ["", ""])[:3]
+        v = _version(rev)
+        if rev != now and v and v not in names and len(out) < KEEP:
+            names.add(v)
+            out.append({"rev": rev, "version": v, "day": day, "title": title[:120], "stay": "partisan-hold" in git("show", rev + ":tools/updater.py").stdout})
+    return out
+
+
+def rollback(rev):
+    """olds() 에 있는 버전으로만. 이 PC에서 고친 파일이나 이 PC에만 있는 커밋이 있으면 멈춤"""
+    if not LOCK.acquire(timeout=45):
+        raise UpdateError("이미 업데이트 중입니다")
+    try:
+        row = next((x for x in olds() if x["rev"] == rev), None)
+        if not row:
+            raise UpdateError("되돌릴 수 있는 버전이 아닙니다")
+        mine = _edited()
+        if mine:
+            raise UpdateError("이 PC에서 고친 파일이 있어 멈췄습니다: " + ", ".join(mine[:3]))
+        now, h, before, files = _head(), held(), _version(), _stamp()
+        if git("merge-base", "--is-ancestor", now, "origin/main").returncode:
+            raise UpdateError("이 PC에만 있는 커밋이 있어 되돌리지 않았습니다")
+        top = h["top"] if h else now
+        if git("reset", "-q", "--keep", rev).returncode or _head() != rev:
+            raise UpdateError("파일이 잠겨 있어 되돌리지 못했습니다")
+        _hold(None if rev == top else {"rev": rev, "top": top})
+        new = _stamp()
+        return {"state": "updated", "before": before, "version": _version(), "restart": any(files[k] != new[k] for k in files if "page_server" not in k)}
+    finally:
+        LOCK.release()
+
+
 def _link():
     """ZIP 폴더를 GitHub 에 연결. 다른 부분은 지우지 않고 git stash 에 보관"""
     fresh = not os.path.exists(os.path.join(HERE, ".git"))
@@ -136,6 +201,8 @@ def apply(link=True, ask=True):
         raise UpdateError("이미 업데이트 중입니다")
     try:
         before, files = _version(), _stamp()
+        if not ask and linked() and held():   # 되돌려 둔 버전은 켤 때 그대로 둠
+            return {"state": "held", "before": before, "version": before, "restart": False}
         if not linked():
             if not link:
                 raise UpdateError("GitHub 와 연결되지 않은 폴더입니다. 화면의 업데이트를 누르면 연결합니다")
@@ -149,6 +216,7 @@ def apply(link=True, ask=True):
                 _fetch(ask)
             if git("merge", "--ff-only", "-q", "origin/main").returncode:
                 raise UpdateError("이 PC에만 있는 커밋이 있거나 파일이 잠겨 있어 받지 못했습니다")
+        _hold(None)
         after = _version()
         now = _stamp()
         return {"state": "latest" if before == after and files == now else "updated", "before": before, "version": after, "restart": any(files[k] != now[k] for k in files if "page_server" not in k)}

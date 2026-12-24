@@ -33,6 +33,22 @@ r = U.apply(); assert r["state"] == "updated" and r["version"] == "1.1" and r["r
 put(dev, "version.json", json.dumps({"version": "1.15"})); g(dev, "add", "-A"); g(dev, "commit", "-qm", "제목\n\n- 첫째\n- 둘째: 설명\n\nCo-Authored-By: a <a@a>\nClaude-Session: https://x"); g(dev, "push", "-q", "origin", "HEAD:main"); U.apply()
 L = U.log(2); assert L[0] == {"version": "1.15", "title": "제목", "lines": ["첫째", "둘째: 설명"]} and L[1]["version"] == "1.1", L
 release("1.2", nh_bridge_core="a=2"); assert U.apply()["restart"] is True
+# 지난 버전 셋으로 되돌리기: 켤 때 그대로, 업데이트를 누르면 최신으로
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "updater.py"), encoding="utf-8") as f: code_ = f.read()
+def stops(word, rev):
+    try: U.rollback(rev)
+    except U.UpdateError as e: assert word in str(e), e; return
+    raise SystemExit("멈춰야 함: " + word)
+release("1.21", tools__updater=code_); release("1.22", nh_bridge_core="a=3"); release("1.23", other="x=2"); U.apply()
+L = U.olds(); assert [(x["version"], x["stay"]) for x in L] == [("1.22", True), ("1.21", True), ("1.2", False)] and len(L[0]["day"]) == 8, L
+put(pc, "krx_state.json", "mine"); r = U.rollback(L[1]["rev"]); assert r["version"] == "1.21" == U._version() and r["restart"] is True and open(pc + "/nh_bridge_core.py").read() == "a=2" and open(pc + "/krx_state.json").read() == "mine"
+assert [x["version"] for x in U.olds()] == ["1.23", "1.22", "1.2"] and U.held()
+assert U.apply(link=False, ask=False)["state"] == "held" and U._version() == "1.21" and U.check()["next"] == "1.23"
+for bad in ("HEAD", "0" * 40, "--hard"): stops("버전이 아닙니다", bad)
+r = U.apply(); assert r["version"] == "1.23" and r["restart"] is True and not U.held()
+U.rollback(U.olds()[0]["rev"]); U.rollback(U.olds()[0]["rev"]); assert U._version() == "1.23" and not U.held(), "원래 버전으로 돌아오면 고정이 풀림"
+put(pc, "other.py", "mine"); stops("other.py", U.olds()[0]["rev"]); assert open(pc + "/other.py").read() == "mine"
+g(pc, "checkout", "--", "other.py"); g(pc, "commit", "-q", "--allow-empty", "-m", "내 커밋"); stops("커밋", U.olds()[0]["rev"]); g(pc, "reset", "-q", "--hard", "origin/main")
 # 고친 파일은 덮어쓰지 않음
 put(pc, "other.py", "mine"); release("1.3", other="x=3"); fails("other.py"); assert open(pc + "/other.py").read() == "mine"
 g(pc, "checkout", "--", "other.py"); assert U.apply()["version"] == "1.3"

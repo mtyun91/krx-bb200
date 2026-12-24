@@ -2861,12 +2861,12 @@ def update_check():
     return _updater().check()
 
 
-def update_apply():
-    """새 버전 받기. 주문을 보내는 중에는 하지 않고, 중계기가 다시 켜지기 전에 주문을 정지함"""
+def update_apply(back=""):
+    """새 버전 받기, back 이 있으면 그 지난 버전으로 되돌리기. 주문을 보내는 중에는 하지 않고, 중계기가 다시 켜지기 전에 주문을 정지함"""
     if not _trade_lock.acquire(blocking=False):
         raise RuntimeError("주문을 처리하는 중입니다. 끝난 뒤 다시 누르세요")
     try:
-        r = _updater().apply()
+        r = _updater().rollback(back) if back else _updater().apply()
         if r["restart"]:
             TRADE["armed"] = False
         r["boot"] = BOOT
@@ -3879,7 +3879,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path not in ("/krx/daily", "/krx/chart", "/krx/components", "/rt/subscribe", "/state/get", "/state/put", "/krx/master", "/krx/caps", "/krx/sectors", "/news", "/news/top", "/notify/telegram", "/notify/telegram_chat", "/notify/tg_start", "/notify/tg_stop", "/market/quotes", "/market/index", "/market/breadth", "/market/us", "/risk/market", "/staff/past", "/ai/brief", "/ai/test", "/ai/ask", "/ai/stt", "/ai/tts", "/ai/usage", "/yt/list", "/yt/find", "/yt/watch",
                              "/trade/status", "/trade/arm", "/trade/order", "/trade/cancel", "/trade/balance", "/trade/orders",
-                             "/broker/list", "/broker/view", "/broker/window", "/broker/flows", "/broker/order", "/broker/cancel", "/broker/mine", "/trade/modify", "/trade/capacity", "/trade/pnl", "/trade/history", "/update/check", "/update/apply", "/update/log", "/update/propose", "/staff/list", "/staff/add", "/staff/settle", "/staff/note", "/staff/trial", "/staff/duty", "/settings/sync", "/backup/run", "/krx/book", "/krx/info", "/krx/flow", "/krx/trades"):
+                             "/broker/list", "/broker/view", "/broker/window", "/broker/flows", "/broker/order", "/broker/cancel", "/broker/mine", "/trade/modify", "/trade/capacity", "/trade/pnl", "/trade/history", "/update/back", "/update/check", "/update/apply", "/update/log", "/update/propose", "/staff/list", "/staff/add", "/staff/settle", "/staff/note", "/staff/trial", "/staff/duty", "/settings/sync", "/backup/run", "/krx/book", "/krx/info", "/krx/flow", "/krx/trades"):
             return self._json(404, {"error": "not found"})
         if not self._guard():
             return
@@ -3995,10 +3995,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, {"log": _updater().log()})
             if self.path == "/update/propose":
                 return self._json(200, NOTE_BOOK.propose(req))
-            if self.path in ("/update/check", "/update/apply"):
+            if self.path == "/update/back" and not req.get("rev"):
+                u = _updater()
+                return self._json(200, {"items": u.olds(), "held": bool(u.linked() and u.held())})
+            if self.path in ("/update/check", "/update/apply", "/update/back"):
                 if self.path == "/update/check":
                     return self._json(200, update_check())
-                r = update_apply()
+                r = update_apply(str(req["rev"])[:40] if self.path == "/update/back" else "")
                 self._json(200, r)
                 if r["restart"] and r["managed"]:   # 답을 보낸 뒤 바로 끝내고 실행기가 새 코드로 다시 켬
                     threading.Timer(0.3, os._exit, (75,)).start()
