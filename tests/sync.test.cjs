@@ -32,7 +32,7 @@ for line in sys.stdin:
   case '/krx/master':return json({items:[['111111','가상 알파','코스피'],['222222','가상 베타','코스닥']]});case '/trade/status':return json({available:false});
   case '/broker/list':return json({items:[]});case '/settings/sync':sent.push(raw);{const x=await core(b);return json(x,x.error?502:200);}
   case '/staff/list':return json({items:[],notes:[]});case '/staff/duty':return json({duty:{on:false,provider:'gemini',minValue:10,last:'',status:'',phase:'',work:null,progress:0,count:0}});
-  case '/krx/daily':case '/krx/book':case '/krx/info':case '/krx/flow':case '/krx/trades':case '/news':case '/krx/chart':return json({error:'없음'},502);default:odd.push(q.url);return json({error:'x'},404);}});
+  case '/krx/daily':case '/krx/book':case '/krx/info':case '/krx/flow':case '/krx/trades':case '/news':case '/krx/chart':case '/market/quotes':return json({error:'없음'},502);default:odd.push(q.url);return json({error:'x'},404);}});
  await Promise.all([web,mock].map(s=>new Promise(r=>s.listen(0,'127.0.0.1',r))));const browser=await chromium.launch(),errors=[];
  const url=`http://127.0.0.1:${web.address().port}/partisan_investment.html`,bridge=`http://127.0.0.1:${mock.address().port}`;
  const device=async(size,host=bridge)=>{const c=await browser.newContext({viewport:size});await c.addInitScript(u=>{sessionStorage.setItem('partisan.page','screener');localStorage.setItem('partisan.staff.brief','0');if(!localStorage.getItem('partisan.v2.bridge'))localStorage.setItem('partisan.v2.bridge',JSON.stringify({url:u,token:'SECRET-TOKEN'}));},host);const p=require('./hall.cjs')(await c.newPage());p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());return p;};
@@ -41,7 +41,7 @@ for line in sys.stdin:
   const pc=await device({width:1600,height:1000});await pc.goto(url);await text(pc,'#connectionStatus','시세 연결됨');await pc.evaluate(()=>localStorage.setItem('krx.bb200.ai',JSON.stringify({provider:'gemini',key:'SECRET-AI'})));
   // 로고 한 번: 사무실. 메뉴에 직원 없음
   assert.equal(await pc.locator('nav [data-page=staff]').count(),0);await pc.locator('#brandBtn').click();await text(pc,'#staffPage h1','사옥');assert(await pc.locator('#textBar').isHidden());assert(await pc.locator('#staffRun').isVisible());
-  assert.deepEqual(await pc.locator('.staff-card span').allInnerTexts(),['퀀트분석부 차장 · 부서장, 다른 매매법','퀀트분석부 과장 · 차트와 볼 가격','퀀트분석부 대리 · 실시간 종목 발굴','퀀트분석부 주임 · 지난 위기와 닮은 시기','투자전략부장 · 기업 분석과 저평가 종목','투자전략부 대리 · 수급·뉴스','투자전략부 주임 · 유튜브와 테크·경제 동향','운용본부장','운용부 대리 · 주문과 체결 확인','리스크관리부장','성과평가부 차장 · 채점과 복기','IT부 대리 · AI 비교 시험과 프로그램 개선','비서실 대리 · 일정과 업무']);
+  assert.deepEqual(await pc.locator('.staff-card span').allInnerTexts(),['퀀트분석부 차장 · 부서장, 종목 찾기','퀀트분석부 과장 · 차트와 볼 가격','퀀트분석부 주임 · 지난 위기와 닮은 시기','투자전략부장 · 기업 분석과 저평가 종목','투자전략부 대리 · 수급·뉴스','글로벌시장부 대리 · 해외 차트, 일상 영어','글로벌시장부 주임 · 해외 뉴스와 유튜브, 시사 영어','운용본부장','운용부 대리 · 주문과 체결 확인','리스크관리부장','성과평가부 차장 · 채점과 복기','IT부 대리 · AI 비교 시험과 프로그램 개선','비서실 대리 · 일정과 업무']);
   // 다섯 번: 글자 편집
   await pc.locator('[data-hall=work]').click();await pc.waitForTimeout(950);for(let i=0;i<5;i++)await pc.locator('#brandBtn').click();await pc.waitForFunction(()=>!document.querySelector('#textBar').hidden);
   const edit=async(sel,v)=>{await pc.locator(sel).click();await pc.locator('#textValue').fill(v);await pc.locator('#textForm .primary').click();};

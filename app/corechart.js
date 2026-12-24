@@ -1,13 +1,13 @@
 /* 한눈 차트의 그림. 보이는 것은 다섯 가지뿐: 힘 봉, 모은 선, 200일 밴드, 지킬 자리와 다음 자리, 물량 지도. 아래 칸은 준비도 하나(분봉·틱봉은 누적 매수·매도)
    계산은 app/core.js, 위치 계산은 app/chart.js 의 geom 을 그대로 씀 */
 (function(root){'use strict';
-const FONT='10px Partisan Mono, Malgun Gothic',SMALL='9px Partisan Mono, Malgun Gothic',won=v=>Math.round(v).toLocaleString(),GOLD='#e0b04a',HOLD='#ff9d5c',AIM='#7fc8a9',CLING='#f4f1e8';
+let DG=0;const FONT='10px Partisan Mono, Malgun Gothic',SMALL='9px Partisan Mono, Malgun Gothic',won=v=>(DG?v:Math.round(v)).toLocaleString('ko-KR',{minimumFractionDigits:DG,maximumFractionDigits:DG}),GOLD='#e0b04a',HOLD='#ff9d5c',AIM='#7fc8a9',CLING='#f4f1e8';
 // 같은 봉이면 다시 셈하지 않음. 지난 봉이 그대로고 마지막 봉만 바뀌는 실시간에서는 0.5초에 한 번만
 function prepare(chart){const C=root.PartisanCore,E=root.PartisanEngine,raw=chart.bars,z=raw.at(-1);if(!C||raw.length<40)return chart.core=null;const key=`${chart.key}|${raw.length}|${raw[0].t}|${z.t}|${z.c}|${z.v}`,old=chart.core;if(old?.key===key)return old;if(old&&old.own===chart.key&&old.n===raw.length&&Date.now()-old.at<500)return old;
  const bars=raw[0].mid!=null&&chart.tf==='D'?raw:E.indicators(raw),x=C.cached(bars);return chart.core={key,own:chart.key,n:raw.length,at:Date.now(),bars,x,delta:chart.intraday?C.delta(bars):null};}
 function judge(chart,i){const V=root.PartisanVerdict,J=raw(chart,i);if(!V||!J||i!==chart.core.bars.length-1||chart.tf!=='D')return J;const M=chart.flow?V.merge(J,chart.flow,i):J;return V.tune(M,chart.core.bars,chart.core.x,i);}
 function raw(chart,i){const k=chart.core,C=root.PartisanCore;if(!k||!k.x.st[i]||chart.intraday)return null;const P=root.PartisanPower,Q=chart.power||(k.q??=P.read(k.bars)),G=chart.guard||(k.g??=P.guard(k.bars,Q));return C.judge(k.bars,k.x,i,{rule:chart.tf==='D'?chart.options.rule?.(i):null,high:P.high(k.bars,Q,i),guard:G[i],...(i===k.bars.length-1&&chart.tf==='D'?chart.options.more?.():{})});}
-function draw(chart){const g=chart.ctx,k=chart.core,rect=chart.el.getBoundingClientRect(),w=rect.width,h=rect.height,C=root.PartisanCore,P=root.PartisanPower,{up:UPC,down:DOWNC,grid,log}=chart.cfg.style,{bars,x}=k;
+function draw(chart){DG=chart.bars?.digits||0;const g=chart.ctx,k=chart.core,rect=chart.el.getBoundingClientRect(),w=rect.width,h=rect.height,C=root.PartisanCore,P=root.PartisanPower,{up:UPC,down:DOWNC,grid,log}=chart.cfg.style,{bars,x}=k;
  const end=Math.min(chart.end||bars.length,bars.length),start=Math.max(0,end-chart.count),n=end-start,left=6,right=w<500?49:62,room=Math.min(84,h*.2),top=26,bottom=h-23-room,plot=w-left-right,step=plot/n,Q=chart.power,seen=bars.slice(start,end);
  let lo=Infinity,hi=-Infinity;for(let i=start;i<end;i++){const b=bars[i],r=x.rib[i];lo=Math.min(lo,b.l);hi=Math.max(hi,b.h);if(r){lo=Math.min(lo,Math.max(r.line*(1-r.spread),b.l*.9));}}
  const pick0=chart.inside()?chart.geom.at(chart.at.x):chart.selected!=null&&chart.selected>=start&&chart.selected<end?chart.selected:end-1,pick=Math.max(start,Math.min(end-1,pick0)),J=judge(chart,pick);if(J?.goal&&J.goal<hi*1.18)hi=Math.max(hi,J.goal);

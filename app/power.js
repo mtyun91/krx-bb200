@@ -78,8 +78,12 @@ const SURE=12;function trust(bars){let n=0,ok=0,base=0,hit=0;const N=bars.length
  return {n,ok};}
 // 여러 봉 가운데 가장 잘 붙는 것. 지난번에 고른 선이 다음에도 지킨 비율로 무게를 줌
 function hug(list){return list.filter(x=>x.bars.length>=40).map(x=>{const c=cling(x.bars);if(!c)return null;const t=trust(x.bars);return {...x,...c,trust:t,rank:c.score*(t.ok+3)/(t.n+6)};}).filter(Boolean).sort((a,b)=>b.rank-a.rank)[0]||null;}
+/* 1분 간격, 30틱 간격으로 잘게 나눈 봉 가운데 잘 붙는 것. list: [{tf, name, kind, size, bars}].
+   많이 견줄수록 우연히 맞은 봉이 앞에 오므로 이웃한 봉(1분 앞뒤)도 같이 붙는지로 점수를 고르게 하고, 지난번에 고른 선이 다음에도 지킨 비율을 곱함. 비슷한 길이는 하나만 남김 */
+function finest(list,max=5){const rows=list.filter(x=>x.bars.length>=60).map(x=>({...x,bars:x.bars.slice(-500)})).map(x=>({...x,c:cling(x.bars)})),at=new Map(rows.map(x=>[x.kind+x.size,x.c?.score||0])),got=rows.filter(x=>x.c).map(x=>{const near=x.step?[x.size-x.step,x.size+x.step].map(s=>at.get(x.kind+s)).filter(v=>v!=null):[];return {...x,even:near.length?(x.c.score*2+near.reduce((a,b)=>a+b,0))/(2+near.length):x.c.score};}).sort((a,b)=>b.even-a.even).slice(0,16)
+  .map(({c,...x})=>{const t=trust(x.bars);return {...x,...c,trust:t,rank:x.even*(t.ok+3)/(t.n+6)};}).sort((a,b)=>b.rank-a.rank),out=[];for(const x of got){if(out.some(o=>o.kind===x.kind&&Math.abs(o.size-x.size)/Math.max(o.size,x.size)<.2)||out.filter(o=>o.kind===x.kind).length>=(x.kind==='T'?2:4))continue;out.push(x);if(out.length>=max)break;}return out;}
 // 차트를 보며 하는 한마디. 정해진 계산이라 AI를 쓰지 않음
 const COACH={1:{'타는 중':'타고 오르는 중. 지켜지는 동안은 들고 볼 자리','닿음':'가까이 내려옴. 여기서 지키는지 볼 때','멀어짐':'위로 멀어짐. 따라 사기보다 다시 붙기를 기다릴 때','깨짐':'아래로 내려옴. 다음 봉에서 되찾는지 볼 때'},'-1':{'타는 중':'눌려 내리는 중. 넘기 전에는 서두르지 않을 자리','닿음':'가까이 올라옴. 넘는지 볼 때','멀어짐':'아래로 많이 벌어짐. 되돌림이 나올 수 있는 자리','깨짐':'위로 넘음. 다음 봉에서 지키는지 볼 때'}};
 const coach=c=>c?COACH[c.side][c.state]:'';
-return {cling,trust,hug,SURE,coach,LINES,TOUCH,runs,frames,FEW,cloud,exits,rank,EXITS,MAX,SPAN,LOOK,HOT,HIGH,read,edges,say,band,supports,high,guard,past};
+return {cling,trust,hug,finest,SURE,coach,LINES,TOUCH,runs,frames,FEW,cloud,exits,rank,EXITS,MAX,SPAN,LOOK,HOT,HIGH,read,edges,say,band,supports,high,guard,past};
 });

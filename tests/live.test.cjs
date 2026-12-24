@@ -72,7 +72,7 @@ console.log('INDICATORS PASS');
   await page.locator('[data-tf="10"]').click();await page.waitForFunction(()=>document.querySelector('[data-tf="10"]').classList.contains('active')&&!document.querySelector('#chartHint').textContent);assert(charts.some(c=>c.tf==='10'));
   await page.screenshot({path:artifacts+'/live-classic-10m.png'});
   await page.locator('#tfInput').fill('45');await page.locator('#tfInput').press('Enter');await page.waitForFunction(()=>document.querySelector('[data-tf="45"]')?.classList.contains('active')&&!document.querySelector('#chartHint').textContent);assert(charts.some(c=>c.tf==='15'&&c.count===1200),'45분봉은 15분봉으로 만듦');
-  await page.locator('#chart').hover({position:{x:900,y:150}});assert.match(await page.locator('#chartTooltip').innerText(),/2026\.11\.0\d \d\d:\d\d/);
+  await page.locator('#chart').hover({position:{x:700,y:150}});assert.match(await page.locator('#chartTooltip').innerText(),/2026\.11\.0\d \d\d:\d\d/);
   await page.locator('#tvBtn').click();await page.waitForFunction(()=>document.querySelectorAll('#tvChart canvas').length>0);assert(await page.locator('[data-tf="45"]').evaluate(e=>e.classList.contains('active')),'period shared by both charts');
   bookPrice=11440;tick(11440);await page.waitForFunction(()=>document.querySelector('.tv-legend').textContent.includes('11,440'));await page.screenshot({path:artifacts+'/live-tv-45m.png'});
   // 종목을 바꿔도 주기 유지

@@ -2,11 +2,11 @@
    화면에 안 보이면 멈춤 */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanOffice=api;})(globalThis,function(){
 'use strict';
-const H=88,TOP=12,WALL=30,IDS=['scout','chart','flow','risk','lead'],ALL=[...IDS,'sec'];
+const H=88,TOP=12,WALL=30,IDS=['hunt','chart','flow','risk','lead'],ALL=[...IDS,'sec'];
 // 자리 배치 (도트 단위). 좁은 화면도 같은 배치를 좁혀 씀
 function layout(W){const step=Math.max(19,Math.min(46,W*.54/5)),x0=Math.max(11,step*.6),table=Math.round(Math.max(x0+step*4+36,W*.72)),right=Math.round(W-Math.max(15,W*.06));
  const desk={},seat={},wait={};IDS.forEach((id,i)=>{desk[id]={x:Math.round(x0+step*i),y:54};});
- const s=Math.min(17,Math.max(13,W*.04));seat.chart={x:table-s,y:51};seat.lead={x:table,y:51};seat.flow={x:table+s,y:51};seat.scout={x:table-s*.6,y:76};seat.risk={x:table+s*.6,y:76};
+ const s=Math.min(17,Math.max(13,W*.04));seat.chart={x:table-s,y:51};seat.lead={x:table,y:51};seat.flow={x:table+s,y:51};seat.hunt={x:table-s*.6,y:76};seat.risk={x:table+s*.6,y:76};
  seat.sec={x:Math.round(table+s*1.8),y:76};
  ALL.forEach(id=>{wait[id]=k=>({x:right-20-k*14,y:80});});
  desk.sec={x:right,y:54};
@@ -16,7 +16,7 @@ function layout(W){const step=Math.max(19,Math.min(46,W*.54/5)),x0=Math.max(11,s
 function plan(st){const out={};for(const id of ALL){const m=st.meeting;
   if((!m||id==='sec')&&st.talk?.id===id)out[id]={at:'desk',bubble:st.talk.busy?'work':'',work:!!st.talk.busy};
   else if(m&&(id!=='sec'||m.sec))out[id]={at:'seat',bubble:m.busy.includes(id)?'work':id in m.said?m.said[id]||'none':'',work:m.busy.includes(id)};
-  else if(st.phase==='scan'&&id==='scout')out[id]={at:'desk',bubble:'work',work:true};
+  else if(st.phase==='scan'&&id==='hunt')out[id]={at:'desk',bubble:'work',work:true};
   else if(st.waiting?.[id])out[id]={at:'desk',bubble:'ask',work:false};
   else{const w=!!st.working?.includes(id);out[id]={at:'desk',bubble:w?'work':'',work:w};}}
  st.meeting?.crew?.forEach((id,i)=>{out[id]={at:'stand',slot:i,bubble:'',work:false,plain:true};});if(st.meeting?.crew)out.chief={at:'stand',slot:6,bubble:'',work:false};return out;}
@@ -37,7 +37,7 @@ const STYLE={
  review:{wall:'#8f8a81',panel:'#847f76',ceil:['light','#fff8e8','#3a2116'],floor:['#a09c94','#96928a','#4d2c1b'],desk:['#5b301c','#2f2522','#2f2522'],chair:'#262322',frame:'#2f2a27',view:'glow',shelf:['#5b301c','#3a1d10'],table:['#5b301c','#2f2522','#2f2522'],rug:'',sofa:'#262322',hang:''},
  boss:{wall:'#c9a67c',panel:'#b8936a',ceil:['flat','#f1e6d6','#f7e3b8'],floor:['#a89684','#9d8b79',''],desk:['#5b3420','#1c1c1d','#1c1c1d'],chair:'#8a4a2c',frame:'#3b3f42',view:'skyline',shelf:['#7a4a2e','#2a2320'],table:['#e9e5de','#bcb7af','#1f1f20'],rug:'#7d2b30',sofa:'#d8c3a4',hang:'strip',tree:1},
  sec:{wall:'#54452f',ceil:['flat','#3d3a2c','#2d2b20'],floor:['#d2ab78','#c49b67',''],desk:['#c98548','#a9642d','#7a451e'],chair:'#d9622b',frame:'#33352b',view:'forest',shelf:['#a9592a','#7a3c18'],table:['#c98548','#a9642d','#7a451e'],rug:'#8f8a7d',sofa:'#d9622b',hang:'globe',tree:1}};
-STYLE.it={...STYLE.tech,wall:'#dfe6e6',rug:'#c9d3da'};STYLE.main={...STYLE.find,floor:['#e6e4de','#d9d6ce',''],rug:'#c9d3da',sofa:'#26292d'};
+STYLE.world={...STYLE.fund,wall:'#e7e2d6',panel:''};BOARD.world=BOARD.research;STYLE.it={...STYLE.tech,wall:'#dfe6e6',rug:'#c9d3da'};STYLE.main={...STYLE.find,floor:['#e6e4de','#d9d6ce',''],rug:'#c9d3da',sofa:'#26292d'};
 const BOOK=['#c8323c','#3f6fb0','#e0b040','#4f7a55','#efe8da','#6b4a3a','#2b2e33'];
 const DECOR={
  lift:(b,x,y)=>{b(x-13,y-27,26,27,'#8f8b83');b(x-11,y-25,22,25,'#d8d4cb');b(x-1,y-25,1,25,'#8f8b83');b(x-10,y-24,8,23,'#e6e2d9');b(x+1,y-24,8,23,'#e6e2d9');b(x+15,y-13,2,4,'#6b2427');},

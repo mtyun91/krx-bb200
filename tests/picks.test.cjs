@@ -2,8 +2,8 @@
 const assert=require('node:assert/strict'),P=require('../app/picks.js');
 const st=x=>P.stage(x).join('/');
 assert.equal(st({held:true,phase:'FAIL'}),'hold/보유 · 지지 이탈');assert.equal(st({held:true,phase:'READY',kind:'제외'}),'hold/보유 · 주의');
-assert.equal(st({signal:true,phase:'READY',kind:'괜찮음'}),'good/진입 후보');assert.equal(st({signal:true,phase:'READY'}),'good/진입 검토');assert.equal(st({phase:'BASE',kind:'괜찮음'}),'good/신호 대기');
-assert.equal(st({signal:true,phase:'READY',kind:'제외'}),'bad/회의에서 제외');assert.equal(st({phase:'WEAK',kind:'괜찮음'}),'bad/주의');assert.equal(st({phase:'BASE',gap:1}),'mid/조건 근접');assert.equal(st({}),'mid/자료 확인 전');
+assert.equal(st({fit:'signal',phase:'READY',kind:'괜찮음'}),'good/진입 후보');assert.equal(st({fit:'signal',phase:'READY'}),'good/진입 검토');assert.equal(st({phase:'BASE',fit:'none',kind:'괜찮음'}),'mid/기준에 안 맞음','회의에서 괜찮다고 해도 차트가 안 맞으면 긍정이 아님');assert.equal(st({phase:'BASE',fit:'ready'}),'good/준비 · 넘는 날 대기');assert.equal(st({phase:'READY',fit:'hold',kind:'괜찮음'}),'mid/신호 보류');assert.equal(st({kind:'괜찮음'}),'mid/자료 확인 전');
+assert.equal(st({fit:'signal',phase:'READY',kind:'제외'}),'bad/회의에서 제외');assert.equal(st({phase:'WEAK',kind:'괜찮음'}),'bad/주의');assert.equal(st({phase:'BASE',gap:1}),'mid/조건 근접');assert.equal(st({}),'mid/자료 확인 전');
 const s=P.sections([{section:'good',day:2,own:4},{section:'good',day:-1,own:null},{section:'bad',day:-3,own:-6}]);assert.deepEqual(s.map(x=>[x.id,x.list.length,x.day,x.own]),[['good',2,.5,4],['bad',1,-3,-6]]);
 const kind=m=>m.k,L=[{id:'3',code:'A',k:'제외',day:'20261103'},{id:'2',code:'A',k:'괜찮음',day:'20261102'},{id:'1',code:'B',k:'괜찮음',day:'20261102'},{id:'0',code:'C',k:'괜찮음',day:'20261001'}];
 assert.deepEqual(P.passed(L,[],[],kind,'20261028').map(x=>x.code),['B'],'같은 종목은 마지막 회의만, 오래된 회의는 뺌');assert.equal(P.passed(L,['1'],[],kind,'20261028').length,0,'대표가 뺀 종목을 다시 넣지 않음');assert.deepEqual(P.latest(L,kind,'20261028'),{A:'제외',B:'괜찮음'});

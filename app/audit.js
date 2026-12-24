@@ -4,7 +4,7 @@
 'use strict';
 const DAYS=30,BOOK=12,iso=d=>`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6)}`,shift=(d,n)=>new Date(Date.parse(iso(d))+n*864e5).toISOString().slice(0,10).replaceAll('-',''),gap=(a,b)=>Math.round((Date.parse(iso(b))-Date.parse(iso(a)))/864e5);
 // 하루 일의 순서: [이름, 담당, 다음 단계로 넘기는 것]. 담당은 app/persona.js 의 FLOW 와 같음(시험이 비교)
-const STEPS=[['ready','준비하기',['lead'],'장 전·장 마감 회의의 판단'],['find','찾기',['scout','hunt'],'오늘 볼 종목'],['think','따지기',['chart','value','flow','trend','risk'],'찬성·반대와 근거'],['decide','정하기',['lead'],'결론과 손절 가격'],['boss','대표 결정',['boss'],'매수·매도·관망'],['confirm','확인하기',['trade'],'체결 여부'],['review','돌아보기',['audit','tester'],'채점과 복기'],['next','다음에 반영',['audit'],'승인된 교훈']];
+const STEPS=[['ready','준비하기',['lead'],'장 전·장 마감 회의의 판단'],['find','찾기',['hunt'],'오늘 볼 종목'],['think','따지기',['chart','value','flow','risk'],'찬성·반대와 근거'],['decide','정하기',['lead'],'결론과 손절 가격'],['boss','대표 결정',['boss'],'매수·매도·관망'],['confirm','확인하기',['trade'],'체결 여부'],['review','돌아보기',['audit','tester'],'채점과 복기'],['next','다음에 반영',['audit'],'승인된 교훈']];
 const ROLE={chart:'차트',flow:'수급·뉴스',risk:'위험'};
 /* 빠진 곳 세기. deals: 채점한 대표 매매(없으면 null), classify·split: 회의 분류와 의견 읽기
    돌려주는 값마다 n 빠진 건수, of 살펴본 건수, prev 앞 30일 [n, of], to 지시받을 직원('' 이면 대표 할 일), add 추가할 일, own 대표 매매가 드러나는 항목 */

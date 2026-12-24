@@ -2,13 +2,18 @@
    단계·섹션, 다른 매매법 후보(발굴부 차장), 저평가 후보(투자전략부장), 직원마다 자기 기준으로 고른 2~3종목, 보유 종목 위험 한 줄 */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanPicks=api;})(globalThis,function(){
 'use strict';
-const SECTIONS=[['hold','보유'],['good','긍정'],['mid','지켜보기'],['bad','부정']],FRESH=7,MAX=3;
-/* x: {held, phase, signal, kind(최근 회의 분류), gap(조건까지 %)}. 나쁜 소식이 좋은 소식보다 먼저 */
+const SECTIONS=[['mine','대표 관심'],['hold','보유'],['good','긍정'],['mid','지켜보기'],['bad','부정']],FRESH=7,MAX=3;
+/* x: {held, phase, fit(차트가 매매 기준에 맞는지: signal 신호 · ready 넘는 날만 남음 · hold 보류할 신호 · none 안 맞음), kind(최근 회의 분류), gap(조건까지 %)}.
+   나쁜 소식이 좋은 소식보다 먼저. 회의에서 괜찮다고 해도 차트가 기준에 안 맞으면 긍정에 넣지 않음 */
 function stage(x){const weak=['FAIL','WEAK'].includes(x.phase);
  if(x.held)return x.phase==='FAIL'?['hold','보유 · 지지 이탈']:x.phase==='WEAK'||x.kind==='제외'?['hold','보유 · 주의']:['hold','보유 · 유지'];
  if(x.kind==='제외')return ['bad','회의에서 제외'];if(x.phase==='FAIL')return ['bad','지지 이탈'];if(weak)return ['bad','주의'];
- if(x.signal)return x.kind==='괜찮음'?['good','진입 후보']:['good','진입 검토'];if(x.kind==='괜찮음')return ['good','신호 대기'];
- if(x.gap!=null)return ['mid','조건 근접'];return ['mid',x.phase&&x.phase!=='DATA'?'관찰':'자료 확인 전'];}
+ if(x.fit==='signal')return x.kind==='괜찮음'?['good','진입 후보']:['good','진입 검토'];if(x.fit==='ready')return ['good','준비 · 넘는 날 대기'];if(x.fit==='hold')return ['mid','신호 보류'];
+ if(x.gap!=null)return ['mid','조건 근접'];if(!x.fit)return ['mid','자료 확인 전'];return ['mid',x.kind==='괜찮음'?'기준에 안 맞음':'관찰'];}
+/* 뺄 까닭 한 줄, 없으면 ''. x: {held, act·say(매수 안내), section·label(단계), fit, on(추세가 이어지는 중), value(20일 평균 거래대금 억), left(상단선까지 %), days(담은 뒤 날수)} */
+const STALE=30,FAR=15;
+function cut(x){if(x.held)return x.act==='정리 살핌'?x.say:x.label==='보유 · 지지 이탈'?'지지선이 깨졌습니다':'';if(x.section==='bad')return {'회의에서 제외':'회의에서 빼기로 했습니다','지지 이탈':'지지선이 깨졌습니다','주의':'흐름이 약해졌습니다'}[x.label]||x.label;
+ if(['signal','ready','hold'].includes(x.fit)||x.section==='good')return '';if(x.value<30)return `하루 거래대금이 ${Math.round(x.value)}억으로 적습니다`;if(x.days>=STALE&&!x.on&&x.left>=FAR)return `담은 지 ${x.days}일, 추세가 없고 상단선까지 ${x.left.toFixed(0)}% 남았습니다`;return '';}
 const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null,num=v=>typeof v==='number'&&Number.isFinite(v),r1=v=>Math.round(v*10)/10;
 // 섹션마다 종목 수와 단순 평균. day 오늘 등락, own 보유는 평균 매수가, 나머지는 담은 가격부터
 function sections(rows){return SECTIONS.map(([id,name])=>{const list=rows.filter(r=>r.section===id);return {id,name,list,day:mean(list.map(r=>r.day).filter(num)),own:mean(list.map(r=>r.own).filter(num))};}).filter(s=>s.list.length);}
@@ -67,5 +72,5 @@ function riskLine(q,stop){const w=n=>Math.round(n).toLocaleString('ko-KR');if(q.
  if(q.share>=40)return {bad:true,text:`회사 자금의 ${Math.round(q.share)}%가 이 종목에 있습니다. 더 사는 것은 반대합니다.`};
  if(!(stop>0))return {bad:false,text:'지지 가격을 계산하지 못했습니다. 손절 가격을 직접 정해 두셔야 합니다.'};
  const far=(stop/q.price-1)*100,cost=(q.price-stop)*q.qty;return {bad:far>-3,text:`${far>-3?'지지가 바로 아래입니다. ':''}${w(stop)}원까지 ${far.toFixed(1)}%, 거기서 손절하면 지금보다 ${w(cost)}원 줄어듭니다.${q.creditQty>0?' 신용 이자도 붙고 있습니다.':''}`};}
-return {SECTIONS,FRESH,stage,sections,passed,latest,SETUP,hits,prep,scanSetups,total,others,LIMIT,value,picks,riskLine};
+return {SECTIONS,FRESH,stage,cut,sections,passed,latest,SETUP,hits,prep,scanSetups,total,others,LIMIT,value,picks,riskLine};
 });

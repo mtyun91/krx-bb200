@@ -54,7 +54,9 @@ function save(store,cfg){try{store.setItem(KEY,JSON.stringify(cfg));}catch(_){}}
 const label=x=>{const d=DEFS[x.k];return x.k==='mesh'?`그물망 ${x.p[0]}~${x.p[1]}(${x.p[2]})`:x.k==='ma'?`이평 ${x.p[0]}`:x.k==='ema'?`지수이평 ${x.p[0]}`:x.k==='volume'?'거래량':`${d.name}${x.p.length?' '+x.p.join('·'):''}`;};
 const compute=(bars,x)=>DEFS[x.k].calc(bars,x.p,x.c).map(l=>({...l,w:x.w}));
 // ── 봉 주기 ──
-const isMinute=tf=>/^\d+$/.test(tf),TICKS=['T30','T60','T100','T300'],isTick=tf=>TICKS.includes(tf);
+const isMinute=tf=>/^\d+$/.test(tf),TICKS=['T30','T60','T100','T300'],isTick=tf=>TICKS.includes(tf)||/^T\d+$/.test(tf)&&+tf.slice(1)%30===0&&+tf.slice(1)>0&&+tf.slice(1)<=900,tickBase=tf=>TICKS.includes(tf)?tf:'T30';
+// 증권사가 주지 않는 틱봉은 30틱봉을 날마다 처음부터 묶어서 만듦
+function groupTicks(bars,n){const k=n/30,out=[];let cur=null,m=0;for(const b of bars){if(!cur||m>=k||cur.t.slice(0,8)!==b.t.slice(0,8)){cur={t:b.t,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v};out.push(cur);m=1;}else{cur.h=Math.max(cur.h,b.h);cur.l=Math.min(cur.l,b.l);cur.c=b.c;cur.v+=b.v;m++;}}return out;}
 function parseTf(text){const t=String(text??'').trim().toUpperCase().replace(/\s|분|봉/g,'');if(['D','W','M'].includes(t))return t;const k=/^(?:T(\d+)|(\d+)틱)$/.exec(t);if(k){const x='T'+(k[1]||k[2]);return isTick(x)?x:null;}const n={'일':'D','주':'W','월':'M'}[t];if(n)return n;return /^\d{1,3}$/.test(t)&&+t>=1&&+t<=390?String(+t):null;}
 const tfName=tf=>isTick(tf)?`${tf.slice(1)}틱`:isMinute(tf)?`${tf}분`:{D:'일봉',W:'주봉',M:'월봉'}[tf];
 const baseOf=n=>BASES.find(b=>n%b===0);   // 증권사가 주는 분봉 중 N분을 정확히 만들 수 있는 가장 큰 것
@@ -75,5 +77,5 @@ function applyTick(x,size,t,price,qty){const last=x.bars.at(-1);if(last&&t<last.
 function applyMinute(bars,base,day,m,price,qty){const t=stamp(day,540+Math.floor((Math.max(540,m)-540)/base)*base),last=bars.at(-1);
  if(last&&last.t===t){last.c=price;last.h=Math.max(last.h,price);last.l=Math.min(last.l,price);last.v+=qty||0;}
  else if(!last||last.t<t)bars.push({t,o:price,h:price,l:price,c:price,v:qty||0});}
-return {KEY,OLD_KEY,MAX,BASES,DEFS,STYLE,sma,ema,rsi,make,defaults,clean,load,save,label,compute,isMinute,TICKS,isTick,applyTick,parseTf,tfName,baseOf,toStart,shift,slot,groupMinutes,groupDays,applyMinute};
+return {KEY,OLD_KEY,MAX,BASES,DEFS,STYLE,sma,ema,rsi,make,defaults,clean,load,save,label,compute,isMinute,TICKS,isTick,tickBase,groupTicks,applyTick,parseTf,tfName,baseOf,toStart,shift,slot,groupMinutes,groupDays,applyMinute};
 });

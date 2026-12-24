@@ -2,19 +2,21 @@
    판정은 모두 매매 기준(app/rule.js)과 보류(app/core.js careful) 그대로. 새 기준을 만들지 않음 */
 (function(root,factory){const node=typeof module==='object'&&module.exports,api=factory(node?require('./rule.js'):root.PartisanRule,node?require('./core.js'):root.PartisanCore,node?require('./start.js'):root.PartisanStart);if(node)module.exports=api;else root.PartisanEasy=api;})(globalThis,function(R,C,T){
 'use strict';
-const LOOK={wait:['기다림','#4a5058'],ready:['준비','#e0b04a'],hold:['들고 가기','#19c3a0'],buy:['사는 날','#19c3a0'],sell:['파는 날','#ff8a5c'],skip:['보류','#b9a7e0'],see:['관심','#46b5c4']},won=v=>Math.round(v).toLocaleString('ko-KR');
+const LOOK={wait:['기다림','#4a5058'],ready:['준비','#e0b04a'],hold:['들고 가기','#19c3a0'],buy:['사는 날','#19c3a0'],sell:['파는 날','#ff8a5c'],skip:['보류','#b9a7e0'],see:['관심','#46b5c4']},won=v=>(DG?v:Math.round(v)).toLocaleString('ko-KR',{minimumFractionDigits:DG,maximumFractionDigits:DG});
+// 해외 값의 소수 자리와 단위 (world.js가 bars.digits, bars.unit에 적음). 국내는 0자리, 원
+let DG=0;const scale=bars=>{DG=bars?.digits||0;return bars?.unit??'원';};
 const kept=new WeakMap();
 /* 봉마다 상태와 표시. 보류를 뺀 매수 신호에서 사고, 넘은 날 저가나 매도선을 종가로 깨면 끝냄 */
 function read(bars,analysis,rule){const z=bars.at(-1),key=`${bars.length}|${z?.c}|${z?.l}|${JSON.stringify(rule||null)}|${!!analysis?.at(-1)?.buy}`,had=kept.get(bars);if(had?.key===key)return had.out;
- const n=R.local(rule).ma,done=[];let S=R.sums(bars),state=Array(bars.length).fill(null),marks=[],on=null;for(let i=251;i<bars.length;i++){const b=bars[i],q=analysis?.[i]?.buy;if(!b.ready||b.dataBreak){on=null;continue;}
-  if(on){const line=R.avgAt(S,n,i);if(b.c<on.stop||b.c<line){done.push((b.c/on.c-1)*100);marks.push({i,k:'sell',text:`파는 날 ${b.c>=on.c?'+':''}${((b.c/on.c-1)*100).toFixed(1)}%`,why:b.c<on.stop?`넘은 날 저가 ${won(on.stop)}원 아래로 마감`:`지킬 선 ${won(line)}원 아래로 마감`});state[i]='hold';on=null;continue;}state[i]='hold';continue;}
+ const n=R.local(rule).ma,done=[],U=scale(bars);let S=R.sums(bars),state=Array(bars.length).fill(null),marks=[],on=null;for(let i=251;i<bars.length;i++){const b=bars[i],q=analysis?.[i]?.buy;if(!b.ready||b.dataBreak){on=null;continue;}
+  if(on){const line=R.avgAt(S,n,i);if(b.c<on.stop||b.c<line){done.push((b.c/on.c-1)*100);marks.push({i,k:'sell',text:`파는 날 ${b.c>=on.c?'+':''}${((b.c/on.c-1)*100).toFixed(1)}%`,why:b.c<on.stop?`넘은 날 저가 ${won(on.stop)}${U} 아래로 마감`:`지킬 선 ${won(line)}${U} 아래로 마감`});state[i]='hold';on=null;continue;}state[i]='hold';continue;}
   if(q){const why=C.careful(bars,i).why;if(why.length){marks.push({i,k:'skip',text:'보류',why:why.join(', ')});state[i]='wait';continue;}marks.push({i,k:'buy',text:'사는 날',why:'조건이 모두 맞은 채 넘을 선을 넘음'});on={i,c:b.c,stop:q.stop};state[i]='hold';continue;}
   // 추세 시작 가운데 좋은 시작이면서 자리를 지키고 있던 것만. 60일 안에 넘을 선을 넘은 것이 열에 여섯 (tools/start_use_check.cjs)
   if(T.began(bars,i)&&T.check(bars,i)?.sure&&C.holding(bars,i)?.ok)marks.push({i,k:'see',text:'관심',why:'추세가 시작됐고 높은 자리에서 저점을 올리는 중'});
   state[i]=b.c<=b.upper&&(b.upper-b.c)/b.atr<R.PREP&&R.ready(bars,i,rule)?.near?'ready':'wait';}
  const out={state,marks,on,done,ma:n,sums:S};kept.set(bars,{key,out});return out;}
 function draw(chart){const g=chart.ctx,rect=chart.el.getBoundingClientRect(),w=rect.width,h=rect.height,bars=chart.bars,day=chart.tf==='D',{up:UP,down:DOWN,log}=chart.cfg.style,X0=day?read(bars,chart.analysis,chart.rule):null,end=Math.min(chart.end||bars.length,bars.length),start=Math.max(0,end-chart.count),n=end-start,left=6,right=w<500?52:66,top=40,vol=Math.min(64,h*.16),floor=h-23,bottom=floor-vol-10,plot=w-left-right,step=plot/n,X=i=>left+(i-start+.5)*step,EDGE=w-right,FONT="11px 'Noto Sans KR','Malgun Gothic',sans-serif";
- let lo=Infinity,hi=0;for(let i=start;i<end;i++){const b=bars[i];lo=Math.min(lo,b.l);hi=Math.max(hi,b.h);}const last=bars[end-1];if(last.ready&&last.upper<hi*1.25)hi=Math.max(hi,last.upper);const pad=Math.max((hi-lo)*.09,hi*(chart.intraday?.001:.012)),a=lo-pad,z=hi+pad,lg=log&&a>0?Math.log:v=>v,y=p=>top+(lg(z)-lg(Math.max(p,1e-9)))/(lg(z)-lg(a))*(bottom-top);
+ scale(bars);let lo=Infinity,hi=0;for(let i=start;i<end;i++){const b=bars[i];lo=Math.min(lo,b.l);hi=Math.max(hi,b.h);}const last=bars[end-1];if(last.ready&&last.upper<hi*1.25)hi=Math.max(hi,last.upper);const pad=Math.max((hi-lo)*.09,hi*(chart.intraday?.001:.012)),a=lo-pad,z=hi+pad,lg=log&&a>0?Math.log:v=>v,y=p=>top+(lg(z)-lg(Math.max(p,1e-9)))/(lg(z)-lg(a))*(bottom-top);
  chart.geom={start,end,left,step,x:X,at:px=>Math.max(start,Math.min(end-1,start+Math.floor((px-left)/step))),y,bottom,top,right:EDGE,floor,priceOf:v=>{const q=(v-top)/(bottom-top);return lg===Math.log?Math.exp(Math.log(z)-q*(Math.log(z)-Math.log(a))):z-q*(z-a);}};
  g.textAlign='left';g.lineWidth=1;g.font=FONT;for(let q=0;q<4;q++){const p=a+(z-a)*q/3,yy=y(p);g.strokeStyle='#1c1c1c';g.beginPath();g.moveTo(left,yy);g.lineTo(EDGE,yy);g.stroke();g.fillStyle='#6f7a85';g.fillText(won(p),EDGE+6,yy+4);}
  // 상태 띠와 옅은 바탕

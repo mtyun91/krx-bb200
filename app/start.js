@@ -1,5 +1,5 @@
 /* 추세 시작의 질과 빠른 이탈 경고. 2021년까지의 일봉으로 고르고 2022년부터의 일봉으로 한 번 확인함(tools/start_check.cjs, 결과는 docs/STRATEGY.md).
-   시작: 다섯 가지 가운데 네 가지가 맞으면 '좋은 시작'. 나쁜 시작을 거르는 것이지 이것만으로 이익이 나지는 않았음. 경고: 거래량이 실린 큰 음봉이 5일선을 깬 날. 매수 기준(app/rule.js)과 따로이며 주문과 이어지지 않음 */
+   시작: 다섯 가지를 셈하지만 많이 맞는다고 평균 결과가 좋지는 않았음(tools/start_score_check.cjs). 맞은 수가 많으면 크게 오른 것도 크게 밀린 것도 많았을 뿐이라 화면에는 점수를 보이지 않고, 네 가지 이상이면서 자리를 지키던 것만 따로 부름. 경고: 거래량이 실린 큰 음봉이 5일선을 깬 날. 매수 기준(app/rule.js)과 따로이며 주문과 이어지지 않음 */
 (function(root,factory){const api=factory(()=>typeof module==='object'&&module.exports?require('./core.js'):root.PartisanCore);if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanStart=api;})(globalThis,function(core){
 'use strict';
 const NEED=4,ROOM=5;let market=new Map();
@@ -12,7 +12,7 @@ const cache=new WeakMap();function over(bars,i){const C=core(),z=bars.at(-1),key
 function check(bars,i){const b=bars[i],q=bars[i-5];if(!b?.ready||!q)return null;const v=over(bars,i),m=market.get(b.t)??null,L=[
  ['상단선이 가까움',(b.upper-b.c)/b.atr<ROOM,b.c>b.upper?'이미 위':`하루 움직임의 ${((b.upper-b.c)/b.atr).toFixed(1)}배 남음`],['시장이 받쳐 줌',m,m==null?'자료 없음':m?'코스닥 60일선 위':'코스닥 60일선 아래'],['200일선 위',b.c>b.mid,`${((b.c/b.mid-1)*100).toFixed(0)}%`],
  ['60일선이 오름',b.ma60>q.ma60,`5일 ${((b.ma60/q.ma60-1)*100).toFixed(1)}%`],['위쪽 매물이 적음',v==null?null:1-(v-.05)/.55>.5,v==null?'자료 없음':`바로 위 ${(v*100).toFixed(0)}%`]].map(([name,ok,value])=>({name,ok,value})),n=L.filter(x=>x.ok).length;
- return {n,of:L.length,sure:n>=NEED,list:L,text:`${n>=NEED?'좋은 시작':'약한 시작'} ${n}/${L.length}`};}
+ return {n,of:L.length,sure:n>=NEED,list:L,text:`조건 ${L.length}가지 중 ${n}`};}
 // 거래량 실린 큰 음봉이 5일선을 깸. 하루 평균 움직임의 1.2배가 넘는 몸통
 const slam=(bars,j)=>{const b=bars[j],p=bars[j-1];return !!p&&b.ma5!=null&&b.c<b.ma5&&b.o-b.c>1.2*b.atr&&b.v>(p.vol20||0);};
 /* 가짜 돌파: 상단선을 넘은 봉의 저가를 열흘 안에 종가로 깸. 기준 가격은 종목마다 자기 돌파봉에서 나옴.

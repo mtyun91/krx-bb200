@@ -19,7 +19,7 @@ function read(bars,analysis,settings={}){const last=bars.at(-1),key=[bars.length
   if(on&&ex?.hit){add(i,'exit',`${ex.why}. ${day(bars[on.i].t)} ${on.text}부터 ${(b.c/on.c*100-100>=0?'+':'')}${(b.c/on.c*100-100).toFixed(1)}%`);on=null;end=i;continue;}
   if(end!=null&&!(b.ma20>b.ma60))end=null;
   if(!on&&end!=null&&T.again(bars,i,end)){add(i,'start',`${day(bars[end].t)} 이탈 뒤 20일선이 60일선 위에 남은 채 거래량 ${vol.toFixed(1)}배로 20일 고가를 넘음`,'다시 시작');marks.at(-1).again=true;rise('다시 시작');continue;}
-  if(!on&&b.ma20>b.ma60&&p.ma20<=p.ma60&&b.c>b.ma20){const k=T.check(bars,i);add(i,'start',`20일선이 60일선 위로 올라섬. ${k?k.list.map(x=>`${x.ok?'○':x.ok==null?'–':'×'} ${x.name} (${x.value})`).join(' '):''}`,k?`${k.sure?'좋은 시작':'추세 시작'} ${k.n}/${k.of}`:'');marks.at(-1).sure=!!k?.sure;rise(k?.sure?'좋은 시작':'추세 시작');continue;}
+  if(!on&&b.ma20>b.ma60&&p.ma20<=p.ma60&&b.c>b.ma20){const k=T.check(bars,i),firm=!!k?.sure&&!!(globalThis.PartisanCore||require('./core.js')).holding(bars,i)?.ok;add(i,'start',`20일선이 60일선 위로 올라섬. ${k?k.list.map(x=>`${x.ok?'○':x.ok==null?'–':'×'} ${x.name} (${x.value})`).join(' '):''}`,firm?'추세 시작 · 자리 지킴':'추세 시작');marks.at(-1).sure=firm;rise('추세 시작');continue;}
   if(on&&T.slam(bars,i)&&!(i-seen.warn<5)){add(i,'warn',`거래량이 실린 큰 음봉이 5일선 ${won(b.ma5)}원을 깸. 추세 이탈보다 먼저 나오는 경고. ${day(bars[on.i].t)} ${on.text}부터 ${((b.c/on.c-1)*100).toFixed(1)}%`);on.warn=i;continue;}
   if(b.c<=b.upper&&b.h>=b.upper*.97&&far(i,'wait')&&far(i,'cross')&&far(i,'buy')&&b.c>=p.c){add(i,'wait',`200일 볼린저 상단 ${won(b.upper)}원까지 ${((b.upper/b.c-1)*100).toFixed(1)}% 남음. 종가로 넘는지 기다림`);continue;}
   if(on&&a.recovery&&far(i,'back')){add(i,'back',a.recovery.reason);continue;}

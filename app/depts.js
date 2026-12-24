@@ -3,11 +3,12 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanDepts=api;})(globalThis,function(){
 'use strict';
 const DEPTS=[
- {id:'tech',name:'퀀트분석부',page:'screener',pages:['workspace'],sub:'차트 · 종목 찾기',lead:'hunt',also:['chart','scout','past'],work:'조건검색과 다른 매매법으로 종목을 찾고, 추세·지지·저항과 볼 가격, 닮은 과거까지 확인'},
- {id:'research',name:'투자전략부',page:'mood',pages:['research'],sub:'국내 증시 · 기업 분석',lead:'value',also:['flow','trend'],work:'국내 증시 흐름, 기업 분석과 저평가 종목, 뉴스와 수급, 유튜브 동향'},
+ {id:'tech',name:'퀀트분석부',page:'screener',pages:['workspace'],sub:'차트 · 종목 찾기',lead:'hunt',also:['chart','past'],work:'조건검색과 다른 매매법으로 종목을 찾고, 추세·지지·저항과 볼 가격, 닮은 과거까지 확인'},
+ {id:'research',name:'투자전략부',page:'mood',pages:['research'],sub:'국내 증시 · 기업 분석',lead:'value',also:['flow'],work:'국내 증시 흐름, 기업 분석과 저평가 종목, 종목 뉴스와 수급'},
+ {id:'world',name:'글로벌시장부',page:'world',pages:['abroad'],sub:'해외 차트 · 뉴스',lead:'scout',also:['trend'],work:'해외 지수와 대표 주식, 금과 환율의 차트, 해외 뉴스와 유튜브 동향, 영어 과외'},
  {id:'fund',name:'운용부',page:'portfolio',pages:['terminal','clients'],sub:'보유 · 주문 · 계좌',lead:'lead',also:['trade'],work:'회의 결론과 종목별 할 일, 주문과 체결 확인, 회사·고객 계좌'},
  {id:'risk',name:'리스크관리부',page:'risk',sub:'위험 · 손절',lead:'risk',work:'5일선 이격과 지지 이탈 감시, 회사 자금과 신용 비중, 시장 체력과 환율·외국인 점검'},
- {id:'find',name:'종목 발굴실',part:'tech',page:'screener',sub:'퀀트분석부 · 조건검색',lead:'hunt',also:['scout'],work:'전 종목 조건검색, 다른 매매법 후보와 근거'},
+ {id:'find',name:'종목 발굴실',part:'tech',page:'screener',sub:'퀀트분석부 · 조건검색',lead:'hunt',work:'전 종목 조건검색, 다른 매매법 후보와 근거'},
  {id:'trade',name:'매매실',part:'fund',page:'terminal',sub:'운용부 · 주문',lead:'trade',work:'미체결과 체결 확인. 주문은 대표가 직접'},
  {id:'review',name:'성과평가부',page:'lab',pages:['closing'],sub:'검증 · 결산',lead:'audit',work:'회의 채점과 복기, 신호 검증, 매매 일지와 주간·월말·연말 결산'},
  {id:'it',name:'IT부',page:'it',sub:'점검 · AI 비교',lead:'tester',work:'새 버전마다 문제와 고칠 점 찾기, 발전 방향 제안, AI 비교 시험'},
@@ -43,7 +44,7 @@ function create(h){
  // 구역 번호 보이기. 이 기기에만 기억
  const NOS='partisan.house.nos',nos=f=>{let off=true;try{if(f)localStorage.setItem(NOS,localStorage.getItem(NOS)==='on'?'off':'on');off=localStorage.getItem(NOS)!=='on';}catch(_){}$('hqFloors').classList.toggle('no-nos',off);$('hqNos').hidden=!house;$('hqNos').textContent=off?'구역 번호 보기':'구역 번호 숨기기';};$('hqNos').addEventListener('click',()=>nos(1));
  // 새 소식이 생긴 직원이 그 일을 이어받을 사람에게 직접 가서 전하고 돌아옴
- const BRING={hunt:'chart',value:'lead',scout:'chart',chart:'lead',flow:'lead',trend:'lead',risk:'boss',lead:'boss',audit:'boss',trade:'boss',tester:'boss',sec:'boss',past:'hunt'},went={};
+ const BRING={hunt:'chart',value:'lead',scout:'trend',chart:'lead',flow:'lead',trend:'lead',risk:'boss',lead:'boss',audit:'boss',trade:'boss',tester:'boss',sec:'boss',past:'hunt'},went={};
  function bring(id,text){const to=BRING[id];if(!house||!to||S.meeting()||busy||document.hidden||$('staffPage').hidden||$('staffPage').classList.contains('outside')||Date.now()-(went[id]||0)<240000)return;if(house.bring(id,to,text))went[id]=Date.now();}
  $('staffTeam').innerHTML=DEPTS.filter(d=>!d.part).map(d=>`<article class="dept-card" data-dept-card="${d.id}"><button type="button" class="dept-door" data-dept="${d.id}" aria-label="${d.name} 들어가기"><b>${d.name}</b><small>${d.sub}</small></button><div class="dept-body"></div></article>`).join('');
  // 대표실 말풍선: 일하는 부서 수
@@ -108,14 +109,12 @@ function create(h){
  $('crewForm').addEventListener('submit',e=>{e.preventDefault();const next=clean([...crew,{id:'c-'+crypto.randomUUID().slice(0,8),dept:adding.id,name:$('crewName').value,job:$('crewJob').value,trait:$('crewTrait').value}]);if(next.length===crew.length){h.notify('이름과 맡길 업무를 적어 주세요');return;}crew=next;$('crewDialog').close();saved();h.notify(`${adding.name}에 ${crew.at(-1).name} 직원을 추가했습니다`);});
  $('crewList').addEventListener('click',e=>{const who=e.target.closest('[data-look]')?.dataset.look;if(who){$('crewDialog').close();h.lookOpen(who);return;}const id=e.target.closest('[data-crew-del]')?.dataset.crewDel;if(id){crew=crew.filter(c=>c.id!==id);saved();manage(adding);}});
  // ── 새 화면: 투자전략부, 리스크관리부
- const flows={};let us=null,usAt=0,reading=false,checking=false;
+ const flows={};let reading=false,checking=false;
  const pct=v=>v==null?'—':`<b class="${v>0?'up':v<0?'down':''}">${v>0?'+':''}${(+v).toFixed(2)}%</b>`,streak=n=>!n?'—':`${Math.abs(n)}일째 ${n>0?'순매수':'순매도'}`,link=n=>/^https?:/.test(n.link)?`<a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a>`:esc(n.title);
  function research(){if($('researchPage').hidden)return;const codes=h.codes().slice(0,12);
-  $('researchUs').innerHTML=!us?'<p class="empty-note">받지 않음</p>':['지수','업종','종목','위험'].map(g=>`<div><h4>${g==='위험'?'위험 지표':g}</h4><p>${us.items.filter(x=>x.group===g&&!x.error).map(x=>`<span>${esc(x.name)} ${x.sym==='^TNX'?`${x.price}% (${x.diff>0?'+':''}${x.diff.toFixed(2)}%p)`:pct(x.chg)}</span>`).join('')||'받지 못함'}</p></div>`).join('');$('researchDay').textContent=us?.day?`${+us.day.slice(4,6)}월 ${+us.day.slice(6)}일${us.live?' 장중':' 마감'}`:'';
   $('researchRows').innerHTML=codes.map(c=>{const f=flows[c],s=f?.sum||{};return `<tr><td><button type="button" class="symbol-link" data-screen-open="${esc(c)}"><b>${esc(h.name(c))}</b></button></td>${f?`<td>${f.sum?h.money(s.외국인5일합):'—'}<small>${streak(s.외국인연속일)}</small></td><td>${f.sum?h.money(s.기관5일합):'—'}<small>${streak(s.기관연속일)}</small></td><td>${pct(s['외국인기관5일합_거래량대비%'])}</td><td class="news-cell">${f.news?f.news.map(link).join('<br>')||'최근 뉴스 없음':'받지 못함'}</td>`:'<td colspan="4">아직 받지 않음</td>'}</tr>`;}).join('')||'<tr><td colspan="5">보유하거나 관심 종목에 넣은 종목이 없습니다.</td></tr>';
-  h.market?.paint();h.trend.paint();$('researchStat').textContent=reading?'받는 중':'';$('researchLoad').disabled=reading;}
- async function readAll(force){if(reading||!h.connected())return;h.trend.load(force);h.market?.load(force);reading=true;research();try{
-  if(force||Date.now()-usAt>600000){const a=await h.request('/market/us',{}).catch(()=>null);if(a){us=a;usAt=Date.now();}research();}
+  h.market?.paint();$('researchStat').textContent=reading?'받는 중':'';$('researchLoad').disabled=reading;}
+ async function readAll(force){if(reading||!h.connected())return;h.market?.load(force);reading=true;research();try{
   for(const c of h.codes().slice(0,12)){if($('researchPage').hidden)break;if(!force&&Date.now()-(flows[c]?.at||0)<600000)continue;const [f,n]=await Promise.all([h.request('/krx/flow',{code:c}).catch(()=>null),h.request('/news',{q:h.name(c),n:10}).catch(()=>null)]);flows[c]={at:Date.now(),sum:f?.items?.length?h.flowSum(f.items):null,news:n?(n.items||[]).filter(x=>x.title.includes(h.name(c))).slice(0,2):null};research();}
  }finally{reading=false;research();}}
  function risk(){if($('riskPage').hidden)return;const rows=h.rows(),rank=r=>-(r.risk?.걸리는것?.length||0),k5='5일선거리%',k20='20일선거리%';
@@ -134,7 +133,7 @@ function create(h){
  $('deptMeet').addEventListener('click',()=>{desk=$('deptDesk').hidden;bar();if(desk)$('deptSay').focus();});$('deptAll').addEventListener('click',()=>{desk=true;meet(now,'');});$('deptTo').addEventListener('change',e=>{toWho[now.id]=e.target.value;});$('deptAsk').addEventListener('submit',e=>{e.preventDefault();if(busy)return;const q=$('deptSay').value;$('deptSay').value='';chat(now,q);});
  $('deptStop').addEventListener('click',()=>{if(busy?.one){busy.ctrl.abort();return;}if(busy){busy.stop=true;h.notify('지금 답이 끝나면 멈춥니다');}});
  new ResizeObserver(()=>document.body.style.setProperty('--dept',$('deptBar').offsetHeight+'px')).observe($('deptBar'));setInterval(()=>{if(!document.hidden)paint();},2000);
- return {teamOf,cheer:id=>stage?.cheer(id),show1(id){const d=DEPTS.find(d=>!d.part&&staffOf(d).includes(id));if(d){sel[d.id]=id;enter(d);}},house:()=>house,seatNames,outside,inside,bring,nameOf:id=>crew.find(c=>c.id===id)?.name||'',show(page){at=page;const d=DEPTS.find(x=>!x.part&&(x.page===page||x.pages?.includes(page)))||null;if(d!==now)desk=busy?.dept===d?.id?true:null;now=d;bar();if(page==='staff')outside(art&&!entered());if(page==='research'){research();readAll();}if(page==='risk'){risk();check();}},paint,busy:()=>!!busy,crewOf:lead=>of(byLead(lead)||{}).map(c=>({이름:c.name,업무:c.job})),flows:()=>Object.entries(flows).filter(([,f])=>f.sum).map(([c,f])=>({code:c,종목:h.name(c),...f.sum,뉴스:(f.news||[]).map(n=>n.title)})),reload(){crew=clean(read(KEY,[]));paint();}};
+ return {teamOf,cheer:id=>stage?.cheer(id),show1(id){const d=DEPTS.find(d=>!d.part&&staffOf(d).includes(id));if(d){sel[d.id]=id;enter(d);}},house:()=>house,seatNames,outside,inside,bring,nameOf:id=>crew.find(c=>c.id===id)?.name||'',show(page){at=page;const d=DEPTS.find(x=>!x.part&&(x.page===page||x.pages?.includes(page)))||null;if(d!==now)desk=busy?.dept===d?.id?true:null;now=d;bar();if(page==='staff')outside(art&&!entered());if(page==='research'){research();readAll();}if(page==='risk'){risk();check();}h.world?.()?.show(page);},paint,busy:()=>!!busy,crewOf:lead=>of(byLead(lead)||{}).map(c=>({이름:c.name,업무:c.job})),flows:()=>Object.entries(flows).filter(([,f])=>f.sum).map(([c,f])=>({code:c,종목:h.name(c),...f.sum,뉴스:(f.news||[]).map(n=>n.title)})),reload(){crew=clean(read(KEY,[]));paint();}};
 }
 return {DEPTS,KEY,MAX,clean,create};
 });

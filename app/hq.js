@@ -3,7 +3,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanHQ=api;})(globalThis,function(){
 'use strict';
 // 층마다 방 세 개. 1층은 로비와 회의실
-const FLOORS=[['4F',['boss','fund','risk']],['3F',['research','tech','find']],['2F',['trade','review','it','sec']]],INK='#6b2427',C=25,FH=62,Z0=10;
+const FLOORS=[['4F',['boss','fund','risk']],['3F',['research','tech','find','world']],['2F',['trade','review','it','sec']]],INK='#6b2427',C=25,FH=62,Z0=10;
 const P=(x,y,z=0)=>[360+(x-y)*C,196+(x+y)*C/2-z],pts=a=>a.map(p=>p.map(v=>v.toFixed(1)).join()).join(' ');
 const poly=(a,f,w=1.6,x='')=>`<polygon points="${pts(a)}" fill="${f}" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" ${x}/>`;
 const box=(x,y,w,d,h,[t,l,r],z=0,sw=1.4)=>poly([P(x,y+d,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x,y+d,z+h)],l,sw)+poly([P(x+w,y,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x+w,y,z+h)],r,sw)+poly([P(x,y,z+h),P(x+w,y,z+h),P(x+w,y+d,z+h),P(x,y+d,z+h)],t,sw);
