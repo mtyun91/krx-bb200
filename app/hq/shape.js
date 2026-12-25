@@ -10,7 +10,7 @@ const MARKS="224 195 295 195 272 275 327|218 196 291 197 267 281 334|224 198 300
 const RAMP=['#fbe3d0','#f4d3b6','#ecc09a','#dea77c','#c98d62','#a96f4a','#875539','#663f2b'],toneAt=v=>{const u=Math.max(0,Math.min(1,v/100))*(RAMP.length-1),i=Math.min(RAMP.length-2,u|0);return mixC(RAMP[i],RAMP[i+1],u-i)},toneNear=c=>{const a=new THREE.Color(c),b=new THREE.Color();let m=9,r=0;for(let v=0;v<=100;v+=1){b.set(toneAt(v));const d=Math.abs(a.r-b.r)+Math.abs(a.g-b.g)+Math.abs(a.b-b.b);if(d<m){m=d;r=v}}return r};
 const FACE_S=[['w','얼굴 폭','좁게','넓게'],['jw','턱선','갸름하게','각지게'],['jl','턱 길이','짧게','길게'],['es','눈 크기','작게','크게'],['eg','눈 사이','가깝게','멀게'],['et','눈꼬리','내리게','올리게'],['by','눈썹 높이','낮게','높게'],['nw','코 너비','좁게','넓게'],['nl','코 길이','짧게','길게'],['mw','입 크기','작게','크게'],['ms','입꼬리','내리게','올리게']];
 const BODY_S=[['k','키','작게','크게'],['hd','머리 크기','작게','크게'],['sh','어깨','좁게','넓게'],['ch','가슴','납작하게','도톰하게'],['wa','허리','가늘게','굵게'],['be','배','들어가게','나오게'],['hp','엉덩이','좁게','넓게'],['ar','팔 굵기','가늘게','굵게'],['lg','다리 굵기','가늘게','굵게'],['ll','다리 길이','짧게','길게']];
-const FACE_WARP=`uniform vec4 fe,fm;uniform float fs[11];uniform vec3 t0,t1;
+const FACE_WARP=`uniform vec4 fe,fm,hA,hB;uniform float fs[11],hM;uniform vec3 t0,t1;
 float hump(vec2 d,float r){return 1.-smoothstep(r*.3,r,length(d));}
 vec2 shape(vec2 q,bool back){float ey=(fe.y+fe.w)*.5,mx=(fe.x+fe.z)*.5,cy=fm.z;
  q.x=205.+(q.x-205.)*mix(1.,1./(1.+.17*fs[0]),1.-smoothstep(cy-6.,cy+40.,q.y));if(back)return q;
@@ -21,11 +21,17 @@ vec2 shape(vec2 q,bool back){float ey=(fe.y+fe.w)*.5,mx=(fe.x+fe.z)*.5,cy=fm.z;
  for(int i=0;i<2;i++){float s=i==0?-1.:1.;vec2 c=i==0?fe.xy:fe.zw;d=q-c-vec2(0.,-27.);f=hump(d*vec2(.72,1.25),23.);q.y+=f*8.*fs[6];
   d=q-c-vec2(s*7.*fs[4],0.);f=hump(d*vec2(.86,1.1),31.);q.x-=f*s*7.*fs[4];d=q-c;q-=d*f*(fs[3]>0.?.3:.36)*fs[3]/(1.+.3*fs[3]);q.y+=f*d.x*s*.3*fs[5];}
  return q;}
-vec4 faceAt(sampler2D m,vec2 u){float k=floor(clamp(u.x,0.,.9999)*4.);vec2 q=vec2((u.x*4.-k)*400.,(1.-u.y)*440.);q=shape(q,k>2.5);vec4 c=texture2D(m,vec2((k+clamp(q.x/400.,.002,.998))*.25,1.-q.y/440.));
+/* 뒤에서 비껴 볼 때 머리카락 옆으로 보이는 뺨과 턱. s 는 옆으로 돈 만큼 */
+vec2 jawIn(vec2 q,float s){float cy=fm.z,t=clamp((q.y-cy+64.)/64.,0.,1.),b=mix(.62,1.,smoothstep(186.,238.,q.y)),m=203.+s*mix(10.,69.,pow(t,.75)),d=mix(74.*b,13.,pow(t,.72)),w=mix(60.*b,12.,pow(t,.8)),fx=m+sqrt(w*w*(1.-s*s)+d*d*s*s)-q.x,fy=cy+8.-q.y-max(0.,203.+66.*s-q.x)*.46,h=clamp(.5+.5*(fy-fx)/20.,0.,1.);return vec2(mix(fy,fx,h)-20.*h*(1.-h),q.x-min(234.,293.-66.*s)+46.*(1.-smoothstep(cy-104.,cy-58.,q.y)));}
+vec4 jawAt(vec2 q,float s){vec2 j=jawIn(q,s);float f=j.x,g=max(.35,length(vec2(jawIn(q+vec2(1.,0.),s).x-f,jawIn(q+vec2(0.,1.),s).x-f))),e=f/g,a=step(0.,e)*step(.3,s)*step(196.,q.y)*smoothstep(0.,mix(2.,18.,smoothstep(fm.z-70.,fm.z-46.,q.y)),j.y);return vec4(mix(vec3(.23,.17,.15),t0*.985,smoothstep(1.5,2.6,e)),1.)*a;}
+vec4 cellAt(sampler2D m,vec2 u,vec4 h){vec2 q=vec2((h.y<0.?1.-u.x:u.x)*400.,(1.-u.y)*440.),o=q;float cy=fm.z,e=(q.x-205.)/142.;q.x+=h.z*max(0.,1.-e*e)*(1.-smoothstep(cy-4.,cy+34.,q.y));q.y-=h.w*smoothstep(70.,190.,q.y)*(1.-smoothstep(cy+6.,cy+74.,q.y));bool r=h.x>2.5;q=shape(q,r);vec4 c=texture2D(m,vec2((h.x+clamp(q.x/400.,.002,.998))*.25,1.-q.y/440.));if(r&&h.z>4.)c+=jawAt(o,min(.97,h.z/45.))*(1.-c.a);return c;}
+vec4 faceAt(sampler2D m,vec2 u){u.x=u.x*4.-1.;vec4 c=cellAt(m,u,hB);if(hM<1.){vec4 o=cellAt(m,u,hA);float a=smoothstep(0.,.6,hM),b=smoothstep(.4,1.,hM);c=c*a+o*(1.-c.a*a)*(1.-b);}
  if(c.a>.01){vec3 p=c.rgb/c.a;vec2 h=p.gb/max(p.r,.004)-t0.gb/t0.r;h*=mix(vec2(.38),vec2(1.),step(0.,h));float l=dot(p,vec3(.3,.6,.1))/dot(t0,vec3(.3,.6,.1)),w=(1.-smoothstep(.1,.24,length(h)))*smoothstep(.16,.28,l);c.rgb*=mix(vec3(1.),t1/t0,w);}return c;}
 `;
 /* 얼굴 재질에 다듬은 값을 건넴. 막대를 끄는 동안에도 이 값만 바뀌므로 바로 보임 */
-function shapeFace(mat,sp){const u=mat.userData.u??={fe:{value:new THREE.Vector4()},fm:{value:new THREE.Vector4()},fs:{value:new Array(11).fill(0)},t0:{value:new THREE.Color()},t1:{value:new THREE.Color()}},m=marksOf(sp.pic),f=sp.fs||{};u.fe.value.set(m[0],m[1],m[2],m[3]);u.fm.value.set(m[4],m[5],m[6],0);FACE_S.forEach(([k],i)=>u.fs.value[i]=(f[k]||0)/50);u.t0.value.set(toneOf(sp.pic));u.t1.value.set(skinOf(sp));return u}
+function shapeFace(mat,sp){const u=mat.userData.u??={fe:{value:new THREE.Vector4()},fm:{value:new THREE.Vector4()},fs:{value:new Array(11).fill(0)},t0:{value:new THREE.Color()},t1:{value:new THREE.Color()},hA:{value:new THREE.Vector4(1,1,0,0)},hB:{value:new THREE.Vector4(1,1,0,0)},hM:{value:1},hZ:{value:0}},m=marksOf(sp.pic),f=sp.fs||{};u.fe.value.set(m[0],m[1],m[2],m[3]);u.fm.value.set(m[4],m[5],m[6],0);FACE_S.forEach(([k],i)=>u.fs.value[i]=(f[k]||0)/50);u.t0.value.set(toneOf(sp.pic));u.t1.value.set(skinOf(sp));return u}
 const toneOf=i=>TONES[i]||customFace(i)?.tone||'#ecc09a',skinOf=sp=>sp.fs?.tone!=null?toneAt(sp.fs.tone):toneOf(sp.pic);
+/* 체형마다 다른 부위의 몫(막대 끝이 1). 남자는 어깨와 팔, 여자는 허리와 골반에서 갈림 */
+const BUILD=[{slim:{sh:-.4,ch:-.4,wa:-.55,hp:-.35,ar:-.55,lg:-.5},fit:{sh:.4,ch:.55,wa:-.3,ar:.4,lg:.12},big:{sh:.8,ch:.65,wa:.35,hp:.2,ar:.75,lg:.45},soft:{sh:.05,ch:.25,wa:.85,be:.85,hp:.45,ar:.4,lg:.4}},{slim:{sh:-.35,wa:-.4,hp:-.5,ar:-.45,lg:-.5},fit:{sh:.25,wa:-.25,hp:-.1,ar:.15,lg:.05},curve:{wa:-.35,hp:.5,lg:.2},soft:{ch:.25,wa:.65,be:.6,hp:.5,ar:.5,lg:.5}}];
 /* 체형 위에 더하는 몫 */
-const bodyOf=sp=>{const b=sp.bs||{},v=k=>Math.max(-1,Math.min(1,(b[k]||0)/50));return{k:1+.08*v('k'),hd:1+.12*v('hd'),sh:1+.13*v('sh'),ch:.026*v('ch'),wa:1+.17*v('wa'),be:v('be')>0?.055*v('be'):.012*v('be'),hp:1+.2*v('hp'),ar:1+.26*v('ar'),lg:1+.24*v('lg'),ll:1+.1*v('ll')}};
+const bodyOf=sp=>{const b=sp.bs||{},o=BUILD[sp.f?1:0][sp.body]||{},v=k=>Math.max(-1.2,Math.min(1.2,(b[k]||0)/50+(o[k]||0)));return{k:1+.08*v('k'),hd:1+.12*v('hd'),sh:1+.13*v('sh'),ch:.026*v('ch'),wa:1+.17*v('wa'),be:v('be')>0?.055*v('be'):.012*v('be'),hp:1+.2*v('hp'),ar:1+.26*v('ar'),lg:1+.24*v('lg'),ll:1+.1*v('ll')}};

@@ -43,7 +43,7 @@
 
 ## app/app.js
 
-968줄
+970줄
 
 - `now`: 12
 - `notify`: 17
@@ -250,7 +250,7 @@
 - `checkRemote`: 897
 - `runUpdate`: 898
 - `versions`: 911
-- `onairPaint`: 963
+- `onairPaint`: 965
 
 ## app/chart.js
 
@@ -753,36 +753,47 @@
 
 ## app/hq/items.js
 
-282줄
+294줄
 
 - `at`: 5
-- `ins`: 76
-- `bathing`: 158
-- `grow`: 160
-- `grow3`: 162
-- `layout0`: 163
-- `chairsOf`: 196
-- `spin`: 197
-- `defMine`: 201
-- `loadItems`: 202
-- `more`: 203
-- `shape`: 208
-- `bake`: 210
-- `furnish`: 221
-- `perch`: 229
-- `hits`: 243
-- `free`: 244
-- `regrid`: 254
-- `near`: 261
-- `along`: 262
-- `route`: 264
-- `round_`: 269
-- `hop`: 273
-- `elev`: 277
+- `ins`: 79
+- `bathing`: 161
+- `grow`: 163
+- `grow3`: 165
+- `layout0`: 166
+- `chairsOf`: 199
+- `spin`: 200
+- `defMine`: 204
+- `loadItems`: 205
+- `grow6`: 206
+- `more`: 208
+- `shape`: 213
+- `bake`: 215
+- `furnish`: 226
+- `perch`: 234
+- `hits`: 248
+- `free`: 249
+- `regrid`: 260
+- `near`: 268
+- `along`: 269
+- `route`: 271
+- `viaDoor`: 276
+- `round_`: 278
+- `hop`: 282
+- `knit`: 286
+- `elev`: 289
+
+## app/hq/modular.js
+
+46줄
+
+- `facesOf`: 37
+- `castWall`: 39
+- `snapTo`: 41
 
 ## app/hq/build.js
 
-96줄
+106줄
 
 - `first`: 8
 - `second`: 18
@@ -792,39 +803,195 @@
 - `east`: 58
 - `north`: 62
 - `gate`: 66
-- `swing`: 77
-- `knock`: 81
-- `slab`: 82
-- `raise`: 84
+- `doorWait`: 80
+- `offWall`: 83
+- `offDoor`: 85
+- `swing`: 86
+- `knock`: 91
+- `slab`: 92
+- `raise`: 94
 
 ## app/hq/shape.js
 
-31줄
+37줄
 
-- `shapeFace`: 28
+- `shapeFace`: 32
+
+## app/hq/body.js
+
+84줄
+
+- `flesh`: 15
+- `normals`: 26
+- `bones`: 29
+- `clip`: 39
+- `hull`: 45
+- `ring`: 50
+- `lend`: 54
+- `zip`: 58
+- `rims`: 63
+- `tube`: 67
+- `face`: 71
+- `brush`: 77
+- `sheet`: 79
+
+## app/hq/closet.js
+
+134줄
+
+- `make`: 12
+- `shell`: 26
+- `pants`: 53
+- `shoes`: 68
+- `bare`: 84
+- `pack`: 87
+- `tops`: 94
+- `skirtOf`: 125
+- `up`: 131
+- `slip`: 132
+- `pantsIn`: 133
 
 ## app/hq/people.js
 
-370줄
+251줄
 
-- `faceTex`: 21
-- `facePic`: 24
-- `headGeo`: 28
-- `drawFace`: 30
-- `hairGeo`: 45
-- `Under`: 65
-- `bends`: 71
-- `weld`: 79
-- `Person`: 82
-- `crowd`: 360
-- `seatAll`: 365
-- `live`: 366
-- `greets`: 368
-- `reroute`: 370
+- `faceTex`: 14
+- `facePic`: 18
+- `Under`: 33
+- `Person`: 39
+- `crowd`: 241
+- `seatAll`: 246
+- `live`: 247
+- `greets`: 249
+- `reroute`: 251
+
+## app/hq/poise.js
+
+38줄
+
+
+## app/hq/hold.js
+
+47줄
+
+
+## app/hq/phone.js
+
+35줄
+
+
+## app/bond.js
+
+43줄
+
+- `tally`: 18
+- `clean`: 26
+- `create`: 30
+- `all`: 32
+- `talked`: 35
+- `team`: 38
+- `tick`: 40
+
+## app/hq/talks.js
+
+122줄
+
+
+## app/hq/mind.js
+
+58줄
+
+- `setBonds`: 11
+- `closer`: 13
+- `nowIs`: 14
+- `feels`: 17
+- `about`: 23
+- `wordFor`: 24
+- `utter`: 26
+- `pickChat`: 29
+- `startChat`: 35
+- `endChat`: 36
+- `mindRun`: 39
+- `five`: 51
+- `fives`: 52
+- `slap`: 53
+
+## app/hq/touch.js
+
+45줄
+
+- `boxesOf`: 7
+- `sideOf`: 19
+- `foreOf`: 21
+
+## app/hq/sit.js
+
+91줄
+
+- `edgeOf`: 8
+
+## app/hq/chairs.js
+
+38줄
+
+- `chairs`: 9
+- `setChair`: 14
+- `moveChair`: 15
+- `beside_`: 18
+
+## app/hq/desk.js
+
+124줄
+
+- `panes`: 101
+- `deskScreens`: 107
+- `mouseAt`: 112
+- `panesUp`: 113
+- `whoSits`: 115
+- `flip`: 116
+- `deskRun`: 117
+
+## app/hq/use.js
+
+57줄
+
+- `wayOf`: 6
+- `pour`: 49
+- `useRun`: 50
+
+## app/hq/office.js
+
+128줄
+
+- `more5`: 15
+- `penAt`: 30
+- `inkTo`: 32
+- `boardOf`: 33
+- `sidle`: 35
+- `plop`: 45
+- `packMake`: 49
+- `deliver`: 51
+- `packOff`: 53
+- `shadeRun`: 94
+- `clockRun`: 100
+- `officeRun`: 107
+- `dogMore`: 122
+
+## app/hq/skin.js
+
+52줄
+
+- `texOf`: 31
+- `quads`: 33
+- `lay`: 34
+- `setSkin`: 39
+- `skinShop`: 41
+- `swatch`: 47
+- `patIn`: 49
 
 ## app/hq/ui.js
 
-92줄
+95줄
 
 - `place`: 8
 - `read`: 9
@@ -833,32 +1000,32 @@
 - `shoot`: 19
 - `work1`: 20
 - `picItem`: 21
-- `picMan`: 22
-- `onFloor`: 27
-- `under`: 28
-- `mark`: 32
-- `choose`: 33
-- `placeTool`: 34
-- `done`: 35
-- `press2`: 36
-- `rotate`: 37
-- `add`: 39
-- `hang`: 41
-- `away`: 42
-- `undo`: 43
-- `whoAt`: 52
-- `shop`: 54
-- `setMode`: 55
-- `openItems`: 56
-- `floor`: 57
-- `openPeople`: 58
-- `setWho`: 60
-- `wear`: 61
-- `slide`: 63
-- `marks`: 66
-- `options`: 67
-- `preview`: 82
-- `lates`: 85
+- `picMan`: 23
+- `onFloor`: 28
+- `under`: 29
+- `mark`: 33
+- `choose`: 34
+- `placeTool`: 35
+- `done`: 36
+- `press2`: 37
+- `rotate`: 38
+- `add`: 40
+- `hang`: 42
+- `away`: 43
+- `undo`: 44
+- `whoAt`: 53
+- `shop`: 55
+- `setMode`: 56
+- `openItems`: 57
+- `floor`: 58
+- `openPeople`: 59
+- `setWho`: 61
+- `wear`: 62
+- `slide`: 64
+- `marks`: 67
+- `options`: 70
+- `preview`: 85
+- `lates`: 88
 
 ## app/hq/photo.js
 
@@ -875,19 +1042,20 @@
 
 ## app/hq/bring.js
 
-45줄
+66줄
 
 - `heads`: 9
 - `panel`: 15
 - `trim_`: 17
 - `shutEyes`: 21
-- `rearOf`: 23
-- `facePaint`: 25
-- `faceIn`: 29
-- `faceAdd`: 31
-- `faceDrop`: 34
-- `faceOpen`: 35
-- `fitIn`: 37
+- `neckOff`: 26
+- `rearOf`: 38
+- `facePaint`: 46
+- `faceIn`: 50
+- `faceAdd`: 52
+- `faceDrop`: 55
+- `faceOpen`: 56
+- `fitIn`: 58
 
 ## app/hq/sky.js
 
@@ -903,7 +1071,7 @@
 
 ## app/hq/link.js
 
-52줄
+53줄
 
 - `hire`: 7
 - `leave`: 9
@@ -912,13 +1080,14 @@
 - `says`: 28
 - `placeOf`: 38
 - `doing`: 39
-- `cam_`: 40
-- `filmed`: 41
-- `air`: 51
+- `doing_`: 40
+- `cam_`: 41
+- `filmed`: 42
+- `air`: 52
 
 ## app/hq/dog.js
 
-109줄
+112줄
 
 - `dogMake`: 9
 - `dogGo`: 40
@@ -939,18 +1108,18 @@
 
 ## app/hq/life.js
 
-47줄
+52줄
 
 - `nightOf`: 5
 - `drowsy`: 6
 - `mood`: 8
-- `changing`: 23
-- `lifeRun`: 36
-- `resting`: 46
+- `changing`: 24
+- `lifeRun`: 41
+- `resting`: 51
 
 ## app/hq/home.js
 
-89줄
+88줄
 
 - `within`: 23
 - `outpic`: 26
@@ -960,9 +1129,9 @@
 - `chores`: 43
 - `homeWish`: 49
 - `Homey`: 50
-- `homeLamps`: 83
-- `homeFor`: 86
-- `homeShot`: 88
+- `homeLamps`: 82
+- `homeFor`: 85
+- `homeShot`: 87
 
 ## app/hq/season.js
 
@@ -1260,7 +1429,7 @@
 
 ## app/depts.js
 
-152줄
+154줄
 
 - `clean`: 21
 - `joined`: 23
@@ -1268,26 +1437,26 @@
 - `last`: 33
 - `raise`: 39
 - `bring`: 49
-- `crewUp`: 59
-- `grid`: 63
-- `outside`: 67
-- `facade`: 68
-- `man`: 74
-- `more`: 79
-- `stocks`: 83
-- `lens`: 85
-- `bar`: 86
-- `talk`: 91
-- `paint`: 94
-- `put`: 95
-- `meet`: 97
-- `chat`: 108
-- `manage`: 116
-- `research`: 123
-- `readAll`: 126
-- `risk`: 129
-- `accountRisk`: 133
-- `check`: 136
+- `crewUp`: 61
+- `grid`: 65
+- `outside`: 69
+- `facade`: 70
+- `man`: 76
+- `more`: 81
+- `stocks`: 85
+- `lens`: 87
+- `bar`: 88
+- `talk`: 93
+- `paint`: 96
+- `put`: 97
+- `meet`: 99
+- `chat`: 110
+- `manage`: 118
+- `research`: 125
+- `readAll`: 128
+- `risk`: 131
+- `accountRisk`: 135
+- `check`: 138
 
 ## app/hall.js
 

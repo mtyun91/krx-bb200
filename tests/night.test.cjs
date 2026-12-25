@@ -6,7 +6,7 @@ const assert=require('node:assert/strict'),http=require('node:http'),fs=require(
   await page.route(u=>u.hostname!=='127.0.0.1',r=>/open-meteo/.test(r.request().url())?r.fulfill({json:{current:{temperature_2m:3,weather_code:1,cloud_cover:10,wind_speed_10m:2,snow_depth:0}},headers:{'Access-Control-Allow-Origin':'*'}}):r.abort());
   await page.addInitScript(at=>{localStorage.setItem('partisan.checkup.auto','0');localStorage.setItem('partisan.staff.auto','0');sessionStorage.setItem('partisan.page','staff');const D=Date,t=+new D(at),t0=D.now();globalThis.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()-t0+t);}static now(){return D.now()-t0+t;}};},at);
   await page.goto(`http://127.0.0.1:${web.address().port}/partisan_investment.html`);if(!await page.locator('#staffPage').isVisible())await page.locator('#brandBtn').click();await page.waitForFunction(()=>document.querySelector('#hqFloors').house?.ready());
-  const fr=page.frames().find(f=>/app\/hq\//.test(f.url())),tick=n=>fr.evaluate(n=>{for(let i=0;i<n;i++){window._t=(window._t||50)+.05;stage.live(.05,_t);lifeRun(.05,_t);if(i%2)dogRun(.1);}},n);await tick(40);await job(page,fr,tick);await c.close();};
+  const fr=page.frames().find(f=>/app\/hq\//.test(f.url())),tick=n=>fr.evaluate(n=>{for(let i=0;i<n;i++){window._t=(window._t||50)+.05;stage.live(.05,_t);lifeRun(.05,_t);swing(.05);if(i%2)dogRun(.1);}},n);await tick(40);await job(page,fr,tick);await c.close();};
  try{await Promise.all([
   // 수요일 밤 9시: 아무도 집에 가지 않음
   go('2026-12-23T21:00:00+09:00',async(page,fr,tick)=>{
@@ -16,7 +16,7 @@ const assert=require('node:assert/strict'),http=require('node:http'),fs=require(
    await fr.locator('#lateList input[value=chart]').check();assert.deepEqual(JSON.parse(await page.evaluate(()=>localStorage.getItem('partisan.late'))),{day:'20261223',ids:['chart']});await page.waitForTimeout(300);
    assert(await fr.evaluate(()=>manOf('chart').info.late),'야근 표시가 남음');await fr.locator('#lateList input[value=chart]').uncheck();assert.deepEqual(JSON.parse(await page.evaluate(()=>localStorage.getItem('partisan.late'))).ids,[]);await fr.locator('#endLate').click();
    // 자쿠지: 탈의실에서 갈아입고 들어감. 옷 입은 채로는 들어가지 않음
-   const soaked=await fr.evaluate(()=>{const p=manOf('value');for(let k=0;k<30&&!p.wet;k++){p.unpair();if(p.mode==='sit'){p.rise();p.mode='idle'}p.seat=null;p.path=null;p.left=99;p.do_spa();for(let i=0;i<1500&&!(p.wet&&p.mode==='sit');i++){window._t+=.05;stage.live(.05,_t);lifeRun(.05,_t);if(folk.some(q=>!q.wet&&q.mode==='sit'&&byId(q.seat?.id)?.t==='spa'))return'옷 입은 채';if(!p.path&&!p.chg&&!p.bathing&&!p.wet)break}}return p.wet&&byId(p.seat?.id)?.t});assert.equal(soaked,'spa');
+   const soaked=await fr.evaluate(()=>{const p=manOf('value');for(let k=0;k<30&&!p.wet;k++){p.unpair();if(p.mode==='sit'){p.rise();p.mode='idle'}p.seat=null;p.path=null;p.left=99;p.do_spa();for(let i=0;i<3600&&!(p.wet&&p.mode==='sit');i++){window._t+=.05;stage.live(.05,_t);lifeRun(.05,_t);swing(.05);if(folk.some(q=>!q.wet&&q.mode==='sit'&&byId(q.seat?.id)?.t==='spa'))return'옷 입은 채';if(!p.path&&!p.chg&&!p.bathing&&!p.wet)break}}return p.wet&&byId(p.seat?.id)?.t});assert.equal(soaked,'spa');
    // 객실마다 1인 침대 두 개
    assert.equal(await fr.evaluate(()=>items.filter(i=>i.t==='single'&&i.lv===0).length),8);assert(await fr.evaluate(()=>{const p=manOf('chart');SKY.ms=Date.parse('2026-12-23T17:30:00Z');return drowsy(p)}),'새벽에는 졸림');
    // 오디오: 처음 누르면 천천히 커지는 피아노, 다시 누르면 목록
