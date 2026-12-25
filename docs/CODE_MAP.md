@@ -844,7 +844,7 @@
 
 ## app/hq/closet.js
 
-182줄
+199줄
 
 - `make`: 12
 - `shell`: 26
@@ -853,24 +853,24 @@
 - `bare`: 95
 - `pack`: 101
 - `tops`: 108
-- `skirtOf`: 171
-- `up`: 179
-- `slip`: 180
-- `pantsIn`: 181
+- `skirtOf`: 188
+- `up`: 196
+- `slip`: 197
+- `pantsIn`: 198
 
 ## app/hq/people.js
 
-262줄
+265줄
 
 - `faceTex`: 14
 - `facePic`: 18
 - `Under`: 34
 - `Person`: 41
-- `crowd`: 252
-- `seatAll`: 257
-- `live`: 258
-- `greets`: 260
-- `reroute`: 262
+- `crowd`: 255
+- `seatAll`: 260
+- `live`: 261
+- `greets`: 263
+- `reroute`: 265
 
 ## app/hq/poise.js
 
