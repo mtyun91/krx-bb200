@@ -14,14 +14,14 @@ Object.assign(Person.prototype,{
   /* 자쿠지: 탈의실에서 갈아입고, 물에 들어갔다가, 다시 갈아입고 나옴 */
   do_spa(){if(folk.filter(p=>p!==this&&(p.wet||p.chg||p.bathing&&p.path)).length>=4||!spaSeat(this))return false;const b=this.booth();if(!b||!this.goTo(b.i.lv,b.q,()=>this.change(b.i,true,()=>{const s=!this.duty&&spaSeat(this);if(!s||!this.toSeat(s))this.stay('idle',null,.5)})))return false;this.spot=b.i.id;this.bathing=true;return true},
   change(i,wet,then){this.chg={i,wet,then,n:0,u:0,v:0,k:0,q:0,w:0,a:[this.g.position.x,this.g.position.z]};this.bathing=false;this.stay('dress',null,99);this.spot=i.id},
-  suit(wet){const k=folk.indexOf(this),sp=people[k]||this.sp;this.wet=wet;this.quilt=null;this.pm=null;this.pk=undefined;this.dress(wet?swimOf(sp,this.id):sp)},
+  suit(wet){const k=folk.indexOf(this),sp=people[k]||this.sp;this.wet=wet;this.coat=false;this.quilt=null;this.pm=null;this.pk=undefined;this.dress(wet?swimOf(sp,this.id):sp)},
   dryOff(){const b=this.booth();if(b&&this.goTo(b.i.lv,b.q,()=>this.change(b.i,false,()=>{this.out=null;this.stay('idle',null,.4)}))){this.spot=b.i.id;this.wait_=0;return true}if((this.wait_=(this.wait_||0)+1)<8&&items.some(i=>i.t==='booth')){this.stay('idle',null,2.5);return true}this.wait_=0;this.suit(false);return false},
   /* 침대가 모자라면 소파에 앉아 눈을 붙임 */
   do_nap(){return this.do_seat(i=>i.lv!==4&&['togo','togo2','lc3','lc2','barcelona','puff','puffc'].includes(i.t))}
 });
 const curtains=new Map();let bath=null;
 /* 탈의실: 걸어 들어가(0) 커튼을 치고 돌아서고(1) 팔을 들어 갈아입고(2) 커튼을 걷고(3) 걸어 나옴(4). k 커튼, q 팔을 든 정도, w 손의 몫 */
-function changing(p,dt){const c=p.chg;if(!c)return;const g=p.g.position,a=c.i.a,C=Math.cos(a),S=Math.sin(a),ox=X(c.i.x),oz=Z(c.i.z),lx=(g.x-ox)*C-(g.z-oz)*S,lz=(g.x-ox)*S+(g.z-oz)*C,at_=(x,z)=>[ox+x*C+z*S,oz-x*S+z*C],k=(s,e)=>smooth(s,e,c.u),next=()=>{c.n++;c.u=c.v=0};c.u+=dt;p.left=99;
+function changing(p,dt){const c=p.chg;if(!c||c.wc)return;const g=p.g.position,a=c.i.a,C=Math.cos(a),S=Math.sin(a),ox=X(c.i.x),oz=Z(c.i.z),lx=(g.x-ox)*C-(g.z-oz)*S,lz=(g.x-ox)*S+(g.z-oz)*C,at_=(x,z)=>[ox+x*C+z*S,oz-x*S+z*C],k=(s,e)=>smooth(s,e,c.u),next=()=>{c.n++;c.u=c.v=0};c.u+=dt;p.left=99;
   const go=([x,z])=>{const ex=x-g.x,ez=z-g.z,d=Math.hypot(ex,ez);if(d<.02||c.u>8)return true;if(d>.12||p.face0==null)p.face0=Math.atan2(ex,ez);const off=Math.abs(turn_(p.face0-p.g.rotation.y));c.v+=K_((off>.8?0:Math.min(.85,.12+d*2.2)*Math.cos(off))-c.v,-3*dt,1.6*dt);const m=Math.min(d,c.v*dt)/d;g.x+=ex*m;g.z+=ez*m;p.v=Math.max(p.v,c.v);return false};
   if(!c.n){/* 칸 앞 가운데에 선 뒤 곧게 들어감 */c.in||=Math.abs(lx)<.05||lz<.78;if(go(at_(0,c.in?.09:.76)))c.in?next():c.in=true}
   else if(c.n===1){p.face0=a;c.k=k(0,.6);if(c.u>.6&&Math.abs(turn_(a-p.g.rotation.y))<.12||c.u>4)next()}
@@ -38,7 +38,7 @@ for(int j=0;j<3;j++){vec2 J=vec2(float(j)*.55-.55,-.78);vec2 q=(p-J)*11.;q.y-=t*
 c*=.8;gl_FragColor=vec4(c,a+l*.12);
 #include <colorspace_fragment>
 }`});
-function lifeRun(dt,t){useRun(dt,t);officeRun(dt,t);season(dt,t);party(dt,t);
+function lifeRun(dt,t){useRun(dt,t);officeRun(dt,t);dayRun(dt);season(dt,t);party(dt,t);
   for(const p of folk){changing(p,dt);if(p.mode==='sit'&&p.sitK===1&&p.seat){const i=byId(p.seat.id);if(i&&!T[i.t].lie)p.asleep=!p.desk&&!p.wet&&!p.path&&drowsy(p)}}
   const on=bas>.4,i=items.find(i=>i.t==='spa');
   if(!bath){bath=new THREE.Group();bath.name='bath';const w=new THREE.Mesh(new THREE.PlaneGeometry(1.74,1.84),WATER);w.rotation.x=-Math.PI/2;w.position.y=.43;w.renderOrder=4;bath.add(w);bath.fog=[];for(let k=0;k<8;k++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:UNDER.spot,color:'#f4faf8',transparent:true,opacity:0,depthWrite:false}));s.renderOrder=6;bath.fog.push(s);bath.add(s)}scene.add(bath)}

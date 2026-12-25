@@ -47,9 +47,9 @@ function mindRun(dt){for(const p of folk){if(p.word&&(p.word.t-=dt)<=0)p.word=nu
     if(text){utter(p,text,true);p.mute=16+rnd()*26;p.idea=null}}}
 /* 의견이 같이 맞았거나 한 단계 가까워진 두 사람: 붙임성 있는 쪽이 찾아가 손뼉을 마주치고 한마디 나눔 */
 const FIVES=[[['우리 둘 다 맞았어요!','다음에도 같이 봐요.'],['이번 의견, 같이 맞았네요.','손발이 맞네요.'],['맞았어요!','봤어요. 잘했어요.']],[['요즘 손발이 잘 맞아요.','그러게요.'],['같이 하면 편해요.','저도요.']]];
-const FIVEQ=[],meetable=h=>!h.away&&h.duty!=='meet'&&!h.path&&!h.guest&&!h.pal&&!h.host&&!h.asleep&&!h.wet&&!h.chg&&!h.cs&&(h.mode==='sit'&&h.sitK===1&&h.desk||h.mode==='idle'&&h.sitK<=0);
+const FIVEQ=[],meetable=h=>!h.away&&h.duty!=='meet'&&!h.path&&!h.guest&&!h.pal&&!h.host&&!h.asleep&&!h.wet&&!tied(h)&&!h.cs&&(h.mode==='sit'&&h.sitK===1&&h.desk||h.mode==='idle'&&h.sitK<=0);
 function five(a,b,hit){if(a===b||!manOf(a)||!manOf(b)||a==='boss'||b==='boss')return false;FIVEQ.push({a,b,hit,till:NOW+900});return true}
-function fives(){const c=FIVEQ[0];if(!c)return;const p=manOf(c.a),q=manOf(c.b);if(!p||!q||NOW>c.till){FIVEQ.shift();return}if([p,q].some(o=>o.away||o.duty==='meet'||o.duty==='off'||o.asleep||o.wet||o.chg||o.sum||o.hi5||o.path||o.errand))return;const[m,h]=p.tr.social*p.tr.lively>=q.tr.social*q.tr.lively?[p,q]:[q,p];if(!meetable(h))return;FIVEQ.shift();m.hi5={o:h,hit:c.hit,till:NOW+240};m.left=Math.min(m.left,1.5);/* 찾아가는 동안 자리를 뜨지 않음 */h.left=Math.max(h.left,h.mode==='sit'?70:25)}
+function fives(){const c=FIVEQ[0];if(!c)return;const p=manOf(c.a),q=manOf(c.b);if(!p||!q||NOW>c.till){FIVEQ.shift();return}if([p,q].some(o=>o.away||o.duty==='meet'||o.duty==='off'||o.asleep||o.wet||tied(o)||o.sum||o.hi5||o.path||o.errand))return;const[m,h]=p.tr.social*p.tr.lively>=q.tr.social*q.tr.lively?[p,q]:[q,p];if(!meetable(h))return;FIVEQ.shift();m.hi5={o:h,hit:c.hit,till:NOW+240};m.left=Math.min(m.left,1.5);/* 찾아가는 동안 자리를 뜨지 않음 */h.left=Math.max(h.left,h.mode==='sit'?70:25)}
 function slap(p,o){const L=FIVES[p.hi5.hit?0:1],c=L[rnd()*L.length|0];p.hi5=null;if(p.tk||o.tk)return;p.clap={o,t:0};o.clap={o:p,t:0};if(o.id!=='chief')openTalk({a:p,b:o,L:c},.75)}
 /* 손뼉 마주치기: 손을 뒤로 들었다가 두 사람 가운데에서 만남. 앉은 사람과는 낮게 */
 Person.prototype.claps=function(dt){const c=this.clap;if(!c)return;c.t+=dt;const o=c.o,g=this.g.position,h=o.g.position;if(c.t>1.9||o.away||this.path||o.path){this.clap=null;return}

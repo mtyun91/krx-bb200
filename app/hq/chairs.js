@@ -23,7 +23,7 @@ Object.assign(Person.prototype,{
   /* k: 의자를 뺀 만큼, r: 책상으로 들어간 만큼 */
   takeChair(i,now){this.cs=null;if(!ROLL[i.t])return;if(now){moveChair(i);return}this.cs={i,from:poseOf(i),out:outPose(i,this.where()),k:0,r:0}},
   freeChair(){if(!this.cs)return;moveChair(this.cs.i);this.cs=null},
-  leaveChair(){let c=this.cs;if(!c){const i=this.seat&&byId(this.seat.id);if(!i||!ROLL[i.t])return false;c=this.cs={i}}const p=this.solo?this.exit:beside_(c.i,this.where());if(!p){this.freeChair();return false}c.out=outPose(c.i,p);c.from=c.i;c.k=c.r=1;c.up=true;this.a0=c.out.a;return true},
+  leaveChair(){let c=this.cs;if(!c){const i=this.seat&&byId(this.seat.id);if(!i||!ROLL[i.t])return false;c=this.cs={i}}/* 나갈 수 있는 쪽으로 일어섬: 의자와 화분 사이의 막힌 구석에 서지 않게 */const p=this.solo?this.exit:beside_(c.i,this.where(),q=>trip(c.i.lv,q,4,[11,40]))||beside_(c.i,this.where());if(!p){this.freeChair();return false}c.out=outPose(c.i,p);c.from=c.i;c.k=c.r=1;c.up=true;this.a0=c.out.a;return true},
   /* 앉는 정도(sitK)가 움직일 방향을 돌려줌: 0 이면 의자를 다루는 중 */
   scoot(dt){const c=this.cs,g=this.g,q=(this.hurry?1.35:1)*dt,face=a=>this.veer(turn_(a-g.rotation.y),q,4.2,2.5),roll_=.9+.32*Math.abs(turn_(c.out.a-c.i.a));
     if(byId(c.i.id)!==c.i||!this.seat&&!c.up||this.seat&&this.seat.id!==c.i.id){this.freeChair();return this.mode==='sit'?1:-1}

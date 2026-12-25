@@ -9,7 +9,8 @@ function at(b,x,y,z,ry=0){
     pad(w,h,d,x,y,z,c=ECRU,rx=0,rz=0,k=.08){b.add(new THREE.RoundedBoxGeometry(w,h,d,2,Math.min(k,w/2.05,h/2.05,d/2.05)),mul(new THREE.Matrix4().compose(V(x,y+h/2,z),E(rx,rz),one)),c,0)},
     rod(x1,y1,z1,x2,y2,z2,q=.016,c=CHROME){const A=V(x1,y1,z1),B=V(x2,y2,z2),d=B.clone().sub(A),l=d.length();b.add(new THREE.CylinderGeometry(q,q,l,6),mul(new THREE.Matrix4().compose(A.add(B).multiplyScalar(.5),new THREE.Quaternion().setFromUnitVectors(V(0,1,0),d.normalize()),one)),c,0)},
     ball(sx,sy,sz,x,y,z,c,rx=0){b.add(new THREE.SphereGeometry(1,14,9),mul(new THREE.Matrix4().compose(V(x,y,z),E(rx),V(sx,sy,sz))),c,0)},
-    tube(q,h,x,y,z,c=CHROME,q2=q){b.add(new THREE.CylinderGeometry(q2,q,h,18),mul(new THREE.Matrix4().setPosition(x,y+h/2,z)),c,40)}
+    tube(q,h,x,y,z,c=CHROME,q2=q){b.add(new THREE.CylinderGeometry(q2,q,h,18),mul(new THREE.Matrix4().setPosition(x,y+h/2,z)),c,40)},
+    geo(g,c){b.add(g,M,c,0)}
   };
 }
 const star=(o,n,c)=>{for(let i=0;i<n;i++){const a=i*2*Math.PI/n;o.rod(0,.09,0,Math.sin(a)*.3,.05,Math.cos(a)*.3,.018,c)}o.rod(0,.08,0,0,.42,0,.024,c)};
@@ -229,7 +230,7 @@ const store={get(k){try{return JSON.parse(localStorage.getItem('partisan.hq.'+k)
 /* 보내 준 그림으로 만든 물건: {id,n,img,w,d,h} */
 let mine=store.get('mine')||[];const mineTex={};
 function defMine(m){const k='my'+m.id;mineTex[k]??=(()=>{const t=pic(load(m.img,()=>{if(house){furnish(0);furnish(1);furnish(2);furnish(4);delete itemPic[k]}}));return{map:t,nx:1,ny:1,k:m.r,foot:.012}})();def(k,m.n,8,m.w,m.d,m.h,b=>{},{leaf:[[mineTex[k],0,m.h*1.02,0,m.d*.5]],mine:m,...(m.lamp?{lamp:[[0,0,m.h*.8,3,'#ffc07a',.95]]}:{})})}
-let items=null;const LAY=5;function loadItems(){for(const m of mine)defMine(m);const v=store.get('items');items=(v&&v.v===LAY?v.up>=3?v.list:grow3(v.up===2?v.list:grow(v.list)):layout0()).filter(i=>T[i.t]);if(!v||v.v!==LAY||!(v.up>=4))more();if(!v||v.v!==LAY||!(v.up>=5))more5();if(!v||!(v.up>=6))grow6()}
+let items=null;const LAY=5;function loadItems(){for(const m of mine)defMine(m);const v=store.get('items');items=(v&&v.v===LAY?v.up>=3?v.list:grow3(v.up===2?v.list:grow(v.list)):layout0()).filter(i=>T[i.t]);if(!v||v.v!==LAY||!(v.up>=4))more();if(!v||v.v!==LAY||!(v.up>=5))more5();if(!v||!(v.up>=6))grow6();if(!v||!(v.up>=7))more7()}
 /* 2.95: 대표 책상과 선반 사이로 사람이 드나들게, 처음 자리에 그대로 둔 책상을 벽 쪽으로 조금 옮김 */function grow6(){const e=items.find(i=>i.t==='exec'&&Math.hypot(i.x-19.5,i.z-8.3)<.02),c=items.find(i=>i.id==='boss_0'&&Math.hypot(i.x-20.22,i.z-8.3)<.03);if(e&&c){for(const i of items)if(i===e||i===c||i.lv===2&&T[i.t].top&&Math.abs(i.x-e.x)<.5&&Math.abs(i.z-8.3)<1.15)i.z+=.36}
   /* 자쿠지 뒤쪽으로도 돌아갈 수 있게 한쪽 벽에 붙임 */const s=items.find(i=>i.t==='spa'&&Math.hypot(i.x-3.6,i.z-7.35)<.02);if(s)s.x=3.12}
 /* 새로 나온 물건을 빈 자리에 */function more(){NEW4.forEach(([t,x,z,a],n)=>{if(items.some(i=>i.t===t))return;const i={t,x,z,a:a*deg,lv:1,id:'up4_'+n};if(free(i))items.push(i)})}
