@@ -61,7 +61,7 @@ const F={ /* 모두 앞쪽이 +z */
 /* 평면도 좌표(왼쪽 위가 0,0, 미터)를 그대로 씀. 가로 22, 세로 26 */
 const X=p=>p-11,Z=p=>p-13,Y0=.3,H=7.2,UP=3.47;
 /* ── 가구: 하나하나 옮길 수 있는 물건 ── */
-/* 안쪽 겹을 물리는 깊이. 목과 깃(1 이상)은 보는 쪽을 향한 만큼만 물려, 옆선에서 뒤쪽 깃이 비치지 않음: 1 살, 2 깃, 4 겉옷 안의 깃. 향한 만큼은 천의 결이 아니라 목 축에서 바깥을 보는 방향으로 재므로(소수 자리에 깊이와 각을 함께 적음, closet.js 의 aimed) 같은 자리의 살과 깃은 늘 똑같이 물러남. 건너편(보는 쪽을 등진 쪽)은 물리지 않아 제자리 그대로 어깨 천 앞에 보임. 겹마다 더 물리는 몫도 옆선에서는 거의 없애, 목의 윤곽선이 건너편 깃에 묻히지 않음. 10 을 더하면 천은 그대로이고 윤곽선만 3cm 뒤로(팔을 내리면 접히는 겨드랑이), 20 이면 1cm 뒤로(손가락 사이), 30 이면 8cm 뒤로(가장자리를 펜 선으로 따로 그린 깃) */
+/* 안쪽 겹을 물리는 깊이. 목과 깃(1 이상)은 보는 쪽을 향한 만큼만 물려, 옆선에서 뒤쪽 깃이 비치지 않음: 1 살, 2 깃, 4 겉옷 안의 깃. 향한 만큼은 천의 결이 아니라 목 축에서 바깥을 보는 방향으로 재므로(소수 자리에 깊이와 각을 함께 적음, closet.js 의 aimed) 같은 자리의 살과 깃은 늘 똑같이 물러남. 건너편(보는 쪽을 등진 쪽)은 물리지 않아 제자리 그대로 어깨 천 앞에 보임. 겹마다 더 물리는 몫도 옆선에서는 거의 없애, 목의 윤곽선이 건너편 깃에 묻히지 않음. 10 을 더하면 천은 그대로이고 윤곽선만 3cm 뒤로(팔을 내리면 접히는 겨드랑이), 20 이면 1cm 뒤로(손가락 사이), 30 이면 8cm 뒤로(가장자리를 펜 선으로 따로 그린 깃), 40 이면 팔을 높이 들어 천이 접힌 만큼만 뒤로(어깨 위) */
 const SINK_='float sinkOf(float s,float v){if(s>=10.)s-=floor(s*.1)*10.;if(s<1.)return s;float q=floor(s);float k=q<1.5?.018:q<3.5?0.:.012;return (floor((s-q)*200.)*.0005+k)*v+k*.15;}vec3 sinkTo(float s,vec3 n){if(s>=10.)s-=floor(s*.1)*10.;if(s<1.)return n;float a=((fract(fract(s)*200.)-.01)/.98-.5)*6.2831853;return vec3(sin(a),-.405*cos(a),.914*cos(a));}';
 /* 겹 깊이(sink)가 없는 물건은 0. 정해 주지 않으면 다른 그림이 남긴 값이 들어가 윤곽선이 사라질 때가 있음 */const NOSINK=m=>{m.defaultAttributeValues={color:[1,1,1],uv:[0,0],uv1:[0,0],sink:[0]};return m};
 const inkMat=(c,back='.00006',wide='1.')=>NOSINK(new THREE.ShaderMaterial({side:THREE.BackSide,clipping:true,clippingPlanes:CUT,uniforms:{px:INK,c:{value:new THREE.Color(c)}},vertexShader:`#include <clipping_planes_pars_vertex>
@@ -78,7 +78,7 @@ transformed=(instanceMatrix*vec4(transformed,1.)).xyz;objectNormal=mat3(instance
 #endif
 vec4 mvPosition=modelViewMatrix*vec4(transformed,1.);
 #include <clipping_planes_vertex>
-vec4 p=projectionMatrix*mvPosition;vec3 n=normalMatrix*objectNormal;p.xy+=n.xy/max(length(n.xy),.0001)*px*${wide}*p.w;p.z+=${back}*p.w-projectionMatrix[2][2]*(sinkOf(sink,max(normalize(normalMatrix*to_).z,0.))+(sink>=30.?.08:sink>=20.?.01:sink>=10.?.03:0.));gl_Position=p;}`,fragmentShader:`#include <clipping_planes_pars_fragment>
+vec4 p=projectionMatrix*mvPosition;vec3 n=normalMatrix*objectNormal;p.xy+=n.xy/max(length(n.xy),.0001)*px*${wide}*p.w;p.z+=${back}*p.w-projectionMatrix[2][2]*(sinkOf(sink,max(normalize(normalMatrix*to_).z,0.))+(sink>=40.?.07*smoothstep(.1,.22,1.-length(objectNormal)):sink>=30.?.08:sink>=20.?.01:sink>=10.?.03:0.));gl_Position=p;}`,fragmentShader:`#include <clipping_planes_pars_fragment>
 uniform vec3 c;void main(){vec4 diffuseColor=vec4(1.);
 #include <clipping_planes_fragment>
 gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}`}));
