@@ -146,7 +146,7 @@
      "w": 278,
      "d": 53,
      "h": 195,
-     "use": ""
+     "use": "가방과 외투를 넣음. 문이 열림"
     }
    ],
    "name": "책상 · 의자 2",
@@ -3134,7 +3134,7 @@
      "n": "책",
      "en": "open hardcover book, the lines on its pages plain strokes",
      "w": 30,
-     "d": 4,
+     "d": 2,
      "h": 21,
      "use": "두 손으로 들고 읽음"
     },

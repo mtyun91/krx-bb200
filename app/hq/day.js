@@ -118,7 +118,7 @@ Object.assign(Person.prototype,{
     const box=this.duty!=='work'&&!!bar(),seat=()=>{const b=box&&bar(),ok=b?this.toSeat(b):byId(this.home)&&!taken({id:this.home,n:0},this)&&this.toSeat({id:this.home,n:0});if(!ok){this.food=null;return false}this.food.k=b?'lunch':'bread';return true};
     this.todo=[seat,()=>this.food&&this.do_toss()];if(!this.useAt(i,'fridge',-.64,5.7)){this.todo=null;return false}M.done=true;M.was='in';this.food={k:box?'lunch':'bread',t:0,T:box?330+rnd()*210:170+rnd()*120};return true},
   /* 다 먹은 것을 분리수거함에 */
-  do_toss(){const i=this.pick(i=>i.t==='bins'&&!folk.some(o=>o!==this&&o.spot===i.id));if(this.food?.k!=='lunch'||!i||!this.useAt(i,'toss',-.35,2.7)){this.food=null;return false}return true}
+  do_toss(){const i=this.pick(i=>i.t==='bins'&&!folk.some(o=>o!==this&&o.spot===i.id));if(this.food?.k!=='lunch'||!i||!this.useAt(i,'toss',.18,2.7)){this.food=null;return false}return true}
 });
 /* 칸에 드나들기: 문을 당겨 열고(0) 들어가(1) 돌아서서 닫으면 가림막이 올라오고(2) 안에 있다가(3) 가림막이 내려가면 문을 밀고(4) 나옴(5). 안은 그리지 않음 */
 function toileting(p,dt){const c=p.chg,s=c.wc,g=p.g.position,wx=x=>X(s.x+x),wz=z=>Z(s.z+s.s*z),out=s.s>0?0:Math.PI,k=(a,b)=>smooth(a,b,c.u),next=()=>{c.n++;c.u=c.v=0;c.w0=0};c.u+=dt;p.left=99;s.by=p;

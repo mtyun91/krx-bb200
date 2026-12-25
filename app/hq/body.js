@@ -82,7 +82,7 @@ const tailor=(()=>{
   /* 천 조각: 자리(H[줄][칸])들로 짠 얇은 판 */
   function sheet(m,H,up=.004,rim=.0015){const R=H.length,C=H[0].length,id=H.map((r,j)=>r.map((h,i)=>{const e=j===0||i===0||j===R-1||i===C-1;return put(m,add(h.p,h.n,e?rim:up),h.w)}));for(let j=1;j<R;j++)for(let i=1;i<C;i++){const a=id[j-1][i-1],b=id[j][i-1],c=id[j-1][i],d=id[j][i];m.t.push(a,b,c,c,b,d)}return id}
   /* 면이 바깥(n)을 보도록 뒤집음 */
-  const outward=(m,H,t0=0)=>{const a=H[0][0],b=H[H.length-1][0],c=H[0][H[0].length-1],n=cross(sub(b.p,a.p),sub(c.p,a.p)),mid=H[H.length>>1][H[0].length>>1].n;if(dot(n,mid)<0)for(let i=t0;i<m.t.length;i+=3){const q=m.t[i+1];m.t[i+1]=m.t[i+2];m.t[i+2]=q}};
+  /* 천의 겉이 밖을 보게. 고리나 끝이 모이는 조각도 있어 네 귀퉁이가 아니라 칸마다 재어 더함 */const outward=(m,H,t0=0)=>{let s=0;for(let j=1;j<H.length;j++)for(let i=1;i<H[0].length;i++){const a=H[j-1][i-1];s+=dot(cross(sub(H[j][i-1].p,a.p),sub(H[j-1][i].p,a.p)),a.n)}if(s<0)for(let i=t0;i<m.t.length;i+=3){const q=m.t[i+1];m.t[i+1]=m.t[i+2];m.t[i+2]=q}};
   const cloth=(m,H,up,rim)=>{const t=m.t.length;sheet(m,H,up,rim);outward(m,H,t)};
   return{flesh,bones,mesh,clip,refine,loops,rims,middle,hull,ring,taut,tube,onTube,face,brush,cloth,lend,zip,strip,put,vt,count,normals,part,armOf,TORSO,ARMS,LEGS,TT,TA,TRI,W0,ARM,HAND,LEG,FOOT,HEAD,NECK,BN,NB,at:at_,n0,kindOf,mixW,lib:{clamp,ss,gs,mix,sub,add,dot,cross,len,unit,lerp3,ortho,TAU}};
 })();

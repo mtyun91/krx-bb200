@@ -39,7 +39,7 @@ Object.assign(EXTRA,{
   /* 한 걸음 물러나 팔짱을 끼고 봄 */
   see({w,wob,S_}){this.hold(1,S_(.23,-.05,1.12),w*.9,.4,'arm');this.hold(0,S_(.2,.03,1.09),w*.85,.4,'arm');this.head.rotation.y+=wob(.47,.13)*w;this.head.rotation.x+=wob(.31,.05)*w},
   print({u,q,w,P,S_,H,E,lean}){lean(.1*E(.1,5.4));if(q<1.9)H(0,P(.12+(q*2.6|0)%3*.035,1.13+Math.abs(Math.sin(q*8))*.02,.42),E(.1,1.8,.3));u.out=smooth(1.9,2.5,q)*.5+smooth(3.1,3.7,q)*.5;if(q>4.1&&q<5.5)H(1,P(-.05,.83,.5),E(4.1,5.9));if(q<=5.1)return;u.out=0;const r=smooth(5.1,6,q);this.spread(1,'paper',P(-.05,.86,.44).lerp(S_(.31,-.03,1.16),r),this.dir(-.1-.6*r,0,.9-.2*r),this.dir(.9-.2*r,0,.1+.6*r),w);this.head.rotation.x+=.2*r*w;return'paper'},
-  toss({u,q,w,P,H,E,lean}){const n=this.coffee||u.cup?0:1;if(!n)u.cup=1;lean(.14*E(.2,2.3));H(n,P(u.x,1.04,.14),E(.15,2.3));if(q>1.2&&!u.put){u.put=1;plop(n?'paper':'cup',this.arm[n][3].localToWorld(V(0,-.08*this.k,0)),floorY(u.i.lv)+.72);if(n)this.carry=false;else this.coffee=false}return n&&!u.put?'paper':undefined}
+  toss({u,q,w,P,H,E,lean}){const F=u.meal||(u.meal=this.food?.k==='lunch'),n=!F&&(this.coffee||u.cup)?0:1;if(!n)u.cup=1;lean(.14*E(.2,2.3));H(n,P(u.x,1.04,.14),E(.15,2.3));if(q>1.2&&!u.put){u.put=1;plop(F?'lunch':n?'paper':'cup',this.arm[n][3].localToWorld(V(0,-.08*this.k,0)),floorY(u.i.lv)+.72);if(F)this.food=null;else if(n)this.carry=false;else this.coffee=false}return n&&!u.put?F?'lunch':'paper':undefined}
 });
 /* 손에서 놓은 것이 통 안으로 떨어짐 */
 const falls=[];function plop(kind,p,y){const b=new Batch();MADE[kind](b);const m=b.build();m.position.copy(p);m.scale.setScalar(kind==='paper'?.6:1);scene.add(m);falls.push({m,y,v:0})}
