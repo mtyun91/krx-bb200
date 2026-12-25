@@ -4,7 +4,7 @@
 'use strict';
 const CALLS=[[18.15,8.3],[18.15,9.1],[18.15,7.5],[17.4,8.7],[17.4,7.9]];
 Object.assign(Person.prototype,{
-  buzz(T=4.4){if(this.away||this.hk&&this.hi_||this.food||this.asleep||this.chg||this.wet||this.flat||this.tel||this.box||this.bathing&&this.path)return false;const f=this.fn_;if(f){if(f.T<1e8)f.T=Math.max(f.T,f.t+T*.7);return true}this.fn_={t:0,T,u:0};return true},
+  buzz(T=4.4){if(this.away||this.hk&&this.hi_||this.tome||this.giv||this.mode==='use'&&this.u?.k==='tv'||this.food||this.asleep||this.chg||this.wet||this.flat||this.tel||this.box||this.bathing&&this.path)return false;const f=this.fn_;if(f){if(f.T<1e8)f.T=Math.max(f.T,f.t+T*.7);return true}this.fn_={t:0,T,u:0};return true},
   /* 꺼내기 → 들여다보기 → 넣기. 장면의 끝에서 불러 다른 동작 위에 얹음 */
   peek(dt,t){let f=this.fn_;const own=this.mode==='phone'&&!this.path;if(own&&!f)f=this.fn_={t:0,T:1e9,u:0,own:1};if(!f)return;
     /* 계단에서는 다 오르내린 뒤에 봄 */if(f.t===0&&this.path&&this.stair)return;if(f.own&&!own&&f.T>1e8)f.T=f.t+1.05;f.t+=dt;const a=f.t,b=f.T-f.t;if(b<=0){this.fn_=null;return}

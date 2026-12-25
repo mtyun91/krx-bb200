@@ -70,7 +70,7 @@ function barFor(a,b){const i=items.find(i=>i.t==='coffee'&&!folk.some(o=>o!==a&&
 /* 화면: 앉은 자리 앞의 모니터쯤 */
 const screenOf=b=>[b.g.position.x+Math.sin(b.g.rotation.y)*.82,b.g.position.y+1.12,b.g.position.z+Math.cos(b.g.rotation.y)*.82];
 const boardFor=a=>items.filter(i=>i.t==='wboard'&&!folk.some(o=>o!==a&&o.spot===i.id)).sort((p,q)=>(p.lv!==a.lvNow())-(q.lv!==a.lvNow()))[0];
-const shelfFor=a=>items.filter(i=>i.lv===1&&wayOf(i)==='book'&&!folk.some(o=>o!==a&&o.spot===i.id)&&a.front(i,.8)).sort((p,q)=>Math.hypot(p.x-a.where()[0],p.z-a.where()[1])-Math.hypot(q.x-a.where()[0],q.z-a.where()[1]))[0];
+const shelfFor=a=>items.filter(i=>bookcase(i)&&tomesOf(i).length&&a.front(i,.8)).sort((p,q)=>Math.hypot(p.x-a.where()[0],p.z-a.where()[1])-Math.hypot(q.x-a.where()[0],q.z-a.where()[1]))[0];
 /* 창가: [가운데 x, z, 보는 쪽] */
 const PANES=[[1.5,22.6,-1],[1.5,15.4,-1],[1.5,12.4,-1],[20.4,18.2,1],[20.4,12.6,1],[6.4,24.6,0],[8,24.6,0],[14,24.6,0],[16.2,24.6,0]];
 function paneFor(a,b){let best=null,bd=1e9;const w=a.where();for(const[x,z,d]of PANES){const s=d?[0,.43]:[.43,0],p=near(1,x-s[0],z-s[1],.35),q=near(1,x+s[0],z+s[1],.35);if(!p||!q||Math.hypot(p[0]-q[0],p[1]-q[1])<.68||!airy(1,p,[a,b],1)||!airy(1,q,[a,b],1))continue;const e=Math.hypot(x-w[0],z-w[1])+rnd()*4;if(e<bd){bd=e;best={p,q,a:d?d*Math.PI/2:0,eye:[X(x+d*9),1.2,Z(z+(d?0:9))]}}}return best}
@@ -99,12 +99,12 @@ const DO={
   *walk(R){const[a,b]=R.live,[s,o]=a.where()[0]<b.where()[0]?[10.45,11.4]:[11.4,10.45],p=near(4,s,41.4,.8),q=near(4,o,41.4,.8);if(!p||!q)return false;const end=(m,h)=>()=>{if(m.tale!==R)return m.stay('idle',null,.5);m.along=null;m.stay('talk',m.toward(h),99)};walk_(R,a,()=>a.goTo(4,p,end(a,b)));walk_(R,b,()=>b.goTo(4,q,end(b,a)));a.left=b.left=.1;R.eye=null;R.move=true;if(!(yield*till(R,()=>a.path&&b.path,5)))return false;a.along=b;b.along=a;return true},
   *here(R){const[a,b]=R.live;if(!(yield*till(R,()=>!a.path&&!b.path&&!a.todo?.length&&!b.todo?.length,40)))return false;R.move=false;a.pal=b;b.pal=a;a.stay('talk',a.toward(b),99);b.stay('talk',b.toward(a),99);return true},
   /* 책장에서 책을 꺼내 펴 봄 */
-  *shelf(R,[x]){const b=R.P[x],a=R.live.find(p=>p!==b),i=shelfFor(b);if(!i)return false;a.unpair();b.unpair();let ok=0;walk_(R,b,()=>{b.todo.push(()=>{const f=b.front(i,.95);if(!f||!stand(R,b,i.lv,f[0],i.a,()=>ok++,'read')())R.bad=true;return true});return b.useAt(i,'book',undefined,3.4)});if(!(yield*till(R,()=>ok,60)))return false;if(!(yield*comeBy(R,a,b)))return false;a.pal=b.pal=null;b.stay('read',b.toward(a)+.5,99);R.eye=null;R.book=b;return true},
+  *shelf(R,[x]){const b=R.P[x],a=R.live.find(p=>p!==b),i=shelfFor(b);if(!i)return false;a.unpair();b.unpair();let ok=0,by=0;/* 둘이 같이 책장으로: 한 사람은 책을 빼고, 한 사람은 그 옆에 섬 */walk_(R,b,()=>{if(!b.do_book(i))return false;const k=b.tome,q=[1,-1].map(e=>{const s=spin({x:k.x+.15+e*1.15,z:T[i.t].d/2+.95},i.x,i.z,i.a);return near(i.lv,s.x,s.z,.7)}).find(p=>p&&trip(a.lvNow(),a.where(),i.lv,p));if(!q)return false;walk_(R,a,stand(R,a,i.lv,q,()=>a.toward(b),()=>by=1));b.todo=[()=>{if(!b.tome?.out)R.bad=true;else{b.stay('read',i.a+Math.PI+.9,99);b.spot=i.id;ok=1}return true}];return true});if(!(yield*till(R,()=>ok&&by,90)))return false;a.pal=b.pal=null;b.stay('read',b.toward(a)+.5,99);R.eye=null;return true},
   *lunch(R){for(const p of R.live){const M=mealOf(p);M.out=true;M.done=false;M.at=0;M.back=752}return true},
   *wait(R,[s]){R.eye??=null;yield*till(R,()=>false,+s);return true}
 };
 /* 이야기하면서 보는 곳: 말하는 사람은 상대를 보다가 같이 보는 것(화면 · 칠판 · 창밖)으로, 듣는 사람은 말이 시작될 때 돌아봄 */
-function regard(p){const R=p.tale,c=R.tk.now,k=NOW-R.said,o=c&&c!==p?c:R.tk.a===p?R.tk.b:R.tk.a;if(p.mode==='use'||p.path&&!(R.move&&c&&k<1.6))return null;if(R.book===p)return null;if(!R.eye)return o;return(c===p?k<1.2||k>2.6&&k<3.8:c&&k>.35&&k<2.2)?o:{at:R.eye}}
+function regard(p){const R=p.tale,c=R.tk.now,k=NOW-R.said,o=c&&c!==p?c:R.tk.a===p?R.tk.b:R.tk.a;if(p.mode==='use'||p.path&&!(R.move&&c&&k<1.6))return null;if(!R.eye)return o;return(c===p?k<1.2||k>2.6&&k<3.8:c&&k>.35&&k<2.2)?o:{at:R.eye}}
 /* 잔 건네기: 두 사람 사이에서 손이 만나 옮겨 감 */
 Person.prototype.gives=function(dt){const c=this.giv;if(!c)return;c.t+=dt;const o=c.o,g=this.g.position,h=o.g.position;if(c.t>2.1||o.away||this.path||o.path){this.giv=null;return}const low=this.sitK>.5||o.sitK>.5,D=V(h.x-g.x,0,h.z-g.z).normalize(),C=V((g.x+h.x)/2,Math.min(g.y,h.y)+(low?1.2:1.14),(g.z+h.z)/2).addScaledVector(D,c.mine?-.012:.012),k=smooth(0,.85,c.t)*(1-smooth(1.2,1.95,c.t));
   if(c.mine&&c.t>1.02&&!c.did){c.did=1;this.coffee=false;o.coffee=true;if(this.cup)this.cup.visible=false;if(o.cup)o.cup.visible=true}this.mug(C,k,0)};
@@ -119,7 +119,7 @@ function stageRun(dt){for(const R of[...STAGES]){const L=R.live;if(L.some(p=>p.t
     if(R.n&&!R.move&&(R.k!=='board'&&L.some(p=>p.path||p.cs&&p.mode!=='sit')||farOf(R.tk.a,R.tk.b)>3.6)){quit(R);continue}
     const w=R.tk.now;if((R.t-=dt)>0||w&&voicing(w))continue;const q=R.q[R.n++];if(!q){close_(R);continue}
     if(q.k==='do'){R.out.push(q.x);R.t=0;continue}for(const p of L)p.word=null;
-    if(q.k){R.tk.now=null;R.eye=R.book=null;R.k=q.k;R.g=DO[q.k](R,q.x);continue}
+    if(q.k){R.tk.now=null;R.eye=null;R.k=q.k;R.g=DO[q.k](R,q.x);continue}
     const p=R.P[q.w],t=fillIn(R,q.t);if(!t||p.tale!==R){quit(R);continue}R.tk.now=p;R.said=NOW;utter(p,t,false);R.t=p.word.t+.16+rnd()*.4}
   /* 누가 먼저 다가갈지: 저마다 쉬는 시간이 지난 사람 가운데서 */if((castT-=dt)>0)return;castT=26+rnd()*44;if(STAGES.length>=(folk.filter(p=>!p.away&&!p.asleep).length>8?2:1))return;const L=folk.filter(p=>alone(p)&&NOW>(p.calm_||0)),P=[];if(L.length<2)return;for(let n=0;n<3;n++){const a=L[rnd()*L.length|0],O=L.filter(o=>o!==a&&(o.lvNow()===a.lvNow()||a.lvNow()!==4&&o.lvNow()!==4&&rnd()<.4));if(!O.length)continue;const b=closer(a,O);P.push([a,b],[b,a])}const c=cast1(P);if(c)begin(c[0],c[1],false)}
 let castT=16;
