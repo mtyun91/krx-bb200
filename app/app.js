@@ -949,10 +949,10 @@ init().then(()=>{try{const m=sessionStorage.getItem('partisan.updated');if(m){se
 let newsSeen={at:0,items:[]};const onairMouth=new VoiceTalk({notify,stop(){},tts:null,canStt:()=>false,mouth(){},state(){},partial(){},heard(){}});
 onairMouth.h.tone=PartisanPersona.tone('sec');
 const chiefMouth=new VoiceTalk({notify,stop(){},tts:null,canStt:()=>false,mouth(){},state(){},partial(){},heard(){}});chiefMouth.h.tone={man:false,rate:1,pitch:1,n:6};let chiefTalking=false;
-const quietNow=()=>'speechSynthesis' in window&&!speechSynthesis.speaking;
+const quietNow=()=>'speechSynthesis' in window&&(!speechSynthesis.speaking||PartisanMurmur.on());
 chiefVoice=PartisanDuo.voice({store:localStorage,clock:()=>Date.now(),ready:()=>!paused(),blocked:()=>voice.on||regionEar.on||staff.inside.sounding()||!!world?.busy?.()||!chiefTalking&&!quietNow(),speak:async t=>{chiefTalking=true;try{chiefMouth.h.vol=onair?.cfg().vol||1;await chiefMouth.speak(t);}finally{chiefTalking=false;}},hush:()=>chiefTalking&&chiefMouth.quiet(),changed:()=>duo.paint()});
 setInterval(()=>{if(state.connection.ok&&state.mode==='real'&&marketOpen(now())&&!terminal.isBusy())accounts.watch();},5000);
-const onairBlocked=()=>chiefTalking||voice.on||regionEar.on||staff.inside.sounding()||!!world?.busy?.(),paused=()=>!('speechSynthesis' in window)||navigator.userActivation&&!navigator.userActivation.hasBeenActive;
+const onairBlocked=()=>chiefTalking||voice.on||regionEar.on||staff.inside.sounding()||!!world?.busy?.();PartisanMurmur.blocked=onairBlocked;const paused=()=>!('speechSynthesis' in window)||navigator.userActivation&&!navigator.userActivation.hasBeenActive;
 onair=PartisanOnair.create({store:localStorage,now,clock:()=>Date.now(),weekday:marketDay,connected:()=>state.connection.ok&&state.mode==='real',ready:()=>!paused(),blocked:onairBlocked,speak:(t,vol)=>{onairMouth.h.vol=vol;return onairMouth.speak(t);},hush:()=>onairMouth.quiet(),
  quotes:async()=>(await bridge('/market/quotes',{})).items||[],news:async()=>{if(Date.now()-newsSeen.at>24e4)newsSeen={at:Date.now(),items:(await Promise.all(['','BUSINESS','NATION'].map(kind=>bridge(kind?'/news/top':'/news',kind?{kind}:{q:'증시',n:20}).then(r=>r.items||[]).catch(()=>[])))).flat()};return newsSeen.items;},
  us:async()=>{try{await world.quotes();}catch(_){}return world.line()?.text||'';},

@@ -21,7 +21,7 @@ nav{pointer-events:none;gap:10px}nav>*{pointer-events:auto}
 .panel header{display:flex;align-items:center;gap:2px;flex:none;overflow-x:auto}.panel header b{font-weight:700;padding:0 16px;white-space:nowrap}.panel header i{flex:1}
 #shop{left:0;right:0;bottom:0}
 .row{display:flex;overflow-x:auto;flex:none;scrollbar-width:thin}
-.panel button,#tool button,#cam button{flex:none}
+.panel button,#tool button,#cam button{flex:none}#vo .no,#vo[aria-pressed=false] .wv{display:none}#vo[aria-pressed=false] .no{display:inline}#vo[aria-pressed=false]{opacity:.55}
 .chip{min-height:42px}
 .card{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;min-height:0;padding:8px 6px 10px;font-size:14px;line-height:1.25;white-space:normal;text-align:center;flex:none}
 .card img,.card .im{display:block;object-fit:contain;flex:none}#shelf{padding:0 8px}#shelf .card{width:112px}#shelf img{width:96px;height:84px}

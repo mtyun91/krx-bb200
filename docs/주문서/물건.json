@@ -98,7 +98,16 @@
      "d": 100,
      "h": 75,
      "use": ""
-    },
+    }
+   ],
+   "name": "책상 · 의자 1",
+   "cols": 4,
+   "rows": 3,
+   "file": "things-01.jpg"
+  },
+  {
+   "group": "책상 · 의자",
+   "items": [
     {
      "id": "island",
      "n": "커피 탁자",
@@ -130,12 +139,20 @@
      "d": 38,
      "h": 85,
      "use": "종이와 컵 나눠 버림"
+    },
+    {
+     "id": "locker",
+     "n": "캐비닛",
+     "w": 278,
+     "d": 53,
+     "h": 195,
+     "use": ""
     }
    ],
-   "name": "책상 · 의자",
-   "cols": 4,
-   "rows": 4,
-   "file": "things-01.jpg"
+   "name": "책상 · 의자 2",
+   "cols": 3,
+   "rows": 2,
+   "file": "things-02.jpg"
   },
   {
    "group": "이어 붙이는 가구",
@@ -240,7 +257,7 @@
    "name": "이어 붙이는 가구 1",
    "cols": 4,
    "rows": 3,
-   "file": "things-02.jpg"
+   "file": "things-03.jpg"
   },
   {
    "group": "이어 붙이는 가구",
@@ -289,7 +306,7 @@
    "name": "이어 붙이는 가구 2",
    "cols": 3,
    "rows": 2,
-   "file": "things-03.jpg"
+   "file": "things-04.jpg"
   },
   {
    "group": "라운지",
@@ -410,7 +427,7 @@
    "name": "라운지",
    "cols": 4,
    "rows": 4,
-   "file": "things-04.jpg"
+   "file": "things-05.jpg"
   },
   {
    "group": "선반",
@@ -475,7 +492,7 @@
    "name": "선반",
    "cols": 3,
    "rows": 3,
-   "file": "things-05.jpg"
+   "file": "things-06.jpg"
   },
   {
    "group": "화면",
@@ -516,7 +533,7 @@
    "name": "화면",
    "cols": 2,
    "rows": 2,
-   "file": "things-06.jpg"
+   "file": "things-07.jpg"
   },
   {
    "group": "조명 · 식물",
@@ -653,7 +670,7 @@
    "name": "조명 · 식물",
    "cols": 4,
    "rows": 4,
-   "file": "things-07.jpg"
+   "file": "things-08.jpg"
   },
   {
    "group": "커피 · 욕실 · 침실",
@@ -758,7 +775,7 @@
    "name": "커피 · 욕실 · 침실 1",
    "cols": 4,
    "rows": 3,
-   "file": "things-08.jpg"
+   "file": "things-09.jpg"
   },
   {
    "group": "커피 · 욕실 · 침실",
@@ -831,7 +848,7 @@
    "name": "커피 · 욕실 · 침실 2",
    "cols": 3,
    "rows": 3,
-   "file": "things-09.jpg"
+   "file": "things-10.jpg"
   },
   {
    "group": "소품",
@@ -968,7 +985,7 @@
    "name": "소품 1",
    "cols": 4,
    "rows": 4,
-   "file": "things-10.jpg"
+   "file": "things-11.jpg"
   },
   {
    "group": "소품",
@@ -1105,7 +1122,7 @@
    "name": "소품 2",
    "cols": 4,
    "rows": 4,
-   "file": "things-11.jpg"
+   "file": "things-12.jpg"
   },
   {
    "group": "소품",
@@ -1178,7 +1195,7 @@
    "name": "소품 3",
    "cols": 3,
    "rows": 3,
-   "file": "things-12.jpg"
+   "file": "things-13.jpg"
   },
   {
    "group": "생일 · 강아지",
@@ -1315,7 +1332,7 @@
    "name": "생일 · 강아지",
    "cols": 4,
    "rows": 4,
-   "file": "things-13.jpg"
+   "file": "things-14.jpg"
   },
   {
    "group": "정원",
@@ -1372,7 +1389,7 @@
    "name": "정원",
    "cols": 3,
    "rows": 2,
-   "file": "things-14.jpg"
+   "file": "things-15.jpg"
   }
  ],
  "mats": [
@@ -2326,7 +2343,7 @@
      "n": "화장실 칸",
      "en": "white restroom stall with a door that swings in",
      "w": 118,
-     "d": 215,
+     "d": 167,
      "h": 200,
      "use": "들어가는 자리"
     }
@@ -2736,7 +2753,7 @@
      "n": "화장실 칸",
      "en": "white stall with a partition, a door and a toilet with a tank",
      "w": 118,
-     "d": 215,
+     "d": 167,
      "h": 200,
      "use": "앉는 자리"
     },

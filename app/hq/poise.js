@@ -8,7 +8,8 @@ Object.assign(Person.prototype,{
   /* 몸 돌리기: a 는 남은 각도. 처음과 끝이 느리고, 뒤로 돌 때는 돌던 쪽으로 마저 돎 */
   veer(a,dt,w=3.4,max=2){if(Math.abs(a)>2.6&&Math.abs(this.w)>.08)a=Math.abs(a)*Math.sign(this.w);const h=Math.min(dt,.05);this.w=K_(this.w+(a*w*w-2*w*this.w)*h,-max,max);this.g.rotation.y+=this.w*h;return Math.abs(a)},
   /* 보려는 곳 [몸 기준 좌우, 위아래]. 한 곳을 잠깐 보다가 다른 곳으로 옮김 */
-  gaze(dt,t){const g=this.g,p=g.position,A=g.rotation.y,G=this.ey??={t:0,y:0,x:0,s:0},c=this.cs,to=(x,z)=>turn_(Math.atan2(x-p.x,z-p.z)-A),o=this.greet?.o||this.host||(this.mode==='talk'?this.pal:null)||this.guest||this.eyeOn?.();G.t-=dt;
+  gaze(dt,t){const g=this.g,p=g.position,A=g.rotation.y,G=this.ey??={t:0,y:0,x:0,s:0},c=this.cs,to=(x,z)=>turn_(Math.atan2(x-p.x,z-p.z)-A),o=this.greet?.o||(this.tale?this.eyeOn():this.host||(this.mode==='talk'?this.pal:null)||this.guest||this.eyeOn?.());G.t-=dt;
+    /* 같이 보는 화면 · 칠판 · 창밖 */if(o?.at)return[K_(to(o.at[0],o.at[2]),-1.1,1.1),K_(Math.atan2(p.y+(this.sitK>.5?1.2:1.52)*this.k-o.at[1],Math.max(.5,Math.hypot(o.at[0]-p.x,o.at[2]-p.z))),-.3,.34)];
     if(o&&o!==this&&o.g){const d=Math.hypot(o.g.position.x-p.x,o.g.position.z-p.z),/* 강아지는 무릎 높이 */eye=q=>q.g.position.y+(q.k?(q.sitK>.5?1.2:1.52)*q.k:.34);return[K_(to(o.g.position.x,o.g.position.z),-1.15,1.15),K_(Math.atan2(eye(this)-eye(o),Math.max(.6,d)),-.3,.34)]}
     if(c&&this.sitK<1)return this.mode==='sit'?c.k<1?[K_(turn_(c.out.a+Math.PI-A),-1.1,1.1),.34]:[K_(turn_(c.out.a-A)*.6,-.9,.9),.16]:c.r>0||this.sitK>0?[K_(turn_(c.out.a-A),-1.1,1.1),.06]:[K_(turn_(c.out.a+Math.PI-A),-1.1,1.1),c.k<1?.34:0];
     if(c&&this.mode==='sit')return[K_(turn_(c.i.a-A),-1,1),.1];
