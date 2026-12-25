@@ -14,9 +14,9 @@ Object.assign(Person.prototype,{
     const P=from.lerp(this.facing(),u);P.x+=Math.sin(A)*.07*Math.sin(Math.PI*u);P.z+=Math.cos(A)*.07*Math.sin(Math.PI*u);this.prop(a>.3&&b>.3?'phone':undefined);this.scan(P,w,u,f.own&&!this.coffee?this.thumbs(t):0,t);
     this.head.rotation.x+=(.42-this.head.rotation.x)*u;this.head.rotation.y+=(.09-this.chest.rotation.y*.5-this.head.rotation.y)*u;this.chest.rotation.x+=.03*u},
   /* 한 손으로 보다가 가끔 다른 손으로 넘김 */
-  thumbs(t){return smooth(-.14,.14,Math.sin(t*.33+this.seed*2))},
-  /* 얼굴 앞, 가슴 위 */
-  facing(){this.chest.updateWorldMatrix(true,true);const n=this.chest.worldToLocal(this.head.getWorldPosition(V()));return this.chest.localToWorld(V(.035,n.y-(this.sitK>.5?.2:.16),.3))},
+  thumbs(t){return smooth(.36,.62,Math.sin(t*.33+this.seed*2))},
+  /* 명치 앞. 팔꿈치는 옆구리에 붙고 고개만 조금 숙임 */
+  facing(){this.chest.updateWorldMatrix(true,true);const n=this.chest.worldToLocal(this.head.getWorldPosition(V()));return this.chest.localToWorld(V(.045,n.y-(this.sitK>.5?.3:.33),.27))},
   /* 서서 휴대폰 보기: 창가나 기둥 옆에서 잠깐 */
   do_phone(){if(rnd()<.45){this.stay('phone',null,7+rnd()*8);return true}const S=[[1.5,22.6,-1],[1.5,15.4,-1],[20.4,16.6,1],[6.4,24.6,0],[16.2,24.6,0],[8.4,12,0]],q=S[rnd()*S.length|0],p=near(1,q[0],q[1]);return p&&this.goTo(1,p,()=>this.stay('phone',q[2]?q[2]*Math.PI/2:0,9+rnd()*10))},
   /* 대표가 부름 */
@@ -31,5 +31,5 @@ Object.assign(Person.prototype,{
     if(p&&this.goTo(2,p,()=>{this.hurry=false;S.at=1;S.left=12;this.greet=boss&&{o:boss,t:1.5,wave:false};this.stay('attend',Math.PI/2,3)}))return true;this.hurry=false;if(++S.try>4){this.sum=null;return false}this.stay('idle',null,1);return true},
   /* 대표 앞에 섬: 두 손을 모으고, 이야기할 때만 손을 씀 */
   attend(dt,t,at_){const on=this.mode==='attend',w=this.aw=(this.aw||0)+((on?1:0)-(this.aw||0))*Math.min(1,dt*3);if(w<.01)return;const boss=manOf('boss'),me=Math.sin(t*.55+this.seed)>-.1,y=this.ay=(this.ay||0)+((me&&!this.greet?1:0)-(this.ay||0))*Math.min(1,dt*3);for(const i of[0,1]){const r=i?-1:1,P=at_(.155+(i?.03:0),r*.088,.965+(i?.014:0)).lerp(at_(.27+Math.sin(t*1.9+i)*.03,r*(.13+Math.sin(t*1.3+i*2)*.03),1.06+Math.sin(t*2.3+i*2)*.04),y*(i?.35:.8));this.hold(i,P,w,0,y>.4&&!i?'talk':'lap');const o=i?1:-1;this.aim(i,this.dir(.12+.7*y,o*(.85-.5*y),-.5+.75*y),this.dir(-1+1.05*y,o*.7*y,.1+.6*y),w)}if(boss&&!boss.away&&boss.lvNow()===2)this.head.rotation.x+=(me?Math.sin(t*2.9+this.seed)*.04:Math.max(0,Math.sin(t*2.1))*.12)*w},
-  eyeOn(){const c=this.tk;if(c)return c.a===this?c.b:c.a;return this.mode==='attend'?manOf('boss')||null:this.id==='boss'&&this.sitK===1?folk.find(o=>o.sum?.at&&!o.path&&o.mode==='attend')||null:null}
+  eyeOn(){const c=this.tk;if(c)return c.a===this?c.b:c.a;return this.mode==='attend'?manOf('boss')||null:this.id==='boss'&&this.sitK===1?folk.find(o=>o.sum?.at&&!o.path&&o.mode==='attend')||null:/* 곁에 와 앉은 강아지 */dog.see===this&&NOW%7<3.4?dog:null}
 });

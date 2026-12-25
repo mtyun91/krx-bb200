@@ -6,6 +6,7 @@ function fixtures(count=730){let day=new Date('2022-01-03T00:00:00Z'),rows=[];fo
  rows.push({t,o:(o??c-.25)*100,h:(h??c+.6)*100,l:(c-.65)*100,c:c*100,v});}return rows;}
 const bars=E.indicators(fixtures()),cfg={...E.DEFAULTS,minValue:0};
 test('invalid candles and duplicate dates are normalized',()=>{const b=E.normalize([{t:'20260101',o:10,h:11,l:9,c:10,v:1},{t:'20260101',o:10,h:12,l:9,c:11,v:2},{t:'20260102',o:10,h:8,l:9,c:10,v:1}]);assert.equal(b.length,1);assert.equal(b[0].c,11);});
+test('one-won rounding gaps are repaired, larger mismatches are dropped',()=>{const b=E.normalize([{t:'20260101',o:1000,h:1009,l:990,c:1010,v:1},{t:'20260102',o:989,h:1000,l:990,c:995,v:1},{t:'20260105',o:1000,h:1000,l:990,c:1020,v:1},{t:'20260106',o:1000,h:1030,l:1015,c:1020,v:1},{t:'20260107',o:1000,h:1010,l:990,c:1005,v:1}]);assert.deepEqual(b.map(x=>[x.t,x.h,x.l]),[['20260101',1010,990],['20260102',1000,989],['20260107',1010,990]]);});
 test('BB200 requires 200 historical bars',()=>{assert.equal(bars[198].ready,false);assert.equal(bars[199].ready,true);assert.equal(E.analyze(bars,150).phase,'DATA');});
 test('setup and classifications never use future candles',()=>{const prefix=E.indicators(fixtures(701));for(const i of [250,500,650,699,700])assert.deepEqual(E.analyze(prefix,i,cfg),E.analyze(bars,i,cfg));});
 test('prepared breakout fixture is recognized without ticker knowledge',()=>{const a=E.analyze(bars,700,cfg);assert(a.context.matured,JSON.stringify(a.context));assert.equal(a.signal,true);assert.equal(a.phase,'READY');});

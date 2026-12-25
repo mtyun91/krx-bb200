@@ -37,7 +37,7 @@ function scoutText(kind,us,scan){const out=[],ok=g=>us.filter(x=>x.group===g&&!x
        stopped(), changed(), say(item)}  rec: 화면에 바로 보이는 기록(items·busy) */
 async function run(kind,rec,h){const pre=kind==='pre',now=h.clock(),day=h.now().day,scan=h.scan(),stop=()=>{if(h.stopped())throw Error('회의 중단');},soft=p=>p.catch(()=>null),news=(q,n=15)=>soft(h.request('/news',{q,n}).then(r=>r.items||[]));
  const work=(w,on)=>{rec.busy[on?'add':'delete'](w);h.changed();};work('scout',true);work('chart',true);work('flow',true);
- const hours=pre?new Date(now+324e5).getUTCDay()===1?72:24:15;
+ const hours=pre?24*(globalThis.PartisanDays||require('./days.js')).since(day):15;
  const [us,kospi,kosdaq,...heads]=await Promise.all([pre?soft(h.request('/market/us',{})):null,soft(h.request('/market/index',{sym:'^KS11',range:'1y'})),soft(h.request('/market/index',{sym:'^KQ11',range:'1y'})),...(pre?['뉴욕증시','미국 증시 반도체','연준 금리']:['코스피 마감','코스닥 마감','증시 외국인 기관']).map(q=>news(q))]);stop();
  const usRows=us?.items||[],good=g=>usRows.filter(x=>x.group===g&&!x.error);
  // 종목 자료: 보유·관심, 자리가 남으면 조건검색에서 찾은 종목

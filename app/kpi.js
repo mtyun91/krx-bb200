@@ -60,7 +60,7 @@ function create(h){const $=id=>document.getElementById(id),esc=h.escape,KEY='par
  const meetings=()=>h.meetings().map(m=>({...m,kind:h.classify(m)}));
  const bought=m=>mine().some(t=>t.code===m.code&&t.buys.some(([d])=>d>=m.day&&gap(m.day,d)<=10));
  function seeTrend(){const day=h.now().day;if(!s.since)s.since=day;for(const f of h.feed())if(f.who==='trend'&&!f.me&&/^동향을 정리/.test(f.text)&&!s.trend.includes(f.day))s.trend.push(f.day);s.trend=s.trend.slice(-250);}
- function rows(){seeTrend();const day=h.now().day,week=[];for(let d=s.since>shift(day,-2*DAYS)?s.since:shift(day,-2*DAYS);d<day;d=shift(d,1))if(![0,6].includes(new Date(iso(d)).getUTCDay()))week.push(d);return measure({day,list:meetings(),deals:mine(),plans:h.plans(),trend:{week,did:new Set(s.trend)}});}
+ function rows(){seeTrend();const day=h.now().day,week=[];for(let d=s.since>shift(day,-2*DAYS)?s.since:shift(day,-2*DAYS);d<day;d=shift(d,1))if(!(globalThis.PartisanDays||require('./days.js')).rest(d))week.push(d);return measure({day,list:meetings(),deals:mine(),plans:h.plans(),trend:{week,did:new Set(s.trend)}});}
  async function run(hand=false){const id=acct();if(busy||!h.ready())return;if(!id){if(hand)h.notify('나무증권 계좌를 먼저 조회하세요');return;}if(!quiet()){if(hand)h.notify('매매 채점은 장이 끝난 뒤 15시 40분부터 합니다');return;}
   busy='체결 내역 조회 중';error='';paint();const old=s.id===id?s:{...blank(),trend:s.trend,since:s.since},day=h.now().day,done=closed(),keep=x=>acct()===id&&x;
   try{if(!h.loaded())await h.fetch();if(!h.loaded())throw Error('회의 기록을 받지 못했습니다');if(!keep(true))return;const start=old.done?shift(old.done,-3):shift(day,-DAYS-2),got=new Map(old.rows.map(r=>[r.date+'|'+r.no,r]));

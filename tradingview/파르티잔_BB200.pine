@@ -1,159 +1,91 @@
 //@version=6
-// 파르티잔 BB200 — 우리 프로그램(app/engine.js)의 진입 검토 규칙을 TradingView 로 옮긴 판
-// · 준비된 돌파: BB200 상단 돌파 + 이전 상승 시도 뒤 가격 유지 + 작은 봉/좁은 박스 + 거래량 누적 유지 + 밴드 수축
-// · 회복 재진입: 성숙한 돌파 뒤 1~3일 조정 → 5일선·직전 고가 회복 (쌍바닥 조건은 이 판에서 생략)
-// · 지지 이탈: 구조 지지 아래 마감 + 매도 거래량
-// 판단 근거는 그 봉 직전까지의 자료만 씀. 신호는 봉이 마감돼야 확정됨. 수익 보장이 아님.
-indicator("파르티잔 BB200", overlay = true, max_bars_back = 500, max_lines_count = 10, max_labels_count = 10)
+// 파르티잔 BB200. 매매 기준(app/rule.js)의 일곱 조건을 트레이딩뷰로 옮긴 판. 일봉에서 봄
+// 1 종가가 200일 밴드 상단을 넘음(양봉이고 전날 종가는 상단 아래)  2 거래대금  3 2년 고점에서 내렸던 폭
+// 4 120일 고저 폭  5 밴드 폭  6 앞선 전고점(120일 안에 상단을 찌르고 밀린 음봉)  7 넘는 날 거래량
+// 2~6은 전날까지로 잼. 일곱 가지가 모두 맞으면 매수, 하나 모자라면 돌파 6/7. 봉이 마감돼야 확정됨
+indicator("파르티잔 BB200", overlay = true, max_bars_back = 800)
 
-minValue  = input.float(10, "최소 20일 평균 거래대금 (억원)", minval = 0)
-showBands = input.bool(true, "BB200 밴드 표시")
-showMA    = input.bool(true, "5일선·20일선 표시")
+minValue = input.float(30, "20일 평균 거래대금 (억원 이상)", minval = 1)
+minDrop  = input.float(30, "2년 고점에서 내렸던 폭 (% 이상)", minval = 5)
+maxRange = input.float(60, "120일 고저 폭 (% 이하)", minval = 5)
+maxWidth = input.float(25, "밴드 폭 (지난 500일 중 하위 % 안)", minval = 1)
+minVol   = input.float(1.5, "넘는 날 거래량 (20일 평균의 배)", minval = 0.5)
 
-// ── 지표 ─────────────────────────────────────────────
-mid    = ta.sma(close, 200)
-sd     = ta.stdev(close, 200)
-upper  = mid + 2 * sd
-lower  = mid - 2 * sd
-width  = mid > 0 ? 4 * sd / mid : na
-ma5    = ta.sma(close, 5)
-ma20   = ta.sma(close, 20)
-atr20  = ta.sma(ta.tr(true), 20)
-obvV   = ta.cum(close > close[1] ? volume : close < close[1] ? -volume : 0)
-mf     = high > low ? (2 * close - high - low) / (high - low) * volume : 0.0
-cmf    = math.sum(volume, 20) > 0 ? math.sum(mf, 20) / math.sum(volume, 20) : na
-vol20  = ta.sma(volume, 20)
-value20 = ta.sma(volume * close, 20) / 1e8
-priorHigh120 = ta.highest(high, 120)[1]
-base15H = ta.highest(high, 15)[1]
-base15L = ta.lowest(low, 15)[1]
-old30H  = ta.highest(high, 30)[16]
-old30L  = ta.lowest(low, 30)[16]
-priceBreak  = math.abs(close / close[1] - 1) > 0.31
-recentBreak = nz(ta.barssince(priceBreak), 9999) <= 200
+mid     = ta.sma(close, 200)
+sd      = ta.stdev(close, 200)
+upper   = mid + 2 * sd
+width   = 4 * sd / mid
+ma5     = ta.sma(close, 5)
+ma20    = ta.sma(close, 20)
+atr20   = ta.sma(ta.tr(true), 20)
+vol20   = ta.sma(volume, 20)
+value20 = ta.sma(close * volume, 20) / 100000000
+high500 = ta.highest(high, 500)
+low250  = ta.lowest(low, 250)
+high120 = ta.highest(high, 120)
+low120  = ta.lowest(low, 120)
+low10   = ta.lowest(low, 10)
+jump    = ta.highest(ta.roc(close, 1), 11)
+gapped  = math.abs(close / close[1] - 1) > 0.31
+sinceGap = nz(ta.barssince(gapped), 9999)
 
-// ── 직전 봉까지의 구조 (엔진의 context) ─────────────────
-ctxOk = bar_index >= 200
-peakJ = -1
-peakH = 0.0
-if ctxOk
-    for j = 118 to 4
-        h = high[j]
-        if h >= high[j + 1] and h > high[j + 2] and h >= high[j - 1] and h > high[j - 2] and h >= upper[j] * 0.90
-            if peakJ == -1 or h >= peakH
-                peakJ := j
-                peakH := h
-resistance = peakJ >= 0 ? peakH : priorHigh120
-
-holdRatio = float(na)
-if ctxOk and peakJ >= 2
-    minC = close[1]
-    for j = 1 to peakJ - 1
-        minC := math.min(minC, close[j])
-    holdRatio := minC / resistance
-priceHeld = not na(holdRatio) and holdRatio >= 0.86 and close[1] >= resistance * 0.90
-
-atrP = nz(atr20[1], close[1] * 0.02)
-bodies = array.new_float(0)
-if ctxOk
-    for j = 1 to 10
-        array.push(bodies, math.abs(close[j] - open[j]))
-small = ctxOk and array.size(bodies) > 0 and array.median(bodies) <= atrP * 0.65
-
-baseRange = (base15H - base15L) / close[1]
-oldRange  = (old30H - old30L) / close[1]
-compact   = baseRange <= math.max(0.08, oldRange * 0.65)
-
-retention = float(na)
-if ctxOk and peakJ >= 0
-    beforePeak = obvV[peakJ + 20]
-    peakObv = obvV[peakJ]
-    for j = peakJ to peakJ + 5
-        peakObv := math.max(peakObv, obvV[j])
-    if peakObv > beforePeak
-        retention := (obvV[1] - beforePeak) / (peakObv - beforePeak)
-flowHeld = not na(retention) ? retention >= 0.5 : (nz(cmf[1]) > 0.05 and obvV[1] >= obvV[20])
-
-pctBelow = 0.0
-if ctxOk
-    n = math.min(250, bar_index - 199)
-    cnt = 0
-    for j = 1 to n
+crossed = bar_index > 250 and sinceGap >= 250 and close > upper and close[1] <= upper[1] and close > open
+int met = 0
+if crossed
+    met := 1
+    if value20[1] >= minValue
+        met += 1
+    if (1 - low250[1] / high500[1]) * 100 >= minDrop
+        met += 1
+    if (high120[1] / low120[1] - 1) * 100 <= maxRange
+        met += 1
+    int n = math.min(500, bar_index - 200)
+    int less = 0
+    for j = 2 to n + 1
         if width[j] < width[1]
-            cnt += 1
-    pctBelow := float(cnt) / n
-compressed = pctBelow <= 0.35 or width[1] <= width[60] * 0.8
-
-matured     = ctxOk and peakJ >= 5 and priceHeld and (small or compact) and flowHeld
-baseSupport = base15L - 0.25 * atrP
-
-// ── 준비된 돌파 ───────────────────────────────────────
-trigger     = close > upper and close > open and (close[1] <= upper[1] or (close > resistance and close[1] <= resistance))
-breakSignal = ctxOk and trigger and matured and (compressed or compact)
-
-// ── 회복 재진입 ───────────────────────────────────────
-crossMatured = close > upper and close[1] <= upper[1] and matured
-recov = false
-if bar_index >= 220 and close > ma5 and close[1] <= ma5[1] and close > high[1] and close > open
-    originJ = -1
-    for j = 2 to 40
-        if crossMatured[j]
-            originJ := j
+            less += 1
+    if n >= 60 and 100.0 * less / n <= maxWidth
+        met += 1
+    for j = 3 to 120
+        if high[j] >= upper[j] and close[j] < open[j]
+            met += 1
             break
-    if originJ > 0
-        sup = baseSupport[originJ]
-        okSpan = true
-        for j = 0 to originJ
-            if close[j] < sup
-                okSpan := false
-        below = 0
-        for j = 1 to originJ
-            if close[j] < ma5[j]
-                below += 1
-            else
-                break
-        quick = below >= 1 and below <= 3
-        nv = math.min(3, originJ)
-        sumV = 0.0
-        for j = 1 to nv
-            sumV += volume[j]
-        refJ = math.min(4, originJ)
-        contraction = sumV / nv <= vol20[refJ] * 1.1
-        nObv = math.min(10, originJ)
-        lowObv = obvV[1]
-        for j = 1 to nObv
-            lowObv := math.min(lowObv, obvV[j])
-        flow = obvV >= lowObv and nz(cmf, -1) >= -0.05
-        recov := okSpan and quick and contraction and flow
+    if vol20[1] > 0 and volume >= vol20[1] * minVol
+        met += 1
 
-liquidity = value20 >= minValue
-signal    = (breakSignal or recov) and liquidity and not recentBreak
-selling   = volume > vol20[1] * 1.2 and close < close[1] and nz(cmf) < 0
-failNow   = ctxOk and close < baseSupport and selling
-failSig   = failNow and not failNow[1]
+// 돌파 6/7 가운데 거르는 것: 돌파한 날이나 앞 10거래일에 하루 15% 넘게 뛴 것, 거래량이 앞 20일 평균보다 적은 것
+buy  = met == 7
+drop = met == 6 and (jump >= 15 or volume < vol20[1])
+six  = met == 6 and not drop
 
-// ── 표시 ─────────────────────────────────────────────
-plot(showBands ? upper : na, "BB200 상단", color = color.new(#c7686c, 0))
-plot(showBands ? mid : na, "BB200 중심선", color = color.new(#8a95a3, 0))
-plot(showBands ? lower : na, "BB200 하단", color = color.new(#5d87bd, 0))
-plot(showMA ? ma5 : na, "5일선", color = color.new(#b48cf2, 0))
-plot(showMA ? ma20 : na, "20일선", color = color.new(#e3b04b, 0))
-plotshape(signal and breakSignal, "돌파", shape.triangleup, location.belowbar, color.new(#19c3a0, 0), text = "돌파", textcolor = color.new(#19c3a0, 0), size = size.small)
-plotshape(signal and recov and not breakSignal, "회복", shape.triangleup, location.belowbar, color.new(#9b7be0, 0), text = "회복", textcolor = color.new(#9b7be0, 0), size = size.small)
-plotshape(failSig, "지지 이탈", shape.triangledown, location.abovebar, color.new(#f0a83a, 0), text = "지지 이탈", textcolor = color.new(#f0a83a, 0), size = size.small)
+// 파는 표시. 매수는 돌파한 날 저가나 20일선 아래 종가, 돌파 6/7은 10일 저가 아래 종가나 거래가 실린 음봉의 20일선 이탈
+var int held = 0
+var float stop = na
+warn = held > 0 and not crossed and close < ma5 and open - close > 1.2 * atr20 and volume > vol20[1]
+exit = not crossed and (held == 7 ? close < stop or close < ma20 : held == 6 ? close < low10[1] or (close < ma20 and close < open and volume >= vol20[1] * 1.2) : false)
+if exit
+    held := 0
+if buy
+    held := 7
+    stop := low
+else if six and held == 0
+    held := 6
 
-var line supLine = na
-var label supLabel = na
-if barstate.islast and ctxOk
-    line.delete(supLine)
-    label.delete(supLabel)
-    supLine := line.new(bar_index - 30, baseSupport, bar_index + 5, baseSupport, color = color.new(#d79b4a, 0), style = line.style_dashed)
-    supLabel := label.new(bar_index + 5, baseSupport, "구조 지지 " + str.tostring(baseSupport, "#,###"), style = label.style_label_left, color = color.new(#d79b4a, 70), textcolor = color.white, size = size.small)
+plot(upper, "200일 밴드 상단", color = color.new(#c7686c, 0))
+plot(mid, "200일선", color = color.new(#8a95a3, 0))
+plot(ma5, "5일선", color = color.new(#b48cf2, 0))
+plot(ma20, "20일선", color = color.new(#e3b04b, 0))
+plotshape(buy, "매수", shape.triangleup, location.belowbar, color.new(#19c3a0, 0), text = "매수 7/7", textcolor = color.new(#19c3a0, 0), size = size.small)
+plotshape(six, "돌파 6/7", shape.triangleup, location.belowbar, color.new(#f2c14e, 0), text = "돌파 6/7", textcolor = color.new(#f2c14e, 0), size = size.small)
+plotshape(drop, "돌파 6/7 거름", shape.triangleup, location.belowbar, color.new(#8b949e, 0), text = "6/7 거름", textcolor = color.new(#8b949e, 0), size = size.tiny)
+plotshape(warn and not exit, "이탈 경고", shape.triangledown, location.abovebar, color.new(#ffb36b, 0), text = "이탈 경고", textcolor = color.new(#ffb36b, 0), size = size.tiny)
+plotshape(exit, "추세 이탈", shape.triangledown, location.abovebar, color.new(#ff8a5c, 0), text = "추세 이탈", textcolor = color.new(#ff8a5c, 0), size = size.small)
 
-// Pine 스크리너·데이터 창에서 쓰는 값 (조건검색 열)
-plot(signal ? 1 : 0, "진입 검토 (1=예)", display = display.data_window)
-plot(close > baseSupport ? (close - baseSupport) / close * 100 : na, "지지까지 거리 %", display = display.data_window)
+// 조건검색 열
+plot(met, "맞은 조건 (7이면 매수)", display = display.data_window)
+plot((upper / close - 1) * 100, "상단까지 남은 %", display = display.data_window)
 plot(value20, "20일 평균 거래대금 (억원)", display = display.data_window)
 
-alertcondition(signal, "파르티잔 진입 검토", "{{ticker}} 파르티잔 BB200 진입 검토 신호 · 종가 {{close}}")
-alertcondition(failSig, "파르티잔 지지 이탈", "{{ticker}} 파르티잔 구조 지지 이탈 · 종가 {{close}}")
+alertcondition(buy, "파르티잔 매수 7/7", "{{ticker}} 일곱 조건에 모두 맞음. 종가 {{close}}")
+alertcondition(six, "파르티잔 돌파 6/7", "{{ticker}} 돌파 6/7. 종가 {{close}}")
+alertcondition(exit, "파르티잔 추세 이탈", "{{ticker}} 추세 이탈. 종가 {{close}}")

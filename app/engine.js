@@ -11,7 +11,9 @@ const med=a=>{if(!a.length)return null;const b=a.slice().sort((x,y)=>x-y);return
 function normalize(rows){
  const byDate=new Map();
  for(const r of rows||[]){const b={t:String(r.t),o:+r.o,h:+r.h,l:+r.l,c:+r.c,v:+r.v};
-  if(!/^\d{8}(\d{4}(\d{2})?)?$/.test(b.t)||![b.o,b.h,b.l,b.c,b.v].every(Number.isFinite)||Math.min(b.o,b.h,b.l,b.c)<=0||b.v<0||b.h<Math.max(b.o,b.c)||b.l>Math.min(b.o,b.c)||b.h<b.l)continue;
+  if(!/^\d{8}(\d{4}(\d{2})?)?$/.test(b.t)||![b.o,b.h,b.l,b.c,b.v].every(Number.isFinite)||Math.min(b.o,b.h,b.l,b.c)<=0||b.v<0)continue;
+  // 수정주가를 반올림하면서 종가가 고가보다 1원 높아지는 봉이 있음. 1% 안이면 고가·저가를 맞추고, 더 크게 어긋난 봉만 버림
+  const top=Math.max(b.o,b.c),low=Math.min(b.o,b.c);if(top-b.h>top*.01||b.l-low>top*.01)continue;b.h=Math.max(b.h,top);b.l=Math.min(b.l,low);
   byDate.set(b.t,b);
  }
  return [...byDate.values()].sort((a,b)=>a.t.localeCompare(b.t));

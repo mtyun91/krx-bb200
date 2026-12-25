@@ -88,7 +88,7 @@ function shapes(bars,piv,R,i,atr){const P=piv.filter(x=>x.at<=i).slice(-9),out=[
 
 /* 자리 지킴: 120봉 안에서 확정된 저점 둘 이상이 차례로 높아지고, 최근 60봉 가운데 상단선 20% 안에서 끝난 날이 80% 이상 (tools/hold_check.cjs) */
 const low=new WeakMap();function holding(bars,i){const z=bars[i];if(i<120||!z?.ready)return null;const g=bars.at(-1),key=`${bars.length}|${g.c}|${g.l}|${g.h}`;let P=low.get(bars);if(P?.key!==key){P={key,L:pivots(bars,bars.map(b=>({atr:b.atr}))).filter(x=>x.k<0)};low.set(bars,P);}const L=P.L.filter(x=>x.at<=i&&x.i>i-120);let up=0,near=0;for(let q=L.length-1;q>0&&L[q].p>=L[q-1].p-.3*z.atr;q--)up++;for(let k=i-59;k<=i;k++)if(bars[k].ready&&bars[k].c>=bars[k].upper*.8)near++;return {ok:near>=48&&up>=1&&z.c>L.at(-1).p,near,lows:L.slice(-1-up).map(x=>x.p)};}
-/* 넘은 신호를 보류할 까닭. 매수 조건이 아니라 신호에 붙는 주의. 지난 신호를 둘로 나눠 두 기간 모두 뚜렷했음 */
+/* 넘은 신호를 보류할 까닭. 매수 조건이 아니라 신호에 붙는 주의. 처음 542종목에서는 두 기간 모두 뚜렷했지만, 규칙을 만들 때 쓰지 않은 2,253종목에서는 다른 신호와 다르지 않았음(2026-12-25, docs/STRATEGY.md) */
 function careful(bars,i,px){const R=globalThis.PartisanRule||require('./rule.js'),v=R.climb(bars,i,px),h=holding(bars,i),why=[];if(v>=R.HOT)why.push(`60일 저가에서 ${Math.round(v)}% 급하게 올라옴`);if(h&&!h.ok)why.push(h.near<48?'상단선 가까이에서 버틴 날이 적음':'저점을 차례로 올리지 못함');return {why,climb:v,hold:!!h?.ok,lows:h?.lows||[]};}
 
 /* 돌파 관심: 매매 기준의 조건을 다 갖추지는 못했지만 자리를 지키다가, 급하게 오르지 않은 채 상단선을 넘은 날(tools/entry_check.cjs).

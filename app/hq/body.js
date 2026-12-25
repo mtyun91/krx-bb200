@@ -21,6 +21,7 @@ const tailor=(()=>{
       const w=(W-1)*gs(y-L.wa,.085)*t,h=(H-1)*gs(y-hy,.12)*t,zc=.012;x*=1+w+h;z=zc+(z-zc)*(1+(w+h)*.8);const front=ss(0,.07,z)*t;z+=front*(q.ch*gs(y-L.bu[0],.065)*Math.min(1,Math.abs(x)/.05+.45)+q.be*gs(y-(L.wa-.035),.09));
       x+=(S-1)*(t*ss(L.wa,J.sh[1]-.05,y)*x+a*s*sx);P[v*3]=x;P[v*3+1]=my(y);P[v*3+2]=z}
     for(const k in J){if(['sh','el','wr','i1','i2','i3','m1','m2','p1','p2','t1','t2','t3'].includes(k))J[k][0]+=(S-1)*sx;if(k==='th')J[k][0]*=1+(H-1)*.5;J[k][1]=my(J[k][1])}L.pit[0]+=D;L.nape[0]+=D;L.bu[0]+=D;L.ap+=D;L.wa+=D;L.cr=my(L.cr);
+    /* 목을 세움: 귀가 어깨 위에 오게, 목 밑동에서 머리까지 부드럽게 뒤로 물림 */{const b=J.nk[1]-.035,t=J.hd[1]-.005,k=f?.03:.033;for(let v=0;v<n0;v++)P[v*3+2]-=k*ss(b,t,P[v*3+1]);J.hd[2]-=k}
     return{f,key,P,N:normals(P,TRI),J,L,tone:q}}
   /* 손: 묶는 자세에서 활짝 편 손가락을 나란히 모으고, 손목에서부터 실제 사람의 손 길이로 맞춤 */const hand=(J,g_)=>{const w=[...J.wr],Y=unit(sub(J.m1,w)),X=ortho(sub(J.p1,J.i1),Y),k=len(sub(J.m1,w));return[p=>{const d=sub(p,w);return add(p,X,-dot(d,X)*.36*ss(k*.8,k*1.75,dot(d,Y)))},p=>{const d=sub(p,w);return add(w,d,1+(g_-1)*ss(0,k*.5,dot(d,Y)))}]};
   function normals(P,T){const N=new Float32Array(P.length);for(let i=0;i<T.length;i+=3){const a=T[i]*3,b=T[i+1]*3,c=T[i+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2],x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;for(const k of[a,b,c]){N[k]+=x;N[k+1]+=y;N[k+2]+=z}}for(let i=0;i<N.length;i+=3){const l=Math.hypot(N[i],N[i+1],N[i+2])||1;N[i]/=l;N[i+1]/=l;N[i+2]/=l}return N}

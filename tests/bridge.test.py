@@ -939,6 +939,16 @@ assert box and all(x[0] >= x[1] and x[0] >= x[3] and abs(x[4] - x[5] - x[2]) < .
 assert [x["name"] for x in B.past_break_rows({"old|0": [2, 1, 3.0, 2, 5.0, 2.0], "new|1": [1, 0, -2.0, 0, 0, 2.0]}, 7)] == ["돌파 7/7 (매수)", "돌파 6/7"] and B.past_break_rows({"old|0": [2, 1, 3.0, 2, 5.0, 2.0]}, 7)[0] == {"name": "돌파 7/7 (매수)", "n": 2, "win": 50, "hit5": 100, "avg": 1.5, "pf": 2.5, "old": 1.5, "new": None}
 assert isinstance(P.view()["breaks"], list) and "돌파를사서경고나이탈까지" in P.facts()
 assert {"soon", "rest"} & {k.split("|")[1] for k in box} and [x["name"] for x in B.past_break_rows({"new|rest": [2, 1, 3.0, 2, 5.0, 2.0], "new|full": [1, 0, -2.0, 0, 0, 2.0]}, 7)] == ["21~40일 쉬고 더 높은 값에서 다시", "5/7·6/7 뒤에 7/7"]
+# 다 맞은 돌파(매수)는 차트처럼 돌파한 날 저가나 매도선 아래 종가, 또는 이탈 경고에서 팖
+ind, want, hold, few, R2 = B.eng_indicators(rows), [], 0, {}, B.rule_use({"value": 1, "vol": 1.2, "buy": 1, "stop": 1, "ma": 20})
+sm = B._sums(ind); B.past_breaks(ind, R2, few, every)
+for i in range(B.RULE_FIRST, len(ind) - 122):
+    if i > hold and B.rule_signal(ind, i, R2):
+        j = next((j for j in range(i + 1, i + 121) if ind[j]["c"] < ind[i]["l"] or ind[j]["c"] < B._avg_at(sm, 20, j) or ind[j]["c"] < ind[j]["ma5"] and ind[j]["o"] - ind[j]["c"] > 1.2 * ind[j]["atr"] and ind[j]["v"] > ind[j - 1]["vol20"]), None)
+        hold = j + 1 if j else i + 120
+        want.append((ind[hold]["o" if j else "c"] / ind[i + 1]["o"] - 1) * 100 - .35)
+seven = [sum(v) for v in zip(*(few.get(e + "|0", [0] * 6) for e in ("old", "new")))]
+assert len(want) > 2 and seven[0] == len(want) and abs(seven[2] - sum(want)) < .05, (seven, len(want), sum(want))
 # 파는 표시 뒤 거래가 멈췄다가 감자로 값이 20배가 되어 열려도 번 것으로 치지 않음
 halt = rows[666:1566] + [{**x, **{z: rows[1565]["c"] for z in "ohlc"}, "v": 0} for x in rows[1566:1569]] + [{**x, **{z: x[z] * 20 for z in "ohlc"}} for x in rows[1569:1696]]; box = {}
 L6 = B.past_six(B.eng_indicators(rows), {**R7, "drop": 5, "value": 1}, every); six = {}; B.past_six_add(six, L6); print("6/7", len(L6), B.past_six_rows(six)[:1])

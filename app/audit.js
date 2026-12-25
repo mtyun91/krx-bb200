@@ -11,7 +11,7 @@ const ROLE={chart:'차트',flow:'수급·뉴스',risk:'위험'};
 function check({day,list,briefs,notes,deals,classify,split,due=()=>true}){
  const part=(from,to)=>{const inn=d=>d>from&&d<=to,M=list.filter(m=>inn(m.day)&&!m.stopped),out={},put=(id,all,bad)=>{const x=all.filter(bad);out[id]={n:x.length,of:all.length,at:x.filter(m=>m.items).slice(0,3).map(m=>({id:m.id,name:m.name}))};},at=(m,w)=>m.items.find(o=>o.who===w),old=M.filter(m=>m.day<day);
   // 기록이 있는 날만 셈. 휴장일과 프로그램을 켜지 않은 날은 알 수 없음
-  const B=briefs.filter(b=>inn(b.day)&&!b.stopped),days=[...new Set([...old,...B].map(x=>x.day))].filter(d=>d<day&&![0,6].includes(new Date(iso(d)).getUTCDay()));
+  const B=briefs.filter(b=>inn(b.day)&&!b.stopped),days=[...new Set([...old,...B].map(x=>x.day))].filter(d=>d<day&&!(globalThis.PartisanDays||require('./days.js')).rest(d));
   for(const k of ['pre','close'])put(k,days,d=>!B.some(b=>b.day===d&&b.kind===k));
   put('scout',M,m=>!at(m,'scout')||!!at(m,'scout').error);
   put('fail',M,m=>['chart','flow','risk','lead'].some(w=>!at(m,w)||at(m,w).error));

@@ -2,8 +2,22 @@
 const http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert/strict');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');const root=path.resolve(__dirname,'..'),artifacts=path.join(root,'work','test-output');fs.mkdirSync(artifacts,{recursive:true});
 const {fixtures}=require('./engine.test.cjs'),E=require('../app/engine.js'),L=require('../app/livescan.js');
+// 6/7이 될 종목을 말없이 놓치던 길. 화면 없이 훑기만 돌려 봄
+async function leaks(){const S=require('../app/screener.js'),R=require('../app/rule.js'),D=require('../app/days.js'),real=Date.now,was=R.ready,box={};let T=0;Date.now=()=>T;const had=globalThis.localStorage;Object.defineProperty(globalThis,'localStorage',{configurable:true,writable:true,value:{getItem:k=>box[k]??null,setItem:(k,v)=>{box[k]=String(v);}}});
+ const at=s=>{T=Date.parse(s+':00+09:00');},now=()=>{const s=new Date(T+324e5).toISOString();return {day:s.slice(0,10).replace(/-/g,''),text:s.slice(0,19).replace('T',' '),min:+s.slice(11,13)*60+ +s.slice(14,16)};};
+ const days=['20261221'];while(days.length<720)days.unshift(D.open(D.shift(days[0],-1),-1));const wave=days.map((t,i)=>{const c=10000+Math.round(300*Math.sin(i/7));return {t,o:c-10,h:c+40,l:c-40,c,v:1e6};}),items=n=>Array.from({length:n},(_,i)=>({code:String(200000+i*10),name:'가'+i,market:'코스피'}));
+ const make=(n,o={})=>{const list=items(n);return new L.LiveScan({E,S,items:()=>list,settings:()=>E.DEFAULTS,mode:()=>'real',open:()=>false,now,ready:()=>true,changed(){},on:true,request:async(p,q)=>({bars:wave.slice(-q.count).map(b=>({...b})),quote:{}}),...o});};
+ try{
+  at('2026-12-22T08:30');{const asked=[],s=make(1,{request:async(p,q)=>{asked.push(q.count);return {bars:wave.slice(-(q.count-1)).map(b=>({...b})),quote:{}};}});let part;s.h.extra=(i,b,k,p)=>{part=!!p;};await s.step();assert(asked.length>1||part,'한 봉이 빠져 499봉이 오면 더 받거나 덜 받은 것으로 적음 '+asked);}
+  at('2026-12-21T16:00');{const low=wave.map((x,i)=>i<719?x:{...x,o:9550,c:9500,l:9400}),far={request:async(p,q)=>({bars:low.slice(-q.count).map(b=>({...b})),quote:{}})};R.ready=()=>({met:5,n:6,left:8,conds:[]});const s=make(1,far);await s.step();s.pool={};assert(s.edge.has('200000'),'하나만 모자라고 선까지 8% 남은 종목은 이튿날 장중에 봄');R.ready=()=>({met:4,n:6,left:8,conds:[]});s.save();const z=make(1,far);z.load();assert(z.edge.has('200000'),'새로고침해도 볼 종목이 남음');z.checked={};z.done.clear();z.pool={};await z.step();assert(!z.edge.has('200000'),'둘이 모자라면 뺌');R.ready=was;}
+  at('2026-12-22T10:00');{const list=items(200),s=make(200,{open:()=>true,watch:()=>list.slice(0,60).map(x=>x.code)});s.map=new Map(list.map(x=>[x.code,x]));for(const x of list)s.done.add(x.code);for(const x of list.slice(100,130))s.edge.add(x.code);let rest=0;for(let n=0;n<240;n++){T+=400;const x=s.pick(list);if(x){rest+=s.edge.has(x.code);s.checked[x.code]=T;}}assert(rest>=30,'가까운 종목이 60개여도 나머지를 봄 '+rest);}
+  at('2026-12-21T16:00');{for(const k in box)delete box[k];let set={...E.DEFAULTS};const s=make(20,{settings:()=>set});for(let n=0;n<60;n++){await s.step();T+=300;}assert.equal(s.done.size,20);set={...set,capital:set.capital+1};await s.step();assert.equal(s.done.size,20,'판정과 상관없는 설정을 바꿔도 이어서 봄');set={...set,rule:{...(set.rule||{}),vol:2}};await s.step();assert.equal(s.done.size,1,'매매 기준을 바꾸면 처음부터');}
+  {for(const k in box)delete box[k];const s=make(1,{request:async()=>{throw Error('x');}});for(let n=0;n<6;n++){await s.step();T+=5000;}assert(/못 받음 1/.test(s.status()),'두 번 넘게 받지 못한 종목 수를 보여 줌 '+s.status());}
+ }finally{Date.now=real;R.ready=was;if(had===undefined)delete globalThis.localStorage;else globalThis.localStorage=had;}}
 (async()=>{
- assert.equal(L.session('20261105',600,4),'20261105');assert.equal(L.session('20261106',940,5),'20261109');assert.equal(L.session('20261107',600,6),'20261109');
+ assert.equal(L.session('20261105',600),'20261105');assert.equal(L.session('20261106',940),'20261109');assert.equal(L.session('20261107',600),'20261109');
+ for(const [d,m,to] of [['20261224',940,'20261228'],['20261225',600,'20261228'],['20261230',940,'20270104'],['20270208',600,'20270210']])assert.equal(L.session(d,m),to,'휴장일은 다음 거래일로');
+ await leaks();
  const bars=fixtures(701);let day=new Date('2026-11-05T00:00:00Z');for(let i=700;i>=0;i--){while([0,6].includes(day.getUTCDay()))day.setUTCDate(day.getUTCDate()-1);bars[i].t=day.toISOString().slice(0,10).replaceAll('-','');day.setUTCDate(day.getUTCDate()-1);}
  const hitBar=bars.at(-1),past=bars.slice(0,-1),sig=c=>{const b=E.indicators([...past,{...hitBar,o:c*.998,h:c*1.001,l:c*.997,c}]);return E.analyze(b,700,E.DEFAULTS).signal;};
  let c=hitBar.c;while(sig(c))c-=20;const low=c-10,calm={...hitBar,o:low-15,h:low+10,l:low-25,c:low};   // 조건 바로 아래
@@ -18,7 +32,7 @@ const {fixtures}=require('./engine.test.cjs'),E=require('../app/engine.js'),L=re
   case '/rt/stream':r.writeHead(200,{'Content-Type':'text/event-stream'});r.write('data: {"type":"status","connected":true}\n\n');streams.push(r);return;
   case '/rt/subscribe':subs.push(b);return json({ok:true,subscribed:1});
   case '/krx/master':return json({items:[['111111','포착 종목','코스피'],['222222','근접<b>종목','코스닥'],['555555','오류 종목','코스피'],['444444','상장지수','ETF'],...Array.from({length:12},(_,i)=>[String(700001+i),'거래 없는 '+i,'코스피'])]});
-  case '/krx/daily':hits[b.code]=(hits[b.code]||0)+1;assert(b.count===500||b.count===3000);if(b.code==='555555')return json({error:'x'},502);return json({name:'x',bars:today[b.code]?[...past,today[b.code]]:flat,quote:{date:'20261105',time:'094000',...(x=>({price:x.c,open:x.o,high:x.h,low:x.l,vol:x.v}))(today[b.code]||flat.at(-1))}});
+  case '/krx/daily':hits[b.code]=(hits[b.code]||0)+1;assert([500,720,3000].includes(b.count));if(b.code==='555555')return json({error:'x'},502);return json({name:'x',bars:today[b.code]?[...past,today[b.code]]:flat,quote:{date:'20261105',time:'094000',...(x=>({price:x.c,open:x.o,high:x.h,low:x.l,vol:x.v}))(today[b.code]||flat.at(-1))}});
   case '/krx/book':return json({code:b.code,price:0});case '/krx/info':return json({code:b.code,flags:[]});case '/broker/list':case '/market/quotes':return json({items:[]});case '/krx/flow':case '/krx/trades':case '/news':return json({items:[]});
   case '/trade/status':return json({available:false});case '/market/index':return json({bars:[]});case '/krx/chart':return json({bars:[]});default:odd.push(q.url);return json({error:'x'},404);}});
  await Promise.all([web,mock].map(s=>new Promise(r=>s.listen(0,'127.0.0.1',r))));const browser=await chromium.launch();

@@ -11,8 +11,6 @@ const SAY={t10:'대표님, 장 시작 10분 전입니다.',open:'대표님, 장�
 // 시장 전체를 흔드는 말만. 오르고 내린다는 흔한 제목은 넣지 않음
 const BIG=/서킷\s?브레이커|사이드카|계엄|탄핵|선전포고|전쟁 (발발|선포)|핵실험|미사일 발사|국가부도|모라토리엄|디폴트 선언|뱅크런|파산 (신청|보호)|긴급 (금리|금통위|회의)|(폭락|패닉셀|검은 (월|화|수|목|금)요일)/,QUIET=/과거|역대|기념|드라마|영화|게임|되돌아|[0-9]+년 전|가능성은? 낮|아니다|부인/;
 const flat=s=>String(s).toLowerCase().replace(/[^0-9a-z가-힣]/g,''),pairs=s=>{s=flat(s);return new Set(Array.from({length:Math.max(0,s.length-1)},(_,i)=>s.slice(i,i+2)));},alike=(a,b)=>{const x=pairs(a),y=pairs(b);let n=0;for(const p of x)n+=y.has(p);return n/Math.max(1,Math.min(x.size,y.size))>.5;};
-// 날짜가 정해진 휴장일. 음력 명절과 대체 휴일은 지수가 움직이지 않는 것을 보고 앎
-const REST=['0101','0301','0501','0505','0606','0815','1003','1009','1225','1231'];
 // 두 시간 안에 나온 기사 가운데 큰일로 볼 것. 한 곳만 쓴 기사는 틀릴 수 있어 둘 이상 비슷한 제목이 있어야 함
 function big(items,now,told=[]){const L=(items||[]).filter(x=>x.at&&now-x.at<72e5&&x.at<=now+6e5&&x.title);for(const x of L)if(BIG.test(x.title)&&!QUIET.test(x.title)&&!told.some(t=>alike(t,x.title))&&L.filter(y=>alike(x.title,y.title)).length>1)return x;return null;}
 // 지수가 1.5%, 3%, 5% 를 넘어 움직이면 단계마다 한 번
@@ -34,7 +32,7 @@ function create(h){
   if(k==='after'){const I=index(await h.quotes()),t=h.trades();return ['대표님, 오늘 결과입니다.',I.length?told(I)+'로 마쳤습니다.':'',stockLine(h.hold()),t].filter(Boolean).join(' ');}
   if(k==='next'){const p=h.plans(1);return p?`대표님, 다음 거래일 일정입니다. ${p}`:'';}
   const I=index(await h.quotes()),L=h.lists();return [k==='start'?'':'대표님, 중간 브리핑입니다.',I.length?told(I)+'입니다.':'',stockLine(h.hold()),L].filter(Boolean).join(' ');}
- async function tick(){if(step||!cfg.on||!h.connected()||!h.weekday()||!h.ready())return;step=true;try{const k=h.now(),d=said();if(REST.includes(k.day.slice(4)))return;
+ async function tick(){if(step||!cfg.on||!h.connected()||!h.weekday()||!h.ready())return;step=true;try{const k=h.now(),d=said();   // 표에 없는 휴장일(임시공휴일)은 지수가 움직이지 않는 것을 보고 앎
    if(k.min>=545&&k.min<=940&&shut!==k.day+'n'){if(shut!==k.day+'y'){const q=(await h.quotes()||[]).find(x=>x.sym==='^KS11'),t=q?.time||'';if(/^\d\d\.\d\d /.test(t)&&k.min>=560){shut=k.day+(t.slice(0,5)===`${k.day.slice(4,6)}.${k.day.slice(6)}`?'y':'n');if(shut.endsWith('n')&&take('shut'))put('time','오늘 지수가 움직이지 않습니다. 휴장일로 보여 중계를 쉽니다.');}}}
    if(shut===k.day+'n')return;
    for(const [,key,kind] of due(k.min,cfg.every,d.k)){if(!cfg.kinds[kind])continue;if(SAY[key]){if(take(key))put(kind,SAY[key]);continue;}const text=await write(key);if(take(key))put(kind,text);}

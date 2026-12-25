@@ -65,6 +65,15 @@ def _load_token():
 TOKEN = _load_token()
 DEMO = "--demo" in sys.argv
 KST = timezone(timedelta(hours=9))
+# 한국거래소가 쉬는 평일 (app/days.js OFF 와 같은 표, tests/duty.test.cjs 가 대조). 주문은 이 표로 막지 않음
+KRX_OFF = set("20261225 20261231 20270101 20270208 20270209 20270301 20270503 20270505 20270513 20270719 20270816 20270914 20270915 20270916 20271004 20271011 20271227 20271231".split())
+
+
+def krx_rest(d):
+    """장이 쉬는 날인가. 주말과 휴장일"""
+    return d.weekday() > 4 or d.strftime("%Y%m%d") in KRX_OFF
+
+
 
 # 시세 TR 은 초당 5건 제한 → 호출 사이 최소 간격
 MIN_GAP = 0.22
@@ -4253,9 +4262,12 @@ def eng_indicators(rows):
             t, o, h, l, c, v = str(r["t"]), float(r["o"]), float(r["h"]), float(r["l"]), float(r["c"]), float(r["v"])
         except (KeyError, TypeError, ValueError):
             continue
-        if not all(map(math.isfinite, (o, h, l, c, v))) or min(o, h, l, c) <= 0 or v < 0 or h < max(o, c) or l > min(o, c):
+        if not all(map(math.isfinite, (o, h, l, c, v))) or min(o, h, l, c) <= 0 or v < 0:
             continue
-        by[t] = {"t": t, "o": o, "h": h, "l": l, "c": c, "v": v}
+        top, low = max(o, c), min(o, c)   # 수정주가를 반올림하며 1원 어긋난 봉은 고가·저가를 맞추고, 1% 넘게 어긋난 봉만 버림
+        if top - h > top * .01 or l - low > top * .01:
+            continue
+        by[t] = {"t": t, "o": o, "h": max(h, top), "l": min(l, low), "c": c, "v": v}
     bars = [by[t] for t in sorted(by)]
     total = sq = obv = volume = money = mf = tr = 0.0
     sums = {5: 0.0, 20: 0.0, 60: 0.0}
@@ -4613,7 +4625,7 @@ def rule_table(bars, i, rule=None):
     r, sig = rule_use(rule), rule_signal(bars, i, rule)
     where = ("오늘 넘음" if on else "위에 있음") if b["c"] > b["upper"] else "아래"
     c = rule_conds(rule_features(bars, _sums(bars), i), r)
-    return {"매수신호": RULE_KIND[sig["kind"]] if sig else "없음", "200일상단": where, "맞는조건": [f"{x[2]} ({x[3]})" for x in c if x[1]], "안맞는조건": [f"{x[2]} ({x[3]})" for x in c if not x[1]], **({"손절": round(sig["stop"])} if sig else {}), **({"보류권함": ", ".join(rule_careful(bars, i)) + ". 이런 신호는 지난 자료에서 손해였음"} if sig and rule_careful(bars, i) else {})}
+    return {"매수신호": RULE_KIND[sig["kind"]] if sig else "없음", "200일상단": where, "맞는조건": [f"{x[2]} ({x[3]})" for x in c if x[1]], "안맞는조건": [f"{x[2]} ({x[3]})" for x in c if not x[1]], **({"손절": round(sig["stop"])} if sig else {}), **({"보류권함": ", ".join(rule_careful(bars, i)) + ". 처음 본 542곳에서는 손해였지만 규칙을 만들 때 쓰지 않은 회사 2,253곳에서는 다른 신호와 다르지 않았음"} if sig and rule_careful(bars, i) else {})}
 
 
 def eng_analyze(bars, i, min_value=10, rule=None):
@@ -4739,23 +4751,26 @@ def staff_grow(meetings, who):
 
 
 def duty_session(now):
-    """지금 볼 마감된 거래일. 평일 08:50~15:40 은 장중이라 쉼(None)"""
+    """지금 볼 마감된 거래일. 거래일 08:50~15:40 은 장중이라 쉼(None)"""
     hm, d = now.strftime("%H:%M"), now
-    if now.weekday() < 5:
+    if not krx_rest(now):
         if hm >= "15:40":
             return now.strftime("%Y%m%d")
         if hm >= "08:50":
             return None
     d -= timedelta(days=1)
-    while d.weekday() > 4:
+    while krx_rest(d):
         d -= timedelta(days=1)
     return d.strftime("%Y%m%d")
 
 
+NOT_STOCK = re.compile(r"ETF|ETN|스팩([0-9]+호)?$|기업인수목적|리츠$|^이리츠코크렙$")
+
+
 def duty_universe(items):
-    """app/screener.js universe 와 같음"""
+    """회사 보통주만 (app/screener.js universe 와 같음)"""
     return [(c, n) for c, n, m in items if re.fullmatch(r"[0-9A-Z]{6}", c) and not re.search(r"ETF|ETN", m or "", re.I)
-            and not re.search(r"(ETF|ETN|스팩|리츠|우B?$|KODEX|TIGER|ACE |SOL |PLUS |RISE |HANARO|KOSEF)", n, re.I)]
+            and not NOT_STOCK.search(n) and not ("우" in n and c[-1] != "0")]
 
 
 def duty_ai(provider):
@@ -4776,7 +4791,7 @@ class Errand:
     def load(self, code, count=RULE_NEED):
         now = datetime.now(KST)
         today, r = now.strftime("%Y%m%d"), (demo_daily if DEMO else nh_daily)(code, count)
-        opened = now.weekday() < 5 and now.strftime("%H:%M") >= "09:00"   # 장 시작 전 가격은 예상 가격일 수 있어 쓰지 않음
+        opened = not krx_rest(now) and now.strftime("%H:%M") >= "09:00"   # 장 시작 전 가격은 예상 가격일 수 있어 쓰지 않음
         rows, q = [b for b in r["bars"] if b["t"] < today or opened and b["t"] == today], r.get("quote") or {}
         if opened and q.get("date") == today and (q.get("price") or 0) > 0 and (q.get("open") or 0) > 0 and rows and rows[-1]["t"] < today:
             rows.append({"t": today, "o": q["open"], "h": q["high"], "l": q["low"], "c": q["price"], "v": q["vol"]})
@@ -5206,7 +5221,8 @@ def past_eras(rows, base):
 
 def past_breaks(bars, rule, box, up):
     """상단 돌파를 다음 날 시가에 사서 차트에 이탈 경고나 추세 이탈이 뜬 다음 날 시가에 판 결과(tools/breakout_check.cjs 와 같은 식). 비용 0.35%.
-    box: '시기|모자란 조건 수' 와 '시기|good' → [건수, 이익, 합, +5% 먼저, 번 합, 잃은 합]. good 은 하나나 둘 모자란 돌파 가운데 코스닥 60일선 위이면서 자리를 지킨 것.
+    추세 이탈은 차트(app/flow.js)와 같음: 다 맞은 돌파(매수)는 돌파한 날 저가나 매도선 아래 종가, 나머지는 10일 저가 아래 종가나 거래량이 실린 음봉의 20일선 이탈.
+    box: '시기|모자란 조건 수' 와 '시기|good' → [건수, 이익, 합, +5% 먼저, 번 합, 잃은 합]. good 은 하나나 둘 모자란 돌파 가운데 코스닥 60일선 위이면서 자리를 지킨 것. 화면의 시장·자리처럼 급등과 거래 적음은 뺌.
     이은 돌파(앞 돌파가 살아 있어도 따로 셈): rest 는 앞 돌파에서 21~40거래일 쉬고 더 높은 값에서 다시, soon 은 10거래일 안에 다시, full 은 60거래일 안에 모자란 돌파가 먼저 나온 뒤의 매수. up: 코스닥이 60일선 위인 날"""
     n, busy, prev = len(bars), {}, None
     s = _sums(bars)
@@ -5225,6 +5241,7 @@ def past_breaks(bars, rule, box, up):
         if stuck(i + 1, 1) or held and not tags:
             continue
         e, hit, end, px = bars[i + 1]["o"], False, i + 120, bars[i + 120]["c"]
+        stop = None if miss else _rule_stop(bars, i, rule)
         for j in range(i + 1, i + 121):
             b, p = bars[j], bars[j - 1]
             if b["brk"]:
@@ -5232,7 +5249,8 @@ def past_breaks(bars, rule, box, up):
                 break
             hit = hit or b["h"] >= e * 1.05
             slam = b["c"] < b["ma5"] and b["o"] - b["c"] > 1.2 * b["atr"] and b["v"] > p["vol20"]
-            if slam or b["c"] < min(x["l"] for x in bars[j - 10:j]) or b["c"] < b["ma20"] and b["c"] < b["o"] and b["v"] >= 1.2 * p["vol20"]:
+            out = b["c"] < min(x["l"] for x in bars[j - 10:j]) or b["c"] < b["ma20"] and b["c"] < b["o"] and b["v"] >= 1.2 * p["vol20"] if miss else b["c"] < stop or b["c"] < _avg_at(s, rule["ma"], j)
+            if slam or out:
                 end = next((k for k in range(j + 1, n) if bars[k]["brk"] or not stuck(k, -1)), n - 1)
                 hit = hit or any(x["h"] >= e * 1.05 for x in bars[j + 1:end])
                 px = bars[end]["o"]
@@ -5242,7 +5260,8 @@ def past_breaks(bars, rule, box, up):
         v, t = (px / e - 1) * 100 - .35, bars[i]["t"]
         if not held:
             busy[miss] = end
-        good = not held and 0 < miss and t in up and not any("상단선" in w or "저점" in w for w in rule_careful(bars, i))
+        rush = any(bars[j]["c"] / bars[j - 1]["c"] - 1 >= .15 for j in range(i - 10, i + 1))
+        good = not held and 0 < miss and not rush and not (miss == 1 and bars[i]["v"] < bars[i - 1]["vol20"]) and t in up and not any("상단선" in w or "저점" in w for w in rule_careful(bars, i))
         for k in [miss] * (not held) + ["good"] * good + tags:
             key = f"{'new' if t >= '2022' else 'old'}|{k}"
             box[key] = [round(x + y, 3) for x, y in zip(box.get(key, [0] * 6), [1, int(v > 0), v, int(hit), max(v, 0), max(-v, 0)])]
@@ -5452,7 +5471,7 @@ class Past(threading.Thread):
     def stock(self, now):
         with _staff_lock:
             rule = rule_use((_staff_read().get("duty") or {}).get("rule") or None)
-        key, month = json.dumps(rule, sort_keys=True) + "+이은돌파+육칠", now.strftime("%Y%m")   # 셈이 늘면 뒤 글자를 바꿔 처음부터 다시 셈
+        key, month = json.dumps(rule, sort_keys=True) + "+이은돌파+육칠+매도맞춤", now.strftime("%Y%m")   # 셈이 늘면 뒤 글자를 바꿔 처음부터 다시 셈
         if self.d["rule"] != key:   # 매매 기준이 바뀌면 처음부터 다시 셈
             with self.lock:
                 self.d.update(rule=key, rows={}, base={}, breaks={}, six={}, own={}, done=[], miss=0, hits=0, last=None)
@@ -5489,7 +5508,7 @@ class Past(threading.Thread):
             self.save()
             return 60
         self.phase, self.status, rows, base, brk, six, hit, ok = "stock", f"{name} 과거 자료를 거슬러 보는 중", {}, {}, {}, {}, 0, False
-        open_ = now.weekday() < 5 and "0850" <= now.strftime("%H%M") < "1540"   # 장중에는 시세와 주문이 먼저라 윤가람 혼자 천천히
+        open_ = not krx_rest(now) and "0850" <= now.strftime("%H%M") < "1540"   # 장중에는 시세와 주문이 먼저라 윤가람 혼자 천천히
         who = "past" if open_ else PAST_TEAM[len(done) % len(PAST_TEAM)]
         self.team = {**({} if open_ else self.team), who: self.status}
         try:

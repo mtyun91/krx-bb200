@@ -2,9 +2,9 @@
 (function(root,factory){const node=typeof module==='object'&&module.exports,api=factory(node?require('./rule.js'):root.PartisanRule,node?require('./flow.js'):root.PartisanFlow);if(node)module.exports=api;else root.PartisanScreener=api;})(globalThis,function(R,F){
 'use strict';
 function marketKey(value){const m=String(value||'').toUpperCase();return /KOSDAQ|코스닥/.test(m)?'KOSDAQ':/KOSPI|코스피|유가증권/.test(m)?'KOSPI':m;}
-function universe(items){
- return items.filter(x=>/^[0-9A-Z]{6}$/.test(x.code)&&!/(ETF|ETN)/i.test(x.market||'')&&!/(ETF|ETN|스팩|리츠|우B?$|KODEX|TIGER|ACE |SOL |PLUS |RISE |HANARO|KOSEF)/i.test(x.name));
-}
+// 회사 보통주만 남김. ETF·ETN은 시장 칸과 이름으로, 스팩·리츠는 이름 끝으로, 우선주는 코드 끝자리(보통주는 0)와 이름으로 가림. 이름에 글자만 겹치는 회사는 남음. nh_bridge_core.py duty_universe 와 같음
+const NOT=/ETF|ETN|스팩(\d+호)?$|기업인수목적|리츠$|^이리츠코크렙$/;
+function universe(items){return items.filter(x=>/^[0-9A-Z]{6}$/.test(x.code)&&!/ETF|ETN/i.test(x.market||'')&&!NOT.test(x.name)&&!(/우/.test(x.name)&&!/0$/.test(x.code)));}
 function inspect(E,item,response,settings,day,minute){
  const bars=E.indicators(response.bars).filter(b=>b.t<=day),last=bars.at(-1);
  if(!last)return null;

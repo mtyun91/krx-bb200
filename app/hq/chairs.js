@@ -8,10 +8,10 @@ const poseOf=i=>SL.get(i.id)||i,poseAt=i=>{const p=poseOf(i);return{x:X(p.x),z:Z
 /* 같은 의자는 한 번에 그림 */
 function chairs(lv,list,fade){const G=new THREE.Group(),by={};G.name='chairs';for(const i of list)(by[i.t]??=[]).push(i);const f=a=>new THREE.BufferAttribute(a,3),mk=m=>{if(!fade)return m;m=dup(m);m.transparent=true;m.userData.base=m.opacity;fade.push(m);return m};CH[lv]={};
   for(const[t,L]of Object.entries(by)){const s=shape(t),q=new THREE.BufferGeometry();q.setAttribute('position',f(s.p));q.setAttribute('normal',f(s.n));q.setAttribute('color',f(s.c));const M=[[q,mk(flat)],[q,INKM,'ink']];if(s.l.length)M.push([stroke(s.l,lineM).geometry,mk(lineM),'line']);
-    const m=M.map(([g,m,n])=>{const o=new THREE.InstancedMesh(g,m,L.length);o.frustumCulled=false;if(n){o.name=n;if(n==='line')o.renderOrder=3}else o.castShadow=o.receiveShadow=true;G.add(o);return o});CH[lv][t]={m,ids:L.map(i=>i.id)};for(const i of L)setChair(i,poseOf(i))}
+    const m=M.map(([g,m,n])=>{const o=new THREE.InstancedMesh(g,m,L.length);o.frustumCulled=false;if(n){o.name=n;if(n==='line')o.renderOrder=3}else o.castShadow=o.receiveShadow=true;G.add(o);return o});/* 자리 값은 하나를 함께 씀: 따로 두면 그림자를 그린 바로 다음 장면에서 몸이 테두리보다 한 박자 늦음 */for(const o of m)o.instanceMatrix=m[0].instanceMatrix;CH[lv][t]={m:m[0],ids:L.map(i=>i.id)};for(const i of L)setChair(i,poseOf(i))}
   return G}
 const CM=new THREE.Matrix4();
-function setChair(i,p){const c=CH[i.hm?'h':i.lv]?.[i.t],n=c?c.ids.indexOf(i.id):-1;if(n<0)return;CM.makeRotationY(p.a).setPosition(X(p.x),0,Z(p.z));for(const m of c.m){m.setMatrixAt(n,CM);m.instanceMatrix.needsUpdate=true}}
+function setChair(i,p){const c=CH[i.hm?'h':i.lv]?.[i.t],n=c?c.ids.indexOf(i.id):-1;if(n<0)return;CM.makeRotationY(p.a).setPosition(X(p.x),0,Z(p.z));c.m.setMatrixAt(n,CM);c.m.instanceMatrix.needsUpdate=true}
 function moveChair(i,p){if(p)SL.set(i.id,p);else SL.delete(i.id);if(!ROLL[i.t].slide)return;setChair(i,p||i);if(!p)renderer.shadowMap.needsUpdate=true}
 const E3=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)},turn_=a=>Math.atan2(Math.sin(a),Math.cos(a)),mixP=(p,q,u)=>({x:p.x+(q.x-p.x)*u,z:p.z+(q.z-p.z)*u,a:p.a+turn_(q.a-p.a)*u});
 /* 의자 곁에서 설 자리: 책상 반대쪽 가운데 걸어온 쪽에서 가까운 곳 */

@@ -1,7 +1,7 @@
 /* 새 사옥 5/7 — 카메라와 가구·인물 편집 */
 'use strict';
 /* 카메라: 숲 → 정면 → 열린 안 */
-const VIEWS=[{t:'숲에서',h:70,wide:60,el:33,az:-40,open:0,near:0,y:2,lift:0},{t:'정면',h:24,wide:36,el:1.6,az:0,open:0,near:1,y:5.2,lift:0},{t:'안으로',h:31,wide:38,el:37,az:-38,open:1,near:0,y:1.6,lift:0},{t:'1층',h:32,wide:37,el:50,az:-34,open:1,near:0,y:0,z:-1,lift:1,lv:1},{t:'2층',h:15,wide:25,el:44,az:-32,open:1,near:0,y:3.6,x:.3,z:-8,lift:0,lv:2},{t:'지하',h:20,wide:25,el:44,az:-32,open:1,near:0,y:-2.4,x:-1.2,z:.2,lift:1,bas:1,lv:0},{t:'마당',h:30,wide:34,el:34,az:-44,open:0,near:0,y:0,x:-9,z:13,lift:0,lv:4}];
+const VIEWS=[{t:'숲에서',h:70,wide:60,el:33,az:-40,open:0,near:0,y:2,lift:0},{t:'정면',h:24,wide:36,el:1.6,az:0,open:0,near:1,y:5.2,lift:0},{t:'안으로',h:31,wide:38,el:37,az:-38,open:1,near:0,y:1.6,lift:0},{t:'1층',h:29,wide:37,el:35,az:-34,open:1,near:0,y:1,z:-1,lift:1,lv:1},{t:'2층',h:15,wide:25,el:35,az:-32,open:1,near:0,y:4.1,x:.3,z:-8,lift:0,lv:2},{t:'지하',h:18.5,wide:25,el:36,az:-32,open:1,near:0,y:-1.5,x:-1.2,z:.2,lift:1,bas:1,lv:0},{t:'마당',h:30,wide:34,el:34,az:-44,open:0,near:0,y:0,x:-9,z:13,lift:0,lv:4}];
 const sph=new THREE.Spherical(), cam={h:74,el:33,az:-40,x:0,y:2,z:0,near:0}; let tw=null,view=0,queue=[];
 const fit_=v=>{const iw=innerWidth||1280,ih=innerHeight||800,W=iw-pad.r,Q=ih-pad.b;return Math.max(v.h,(v.wide||0)/(W/Q))*ih/Q};
 const wooded=()=>{const s=THREE.MathUtils.smoothstep,a=cam.az*deg;toward.value.set(Math.sin(a),Math.cos(a));gardenNear.value=Math.max(open*(1-s(cam.el,48,60)*0),cam.near*.0+(1-s(cam.el,6,15))*0);clearing.value=Math.max(cam.near*(1-s(cam.el,25,42)),(1-s(cam.el,16,31))*(1-s(cam.h,58,72)))}
