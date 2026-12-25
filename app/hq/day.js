@@ -38,7 +38,7 @@ function coatMake(o,p){const c=coatOf(p.base||p.sp,p.id).tc,d=mixC(c,'#2c2a2a',.
 const chilly=()=>SKY.temp??[0,2,8,14,19,23,26,27,22,15,8,1][kstNow().getUTCMonth()];
 const coatDay=p=>{const t=chilly();return t<9||t<14&&hashOf(p.id+'coat')%3>0};
 const coatC=(sp,id)=>{const n=hashOf(id+'coat'),b=new THREE.Color(/^dress/.test(sp.top)?sp.tc:sp.bc),L=COATS.map((_,k)=>COATS[(n+k)%COATS.length]);return L.find(c=>{const q=new THREE.Color(c);return Math.hypot(q.r-b.r,q.g-b.g,q.b-b.b)>.2})||L[0]};
-function coatOf(sp,id){const one=/^dress/.test(sp.top);return{...sp,top:'trench',tc:coatC(sp,id),ic:one?'#f4f1ea':sp.top==='blazer'||sp.top==='trench'?sp.ic||'#f4f1ea':sp.tc,...(one?{bot:sp.top==='dressL'?'skirtL':'skirt',bc:sp.tc}:{}),outer:1}}
+function coatOf(sp,id){const one=/^dress/.test(sp.top);return{...sp,top:'trench',tc:coatC(sp,id),ic:one?'#f4f1ea':sp.top==='blazerN'?'#ffffff':/^(blazer|trench)/.test(sp.top)?sp.ic||'#f4f1ea':sp.tc,...(one?{bot:sp.top==='dressL'?'skirtL':'skirt',bc:sp.tc}:{}),outer:1}}
 /* 먹는 중이거나 가방과 외투를 지녔거나 자리를 비운 사람은 다른 사람이 부르지 않음 */
 const tied=o=>!!(o.chg||o.food||o.hk||o.coat||o.going||o.tale||o.tome||o.cake_||o.push_);
 const dayKey=()=>{const d=kstNow();return d.getUTCMonth()*40+d.getUTCDate()};
