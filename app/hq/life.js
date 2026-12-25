@@ -7,7 +7,7 @@ function drowsy(p){if(p.duty||p.away)return false;const[a,b]=nightOf(p),m=minute
 /* 그 시간에 더 끌리는 일 */
 function mood(L){const m=minuteNow(),k=m>=1110&&m<1200?{brew:1.5,seat:1.7,chat:1.5}:m>=1200?{spa:2.6,cellar:1.7,read:1.5,water:.4,print:.2,board:.4,tel:.3}:m<450?{stretch:2,wash:2,brew:1.5,spa:.4,print:.2,board:.3,tel:.1}:{};return L.map(([w,n])=>[w*(k[n]??1),n])}
 const SWIM_=['#2f3f57','#3f5548','#a65f4c','#474a50','#4f7f86'];
-const swimOf=(sp,id)=>{const c=SWIM_[hashOf(id)%SWIM_.length];return{...sp,top:sp.f?'tank':'tee',tc:c,bot:'shorts',bc:c,ic:c,shoe:'bare',hat:'-'}};
+const swimOf=(sp,id)=>{const c=SWIM_[hashOf(id)%SWIM_.length];return{...sp,top:sp.f?'tank':'tee',tc:c,bot:'shorts',bc:c,ic:c,shoe:'bare',hat:'-',in:0}};
 const spaSeat=me=>{const S=[];for(const i of items)if(i.t==='spa')T.spa.sit.forEach((_,n)=>{const s={id:i.id,n};if(!taken(s,me))S.push(s)});return S[rnd()*S.length|0]};
 Object.assign(Person.prototype,{
   booth(){const S=items.filter(i=>i.t==='booth'&&!folk.some(o=>o!==this&&o.spot===i.id));let best=null,bd=1e9;const w=this.where();for(const i of S){const f=spin({x:0,z:T.booth.d/2+.42},i.x,i.z,i.a),q=near(i.lv,f.x,f.z,.5);if(!q)continue;const d=Math.hypot(q[0]-w[0],q[1]-w[1])+rnd();if(d<bd){bd=d;best={i,q}}}return best},
