@@ -748,7 +748,7 @@
 
 ## app/hq/world.js
 
-164줄
+165줄
 
 - `shadeFit`: 21
 - `paint`: 33
@@ -757,36 +757,37 @@
 
 ## app/hq/items.js
 
-321줄
+329줄
 
 - `at`: 5
-- `ins`: 98
-- `espresso`: 140
-- `bathing`: 188
-- `grow`: 190
-- `grow3`: 192
-- `layout0`: 193
-- `chairsOf`: 226
-- `spin`: 227
-- `defMine`: 231
-- `loadItems`: 232
-- `grow6`: 233
-- `more`: 235
-- `shape`: 240
-- `bake`: 242
-- `furnish`: 253
-- `perch`: 261
-- `hits`: 275
-- `free`: 276
-- `regrid`: 287
-- `near`: 295
-- `along`: 296
-- `route`: 298
-- `viaDoor`: 303
-- `round_`: 305
-- `hop`: 309
-- `knit`: 313
-- `elev`: 316
+- `ins`: 102
+- `espresso`: 144
+- `bathing`: 192
+- `grow`: 194
+- `grow3`: 196
+- `layout0`: 197
+- `chairsOf`: 230
+- `spin`: 231
+- `defMine`: 235
+- `loadItems`: 236
+- `grow6`: 237
+- `more`: 239
+- `shape`: 244
+- `bake`: 246
+- `furnish`: 257
+- `perch`: 265
+- `hits`: 279
+- `free`: 280
+- `regrid`: 291
+- `near`: 299
+- `along`: 300
+- `route`: 304
+- `route_`: 306
+- `viaDoor`: 311
+- `round_`: 313
+- `hop`: 317
+- `knit`: 321
+- `elev`: 324
 
 ## app/hq/modular.js
 
@@ -818,61 +819,62 @@
 
 ## app/hq/shape.js
 
-38줄
+54줄
 
-- `shapeFace`: 33
+- `shapeFace`: 49
 
 ## app/hq/body.js
 
-85줄
+88줄
 
 - `flesh`: 15
 - `normals`: 27
 - `bones`: 30
 - `clip`: 40
-- `hull`: 46
-- `ring`: 51
-- `lend`: 55
-- `zip`: 59
-- `rims`: 64
-- `tube`: 68
-- `face`: 72
-- `brush`: 78
-- `sheet`: 80
+- `refine`: 44
+- `hull`: 49
+- `ring`: 54
+- `lend`: 58
+- `zip`: 62
+- `rims`: 67
+- `tube`: 71
+- `face`: 75
+- `brush`: 81
+- `sheet`: 83
 
 ## app/hq/closet.js
 
-134줄
+182줄
 
 - `make`: 12
 - `shell`: 26
-- `pants`: 53
-- `shoes`: 68
-- `bare`: 84
-- `pack`: 87
-- `tops`: 94
-- `skirtOf`: 125
-- `up`: 131
-- `slip`: 132
-- `pantsIn`: 133
+- `pants`: 59
+- `shoes`: 74
+- `bare`: 95
+- `pack`: 101
+- `tops`: 108
+- `skirtOf`: 171
+- `up`: 179
+- `slip`: 180
+- `pantsIn`: 181
 
 ## app/hq/people.js
 
-252줄
+262줄
 
 - `faceTex`: 14
 - `facePic`: 18
-- `Under`: 33
-- `Person`: 39
-- `crowd`: 242
-- `seatAll`: 247
-- `live`: 248
-- `greets`: 250
-- `reroute`: 252
+- `Under`: 34
+- `Person`: 41
+- `crowd`: 252
+- `seatAll`: 257
+- `live`: 258
+- `greets`: 260
+- `reroute`: 262
 
 ## app/hq/poise.js
 
-38줄
+39줄
 
 
 ## app/hq/hold.js
@@ -931,7 +933,7 @@
 
 ## app/hq/sit.js
 
-91줄
+92줄
 
 - `edgeOf`: 8
 
@@ -996,7 +998,7 @@
 
 ## app/hq/ui.js
 
-95줄
+99줄
 
 - `place`: 8
 - `read`: 9
@@ -1024,13 +1026,14 @@
 - `openItems`: 57
 - `floor`: 58
 - `openPeople`: 59
-- `setWho`: 61
-- `wear`: 62
-- `slide`: 64
-- `marks`: 67
-- `options`: 70
-- `preview`: 85
-- `lates`: 88
+- `lookOn`: 63
+- `setWho`: 64
+- `wear`: 65
+- `slide`: 67
+- `marks`: 70
+- `options`: 73
+- `preview`: 89
+- `lates`: 92
 
 ## app/hq/photo.js
 
@@ -1092,7 +1095,7 @@
 
 ## app/hq/dog.js
 
-113줄
+122줄
 
 - `dogMake`: 9
 - `dogGo`: 40
@@ -1104,23 +1107,25 @@
 - `dogIn`: 49
 - `dogNap`: 50
 - `dogFollow`: 52
-- `dogPlan`: 53
-- `playing`: 63
-- `dogAt`: 71
-- `dogHi`: 72
-- `patting`: 74
-- `dogRun`: 80
+- `dogPee`: 55
+- `dogPlan`: 57
+- `playing`: 67
+- `peeing`: 75
+- `dogAt`: 79
+- `dogHi`: 80
+- `patting`: 82
+- `dogRun`: 88
 
 ## app/hq/life.js
 
-52줄
+41줄
 
 - `nightOf`: 5
 - `drowsy`: 6
 - `mood`: 8
 - `changing`: 24
-- `lifeRun`: 41
-- `resting`: 51
+- `lifeRun`: 32
+- `resting`: 40
 
 ## app/hq/home.js
 
@@ -1151,8 +1156,10 @@
 
 ## app/hq/sound.js
 
-15줄
+22줄
 
+- `loud`: 20
+- `aloud`: 21
 
 ## app/hq/spots.js
 
@@ -1434,7 +1441,7 @@
 
 ## app/depts.js
 
-154줄
+155줄
 
 - `clean`: 21
 - `joined`: 23
@@ -1442,26 +1449,26 @@
 - `last`: 33
 - `raise`: 39
 - `bring`: 49
-- `crewUp`: 61
-- `grid`: 65
-- `outside`: 69
-- `facade`: 70
-- `man`: 76
-- `more`: 81
-- `stocks`: 85
-- `lens`: 87
-- `bar`: 88
-- `talk`: 93
-- `paint`: 96
-- `put`: 97
-- `meet`: 99
-- `chat`: 110
-- `manage`: 118
-- `research`: 125
-- `readAll`: 128
-- `risk`: 131
-- `accountRisk`: 135
-- `check`: 138
+- `crewUp`: 62
+- `grid`: 66
+- `outside`: 70
+- `facade`: 71
+- `man`: 77
+- `more`: 82
+- `stocks`: 86
+- `lens`: 88
+- `bar`: 89
+- `talk`: 94
+- `paint`: 97
+- `put`: 98
+- `meet`: 100
+- `chat`: 111
+- `manage`: 119
+- `research`: 126
+- `readAll`: 129
+- `risk`: 132
+- `accountRisk`: 136
+- `check`: 139
 
 ## app/hall.js
 

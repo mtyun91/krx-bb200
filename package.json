@@ -42,6 +42,7 @@
     "test:pay": "node tests/pay.test.cjs",
     "test:bond": "node tests/bond.test.cjs",
     "test:studio": "node tests/studio.test.cjs",
+    "test:hqday": "node tests/hqday.test.cjs",
     "test:works": "node tests/works.test.cjs",
     "test:boss": "node tests/boss.test.cjs",
     "test:bridge": "python3 tests/bridge.test.py",
