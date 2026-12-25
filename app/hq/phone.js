@@ -4,14 +4,14 @@
 'use strict';
 const CALLS=[[18.15,8.3],[18.15,9.1],[18.15,7.5],[17.4,8.7],[17.4,7.9]];
 Object.assign(Person.prototype,{
-  buzz(T=4.4){if(this.away||this.asleep||this.chg||this.wet||this.flat||this.tel||this.box||this.bathing&&this.path)return false;const f=this.fn_;if(f){if(f.T<1e8)f.T=Math.max(f.T,f.t+T*.7);return true}this.fn_={t:0,T,u:0};return true},
+  buzz(T=4.4){if(this.away||this.hk&&this.hi_||this.tome||this.giv||this.mode==='use'&&this.u?.k==='tv'||this.food||this.asleep||this.chg||this.wet||this.flat||this.tel||this.box||this.bathing&&this.path)return false;const f=this.fn_;if(f){if(f.T<1e8)f.T=Math.max(f.T,f.t+T*.7);return true}this.fn_={t:0,T,u:0};return true},
   /* 꺼내기 → 들여다보기 → 넣기. 장면의 끝에서 불러 다른 동작 위에 얹음 */
   peek(dt,t){let f=this.fn_;const own=this.mode==='phone'&&!this.path;if(own&&!f)f=this.fn_={t:0,T:1e9,u:0,own:1};if(!f)return;
     /* 계단에서는 다 오르내린 뒤에 봄 */if(f.t===0&&this.path&&this.stair)return;if(f.own&&!own&&f.T>1e8)f.T=f.t+1.05;f.t+=dt;const a=f.t,b=f.T-f.t;if(b<=0){this.fn_=null;return}
     if(this.path)this.hush=Math.max(this.hush||0,.12);else if(this.mode!=='sit'&&!own)this.left=Math.max(this.left||0,.3);
     const w=smooth(0,.32,a)*smooth(0,.32,b),u=f.u=smooth(.3,1,a)*smooth(.3,1,b),g=this.g,k=this.k,A=g.rotation.y,sit=this.sitK>.5,S_=sit&&this.seatAt(),at_=(f,r,y)=>V(g.position.x+Math.sin(A)*f-Math.cos(A)*r,g.position.y+y,g.position.z+Math.cos(A)*f+Math.sin(A)*r);
     /* 바지 주머니, 책상 위, 앉은 무릎 옆 */const from=sit?this.desk?at_(.27,-.2,.8):at_(.16,-.16,(S_?.h||.5)+.12):at_(.05,-.2*k,.86*k);
-    const P=from.lerp(this.facing(),u);P.x+=Math.sin(A)*.07*Math.sin(Math.PI*u);P.z+=Math.cos(A)*.07*Math.sin(Math.PI*u);this.prop(a>.3&&b>.3?'phone':undefined);this.scan(P,w,u,f.own&&!this.coffee?this.thumbs(t):0,t);
+    const P=from.lerp(this.facing(),u);P.x+=Math.sin(A)*.07*Math.sin(Math.PI*u);P.z+=Math.cos(A)*.07*Math.sin(Math.PI*u);this.prop(a>.3&&b>.3?'phone':undefined);this.scan(P,w,u,f.own&&!this.coffee&&!this.hk?this.thumbs(t):0,t);
     this.head.rotation.x+=(.42-this.head.rotation.x)*u;this.head.rotation.y+=(.09-this.chest.rotation.y*.5-this.head.rotation.y)*u;this.chest.rotation.x+=.03*u},
   /* 한 손으로 보다가 가끔 다른 손으로 넘김 */
   thumbs(t){return smooth(.36,.62,Math.sin(t*.33+this.seed*2))},
@@ -31,5 +31,5 @@ Object.assign(Person.prototype,{
     if(p&&this.goTo(2,p,()=>{this.hurry=false;S.at=1;S.left=12;this.greet=boss&&{o:boss,t:1.5,wave:false};this.stay('attend',Math.PI/2,3)}))return true;this.hurry=false;if(++S.try>4){this.sum=null;return false}this.stay('idle',null,1);return true},
   /* 대표 앞에 섬: 두 손을 모으고, 이야기할 때만 손을 씀 */
   attend(dt,t,at_){const on=this.mode==='attend',w=this.aw=(this.aw||0)+((on?1:0)-(this.aw||0))*Math.min(1,dt*3);if(w<.01)return;const boss=manOf('boss'),me=Math.sin(t*.55+this.seed)>-.1,y=this.ay=(this.ay||0)+((me&&!this.greet?1:0)-(this.ay||0))*Math.min(1,dt*3);for(const i of[0,1]){const r=i?-1:1,P=at_(.155+(i?.03:0),r*.088,.965+(i?.014:0)).lerp(at_(.27+Math.sin(t*1.9+i)*.03,r*(.13+Math.sin(t*1.3+i*2)*.03),1.06+Math.sin(t*2.3+i*2)*.04),y*(i?.35:.8));this.hold(i,P,w,0,y>.4&&!i?'talk':'lap');const o=i?1:-1;this.aim(i,this.dir(.12+.7*y,o*(.85-.5*y),-.5+.75*y),this.dir(-1+1.05*y,o*.7*y,.1+.6*y),w)}if(boss&&!boss.away&&boss.lvNow()===2)this.head.rotation.x+=(me?Math.sin(t*2.9+this.seed)*.04:Math.max(0,Math.sin(t*2.1))*.12)*w},
-  eyeOn(){const c=this.tk;if(c)return c.a===this?c.b:c.a;return this.mode==='attend'?manOf('boss')||null:this.id==='boss'&&this.sitK===1?folk.find(o=>o.sum?.at&&!o.path&&o.mode==='attend')||null:/* 곁에 와 앉은 강아지 */dog.see===this&&NOW%7<3.4?dog:null}
+  eyeOn(){if(this.tale)return regard(this);const c=this.tk;if(c)return c.a===this?c.b:c.a;return this.mode==='attend'?manOf('boss')||null:this.id==='boss'&&this.sitK===1?folk.find(o=>o.sum?.at&&!o.path&&o.mode==='attend')||null:/* 곁에 와 앉은 강아지 */dog.see===this&&NOW%7<3.4?dog:null}
 });

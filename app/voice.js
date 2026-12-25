@@ -16,7 +16,11 @@ function enVoice(voices,tone){const all=human(voices.filter(v=>/^en/i.test(v.lan
 const aloud=t=>t.replace(/(\d)\s*[~～]\s*(\d)/g,'$1에서 $2').replace(/%p/g,'퍼센트포인트').replace(/%/g,'퍼센트').replace(/(^|[\s(])\+(?=\d)/g,'$1플러스 ').replace(/(^|[\s(])[-−](?=\d)/g,'$1마이너스 ').replace(/&/g,'앤').replace(/\s*[·→|]\s*/g,', ').replace(/\s*[()]\s*/g,' ').replace(/\s+/g,' ').trim();
 let cutAt=0;const hushAll=()=>{if('speechSynthesis' in root&&(speechSynthesis.speaking||speechSynthesis.pending)){speechSynthesis.cancel();cutAt=Date.now();}},rest=ms=>new Promise(r=>setTimeout(r,ms));
 // 목소리 목록이 아직 비었으면 처음 한 번 1초까지 기다리고(없는 채로 읽으면 가장 낮은 품질로 나옴), 방금 끊었으면 잠깐 쉼(바로 읽으면 첫소리가 잘림)
-let waited=0;async function settle(){while(waited<10&&!speechSynthesis.getVoices().length){waited++;await rest(100);}if(Date.now()-cutAt<90)await rest(90);}
+// 사옥 직원들의 작은 말소리(브라우저 음성이라 비용이 없음). 프로그램이 내는 소리가 없을 때만 내고, 프로그램이 말하려 하면 바로 멈춤. 한국어 목소리가 없으면 내지 않음
+let mur=null;const murmurOff=()=>{if(!mur)return;mur=null;speechSynthesis.cancel();cutAt=Date.now();};
+root.PartisanMurmur={on:()=>!!mur,off:murmurOff,blocked:()=>false,say(t,tone,vol,end){if(mur||!('speechSynthesis' in root)||speechSynthesis.speaking||speechSynthesis.pending||navigator.userActivation&&!navigator.userActivation.hasBeenActive||this.blocked())return false;const {voice:v,fit,natural}=pickVoice(speechSynthesis.getVoices(),tone);if(!v)return false;
+ const u=new SpeechSynthesisUtterance(aloud(plain(t))),me=mur={u},done=()=>{clearTimeout(w);if(mur===me)mur=null;end?.();},w=setTimeout(done,3000+t.length*260);u.lang='ko-KR';u.volume=vol;u.rate=tone.rate;u.pitch=natural?1:fit?tone.pitch:.92;u.voice=v;u.onend=u.onerror=done;speechSynthesis.speak(u);return true;}};
+let waited=0;async function settle(){murmurOff();while(waited<10&&!speechSynthesis.getVoices().length){waited++;await rest(100);}if(Date.now()-cutAt<90)await rest(90);}
 root.PartisanVoicePick=pickVoice;root.PartisanVoiceParts=parts;root.PartisanVoiceAloud=aloud;if('speechSynthesis' in root)speechSynthesis.getVoices();   // 처음 부를 때는 비어 있어 미리 불러 둠
 class VoiceTalk{
  // h: {mouth(읽는 글|null, {rate, at():0~1}), state(s), partial(text), heard(text), stop(), stt(b64,mime):Promise<text>, tts:null|(text)=>Promise<{audio,mime,rate}>, canStt():bool, notify(text)}

@@ -19,8 +19,8 @@ const bdayOf=id=>{const k=folk.findIndex(p=>p.id===id),b=people[k]?.bd;if(/^\d\d
 const isBday=p=>{const[m,d]=dayNow();return bdayOf(p.id)===String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')};
 const PARTY=new Map();let partyAt=-9;
 /* 생일상: 책상 위 케이크와 카드, 책상 옆 풍선과 선물(party.webp) */
-function partyMake(i){const at_=(x,z)=>{const c=spin({x,z},i.x,i.z,i.a);return[X(c.x),Z(c.z)]},y=floorY(i.lv),g=wood([[...at_(-.44,.6),.4,0,y+.75,.2],[...at_(-.74,.62),.24,6,y+.75,.2],[...at_(.62,-.42),1.5,2,y+.06,.25],[...at_(.5,-.62),.46,3,y,.3]],{sheet:SHEET.party,still:1,cut:1,keep:1});g.name='leaves';scene.add(g);return g}
-function party(dt,t){if(t-partyAt>2||t<partyAt){partyAt=t;const on=new Map(folk.filter(p=>isBday(p)&&byId(p.home)).map(p=>{const i=byId(p.home);return[p.id,[i,[i.x,i.z,i.a,i.lv].join()]]}));for(const[id,g]of PARTY)if(on.get(id)?.[1]!==g.key){scene.remove(g);drop(g);PARTY.delete(id)}for(const[id,[i,key]]of on)if(!PARTY.has(id)){const g=partyMake(i);g.key=key;g.lv=i.lv;PARTY.set(id,g)}}
+function partyMake(i,cake){const at_=(x,z)=>{const c=spin({x,z},i.x,i.z,i.a);return[X(c.x),Z(c.z)]},y=floorY(i.lv),g=new THREE.Group(),q=wood([[...at_(-.74,.62),.24,6,y+.75,.2],[...at_(.62,-.42),1.5,2,y+.06,.25],[...at_(.5,-.62),.46,3,y,.3]],{sheet:SHEET.party,still:1,cut:1,keep:1});q.name='leaves';g.add(q);if(cake){const c=cakeCard(SNUFF,...at_(-.44,.6),y+.75,.2);g.add(c)}scene.add(g);return g}
+function party(dt,t){if(t-partyAt>2||t<partyAt){partyAt=t;const on=new Map(folk.filter(p=>isBday(p)&&byId(p.home)).map(p=>{const i=byId(p.home);/* 케이크는 축하를 받은 뒤부터 */const c=fed(p.id)||minuteNow()>1170;return[p.id,[i,[i.x,i.z,i.a,i.lv,c].join(),c]]}));for(const[id,g]of PARTY)if(on.get(id)?.[1]!==g.key){scene.remove(g);drop(g);PARTY.delete(id)}for(const[id,[i,key,c]]of on)if(!PARTY.has(id)){const g=partyMake(i,c);g.key=key;g.lv=i.lv;PARTY.set(id,g)}}
   for(const g of PARTY.values())g.visible=g.lv===1&&bas<.5||g.lv===2&&lift<.5&&bas<.5}
 /* 간식: 쓰다듬던 사람이 작은 과자를 내밀면 받아먹음 */
 let bite=null;

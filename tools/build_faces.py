@@ -74,9 +74,9 @@ def back(c, A, seed):
     q = (K > 128).astype(np.uint8); lowq = cv2.morphologyEx(q, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (21, 21))); q = np.where((yy > 190) & (yy < 360) & ~hairy, lowq, q).astype(np.uint8); m_, lb, st, _ = cv2.connectedComponentsWithStats(q); K *= cv2.dilate((lb == 1 + int(np.argmax(st[1:, 4]))).astype(np.uint8), np.ones((3, 3), np.uint8))
     return np.clip(out, 0, 255), cv2.GaussianBlur(K, (0, 0), .7)
 # 눈동자 자리를 스스로 못 찾는 얼굴은 손으로 적음 (400×440 칸 기준)
-IRIS = {0: (224, 195, 295, 195), 6: (223, 195, 292, 195), 17: (156, 208, 243, 208), 24: (210, 193, 284, 191), 25: (213, 188, 290, 188), 28: (216, 188, 289, 187), 34: (228, 203, 293, 201), 37: (225, 203, 290, 201), 42: (214, 213, 289, 211), 45: (214, 216, 290, 215), 46: (222, 211, 298, 210),
-    48: (258, 187, 333, 185), 52: (220, 192, 290, 191), 58: (222, 207, 298, 205), 61: (220, 200, 291, 198), 62: (219, 200, 294, 199), 64: (230, 227, 309, 225), 66: (213, 229, 292, 226), 67: (229, 222, 305, 222), 70: (234, 229, 308, 226), 72: (222, 219, 281, 218), 73: (219, 205, 275, 204), 75: (243, 215, 292, 216),
-    76: (229, 219, 284, 218), 77: (223, 222, 281, 221), 79: (218, 204, 268, 202), 81: (210, 196, 277, 194), 84: (228, 208, 299, 206)}
+IRIS = {0: (224, 195, 295, 195), 2: (223, 196, 293, 194), 6: (223, 195, 292, 195), 18: (220, 215, 287, 214), 54: (214, 191, 290, 192), 68: (229, 230, 303, 227), 74: (198, 192, 260, 192), 17: (156, 208, 243, 208), 24: (210, 193, 284, 191), 25: (213, 188, 290, 188), 28: (216, 188, 289, 187), 34: (228, 203, 293, 201), 37: (225, 203, 290, 201), 42: (214, 213, 289, 211), 45: (214, 216, 290, 215), 46: (222, 211, 298, 210),
+    48: (258, 187, 333, 185), 52: (220, 192, 290, 191), 58: (222, 207, 298, 205), 61: (220, 200, 291, 198), 62: (219, 200, 294, 199), 64: (230, 227, 309, 225), 66: (213, 229, 292, 226), 67: (229, 222, 305, 222), 70: (234, 229, 308, 226), 72: (222, 219, 281, 218), 73: (219, 206, 270, 205), 75: (243, 215, 292, 216),
+    76: (229, 219, 284, 218), 77: (223, 222, 281, 221), 79: (218, 204, 268, 202), 81: (210, 196, 277, 194), 84: (228, 208, 295, 207)}
 INK = np.array([50, 55, 74.])      # 사옥 사람의 윤곽선과 같은 색 #4a3732
 def iris(c, A, n):
     if n in IRIS: q = IRIS[n]; return [q[:2], q[2:]]
@@ -85,6 +85,39 @@ def iris(c, A, n):
     for x0, y0, x1, y1 in sorted(E): yy, xx = np.mgrid[y0 - 1:y1 + 3, x0:x1 + 1]; w = (g[y0 - 1:y1 + 3, x0:x1 + 1] < 88).astype(float) + 1e-6; out.append(((xx * w).sum() / w.sum() * .6 + (x0 + x1) * .2, (y0 + y1) / 2))
     return out
 GLASS = [i for i, f in enumerate((R / 'app/hq/people.js').read_text(encoding='utf-8').split('const FACES=`')[1].split('`')[0].split('|')) if f.split()[4] != '-']
+SIDE = {54: ((177, 311), (207, 306))}      # 색안경에 가려 찾지 못하는 얼굴은 손으로 적음 (위 y x, 아래 y x)
+def side(c, A, ex, ey, z, who):
+    """먼 쪽 눈 옆에서 얼굴이 끝나는 선: 눈 위와 아래에서 살이 끝나는 자리를 이음 [살빛, 위 (y, x), 아래 (y, x)]"""
+    lab = cv2.cvtColor(np.clip(c, 0, 255).astype(np.uint8), cv2.COLOR_BGR2LAB).astype(np.float32); yy, xx = np.mgrid[0:A.shape[0], 0:A.shape[1]]
+    px = lab[(xx > 254 * z) & (xx < 262 * z) & (yy > 182 * z) & (yy < 200 * z) if who in SIDE else (np.abs(xx - ex + z) < 5 * z) & (yy > ey + 9 * z) & (yy < ey + 18 * z) & (A > 200)]; s = np.median(px[px[:, 0] >= np.percentile(px[:, 0], 60)], 0); col = cv2.cvtColor(np.uint8([[s]]), cv2.COLOR_LAB2BGR)[0, 0].astype(float)
+    if who in SIDE: return col, *[(q[0] * z, q[1] * z) for q in SIDE[who]]
+    ok = (np.hypot(np.hypot((lab[..., 0] - s[0]) * .4, lab[..., 1] - s[1]), lab[..., 2] - s[2]) < 20) & (lab[..., 0] > s[0] * .66) & (A > 200)
+    def run(y):               # 눈 가운데에서 바깥쪽으로 살이 이어지는 데까지
+        end = None; gap = 0
+        for x in range(int(ex - 3 * z), min(A.shape[1] - 1, int(ex + 44 * z))):
+            if ok[int(y), x]: end = x; gap = 0; continue
+            gap += 1
+            if end is not None and gap > 2.4 * z and end > ex - z or gap > 11 * z: break
+        return end
+    def at(a, b): v = [(y, run(y)) for y in np.arange(ey + a * z, ey + b * z)]; v = [q for q in v if q[1] is not None]; return (np.mean([q[0] for q in v]), np.percentile([q[1] for q in v], 65)) if len(v) > 2 else None
+    u, l = at(-17, -12), at(12, 19); return col, (ey - 15 * z, l[1] - z) if not u or u[1] < l[1] - 4 * z else u, l
+def still(c, ex, ey, z, far, who):
+    """눈을 감아도 그대로 있어야 하는 선: 눈썹과, 먼 쪽 눈 앞을 지나는 콧대 [그대로 둘 정도 0~1, 눈높이에서 콧대가 있는 x]"""
+    g = cv2.GaussianBlur(c.astype(np.float32).sum(2) / 3, (0, 0), .35 * z); H_, W_ = g.shape; yy, xx = np.mgrid[0:H_, 0:W_]; L = np.median(g[int(ey + 11 * z):int(ey + 18 * z), int(ex - 3 * z):int(ex + 4 * z)]) if who not in SIDE else 190; K = np.zeros(g.shape, np.float32); at = None
+    thick = cv2.morphologyEx(((g < L * .56) & (np.abs(xx - ex) < 44 * z) & (yy < ey + 6 * z) & (yy > ey - 44 * z)).astype(np.uint8), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(3.4 * z), int(3.4 * z)))); n, lb, st, ce = cv2.connectedComponentsWithStats(thick, connectivity=4)
+    for k in range(1, n):
+        if ce[k][1] < ey - 12.5 * z and st[k][1] + st[k][3] < ey - 5 * z: K[cv2.dilate((lb == k).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0] = 1
+    if far:                   # 눈 아래 콧대에서 시작해 한 줄씩 위로 따라감. 끊기면 거기까지
+        ink = g < L * .74; y = int(ey + 17 * z); q = np.where(ink[y, int(ex - 27 * z):int(ex + 6 * z)])[0]
+        if len(q):
+            x = q[0] + int(ex - 27 * z); miss = 0; road = []
+            while y > ey - 24 * z and miss < 3 * z:
+                r = np.where(ink[y, int(x - 1.6 * z):int(x + 1.7 * z)])[0]; miss = 0 if len(r) else miss + 1; x = r[0] + int(x - 1.6 * z) if len(r) else x; road += [(y, x)] if len(r) else []; y -= 1
+            if len(road) > 12 * z:
+                for a, b in road: K[a, max(0, b - int(1.2 * z)):b + int(3.2 * z)] = 1
+                on = [b for a, b in road if abs(a - ey - 2 * z) < 3 * z]; at = np.mean(on) + 2 * z if on else None
+    return cv2.GaussianBlur(K, (0, 0), .35 * z), at
+NARROW = {}                   # 얼굴 옆선과 콧대 사이가 좁아 감은 눈을 짧게 그린 얼굴: shape.js 의 NARROW 와 같음
 def flat(c, A, eye, who=0, z=2):
     """사옥 그림체로: 색을 몇 단으로 납작하게, 잔주름과 결은 없애고, 눈은 보내 준 그림의 눈 그대로, 바깥선은 몸과 같은 굵기로"""
     im = np.clip(np.where(A[..., None] > 40, c, 235), 0, 255).astype(np.uint8); sm = im
@@ -97,9 +130,12 @@ def flat(c, A, eye, who=0, z=2):
     lo = (a > .4).astype(np.uint8); n, lb, st, _ = cv2.connectedComponentsWithStats(lo, connectivity=8); small = np.isin(lb, [i for i in range(1, n) if st[i, 4] < 70]); a[cv2.dilate(small.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0] = 0
     out = out * (1 - a[..., None]) + INK * a[..., None]; shut = out.copy(); yy, xx = np.mgrid[0:H * z, 0:W * z]
     for i, (ex, ey) in enumerate(eye):
-        ex, ey, rx, ry = ex * z, ey * z, (25 if who in GLASS else 34) * z if i == 0 else (17 if who in GLASS else 24) * z, 14.5 * z; own = cv2.GaussianBlur((((xx - ex) / ((25 if who in GLASS else 36) * z)) ** 2 + ((yy - ey) / (17 * z)) ** 2 < 1).astype(np.float32), (0, 0), 2.2 * z)[..., None]; ring = sm[int(ey + ry * 1.05):int(ey + ry * 1.35), int(ex - rx * .5):int(ex + rx * .5)].reshape(-1, 3).astype(float); lum = ring.sum(1); col = np.median(ring[lum >= np.percentile(lum, 50)], 0)
-        w = cv2.GaussianBlur((((xx - ex) / rx) ** 2 + ((yy - ey) / ry) ** 2 < 1).astype(np.float32), (0, 0), 1.6 * z)[..., None]; out = out * (1 - own) + cv2.bilateralFilter(im, 5, 18, 3).astype(np.float32) * own; shut = shut * (1 - w) + col * w
-        t = np.linspace(-1, 1, 20); ln = np.stack([ex + t * 11 * z, ey + (1 - t ** 2) * 5 * z - 1], 1); q = np.zeros(A.shape, np.uint8); cv2.polylines(q, [np.round(ln * 8).astype(np.int32)], False, 255, 3 * z, cv2.LINE_AA, 3); q = (q / 255)[..., None]; shut = shut * (1 - q) + INK * q
+        ex, ey, g = ex * z, ey * z, who in GLASS and who != 54; own = cv2.GaussianBlur((((xx - ex) / ((25 if g else 36) * z)) ** 2 + ((yy - ey) / (17 * z)) ** 2 < 1).astype(np.float32), (0, 0), 2.2 * z)[..., None]; out = out * (1 - own) + cv2.bilateralFilter(im, 5, 18, 3).astype(np.float32) * own
+        # 감은 눈: 살은 얼굴 안쪽에만 칠하고(머리카락과 모자, 바깥선은 그대로), 감은 선은 그 안에 들어오는 만큼만
+        col, u, l = side(shut, A, ex, ey, z, who); w = cv2.GaussianBlur((((xx - ex) / ((17 if g else 24) * z if i else (25 if g else 34) * z)) ** 2 + ((yy - ey) / (14.5 * z)) ** 2 < 1).astype(np.float32), (0, 0), 1.6 * z); lo, hi = ex - 11 * z, ex + 11 * z; keep, nose = still(im, ex, ey, z, i, who)
+        if i: k = (u[1] - l[1]) / (u[0] - l[0]); w *= np.clip((l[1] + k * (yy - l[0]) - .7 * z - xx) / z + .5, 0, 1); hi = min(hi, l[1] + k * (ey - l[0]) - 3 * z); lo = max(lo, nose + 3.4 * z) if nose else lo; NARROW.update({who: (round((lo + hi) / 2 / z - ex / z, 1), round((hi - lo) / 2 / z, 1))} if hi - lo < 21.6 * z else {})
+        if who == 54: w *= np.clip((ey + 7 * z - yy) / z, 0, 1)      # 내려 쓴 색안경 위로 보이는 눈
+        w *= 1 - keep; hw, cx = (hi - lo) / 2, (lo + hi) / 2; shut = shut * (1 - w[..., None]) + col * w[..., None]; t = np.linspace(-1, 1, 20); ln = np.stack([cx + t * hw, ey + (1 - t ** 2) * 5 * z * (hw / 11 / z) ** .8 - 1], 1); q = np.zeros(A.shape, np.uint8); cv2.polylines(q, [np.round(ln * 8).astype(np.int32)], False, 255, 3 * z, cv2.LINE_AA, 3); q = (q / 255)[..., None]; shut = shut * (1 - q) + INK * q
     out = np.where(np.isfinite(out), out, 0); solid = (A > 128).astype(np.uint8); rim = cv2.GaussianBlur((solid - cv2.erode(solid, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3 * z + 1, 3 * z + 1)))).astype(np.float32), (0, 0), .8)[..., None]
     return [np.clip(v * (1 - rim) + INK * rim, 0, 255) for v in (out, shut)]
 MARKS = [list(map(int, q.split())) for q in (R / 'app/hq/shape.js').read_text(encoding='utf-8').split('MARKS="')[1].split('"')[0].split('|')]

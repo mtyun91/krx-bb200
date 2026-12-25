@@ -5,25 +5,25 @@
 /* arm 팔걸이가 벌어진 폭, top 팔걸이 윗면, back 등받이 맨 위 [높이, 앞뒤]. slide 가 없는 높은 의자는 그대로 두고 사람만 그 위에서 돎 */
 const ROLL={aeron:{arm:.295,top:.695,back:[1.09,-.28],slide:1},alu:{arm:.26,top:.69,back:[.985,-.282],slide:1},tonet:{back:[.86,-.283],slide:1},stool:{}},SL=new Map(),CH={};
 const poseOf=i=>SL.get(i.id)||i,poseAt=i=>{const p=poseOf(i);return{x:X(p.x),z:Z(p.z),a:p.a}};
-/* 같은 의자는 한 번에 그림 */
-function chairs(lv,list,fade){const G=new THREE.Group(),by={};G.name='chairs';for(const i of list)(by[i.t]??=[]).push(i);const f=a=>new THREE.BufferAttribute(a,3),mk=m=>{if(!fade)return m;m=dup(m);m.transparent=true;m.userData.base=m.opacity;fade.push(m);return m};CH[lv]={};
-  for(const[t,L]of Object.entries(by)){const s=shape(t),q=new THREE.BufferGeometry();q.setAttribute('position',f(s.p));q.setAttribute('normal',f(s.n));q.setAttribute('color',f(s.c));const M=[[q,mk(flat)],[q,INKM,'ink']];if(s.l.length)M.push([stroke(s.l,lineM).geometry,mk(lineM),'line']);
+/* 같은 색의 같은 의자는 한 번에 그림 */
+function chairs(lv,list,fade){const G=new THREE.Group(),by={};G.name='chairs';for(const i of list)(by[sortOf(i)]??=[]).push(i);const f=a=>new THREE.BufferAttribute(a,3),mk=m=>{if(!fade)return m;m=dup(m);m.transparent=true;m.userData.base=m.opacity;fade.push(m);return m};CH[lv]={};
+  for(const[t,L]of Object.entries(by)){const s=shape(L[0].t),q=new THREE.BufferGeometry();q.setAttribute('position',f(s.p));q.setAttribute('normal',f(s.n));q.setAttribute('color',f(hued(L[0])));const M=[[q,mk(flat)],[q,INKM,'ink']];if(s.l.length)M.push([stroke(s.l,lineM).geometry,mk(lineM),'line']);
     const m=M.map(([g,m,n])=>{const o=new THREE.InstancedMesh(g,m,L.length);o.frustumCulled=false;if(n){o.name=n;if(n==='line')o.renderOrder=3}else o.castShadow=o.receiveShadow=true;G.add(o);return o});/* 자리 값은 하나를 함께 씀: 따로 두면 그림자를 그린 바로 다음 장면에서 몸이 테두리보다 한 박자 늦음 */for(const o of m)o.instanceMatrix=m[0].instanceMatrix;CH[lv][t]={m:m[0],ids:L.map(i=>i.id)};for(const i of L)setChair(i,poseOf(i))}
   return G}
 const CM=new THREE.Matrix4();
-function setChair(i,p){const c=CH[i.hm?'h':i.lv]?.[i.t],n=c?c.ids.indexOf(i.id):-1;if(n<0)return;CM.makeRotationY(p.a).setPosition(X(p.x),0,Z(p.z));c.m.setMatrixAt(n,CM);c.m.instanceMatrix.needsUpdate=true}
+function setChair(i,p){const c=CH[i.hm?'h':i.lv]?.[sortOf(i)],n=c?c.ids.indexOf(i.id):-1;if(n<0)return;CM.makeRotationY(p.a).setPosition(X(p.x),0,Z(p.z));c.m.setMatrixAt(n,CM);c.m.instanceMatrix.needsUpdate=true}
 function moveChair(i,p){if(p)SL.set(i.id,p);else SL.delete(i.id);if(!ROLL[i.t].slide)return;setChair(i,p||i);if(!p)renderer.shadowMap.needsUpdate=true}
 const E3=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)},turn_=a=>Math.atan2(Math.sin(a),Math.cos(a)),mixP=(p,q,u)=>({x:p.x+(q.x-p.x)*u,z:p.z+(q.z-p.z)*u,a:p.a+turn_(q.a-p.a)*u});
 /* 의자 곁에서 설 자리: 책상 반대쪽 가운데 걸어온 쪽에서 가까운 곳 */
 function beside_(i,from,ok){const L=[];for(const th of[130,-130,155,-155,180,95,-95]){const a=i.a+th*deg,D=ROLL[i.t].slide?.9:.7,p=near(i.lv,i.x+Math.sin(a)*D,i.z+Math.cos(a)*D,.36);if(!p)continue;const e=Math.hypot(p[0]-i.x,p[1]-i.z);if(e<.55||e>1.16||Math.abs(turn_(Math.atan2(p[0]-i.x,p[1]-i.z)-i.a))<1.1)continue;const d=Math.hypot(p[0]-from[0],p[1]-from[1])+(e<.7?3:0)+(Math.abs(th)<100?1.5:0);L.push([d,p])}L.sort((a,b)=>a[0]-b[0]);for(const[,p]of L)if(!ok||ok(p))return p;return null}
 /* 사람과 의자 사이(GAP): 의자를 다루며 돌아설 때 발과 바퀴가 닿지 않는 거리 */const GAP=.6,/* 뺀 자리: 책상에서 똑바로 뒤로 물러난 곳에서 사람 쪽을 봄 */outPose=(i,p)=>{const c=Math.sin(i.a),d=Math.cos(i.a),u=p[0]-i.x,v=p[1]-i.z,b=-(u*c+v*d),r=v*c-u*d,R=Math.abs(r),on=ROLL[i.t].slide,B=on?Math.max(.14,Math.min(.5,R<GAP?b-Math.sqrt(GAP*GAP-R*R):b)):0,L=on&&R>GAP?Math.min(.3,R-GAP)*Math.sign(r):0,x=i.x-c*B-d*L,z=i.z-d*B+c*L;return{x,z,a:Math.atan2(p[0]-x,p[1]-z)}};
 /* 의자가 들어가는 길: 뺀 자리에서 먼저 책상 쪽으로 돌고, 그다음 똑바로 들어감. 뺄 때는 거꾸로 */const glide=(o,h,r)=>{const p=mixP(o,h,E3((r-.3)/.7)),on=o.x!==h.x||o.z!==h.z;p.a=o.a+turn_(h.a-o.a)*E3(on?r/.66:(r-.28)/.6);return p};
-/* 빼 놓은 의자도 비켜 지나감 */const out_=me=>SL.size?[...SL].flatMap(([id,p])=>{const i=byId(id);return i&&ROLL[i.t].slide&&me.cs?.i!==i&&Math.hypot(p.x-i.x,p.z-i.z)>.12?[{v:0,sitK:0,g:{position:{x:X(p.x),y:floorY(i.lv)+.012,z:Z(p.z)},rotation:{y:0}}}]:[]}):[];
+/* 빼 놓은 의자도 비켜 지나감 */const out_=me=>SL.size?[...SL].flatMap(([id,p])=>{const i=byId(id);return i&&ROLL[i.t].slide&&me.cs?.i!==i&&me.push_?.i!==i&&Math.hypot(p.x-i.x,p.z-i.z)>.12?[{v:0,sitK:0,g:{position:{x:X(p.x),y:floorY(i.lv)+.012,z:Z(p.z)},rotation:{y:0}}}]:[]}):[];
 Object.assign(Person.prototype,{
   /* k: 의자를 뺀 만큼, r: 책상으로 들어간 만큼 */
   takeChair(i,now){this.cs=null;if(!ROLL[i.t])return;if(now){moveChair(i);return}this.cs={i,from:poseOf(i),out:outPose(i,this.where()),k:0,r:0}},
   freeChair(){if(!this.cs)return;moveChair(this.cs.i);this.cs=null},
-  leaveChair(){let c=this.cs;if(!c){const i=this.seat&&byId(this.seat.id);if(!i||!ROLL[i.t])return false;c=this.cs={i}}const p=this.solo?this.exit:beside_(c.i,this.where());if(!p){this.freeChair();return false}c.out=outPose(c.i,p);c.from=c.i;c.k=c.r=1;c.up=true;this.a0=c.out.a;return true},
+  leaveChair(){let c=this.cs;if(!c){const i=this.seat&&byId(this.seat.id);if(!i||!ROLL[i.t])return false;c=this.cs={i}}/* 나갈 수 있는 쪽으로 일어섬: 의자와 화분 사이의 막힌 구석에 서지 않게 */const p=this.solo?this.exit:beside_(c.i,this.where(),q=>trip(c.i.lv,q,4,[11,40]))||beside_(c.i,this.where());if(!p){this.freeChair();return false}c.out=outPose(c.i,p);c.from=c.i;c.k=c.r=1;c.up=true;this.a0=c.out.a;return true},
   /* 앉는 정도(sitK)가 움직일 방향을 돌려줌: 0 이면 의자를 다루는 중 */
   scoot(dt){const c=this.cs,g=this.g,q=(this.hurry?1.35:1)*dt,face=a=>this.veer(turn_(a-g.rotation.y),q,4.2,2.5),roll_=.9+.32*Math.abs(turn_(c.out.a-c.i.a));
     if(byId(c.i.id)!==c.i||!this.seat&&!c.up||this.seat&&this.seat.id!==c.i.id){this.freeChair();return this.mode==='sit'?1:-1}

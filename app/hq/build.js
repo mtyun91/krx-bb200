@@ -3,7 +3,7 @@
 /* 안벽. 위에서 볼 때는 낮아져 안이 보임 */
 let wallLv=0;const wx=(b,x1,x2,pz,h,t=.15,c=WHITE)=>{b.box(x2-x1,h,t,X((x1+x2)/2),0,Z(pz),c);wallLv&&solids[wallLv].push([x1,pz-t/2,x2,pz+t/2]);if(wallLv&&t>.11){const lv=wallLv,r=()=>lv===2?house.w2:house.walls;for(const s of[-1,1])wallF[lv].push([(x1+x2)/2,pz+s*t/2,s>0?0:Math.PI,x2-x1,h,r])}},wz=(b,px,z1,z2,h,t=.15,c=WHITE)=>{b.box(t,h,z2-z1,X(px),0,Z((z1+z2)/2),c);wallLv&&solids[wallLv].push([px-t/2,z1,px+t/2,z2]);if(wallLv&&t>.11){const lv=wallLv,r=()=>lv===2?house.w2:house.walls;for(const s of[-1,1])wallF[lv].push([px+s*t/2,(z1+z2)/2,s*Math.PI/2,z2-z1,h,r])}};
 const leaf=(b,px,pz,w,a,h=2.1)=>{b.box(.045,h,w,X(px)+Math.sin(a)*w/2,0,Z(pz)+Math.cos(a)*w/2,'#e2ddd2',25,a)};
-const stall=(b,px,z0,z1,h=2)=>wz(b,px,Math.min(z0,z1),Math.max(z0,z1),h,.04,'#f0f2f1'), sdoor=(b,px,pz,s)=>{b.box(.2,2,.04,X(px+.14),0,Z(pz),'#f0f2f1');b.box(.2,2,.04,X(px+1.02),0,Z(pz),'#f0f2f1');b.box(.03,1.85,.6,X(px+.3)+.16,.1,Z(pz)+s*.24,'#e2ddd2',25,s*.6)};
+const stall=(b,px,z0,z1,h=2)=>wz(b,px,Math.min(z0,z1),Math.max(z0,z1),h,.04,'#f0f2f1'), sdoor=(b,px,pz,s)=>{b.box(.2,2,.04,X(px+.14),0,Z(pz),'#f0f2f1');b.box(.2,2,.04,X(px+1.02),0,Z(pz),'#f0f2f1')};
 const tiles=(b,x1,z1,x2,z2,y)=>{b.box(x2-x1,.015,z2-z1,X((x1+x2)/2),y,Z((z1+z2)/2),'#eef3f2',0);for(let q=x1+.6;q<x2;q+=.6)b.box(.015,.004,z2-z1,X(q),y+.015,Z((z1+z2)/2),'#d5dddb',0);for(let q=z1+.6;q<z2;q+=.6)b.box(x2-x1,.004,.015,X((x1+x2)/2),y+.015,Z(q),'#d5dddb',0)};
 function first(){
   const b=new Batch(),y=Y0;
