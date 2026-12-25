@@ -11,7 +11,7 @@ Object.assign(USEFEEL,{stow:'rest',gear:'rest'});
 /* ── 캐비닛 ── 여덟 칸씩 두 줄. 칸마다 임자가 있음. 문은 오른쪽 경첩 */
 const LK={w:.34,y:[.2,1.06],h:.84,z:.24,leaf:.33,wide:1.85,grip:[.66,.34],hook:.62};
 const lockX=s=>(s%8-3.5)*LK.w,lockY=s=>LK.y[s<8?1:0];
-function lockLeaf(o,x,y,z,s){const C='#c6a377',h=LK.grip[s<8?1:0];o.box(LK.leaf,LK.h-.014,.018,x,y+.004,z,'#f8f7f2');for(const e of[-1,1])o.rod(x-.123,y+h+e*.055,z+.008,x-.123,y+h+e*.055,z+.036,.006,C);o.rod(x-.123,y+h-.075,z+.036,x-.123,y+h+.075,z+.036,.008,C);o.box(.075,.024,.004,x+.045,y+LK.h-.11,z+.0105,'#dcd5c6',0,0,0)}
+function lockLeaf(o,x,y,z,s,i){const C=hueAt(i,'#c6a377'),h=LK.grip[s<8?1:0];o.box(LK.leaf,LK.h-.014,.018,x,y+.004,z,hueAt(i,'#f8f7f2'));for(const e of[-1,1])o.rod(x-.123,y+h+e*.055,z+.008,x-.123,y+h+e*.055,z+.036,.006,C);o.rod(x-.123,y+h-.075,z+.036,x-.123,y+h+.075,z+.036,.008,C);o.box(.075,.024,.004,x+.045,y+LK.h-.11,z+.0105,'#dcd5c6',0,0,0)}
 def('locker','캐비닛',0,2.78,.5,1.95,b=>{const o=at(b,0,0,0),W_='#f3f1ea',IN_='#e2dccf';o.box(2.66,.12,.4,0,0,-.03,'#c9c3b6');o.box(2.74,.06,.47,0,.12,-.01,W_);o.box(2.78,.035,.5,0,1.915,0,W_);o.box(2.72,1.75,.015,0,.17,-.235,IN_);o.box(2.72,.02,.45,0,LK.y[0]-.02,-.01,IN_);o.box(2.72,.02,.45,0,LK.y[1]-.02,-.01,IN_);for(let k=0;k<9;k++)k%8?o.box(.012,1.735,.46,(k-4)*LK.w,.18,-.01,IN_):o.box(.03,1.735,.485,(k-4)*LK.w+(k?.008:-.008),.18,-.0005,W_);
   for(let s=0;s<16;s++){o.rod(lockX(s)-.12,lockY(s)+LK.hook+.05,.02,lockX(s)+.12,lockY(s)+LK.hook+.05,.02,.006,'#a9afac');if(!F.live)lockLeaf(o,lockX(s),lockY(s),LK.z,s)}},{way:'stow'});
 const NEW7=[['locker',13.495,8.2,-90,1]];
@@ -173,9 +173,9 @@ function lockers(dt){for(const i of items)if(i.t==='locker'&&!LOCKS.has(i.id)){c
     L.g.visible=seen_(i.lv)&&!(held&&held.ids.has(id));L.g.position.set(X(i.x),floorY(i.lv),Z(i.z));L.g.rotation.y=i.a;
     for(const p of folk){const u=p.u;if(p.mode==='use'&&u?.i===i&&u.slot!=null&&u.door>.004){const d=L.open.get(u.slot)||L.open.set(u.slot,{}).get(u.slot);d.p=p;d.k=u.door;d.t=NOW}}
     for(const[s,d]of L.open){/* 쓰던 사람이 불려 가면 문은 저절로 닫힘 */if(d.t!==NOW&&(d.k-=dt*2.4)<=.01){L.open.delete(s);if(d.g){L.g.remove(d.g);drop(d.g)}continue}
-      const p=d.p,key=(p.lock?.bag?'b':'')+(p.lock?.coat?'c':'');if(d.key!==key){if(d.g){L.g.remove(d.g);drop(d.g)}d.key=key;d.g=new THREE.Group();const b=new Batch();lockLeaf(at(b,0,0,0),-LK.leaf/2,0,0,s);d.leaf=b.build();d.leaf.position.set(lockX(s)+.165,lockY(s),LK.z);d.g.add(d.leaf);if(key){const q=new Batch();if(p.lock.bag)bagMake(at(q,lockX(s)-.085,lockY(s)+gripH(bagOf(p).k)+.004,.045,Math.PI/2),p);if(p.lock.coat)coatMake(at(q,lockX(s)+.05,lockY(s)+LK.hook,.02,0),p);d.g.add(q.build())}L.g.add(d.g)}
+      const p=d.p,key=(p.lock?.bag?'b':'')+(p.lock?.coat?'c':''),kc=key+'|'+(i.c||'');if(d.key!==kc){if(d.g){L.g.remove(d.g);drop(d.g)}d.key=kc;d.g=new THREE.Group();const b=new Batch();lockLeaf(at(b,0,0,0),-LK.leaf/2,0,0,s,i);d.leaf=b.build();d.leaf.position.set(lockX(s)+.165,lockY(s),LK.z);d.g.add(d.leaf);if(key){const q=new Batch();if(p.lock.bag)bagMake(at(q,lockX(s)-.085,lockY(s)+gripH(bagOf(p).k)+.004,.045,Math.PI/2),p);if(p.lock.coat)coatMake(at(q,lockX(s)+.05,lockY(s)+LK.hook,.02,0),p);d.g.add(q.build())}L.g.add(d.g)}
       d.leaf.rotation.y=d.k}
-    const key=[...L.open.keys()].sort().join();if(key!==L.key){L.key=key;if(L.shut){L.g.remove(L.shut);drop(L.shut)}const b=new Batch(),o=at(b,0,0,0);for(let s=0;s<16;s++)if(!L.open.has(s))lockLeaf(o,lockX(s),lockY(s),LK.z,s);L.shut=b.build();L.g.add(L.shut)}}}
+    const key=[...L.open.keys()].sort().join()+'|'+(i.c||'');if(key!==L.key){L.key=key;if(L.shut){L.g.remove(L.shut);drop(L.shut)}const b=new Batch(),o=at(b,0,0,0);for(let s=0;s<16;s++)if(!L.open.has(s))lockLeaf(o,lockX(s),lockY(s),LK.z,s,i);L.shut=b.build();L.g.add(L.shut)}}}
 /* 외투를 입고 벗는 순간. 새로 지은 몸이 같은 장면에서 바로 자세를 잡도록 tick 앞에서 부름 */
 function robe(p){if(p.redo!=null){const on=p.redo;p.redo=null;if(on!==!!p.coat||on!==!!p.sp.outer)p.outer(on)}else if(p.coat&&!p.sp.outer&&!p.wet)p.outer(true)}
 function dayRun(dt){lockers(dt);stalls(dt);const m=minuteNow();

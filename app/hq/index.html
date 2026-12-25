@@ -15,7 +15,8 @@
 <button id="zo" aria-label="작게"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
 <button id="vo" aria-label="직원 말소리"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10z"/><path class="wv" d="M15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10"/><path class="no" d="M16 10l5 5M21 10l-5 5"/></svg></button></div>
 <nav id="nav"><div id="make"><button id="goItems">가구 배치</button><button id="goPeople">인물 꾸미기</button><button id="goLate" hidden aria-expanded="false">오늘 야근</button></div><div id="looks" role="group" aria-label="보는 자리"></div></nav>
-<div id="tool" hidden role="group" aria-label="고른 가구"><button id="rot">돌리기</button><button id="dup">하나 더</button><button id="del">치우기</button><span id="tname" hidden></span></div>
+<div id="tool" hidden role="group" aria-label="고른 가구"><button id="rot">돌리기</button><button id="dup">하나 더</button><button id="del">치우기</button><span id="hues"></span><span id="tname" hidden></span></div>
+<div id="pal" hidden role="group" aria-label="가구 색"><div class="sw"></div><button id="palAll" aria-pressed="false"></button></div>
 <section id="shop" class="panel" hidden aria-label="가구 배치"><header><b>가구 배치</b><span id="lvs" style="display:flex"><button data-lv="1">1층</button><button data-lv="2">2층</button><button data-lv="0">지하</button><button data-lv="4">마당</button></span><i></i><button id="undo" disabled>되돌리기</button><button id="reset">처음 배치로</button><button id="endItems">마침</button></header><div id="grp" class="row"></div><div id="zones" class="row" hidden></div><div id="shelf" class="row"></div></section>
 <aside id="side" class="panel" hidden aria-label="인물 꾸미기"><header><b id="wname"></b><i></i><label id="bday">생일<input type="date" id="bdIn" aria-label="생일"></label><button id="walk" aria-pressed="false">걷기</button><button id="endPeople">마침</button></header><div id="who" class="row"></div><div id="sex" role="group" aria-label="성별"><button data-f="0">남자</button><button data-f="1">여자</button></div><canvas id="pv"></canvas><div id="tabs" class="row"></div><div id="opts"></div></aside>
 <section id="late" class="panel" hidden aria-label="오늘 야근"><header><b>오늘 야근</b><i></i><button id="endLate">마침</button></header><div id="lateList"></div></section>
@@ -26,7 +27,7 @@
 <script defer src="../vendor/three.min.js"></script>
 <script defer src="world.js"></script>
 <script defer src="items.js"></script>
-<script defer src="modular.js"></script>
+<script defer src="modular.js"></script><script defer src="tint.js"></script>
 <script defer src="build.js"></script>
 <script defer src="shape.js"></script>
 <script defer src="flesh.js"></script>
