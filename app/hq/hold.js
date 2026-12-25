@@ -36,7 +36,7 @@ Object.assign(Person.prototype,{
   /* 펼쳐 드는 것(휴대폰 · 서류 · 책): N 보는 면의 방향, L 물건의 위쪽 */
   spread(i,kind,C,N,L,k,how,pole){const n=N.clone().normalize(),l=L.clone().addScaledVector(n,-L.dot(n)).normalize(),[a,b]=HELD[kind].y;this.grab(i,kind,C,l.clone().multiplyScalar(b).addScaledVector(V().crossVectors(n,l),-this.arm[i][2]*a),n,k,how,pole)},
   /* 오른손의 잔: C 에 들고 있다가 가끔 입으로 가져가 기울임 */
-  mug(C,k,sip){if(k<=.01)return;const e=sip*sip*(3-2*sip),q=.12+.62*smooth(.55,1,e),U=this.dir(-Math.sin(q),0,Math.cos(q)),M=this.headAt(V(0,-.018,.088)).addScaledVector(U,-.043*this.k).addScaledVector(this.dir(-Math.cos(q),0,-Math.sin(q)),-.034*this.k),u=V(0,1,0).lerp(U,e);this.grip(0,'cup',C.clone().lerp(M,e),u,this.dir(.86-.42*e,-.5-.34*e,.05),k,undefined,V(-.55+.33*e,-1,-.35+.5*e));this.head.rotation.x-=.14*e*k},
+  mug(C,k,sip){if(k<=.01)return;const e=sip*sip*(3-2*sip);this.sup=e*k;const q=.12+.62*smooth(.55,1,e),U=this.dir(-Math.sin(q),0,Math.cos(q)),M=this.headAt(V(0,-.018,.088)).addScaledVector(U,-.043*this.k).addScaledVector(this.dir(-Math.cos(q),0,-Math.sin(q)),-.034*this.k),u=V(0,1,0).lerp(U,e);this.grip(0,'cup',C.clone().lerp(M,e),u,this.dir(.86-.42*e,-.5-.34*e,.05),k,undefined,V(-.55+.33*e,-1,-.35+.5*e));this.head.rotation.x-=.14*e*k},
   /* 두 손의 책과 한 손의 서류 */
   reads(C,k){const N=this.dir(-.7,0,.72),L=this.dir(.72,0,.7);for(const i of[1,0])this.spread(i,'book',C,N,L,k)},
   /* 휴대폰을 얼굴 앞에 듦. u 0 주머니 · 1 눈앞, tap 다른 손가락으로 넘기는 정도 */

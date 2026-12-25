@@ -27,7 +27,7 @@ nav{pointer-events:none;gap:10px}nav>*{pointer-events:auto}
 .card img,.card .im{display:block;object-fit:contain;flex:none}#shelf{padding:0 8px}#shelf .card{width:112px}#shelf img{width:96px;height:84px}
 #tool{position:fixed;left:0;top:0;display:flex;background:var(--ink);color:#fff}#tool button:hover{background:#3b4541}#tool button:focus-visible{outline-color:#fff}
 #note{position:fixed;left:50%;top:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
-#side{right:0;top:0;bottom:0;width:430px}#sex{position:relative;z-index:1;height:0;flex:none}#sex button{position:absolute;left:10px;top:10px;width:58px;height:44px;padding:0;background:#fbfbf8}#sex button+button{left:68px}#sex button[aria-pressed=true]{background:var(--ink);color:#fff}
+#side{right:0;top:0;bottom:0;width:430px}#sex{position:relative;z-index:1;height:0;flex:none}#sex button{position:absolute;left:10px;top:10px;width:58px;height:44px;padding:0;background:#fbfbf8}#sex button+button{left:68px}#acts{position:relative;z-index:1;height:0;flex:none}#acts button{position:absolute;right:10px;top:10px;width:58px;height:44px;padding:0;background:#fbfbf8}#acts #lookB{right:68px;width:76px}#acts button[aria-pressed=true]{background:var(--ink);color:#fff}#sex button[aria-pressed=true]{background:var(--ink);color:#fff}
 #who .card{width:92px;padding:6px 2px 8px;font-size:13px}#who img{width:62px;height:62px}
 #who .card[aria-pressed=true],#opts .card[aria-pressed=true]{background:#dfe5da;color:inherit;box-shadow:inset 0 0 0 2px var(--ink)}
 #pv{position:static;width:100%;height:290px;flex:none;touch-action:none;cursor:grab;background:#e4eadf}
