@@ -66,3 +66,4 @@ nav div,#cam{border-radius:12px;overflow:hidden;box-shadow:0 4px 16px rgb(29 35 
 #face>*{flex:none}#face{overflow-x:hidden}
 #fcCv{position:static;inset:auto;height:auto;touch-action:auto}@media(min-width:721px){#face:has(#fcFit:not([hidden])){width:680px}#face:has(#fcFit:not([hidden])) ol{grid-template-columns:1fr 1fr;gap:28px}#fcFit{grid-template-columns:270px minmax(0,1fr);column-gap:24px;align-content:start}#fcTip{grid-column:1/-1}#fcCv{grid-row:2/9}}
 #face ol button{border:1px solid #b9c2b6}#fcCv{cursor:crosshair}
+#zones{border-bottom:1px solid #dfe3db}#shelf.mats .card[aria-pressed=true]{background:#dfe5da;color:inherit;box-shadow:inset 0 0 0 2px var(--ink)}#shelf.mats img{object-fit:cover;border:1px solid #d5dad1}#shelf input[type=range]{width:96px;accent-color:var(--ink)}.none_{padding:20px;margin:0;font-size:15px}

@@ -744,44 +744,45 @@
 
 ## app/hq/world.js
 
-159줄
+164줄
 
-- `shadeFit`: 20
-- `paint`: 32
-- `Batch`: 62
-- `wood`: 89
+- `shadeFit`: 21
+- `paint`: 33
+- `Batch`: 67
+- `wood`: 94
 
 ## app/hq/items.js
 
-278줄
+282줄
 
 - `at`: 5
-- `ins`: 73
-- `bathing`: 155
-- `grow`: 157
-- `grow3`: 159
-- `layout0`: 160
-- `chairsOf`: 193
-- `spin`: 194
-- `defMine`: 198
-- `loadItems`: 199
-- `shape`: 204
-- `bake`: 206
-- `furnish`: 217
-- `perch`: 225
-- `hits`: 239
-- `free`: 240
-- `regrid`: 250
-- `near`: 257
-- `along`: 258
-- `route`: 260
-- `round_`: 265
-- `hop`: 269
-- `elev`: 273
+- `ins`: 76
+- `bathing`: 158
+- `grow`: 160
+- `grow3`: 162
+- `layout0`: 163
+- `chairsOf`: 196
+- `spin`: 197
+- `defMine`: 201
+- `loadItems`: 202
+- `more`: 203
+- `shape`: 208
+- `bake`: 210
+- `furnish`: 221
+- `perch`: 229
+- `hits`: 243
+- `free`: 244
+- `regrid`: 254
+- `near`: 261
+- `along`: 262
+- `route`: 264
+- `round_`: 269
+- `hop`: 273
+- `elev`: 277
 
 ## app/hq/build.js
 
-95줄
+96줄
 
 - `first`: 8
 - `second`: 18
@@ -804,7 +805,7 @@
 
 ## app/hq/people.js
 
-366줄
+370줄
 
 - `faceTex`: 21
 - `facePic`: 24
@@ -813,16 +814,17 @@
 - `hairGeo`: 45
 - `Under`: 65
 - `bends`: 71
-- `Person`: 78
-- `crowd`: 356
-- `seatAll`: 361
-- `live`: 362
-- `greets`: 364
-- `reroute`: 366
+- `weld`: 79
+- `Person`: 82
+- `crowd`: 360
+- `seatAll`: 365
+- `live`: 366
+- `greets`: 368
+- `reroute`: 370
 
 ## app/hq/ui.js
 
-91줄
+92줄
 
 - `place`: 8
 - `read`: 9
@@ -841,21 +843,22 @@
 - `press2`: 36
 - `rotate`: 37
 - `add`: 39
-- `away`: 41
-- `undo`: 42
-- `whoAt`: 51
-- `shop`: 53
-- `setMode`: 54
-- `openItems`: 55
-- `floor`: 56
-- `openPeople`: 57
-- `setWho`: 59
-- `wear`: 60
-- `slide`: 62
-- `marks`: 65
-- `options`: 66
-- `preview`: 81
-- `lates`: 84
+- `hang`: 41
+- `away`: 42
+- `undo`: 43
+- `whoAt`: 52
+- `shop`: 54
+- `setMode`: 55
+- `openItems`: 56
+- `floor`: 57
+- `openPeople`: 58
+- `setWho`: 60
+- `wear`: 61
+- `slide`: 63
+- `marks`: 66
+- `options`: 67
+- `preview`: 82
+- `lates`: 85
 
 ## app/hq/photo.js
 
@@ -979,7 +982,7 @@
 
 ## app/hq/spots.js
 
-29줄
+46줄
 
 - `spotOf`: 9
 - `spots`: 10
@@ -988,8 +991,8 @@
 - `easePad`: 17
 - `seat_`: 18
 - `board`: 21
-- `paintScreen`: 22
-- `screens`: 27
+- `paintScreen`: 24
+- `screens`: 41
 
 ## app/hq/main.js
 

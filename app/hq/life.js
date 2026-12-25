@@ -33,7 +33,7 @@ for(int j=0;j<3;j++){vec2 J=vec2(float(j)*.55-.55,-.78);vec2 q=(p-J)*11.;q.y-=t*
 c*=.8;gl_FragColor=vec4(c,a+l*.12);
 #include <colorspace_fragment>
 }`});
-function lifeRun(dt,t){season(dt,t);party(dt,t);
+function lifeRun(dt,t){useRun(dt,t);season(dt,t);party(dt,t);
   for(const p of folk){changing(p,dt);if(p.mode==='sit'&&p.sitK===1&&p.seat){const i=byId(p.seat.id);if(i&&!T[i.t].lie)p.asleep=!p.desk&&!p.wet&&!p.path&&drowsy(p)}}
   const on=bas>.4,i=items.find(i=>i.t==='spa');
   if(!bath){bath=new THREE.Group();bath.name='bath';const w=new THREE.Mesh(new THREE.PlaneGeometry(1.74,1.84),WATER);w.rotation.x=-Math.PI/2;w.position.y=.43;w.renderOrder=4;bath.add(w);bath.fog=[];for(let k=0;k<8;k++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:UNDER.spot,color:'#f4faf8',transparent:true,opacity:0,depthWrite:false}));s.renderOrder=6;bath.fog.push(s);bath.add(s)}scene.add(bath)}

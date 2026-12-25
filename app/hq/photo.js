@@ -35,7 +35,7 @@ async function photoIn(file){if(!file||!file.type.startsWith('image/'))return no
 function phSize(){const h=+$('phH').value;$('phOut').textContent=`높이 ${h}cm · 너비 ${Math.round(h*made.r)}cm`}
 function photoAdd(){const h=+$('phH').value/100,w=Math.max(.2,h*made.r),m={id:Date.now().toString(36),n:$('phName').value.trim().slice(0,16)||'내 물건 '+(mine.length+1),img:made.img,r:made.r,w:+w.toFixed(2),d:+Math.min(1.1,Math.max(.25,w*.75)).toFixed(2),h:+h.toFixed(2),lamp:$('phLamp').checked};
   mine.push(m);if(store.set('mine',mine)===false){mine.pop();return note('이 기기의 저장 자리가 모자랍니다. 안 쓰는 물건을 지워 주세요')}
-  defMine(m);outward('mine');$('photo').hidden=true;grp=GROUPS.length-1;shop();load(m.img,()=>add('my'+m.id))}
+  defMine(m);outward('mine');$('photo').hidden=true;grp=G_MINE;shop();load(m.img,()=>add('my'+m.id))}
 function photoDrop(id){const k='my'+id;mine=mine.filter(m=>m.id!==id);store.set('mine',mine);items=items.filter(i=>i.t!==k);delete T[k];delete itemPic[k];choose(null);save();done();outward('mine');shop()}
 $('pick').onchange=e=>photoIn(e.target.files[0]);$('phH').oninput=phSize;$('phOk').onclick=photoAdd;$('phNo').onclick=()=>{$('photo').hidden=true};$('photo').onkeydown=e=>{e.stopPropagation();if(e.key==='Escape')$('photo').hidden=true};
 addEventListener('dragover',e=>{if(mode==='items')e.preventDefault()});addEventListener('drop',e=>{if(mode!=='items')return;e.preventDefault();photoIn(e.dataTransfer.files[0])});

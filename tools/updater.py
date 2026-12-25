@@ -3,11 +3,13 @@
 이 PC에서 고친 파일이 있으면 덮어쓰지 않고 멈춘다. ZIP 으로 받은 폴더는 버튼을 처음 누를 때 GitHub 에 연결한다.
 """
 import glob
+import hashlib
 import json
 import os
 import re
 import shutil
 import subprocess
+import sys
 import threading
 import time
 
@@ -75,8 +77,61 @@ def _edited():
     return [l[3:] for l in git("-c", "core.quotepath=off", "status", "--porcelain", "--untracked-files=no").stdout.splitlines()]
 
 
+PAPERS = os.path.join("docs", "주문서")   # 저장소 안의 결과물 폴더
+LIST = ".파르티잔 목록.json"
+
+
+def _documents():
+    """이 PC의 내 문서. 원드라이브로 옮겨 두었으면 그 자리"""
+    if os.environ.get("PARTISAN_PAPERS"):
+        return os.environ["PARTISAN_PAPERS"]
+    if os.name == "nt":
+        import ctypes
+        buf = ctypes.create_unicode_buffer(600)
+        return buf.value if ctypes.windll.shell32.SHGetFolderPathW(None, 5, None, 0, buf) == 0 else ""
+    return os.path.expanduser("~/Documents") if sys.platform == "darwin" else ""
+
+
+def papers():
+    """주문서를 내 문서의 '파르티잔 주문서'에 맞춰 둠. 코드 폴더와 섞이지 않게 따로 둔 사본이라, 여기서 놓은 파일만 고치고 지운다.
+    사용자가 고친 파일과 '받은 그림' 폴더는 건드리지 않음. 실패해도 업데이트를 막지 않음"""
+    try:
+        home, src = _documents(), os.path.join(HERE, PAPERS)
+        if not home or not os.path.isdir(home) or not os.path.isdir(src):
+            return ""
+        out = os.path.join(home, "파르티잔 주문서")
+        os.makedirs(os.path.join(out, "받은 그림"), exist_ok=True)
+        try:
+            with open(os.path.join(out, LIST), encoding="utf-8") as f:
+                old = {k: v for k, v in json.load(f).items() if k == os.path.basename(k)}
+        except (OSError, ValueError, AttributeError):
+            old = {}
+        sha = lambda p: hashlib.sha256(open(p, "rb").read()).hexdigest() if os.path.isfile(p) else ""
+        new = {}
+        for name in sorted(os.listdir(src)):
+            a, b = os.path.join(src, name), os.path.join(out, "주문서 열기.html" if name == "index.html" else name)
+            if not os.path.isfile(a):
+                continue
+            key, want, have = os.path.basename(b), sha(a), sha(b)
+            if have and have != want and old.get(key) != have:   # 내가 놓은 그대로가 아니면 사용자가 고친 것
+                continue
+            if have != want:
+                shutil.copyfile(a, b)
+            new[key] = want
+        for key, was in old.items():
+            if key not in new and sha(os.path.join(out, key)) == was:
+                os.remove(os.path.join(out, key))
+        if new != old:
+            with open(os.path.join(out, LIST), "w", encoding="utf-8") as f:
+                json.dump(new, f, ensure_ascii=False)
+        return out
+    except Exception:
+        return ""
+
+
 def check():
-    """새 버전이 있는지만 봄 — 파일은 바꾸지 않음"""
+    """새 버전이 있는지만 봄 — 코드는 바꾸지 않음"""
+    papers()
     if not linked():
         return {"state": "unlinked", "version": _version()}
     with LOCK:
@@ -217,6 +272,7 @@ def apply(link=True, ask=True):
             if git("merge", "--ff-only", "-q", "origin/main").returncode:
                 raise UpdateError("이 PC에만 있는 커밋이 있거나 파일이 잠겨 있어 받지 못했습니다")
         _hold(None)
+        papers()
         after = _version()
         now = _stamp()
         return {"state": "latest" if before == after and files == now else "updated", "before": before, "version": after, "restart": any(files[k] != now[k] for k in files if "page_server" not in k)}

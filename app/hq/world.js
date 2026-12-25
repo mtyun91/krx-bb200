@@ -12,12 +12,13 @@ const camera=new THREE.OrthographicCamera(-1,1,1,-1,1,1400), FAR=300;
 const ctl=new THREE.OrbitControls(camera,renderer.domElement); ctl.enableDamping=true; ctl.maxPolarAngle=1.545; ctl.minZoom=1.1; ctl.maxZoom=28; ctl.zoomToCursor=true; ctl.rotateSpeed=.8;
 /* 마우스: 왼쪽 끌기는 이동, 오른쪽 끌기는 돌리기. 옮긴 뒤 도는 중심을 바닥 높이로 되돌림(보이는 그림은 그대로) */
 ctl.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.ROTATE};let ground=null;ctl.addEventListener('start',()=>{ground=ctl.target.y});ctl.addEventListener('end',()=>{const d=ctl.target.clone().sub(camera.position).normalize();if(ground===null||Math.abs(d.y)<.12)return;const k=(ground-ctl.target.y)/d.y;ctl.target.addScaledVector(d,k);camera.position.addScaledVector(d,k)});
+/* 끌거나 확대하는 동안과 그 뒤 미끄러지는 동안은 매 장 그림 */const MOVED={on:false,at:-1e9};ctl.addEventListener('start',()=>{MOVED.on=true});ctl.addEventListener('end',()=>{MOVED.on=false;MOVED.at=performance.now()});renderer.domElement.addEventListener('wheel',()=>{MOVED.at=performance.now()},{passive:true});const moving=()=>MOVED.on||performance.now()-MOVED.at<900;
 const hemi=new THREE.HemisphereLight('#ffffff','#dfe3dd',1.86);scene.add(hemi);
 const sun=new THREE.DirectionalLight('#fffdf8',1.5); sun.position.set(-30,72,50); sun.castShadow=true; sun.shadow.mapSize.set(4096,4096); sun.shadow.bias=-.0002; sun.shadow.normalBias=.03;
 Object.assign(sun.shadow.camera,{left:-62,right:62,top:62,bottom:-62,near:1,far:260}); scene.add(sun,sun.target);
 /* 그림자: 보고 있는 만큼만 비추어 가까이 볼수록 또렷하게 */
 const sunDir=new THREE.Vector3(-.4,.8,.5),FIT={e:0,x:0,z:0,t:0};
-function shadeFit(h,x,z,force){const w=Math.min(62,Math.max(9,h*Math.max(1,innerWidth/innerHeight)*.72+5)),e=[9,13,19,28,42,62].find(v=>v>=w-.01)||62,step=e>=62?1e9:e*.22;let X=Math.round(x/step)*step||0,Z_=Math.round(z/step)*step||0;if(e>=62)X=Z_=0;if(!force&&e===FIT.e&&Math.abs(x-FIT.x)<step&&Math.abs(z-FIT.z)<step)return;Object.assign(FIT,{e,x:X,z:Z_});
+function shadeFit(h,x,z,force){const w=Math.min(62,Math.max(9,h*Math.max(1,innerWidth/innerHeight)*.72+5)),e=[9,13,19,28,42,62].find(v=>v>=w-.01)||62,/* 끄는 동안은 덜 자주 고치고, 멈추면 맞춤 */step=e>=62?1e9:e*(!force&&moving()?.42:.22);let X=Math.round(x/step)*step||0,Z_=Math.round(z/step)*step||0;if(e>=62)X=Z_=0;if(!force&&(e===FIT.e||moving()&&e<FIT.e)&&Math.abs(x-FIT.x)<step&&Math.abs(z-FIT.z)<step)return;Object.assign(FIT,{e,x:X,z:Z_});
   sun.target.position.set(X,0,Z_);sun.position.copy(sunDir).multiplyScalar(110).add(sun.target.position);const c=sun.shadow.camera;c.left=c.bottom=-e;c.right=c.top=e;c.updateProjectionMatrix();const tx=2*e/4096;sun.shadow.bias=-(tx*2.2+.004)/260;sun.shadow.normalBias=tx*1.6+.006;renderer.shadowMap.needsUpdate=true}
 
 /* 색 두 단계로 끊어 그림처럼 보이게 */
@@ -31,7 +32,7 @@ const CUT=[new THREE.Plane(new THREE.Vector3(0,-1,0),40)];
 const bound=s=>{for(const k in U)s.uniforms[k]=U[k]};
 function paint(m,cut=true){
   if(cut){m.clippingPlanes=CUT;m.clipShadows=true}
-  m.onBeforeCompile=s=>{bound(s);s.vertexShader='varying vec3 wp;varying float up;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nwp=(modelMatrix*vec4(transformed,1.)).xyz;up=normalize(mat3(modelMatrix)*objectNormal).y;');
+  m.onBeforeCompile=s=>{bound(s);s.vertexShader='varying vec3 wp;varying float up;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n#ifdef USE_INSTANCING\nwp=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#else\nwp=(modelMatrix*vec4(transformed,1.)).xyz;\n#endif\nup=normalize(mat3(modelMatrix)*objectNormal).y;');
     s.fragmentShader='varying vec3 wp;varying float up;uniform float snow,wet;uniform vec3 tone;float em=0.;\n'+LAMP+'\n'+s.fragmentShader.replace('#include <color_fragment>',`#ifdef USE_COLOR
  vec3 vc=vColor;em=step(1.5,vc.r);vc-=2.*em;diffuseColor.rgb*=vc;
 #endif
@@ -45,9 +46,13 @@ const flat=paint(new THREE.MeshLambertMaterial({vertexColors:true})), glassM=pai
 /* 모서리 선: 화면에서 늘 같은 굵기로 그리는 얇은 띠. 면 속으로 파묻혀 끊기지 않게 조금 앞으로 당김 */
 const INK={value:new THREE.Vector2(.002,.002)};
 const lineOf=(color,opacity,cut=true)=>{const m=new THREE.ShaderMaterial({transparent:true,opacity,depthWrite:false,side:THREE.DoubleSide,clipping:cut,clippingPlanes:cut?CUT:null,uniforms:{},vertexShader:`#include <clipping_planes_pars_vertex>
-attribute vec3 to;attribute float sd;uniform vec2 px;void main(){vec4 mvPosition=modelViewMatrix*vec4(position,1.);
+attribute vec3 to;attribute float sd;uniform vec2 px;void main(){vec4 A=vec4(position,1.),B=vec4(to,1.);
+#ifdef USE_INSTANCING
+A=instanceMatrix*A;B=instanceMatrix*B;
+#endif
+vec4 mvPosition=modelViewMatrix*A;
 #include <clipping_planes_vertex>
-vec4 p=projectionMatrix*mvPosition,q=projectionMatrix*modelViewMatrix*vec4(to,1.);vec2 d=(q.xy-p.xy)/px;d/=max(length(d),.0001);if(sd<0.)d=-d;float s=abs(sd)-2.;p.xy+=(vec2(-d.y,d.x)*s-d*.5)*px*.33;p.z-=.00002;gl_Position=p;}`,fragmentShader:`#include <clipping_planes_pars_fragment>
+vec4 p=projectionMatrix*mvPosition,q=projectionMatrix*modelViewMatrix*B;vec2 d=(q.xy-p.xy)/px;d/=max(length(d),.0001);if(sd<0.)d=-d;float s=abs(sd)-2.;p.xy+=(vec2(-d.y,d.x)*s-d*.5)*px*.33;p.z-=.00002;gl_Position=p;}`,fragmentShader:`#include <clipping_planes_pars_fragment>
 uniform vec3 c;uniform float op;void main(){vec4 diffuseColor=vec4(1.);
 #include <clipping_planes_fragment>
 gl_FragColor=vec4(c,op);

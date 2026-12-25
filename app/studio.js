@@ -2,7 +2,7 @@
    예전 사옥은 지우지 않음: 이 기기에서 localStorage 'partisan.building' 을 'old' 로 두면 예전 사옥이 나옴 */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartisanStudio=api;})(globalThis,function(){
 'use strict';
-const KEYS=['partisan.hq.items','partisan.hq.people','partisan.hq.mine','partisan.hq.homes','partisan.hq.faces'];
+const KEYS=['partisan.hq.items','partisan.hq.people','partisan.hq.mine','partisan.hq.homes','partisan.hq.faces','partisan.hq.skin'];
 let yes=null;
 function on(){if(yes!==null)return yes;try{yes=localStorage.getItem('partisan.building')!=='old'&&/^http/.test(location.protocol)&&!!document.createElement('canvas').getContext('webgl2');}catch(_){yes=false;}return yes;}
 // 직원 얼굴: 인물 꾸미기에서 고른 얼굴 그림(app/hq/face/s번호.webp, 왼쪽 눈 뜬 것 · 오른쪽 눈 감은 것). 차례와 기본 번호는 app/hq/people.js 의 STAFF · PICK 과 같아야 함

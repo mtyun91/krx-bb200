@@ -816,6 +816,7 @@ def main():
 
     me, page = times(os.path.abspath(__file__)), times(PAGE)
     pull_on_start()
+    updater.papers()
     if os.name == "nt":   # 새 로고 등이 이미 만든 바탕화면 아이콘에도 반영되게
         threading.Thread(target=install_desktop_icon, args=(True,), daemon=True).start()
     hotkey = ClaudeKey()

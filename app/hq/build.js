@@ -1,7 +1,7 @@
 /* 새 사옥 3/7 — 건물 뼈대, 계단, 문 */
 'use strict';
 /* 안벽. 위에서 볼 때는 낮아져 안이 보임 */
-let wallLv=0;const wx=(b,x1,x2,pz,h,t=.15,c=WHITE)=>{b.box(x2-x1,h,t,X((x1+x2)/2),0,Z(pz),c);wallLv&&solids[wallLv].push([x1,pz-t/2,x2,pz+t/2])},wz=(b,px,z1,z2,h,t=.15,c=WHITE)=>{b.box(t,h,z2-z1,X(px),0,Z((z1+z2)/2),c);wallLv&&solids[wallLv].push([px-t/2,z1,px+t/2,z2])};
+let wallLv=0;const wx=(b,x1,x2,pz,h,t=.15,c=WHITE)=>{b.box(x2-x1,h,t,X((x1+x2)/2),0,Z(pz),c);wallLv&&solids[wallLv].push([x1,pz-t/2,x2,pz+t/2]);if(wallLv&&t>.11){const lv=wallLv,r=()=>lv===2?house.w2:house.walls;for(const s of[-1,1])wallF[lv].push([(x1+x2)/2,pz+s*t/2,s>0?0:Math.PI,x2-x1,h,r])}},wz=(b,px,z1,z2,h,t=.15,c=WHITE)=>{b.box(t,h,z2-z1,X(px),0,Z((z1+z2)/2),c);wallLv&&solids[wallLv].push([px-t/2,z1,px+t/2,z2]);if(wallLv&&t>.11){const lv=wallLv,r=()=>lv===2?house.w2:house.walls;for(const s of[-1,1])wallF[lv].push([px+s*t/2,(z1+z2)/2,s*Math.PI/2,z2-z1,h,r])}};
 const leaf=(b,px,pz,w,a,h=2.1)=>{b.box(.045,h,w,X(px)+Math.sin(a)*w/2,0,Z(pz)+Math.cos(a)*w/2,'#e2ddd2',25,a)};
 const stall=(b,px,z0,z1,h=2)=>wz(b,px,Math.min(z0,z1),Math.max(z0,z1),h,.04,'#f0f2f1'), sdoor=(b,px,pz,s)=>{b.box(.2,2,.04,X(px+.14),0,Z(pz),'#f0f2f1');b.box(.2,2,.04,X(px+1.02),0,Z(pz),'#f0f2f1');b.box(.03,1.85,.6,X(px+.3)+.16,.1,Z(pz)+s*.24,'#e2ddd2',25,s*.6)};
 const tiles=(b,x1,z1,x2,z2,y)=>{b.box(x2-x1,.015,z2-z1,X((x1+x2)/2),y,Z((z1+z2)/2),'#eef3f2',0);for(let q=x1+.6;q<x2;q+=.6)b.box(.015,.004,z2-z1,X(q),y+.015,Z((z1+z2)/2),'#d5dddb',0);for(let q=z1+.6;q<z2;q+=.6)b.box(x2-x1,.004,.015,X((x1+x2)/2),y+.015,Z(q),'#d5dddb',0)};
@@ -90,6 +90,7 @@ function raise(){
   const g2=new THREE.Group(),[s2,w2]=second(fade2);g2.add(s2,w2);g.add(g2);const under=below();scene.add(under.g);gates=[];for(const a of GATES)gate(a[5]===2?g2:a[6]>=2?under.g:g,a,a[5]===2?fade2:null);
   const sides=[[south,V(0,0,1)],[west,V(-1,0,0)],[east,V(1,0,0)],[north,V(0,0,-1)]].map(([f,n])=>{const q=new Batch();f(q);const h=q.build();h.position.y=Y0;g.add(h);return{h,n,k:1}});
   const q=new Batch();slab(q);const roof=q.build(fade);g.add(roof);
-  const deep=new THREE.Group();scene.add(deep);house={g,roof,fade,fade2,sides,walls,g2,w2,cellar:under,under:deep,K:{y0:Y0,H}};scene.add(g);loadItems();for(const l of LVS)furnish(l);crowd();renderer.shadowMap.needsUpdate=true;
+  const deep=new THREE.Group();scene.add(deep);house={g,roof,fade,fade2,sides,walls,g2,w2,cellar:under,under:deep,K:{y0:Y0,H}};scene.add(g);/* 겉벽 안쪽과 지하 벽 */{const S=k=>()=>house.sides[k].h,B=k=>()=>house.cellar.sides[k].h,P=Math.PI/2;for(const[x1,x2]of[[.36,4.6],[9.4,21.68]]){wallF[1].push([(x1+x2)/2,.32,0,x2-x1,3,S(3)]);wallF[2].push([(x1+x2)/2,.32,0,x2-x1,H-.02,S(3),UP+.02])}wallF[1].push([21.68,2.46,-P,4.28,3,S(2)],[21.68,8.25,-P,4.1,3,S(2)]);wallF[2].push([21.68,2.46,-P,4.28,H-.02,S(2),UP+.02]);
+    wallF[0].push([9.4,20.7,Math.PI,15,2.9,B(0)],[1.9,12.65,P,16.1,2.9,B(1)],[16.9,12.8,-P,15.8,2.9,B(2)],[7.98,4.9,0,12.15,2.9,B(3)],[16.15,4.9,0,1.5,2.9,B(3)])}loadItems();for(const l of LVS)furnish(l);lay();crowd();renderer.shadowMap.needsUpdate=true;
 }
 

@@ -47,6 +47,9 @@ attribute float sink;uniform vec2 px;void main(){vec3 transformed=position,objec
 #include <skinbase_vertex>
 #include <skinnormal_vertex>
 #include <skinning_vertex>
+#ifdef USE_INSTANCING
+transformed=(instanceMatrix*vec4(transformed,1.)).xyz;objectNormal=mat3(instanceMatrix)*objectNormal;
+#endif
 vec4 mvPosition=modelViewMatrix*vec4(transformed,1.);
 #include <clipping_planes_vertex>
 vec4 p=projectionMatrix*mvPosition;vec3 n=normalMatrix*objectNormal;p.xy+=n.xy/max(length(n.xy),.0001)*px*p.w;p.z+=.00006*p.w-projectionMatrix[2][2]*sink;gl_Position=p;}`,fragmentShader:`#include <clipping_planes_pars_fragment>
@@ -196,7 +199,8 @@ const store={get(k){try{return JSON.parse(localStorage.getItem('partisan.hq.'+k)
 /* 보내 준 그림으로 만든 물건: {id,n,img,w,d,h} */
 let mine=store.get('mine')||[];const mineTex={};
 function defMine(m){const k='my'+m.id;mineTex[k]??=(()=>{const t=pic(load(m.img,()=>{if(house){furnish(0);furnish(1);furnish(2);furnish(4);delete itemPic[k]}}));return{map:t,nx:1,ny:1,k:m.r,foot:.012}})();def(k,m.n,8,m.w,m.d,m.h,b=>{},{leaf:[[mineTex[k],0,m.h*1.02,0,m.d*.5]],mine:m,...(m.lamp?{lamp:[[0,0,m.h*.8,3,'#ffc07a',.95]]}:{})})}
-let items=null;const LAY=5;function loadItems(){for(const m of mine)defMine(m);const v=store.get('items');items=(v&&v.v===LAY?v.up===3?v.list:grow3(v.up===2?v.list:grow(v.list)):layout0()).filter(i=>T[i.t])}
+let items=null;const LAY=5;function loadItems(){for(const m of mine)defMine(m);const v=store.get('items');items=(v&&v.v===LAY?v.up>=3?v.list:grow3(v.up===2?v.list:grow(v.list)):layout0()).filter(i=>T[i.t]);if(!v||v.v!==LAY||!(v.up>=4))more()}
+/* 새로 나온 물건을 빈 자리에 */function more(){NEW4.forEach(([t,x,z,a],n)=>{if(items.some(i=>i.t===t))return;const i={t,x,z,a:a*deg,lv:1,id:'up4_'+n};if(free(i))items.push(i)})}
 const byId=id=>items.find(i=>i.id===id);
 
 /* 종류마다 한 번 만들고, 층마다 한 덩어리로 묶음 */
@@ -205,7 +209,7 @@ function shape(t){return cache[t]??=(()=>{const b=new Batch();T[t].make(b);retur
 const lineM=lineOf('#45433f',.62);
 function bake(list,fade){
   const G=new THREE.Group(),sum=k=>list.reduce((a,i)=>a+shape(i.t)[k].length,0),P=new Float32Array(sum('p')),N=new Float32Array(P.length),C=new Float32Array(P.length),L=new Float32Array(sum('l')),Q=new Float32Array(sum('g'));let p=0,l=0,g=0;
-  for(const i of list){const s=shape(i.t),c=Math.cos(i.a),d=Math.sin(i.a),x=X(i.x),z=Z(i.z),mv=(A,B,o,x,z)=>{for(let k=0;k<A.length;k+=3){const u=A[k],w=A[k+2];B[o+k]=x+u*c+w*d;B[o+k+1]=A[k+1];B[o+k+2]=z-u*d+w*c}};mv(s.p,P,p,x,z);mv(s.n,N,p,0,0);C.set(s.c,p);p+=s.p.length;mv(s.l,L,l,x,z);l+=s.l.length;mv(s.g,Q,g,x,z);g+=s.g.length}
+  for(const i of list){const s=shape(i.t),c=Math.cos(i.a),d=Math.sin(i.a),x=X(i.x),z=Z(i.z),up=T[i.t].top?perch(i):0,mv=(A,B,o,x,z,y=0)=>{for(let k=0;k<A.length;k+=3){const u=A[k],w=A[k+2];B[o+k]=x+u*c+w*d;B[o+k+1]=A[k+1]+y;B[o+k+2]=z-u*d+w*c}};mv(s.p,P,p,x,z,up);mv(s.n,N,p,0,0);C.set(s.c,p);p+=s.p.length;mv(s.l,L,l,x,z,up);l+=s.l.length;mv(s.g,Q,g,x,z,up);g+=s.g.length}
   const f=a=>new THREE.BufferAttribute(a,3),mk=m=>{if(!fade)return m;m=dup(m);m.transparent=true;m.userData.base=m.opacity;fade.push(m);return m};
   if(P.length){const q=new THREE.BufferGeometry();q.setAttribute('position',f(P));q.setAttribute('normal',f(N));q.setAttribute('color',f(C));const m=new THREE.Mesh(q,mk(flat));m.castShadow=m.receiveShadow=true;const k=new THREE.Mesh(q,INKM);k.name='ink';G.add(m,k);G.add(stroke(L,mk(lineM)))}
   const by=new Map();for(const i of list)for(const[sh,k,h,y,r,x=0,z=0]of T[i.t].leaf||[]){const q=spin({x,z},i.x,i.z,i.a),S=typeof sh==='string'?SHEET[sh]:sh;(by.get(S)||by.set(S,[]).get(S)).push([X(q.x),Z(q.z),h,k,y+perch(i),r])}
@@ -216,12 +220,12 @@ const drop=g=>g.traverse(m=>{m.geometry?.dispose();if(m.name==='leaves')m.materi
 let baked=[],held=null,fadeI=[];const LVS=[0,1,2,4],LY={0:-3.3,1:0,2:UP,4:-Y0},floorY=lv=>Y0+LY[lv];
 function furnish(lv){ // 들고 있는 것만 따로
   if(!house)return;const root=lv===2?house.g2:lv===0?house.under:lv===4?scene:house.g;if(baked[lv]){root.remove(baked[lv]);drop(baked[lv])}
-  if(lv===2)fadeI=[];const g=bake(items.filter(i=>i.lv===lv&&!(held&&held.ids.has(i.id))),lv===2?fadeI:null);g.position.y=lv===2?0:floorY(lv);root.add(g);baked[lv]=g;lampMap(lv);renderer.shadowMap.needsUpdate=true;
+  if(lv===2)fadeI=[];const here=items.filter(i=>i.lv===lv&&!(held&&held.ids.has(i.id))),g=bake(here.filter(i=>!ROLL[i.t]),lv===2?fadeI:null);g.add(chairs(lv,here.filter(i=>ROLL[i.t]),lv===2?fadeI:null));g.position.y=lv===2?0:floorY(lv);root.add(g);baked[lv]=g;lampMap(lv);renderer.shadowMap.needsUpdate=true;
 }
 
 /* 작은 물건이 올라앉는 높이 */
 const TOP={coffee:.97,island:.95,saloon:1.06,fire:1.25,night:.46,desk1:.74,board:.52,lp:.78,meet:.74,deckt:.735,low:.35,rug:.012,mat:.03,exec:.74};
-const topOf=i=>TOP[i.t]??(T[i.t].desk?.74:/^usm|^montana/.test(i.t)?T[i.t].h:/^puff/.test(i.t)?.44:/^cork/.test(i.t)?.36:0);
+const topOf=i=>T[i.t].hi??TOP[i.t]??(T[i.t].desk?.74:/^usm|^montana/.test(i.t)?T[i.t].h:/^puff/.test(i.t)?.44:/^cork/.test(i.t)?.36:0);
 function perch(i){if(!T[i.t].top)return 0;let y=0;for(const o of items||[]){if(o===i||o.lv!==i.lv||T[o.t].top)continue;const d=T[o.t],c=Math.cos(o.a),s=Math.sin(o.a),x=i.x-o.x,z=i.z-o.z;if(Math.abs(x*c-z*s)<d.w/2&&Math.abs(x*s+z*c)<d.d/2)y=Math.max(y,topOf(o))}return y}
 /* 막힌 곳. 넷: 0 지하, 1 1층, 2 2층, 4 마당 */
 const solids={0:[],1:[],2:[],4:[]};

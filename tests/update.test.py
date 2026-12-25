@@ -99,3 +99,11 @@ on.discard(8766); code = 1; said.clear(); assert L.open_app() == 1 and "bridge.l
 # git 없음 → 안내
 U.find_git = lambda: ""; fails("GitHub Desktop")
 shutil.rmtree(T); print("UPDATE PASS")
+
+# 주문서는 내 문서의 따로 둔 폴더로. 사용자가 고친 것과 받은 그림은 그대로, 없어진 것은 내가 놓은 것만 지움
+doc = T + "/doc"; os.makedirs(doc); U.HERE = T + "/src"; put(U.HERE, "docs/주문서/index.html", "1"); put(U.HERE, "docs/주문서/a.md", "가"); put(U.HERE, "docs/주문서/b.jpg", "그림")
+assert U.papers() == "" and not os.listdir(doc); os.environ["PARTISAN_PAPERS"] = doc; o = U.papers(); rd = lambda n: open(f"{o}/{n}").read()
+assert o == doc + "/파르티잔 주문서" and rd("주문서 열기.html") == "1" and os.path.isdir(o + "/받은 그림")
+put(o, "a.md", "내가 고침"); put(o, "받은 그림/1.png", "x"); put(o, "b2.jpg", "내 것"); put(U.HERE, "docs/주문서/index.html", "2"); put(U.HERE, "docs/주문서/a.md", "나"); os.remove(U.HERE + "/docs/주문서/b.jpg"); U.papers()
+assert rd("주문서 열기.html") == "2" and rd("a.md") == "내가 고침" and rd("b2.jpg") == "내 것" and rd("받은 그림/1.png") == "x" and not os.path.exists(o + "/b.jpg")
+print("주문서 폴더 통과")
