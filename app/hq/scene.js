@@ -104,7 +104,7 @@ const DO={
   *wait(R,[s]){R.eye??=null;yield*till(R,()=>false,+s);return true}
 };
 /* 이야기하면서 보는 곳: 말하는 사람은 상대를 보다가 같이 보는 것(화면 · 칠판 · 창밖)으로, 듣는 사람은 말이 시작될 때 돌아봄 */
-function regard(p){const R=p.tale,c=R.tk.now,k=NOW-R.said,o=c&&c!==p?c:R.tk.a===p?R.tk.b:R.tk.a;if(p.mode==='use'||p.path&&!(R.move&&c&&k<1.6))return null;if(!R.eye)return o;return(c===p?k<1.2||k>2.6&&k<3.8:c&&k>.35&&k<2.2)?o:{at:R.eye}}
+function regard(p){const R=p.tale,c=R.tk.now,k=NOW-R.said,o=c&&c!==p?c:R.tk.a===p?R.tk.b:R.tk.a;if(p.mode==='use'||p.path&&!(R.move&&c&&k<1.6))return null;if(R.star)return p===R.star?c&&c!==p&&k<2.4?c:R.P.a:c&&c!==p&&k<2.2?c:R.star;if(!R.eye)return o;return(c===p?k<1.2||k>2.6&&k<3.8:c&&k>.35&&k<2.2)?o:{at:R.eye}}
 /* 잔 건네기: 두 사람 사이에서 손이 만나 옮겨 감 */
 Person.prototype.gives=function(dt){const c=this.giv;if(!c)return;c.t+=dt;const o=c.o,g=this.g.position,h=o.g.position;if(c.t>2.1||o.away||this.path||o.path){this.giv=null;return}const low=this.sitK>.5||o.sitK>.5,D=V(h.x-g.x,0,h.z-g.z).normalize(),C=V((g.x+h.x)/2,Math.min(g.y,h.y)+(low?1.2:1.14),(g.z+h.z)/2).addScaledVector(D,c.mine?-.012:.012),k=smooth(0,.85,c.t)*(1-smooth(1.2,1.95,c.t));
   if(c.mine&&c.t>1.02&&!c.did){c.did=1;this.coffee=false;o.coffee=true;if(this.cup)this.cup.visible=false;if(o.cup)o.cup.visible=true}this.mug(C,k,0)};
@@ -112,9 +112,9 @@ Person.prototype.gives=function(dt){const c=this.giv;if(!c)return;c.t+=dt;const 
 Person.prototype.points=function(dt){const R=this.tale,on=R?.eye&&!R.move&&R.tk.now===this&&['desk','board'].includes(R.k)&&this.mode==='talk'&&NOW-R.said>.5&&NOW-R.said<2.6,k=this.pnt=K_((this.pnt||0)+(on?dt*2.2:-dt*2),0,1);if(on)this.pntAt=R.eye;if(k<.01||!this.pntAt)return;const g=this.g.position,a=this.g.rotation.y,D=V(this.pntAt[0]-g.x,0,this.pntAt[2]-g.z).normalize(),r=D.x*-Math.cos(a)+D.z*Math.sin(a),i=this.coffee||r<0?1:0,o=i?-1:1,e=k*k*(3-2*k),P=V(g.x-Math.cos(a)*o*.16,g.y+1.16*this.k,g.z+Math.sin(a)*o*.16).addScaledVector(D,.42*this.k);this.hold2(i,P,e,V(this.arm[i][2]*.5,-1,-.3),'point');this.aim(i,V(D.x,-.08,D.z).normalize(),V(0,-1,0),e)};
 /* 매 순간 */
 const cut_=p=>p.away||p.asleep||p.sum||p.errand||p.hi5||p.tel||p.chg||p.info?.on||p.duty==='meet'||p.duty==='off';
-function stageRun(dt){for(const R of[...STAGES]){const L=R.live;if(L.some(p=>p.tale!==R||cut_(p))||R.bad){quit(R);continue}
-    /* 휴대폰을 볼 때는 잠깐 기다림 */if(L.some(p=>p.fn_&&!p.fn_.own)){for(const p of L)if(!p.path)p.left=Math.max(p.left,2);if((R.off=(R.off||0)+dt)>14)quit(R);continue}
-    for(const p of L)if(!p.todo?.length&&!p.path)p.left=Math.max(p.left,1.5);{const c=R.P.c;if(c?.kept===R&&!c.path&&!c.todo?.length&&!c.need)c.left=Math.max(c.left,2)}
+function stageRun(dt){for(const R of[...STAGES]){thin_(R);const L=R.live;if(L.some(p=>p.tale!==R||cut_(p))||R.bad){quit(R);continue}
+    /* 휴대폰을 볼 때는 잠깐 기다림 */if(!R.star&&!R.crowd&&L.some(p=>p.fn_&&!p.fn_.own)){for(const p of L)if(!p.path)p.left=Math.max(p.left,2);if((R.off=(R.off||0)+dt)>14)quit(R);continue}
+    for(const p of L)if(!p.todo?.length&&!p.path)p.left=Math.max(p.left,1.5);for(const c of[R.P.b,R.P.c])if(c?.kept===R&&!c.path&&!c.todo?.length&&!c.need)c.left=Math.max(c.left,2);
     if(R.g){const r=R.g.next();if(!r.done)continue;R.g=null;if(r.value===false){quit(R);continue}R.t=.45+rnd()*.5;continue}
     if(R.n&&!R.move&&(R.k!=='board'&&L.some(p=>p.path||p.cs&&p.mode!=='sit')||farOf(R.tk.a,R.tk.b)>3.6)){quit(R);continue}
     const w=R.tk.now;if((R.t-=dt)>0||w&&voicing(w))continue;const q=R.q[R.n++];if(!q){close_(R);continue}
