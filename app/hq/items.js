@@ -61,10 +61,10 @@ const F={ /* 모두 앞쪽이 +z */
 /* 평면도 좌표(왼쪽 위가 0,0, 미터)를 그대로 씀. 가로 22, 세로 26 */
 const X=p=>p-11,Z=p=>p-13,Y0=.3,H=7.2,UP=3.47;
 /* ── 가구: 하나하나 옮길 수 있는 물건 ── */
-/* 안쪽 겹을 물리는 깊이. 목과 깃(1 이상)은 보는 쪽을 향한 만큼만 물려, 옆선에서 뒤쪽 깃이 비치지 않음: 1 살, 2 깃, 4 겉옷 안의 깃 */
-const SINK_='float sinkOf(float s,float v){if(s<1.)return s;float q=floor(s);return (s-q)*v+(q<1.5?.018:q<3.5?0.:.012);}';
+/* 안쪽 겹을 물리는 깊이. 목과 깃(1 이상)은 보는 쪽을 향한 만큼만 물려, 옆선에서 뒤쪽 깃이 비치지 않음: 1 살, 2 깃, 4 겉옷 안의 깃. 10 을 더하면 천은 그대로이고 윤곽선만 3cm 뒤로(팔을 내리면 접히는 겨드랑이), 20 이면 1cm 뒤로(손가락 사이) */
+const SINK_='float sinkOf(float s,float v){if(s>=10.)s-=s>=20.?20.:10.;if(s<1.)return s;float q=floor(s);return (s-q)*v+(q<1.5?.018:q<3.5?0.:.012);}';
 /* 겹 깊이(sink)가 없는 물건은 0. 정해 주지 않으면 다른 그림이 남긴 값이 들어가 윤곽선이 사라질 때가 있음 */const NOSINK=m=>{m.defaultAttributeValues={color:[1,1,1],uv:[0,0],uv1:[0,0],sink:[0]};return m};
-const inkMat=(c,back='.00006')=>NOSINK(new THREE.ShaderMaterial({side:THREE.BackSide,clipping:true,clippingPlanes:CUT,uniforms:{px:INK,c:{value:new THREE.Color(c)}},vertexShader:`#include <clipping_planes_pars_vertex>
+const inkMat=(c,back='.00006',wide='1.')=>NOSINK(new THREE.ShaderMaterial({side:THREE.BackSide,clipping:true,clippingPlanes:CUT,uniforms:{px:INK,c:{value:new THREE.Color(c)}},vertexShader:`#include <clipping_planes_pars_vertex>
 #include <skinning_pars_vertex>
 attribute float sink;uniform vec2 px;${SINK_}void main(){vec3 transformed=position,objectNormal=normal;
 #include <skinbase_vertex>
@@ -75,11 +75,11 @@ transformed=(instanceMatrix*vec4(transformed,1.)).xyz;objectNormal=mat3(instance
 #endif
 vec4 mvPosition=modelViewMatrix*vec4(transformed,1.);
 #include <clipping_planes_vertex>
-vec4 p=projectionMatrix*mvPosition;vec3 n=normalMatrix*objectNormal;p.xy+=n.xy/max(length(n.xy),.0001)*px*p.w;p.z+=${back}*p.w-projectionMatrix[2][2]*sinkOf(sink,abs(normalize(n).z));gl_Position=p;}`,fragmentShader:`#include <clipping_planes_pars_fragment>
+vec4 p=projectionMatrix*mvPosition;vec3 n=normalMatrix*objectNormal;p.xy+=n.xy/max(length(n.xy),.0001)*px*${wide}*p.w;p.z+=${back}*p.w-projectionMatrix[2][2]*(sinkOf(sink,abs(normalize(n).z))+(sink>=20.?.01:sink>=10.?.03:0.));gl_Position=p;}`,fragmentShader:`#include <clipping_planes_pars_fragment>
 uniform vec3 c;void main(){vec4 diffuseColor=vec4(1.);
 #include <clipping_planes_fragment>
 gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}`}));
-const INKM=inkMat('#45433f'),INKP=inkMat('#4a3732'),/* 책상에 붙은 납작한 물건은 선을 조금만 물려야 책상 면에 묻히지 않음 */INKS=inkMat('#45433f','.000004');
+const INKM=inkMat('#45433f'),/* 사람: 4mm 만 물려, 몸통 앞에 놓인 팔과 소매 밑단에도 그림처럼 선이 이어짐. 정면을 보는 면은 넓히지 않아야 작은 세모가 뒤집혀 점으로 비치지 않음 */INKP=inkMat('#4a3732','(-projectionMatrix[2][2]*.004)','min(1.,length(n.xy)*2.)'),/* 책상에 붙은 납작한 물건은 선을 조금만 물려야 책상 면에 묻히지 않음 */INKS=inkMat('#45433f','.000004');
 Object.assign(F,{
   imac(b,x,y,z,a){const o=at(b,x,y,z,a);o.box(.19,.012,.17,0,0,-.03,'#dfe3e5');o.box(.17,.17,.014,0,.01,-.075,'#d3d9dc',.12);/* 뒤: 받침 구멍으로 지나는 전선 */{const M=new THREE.Matrix4().makeRotationY(a).setPosition(x,y,z);b.add(new THREE.CylinderGeometry(.023,.023,.003,14).rotateX(Math.PI/2+.12).translate(0,.112,-.0797),M,'#6a7174',0);b.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-.13,.25,-.01),V(-.14,.215,-.036),V(-.085,.14,-.045),V(-.012,.113,-.066),V(.012,.1,-.098),V(.036,.045,-.12),V(.03,.005,-.16)]),14,.004,5),M,'#f6f6f2',0)}o.box(.62,.43,.024,0,.12,0,'#e6eaec');o.box(.575,.315,.004,0,.216,.013,'@#f4f3ea',0,0,0);
     /* 사옥 안에서는 desk.js 가 움직이는 화면을 얹으므로 그림과 마우스를 뺌 */if(F.live)return;let v=.36;for(let i=0;i<9;i++){const up=[1,1,0,1,0,1,1,0,1][i],h=.03+((i*7)%5)*.009;v+=up?.014:-.012;o.box(.02,h,.002,-.2+i*.05,v-h/2,.0155,up?'#d98b7c':'#8fa9c4',0,0,0);o.box(.003,h+.03,.0015,-.2+i*.05,v-h/2-.015,.0155,up?'#d98b7c':'#8fa9c4',0,0,0)}o.box(.5,.003,.002,0,.25,.0155,'#d9d6ca',0,0,0)},

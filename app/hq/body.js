@@ -13,14 +13,14 @@ const tailor=(()=>{
   const near3=(p,A,B)=>{const d=sub(B,A),t=clamp(dot(sub(p,A),d)/dot(d,d));return add(A,d,t)};
   /* ── 몸: 고른 체형에 막대로 고친 몫을 얹음 ── */
   function flesh(sp){const f=!!sp.f,key=(f?'f':'m')+kindOf(sp),o=FLESH.s[key],q=bodyOf(sp),off=FLESH.k.indexOf(key)*n0*3,P=new Float32Array(n0*3),J={},L=JSON.parse(JSON.stringify(o.l));for(let i=0;i<P.length;i++)P[i]=RAW[off+i]/1e4;for(const k in o.j)J[k]=[...o.j[k]];
-    const[lo,grow]=hand(J,f?1.06:.96),S=q.sh*(f?.97:.9),W=q.wa,H=q.hp,A=q.ar*(f?1:.97),G=q.lg,ty=J.th[1],ay=J.an[1],D=(q.ll-1)*(ty-ay),sx=J.sh[0],hy=L.cr+.09,my=y=>y>=ty?y+D:y>ay?ty+D-(ty-y)*q.ll:y,arm=[J.sh,J.el,J.wr],leg=[J.th,J.kn,J.an];for(const k of['i1','i2','i3','m1','m2','p1','p2','t1','t2','t3'])J[k]=grow(J[k]);
+    const[lo,grow]=hand(J,f?1.06:.96),S=q.sh*(f?.97:.9),W=q.wa,H=q.hp,A=q.ar*(f?1:.97),G=q.lg,ty=J.th[1],ay=J.an[1],D=(q.ll-1)*(ty-ay),sx=J.sh[0],hy=L.cr+.09,my=y=>y>=ty?y+D:y>ay?ty+D-(ty-y)*q.ll:y,arm=[J.sh,J.el,J.wr],leg=[J.th,J.kn,J.an],low=f?.008:.03;for(const k of['i1','i2','i3','m1','m2','p1','p2','t1','t2','t3'])J[k]=grow(J[k]);
     for(let v=0;v<n0;v++){let x=P[v*3],y=P[v*3+1],z=P[v*3+2];const s=x<0?-1:1,a=ARM[v],l=LEG[v],t=1-a;
       const fat=(C,k)=>{const p=[x*s,y,z],a1=near3(p,C[0],C[1]),b1=near3(p,C[1],C[2]),c=len(sub(p,a1))<len(sub(p,b1))?a1:b1;x=(c[0]+(p[0]-c[0])*k)*s;y=c[1]+(p[1]-c[1])*k;z=c[2]+(p[2]-c[2])*k};
-      if(a>.01&&A!==1)fat(arm,1+(A-1)*a*(1-HAND[v]));if(l>.01&&G!==1)fat(leg,1+(G-1)*l*(1-FOOT[v]));
+      if(a>.01&&(A!==1||!f)){const e=sub(J.el,J.sh),u=dot(sub([x*s,y,z],J.sh),e)/len(e);fat(arm,(1+(A-1)*a*(1-HAND[v]))*(f?1:1-.13*a*gs(u-.035,.085)))}/* 다리: 그림처럼 무릎이 잘록하지 않고 종아리가 완만함 */if(l>.01){const u=(J.th[1]-y)/(J.th[1]-J.an[1]),n=l*(1-FOOT[v]);fat(leg,1+((G-1)+(f?.045:.06)*gs(u-.5,.06)-(f?.05:.1)*gs(u-.66,.1))*n)}
       if(HAND[v]>.01){const p=[x*s,y,z];[x,y,z]=grow(HAND[v]>.9&&THUMB[v]<.2?lo(p):p);x*=s}
       const w=(W-1)*gs(y-L.wa,.085)*t,h=(H-1)*gs(y-hy,.12)*t,zc=.012;x*=1+w+h;z=zc+(z-zc)*(1+(w+h)*.8);const front=ss(0,.07,z)*t;z+=front*(q.ch*gs(y-L.bu[0],.065)*Math.min(1,Math.abs(x)/.05+.45)+q.be*gs(y-(L.wa-.035),.09));
-      x+=(S-1)*(t*ss(L.wa,J.sh[1]-.05,y)*x+a*s*sx);P[v*3]=x;P[v*3+1]=my(y);P[v*3+2]=z}
-    for(const k in J){if(['sh','el','wr','i1','i2','i3','m1','m2','p1','p2','t1','t2','t3'].includes(k))J[k][0]+=(S-1)*sx;if(k==='th')J[k][0]*=1+(H-1)*.5;J[k][1]=my(J[k][1])}L.pit[0]+=D;L.nape[0]+=D;L.bu[0]+=D;L.ap+=D;L.wa+=D;L.cr=my(L.cr);
+      x+=(S-1)*(t*ss(L.wa,J.sh[1]-.05,y)*x+a*s*sx);/* 어깨: 목 밑동에서 비스듬히 내려옴 */y-=low*(a+t*ss(.05,sx,Math.abs(x))*ss(L.ap-.1,J.sh[1],y));P[v*3]=x;P[v*3+1]=my(y);P[v*3+2]=z}
+    for(const k in J){if(['sh','el','wr','i1','i2','i3','m1','m2','p1','p2','t1','t2','t3'].includes(k)){J[k][0]+=(S-1)*sx;J[k][1]-=low}if(k==='th')J[k][0]*=1+(H-1)*.5;J[k][1]=my(J[k][1])}L.pit[0]+=D;L.nape[0]+=D;L.bu[0]+=D;L.ap+=D;L.wa+=D;L.cr=my(L.cr);
     /* 목을 세움: 귀가 어깨 위에 오게, 목 밑동에서 머리까지 부드럽게 뒤로 물림 */{const b=J.nk[1]-.035,t=J.hd[1]-.005,k=f?.03:.033;for(let v=0;v<n0;v++)P[v*3+2]-=k*ss(b,t,P[v*3+1]);J.hd[2]-=k}
     return{f,key,P,N:normals(P,TRI),J,L,tone:q}}
   /* 손: 묶는 자세에서 활짝 편 손가락을 나란히 모으고, 손목에서부터 실제 사람의 손 길이로 맞춤 */const hand=(J,g_)=>{const w=[...J.wr],Y=unit(sub(J.m1,w)),X=ortho(sub(J.p1,J.i1),Y),k=len(sub(J.m1,w));return[p=>{const d=sub(p,w);return add(p,X,-dot(d,X)*.36*ss(k*.8,k*1.75,dot(d,Y)))},p=>{const d=sub(p,w);return add(w,d,1+(g_-1)*ss(0,k*.5,dot(d,Y)))}]};
@@ -39,7 +39,7 @@ const tailor=(()=>{
   /* f ≥ 0 인 쪽만 남기고 정확한 선에서 자름. 자른 변은 cut 에 */
   function clip(m,f){const n=count(m),v=new Float32Array(n);for(let i=0;i<n;i++){v[i]=f(m.p[i*3],m.p[i*3+1],m.p[i*3+2],i);if(Math.abs(v[i])<2e-4)v[i]=2e-4}const o=mesh(),id=new Int32Array(n).fill(-1),cut=new Map(),E=[],K=i=>id[i]<0?id[i]=put(o,vt(m,i),m.w[i]):id[i],C=(a,b)=>{const k=a<b?a*n+b:b*n+a;let r=cut.get(k);if(r==null){const t=v[a]/(v[a]-v[b]);r=put(o,lerp3(vt(m,a),vt(m,b),t),mixW(m.w[a],m.w[b],t));cut.set(k,r)}return r};
     for(let i=0;i<m.t.length;i+=3){let a=m.t[i],b=m.t[i+1],c=m.t[i+2];const s=(v[a]>0)+(v[b]>0)+(v[c]>0);if(!s)continue;if(s===3){o.t.push(K(a),K(b),K(c));continue}for(let k=0;k<2&&(v[a]>0)!==(s===1);k++)[a,b,c]=[b,c,a];const x=C(a,b),y=C(a,c);if(s===1){o.t.push(K(a),x,y);E.push([x,y])}else{o.t.push(x,K(b),K(c),x,K(c),y);E.push([y,x])}}
-    o.cut=E;return o}
+    if(m.nf){o.nf=new Map();m.nf.forEach((d,i)=>{if(id[i]>=0)o.nf.set(id[i],d)})}o.cut=E;return o}
   const loops=E=>{const nx=new Map(E),L=[],from=new Set(E.map(e=>e[1]));for(const open of[1,0])for(const[a]of E){if(!nx.has(a)||open&&from.has(a))continue;const l=[a];let b=nx.get(a);nx.delete(a);while(b!=null&&b!==l[0]){l.push(b);const c=nx.get(b);nx.delete(b);b=c}l.shut=b===l[0];L.push(l)}return L};
   const middle=(m,l)=>{const c=[0,0,0];for(const i of l)for(let k=0;k<3;k++)c[k]+=m.p[i*3+k]/l.length;return c};
   /* 살에서 t 만큼 띄운 뒤, 살을 뚫지 않으면서 팽팽하게 펴 오목한 곳(가슴 사이, 허리 뒤)을 건너뜀 */
@@ -65,7 +65,7 @@ const tailor=(()=>{
   /* 둘레를 팽팽하게: 오목한 곳을 건너지르는 천 */
   const taut=(r,k=.9)=>{const N=r.length,o=new Float32Array(N);for(let i=0;i<N;i++){let b=r[i];for(let q=1;q<=N/4;q++){const A=r[(i-q+N)%N],C=r[(i+q)%N],h=2*A*C*Math.cos(q/N*TAU)/(A+C);if(h>b)b=h}o[i]=mix(r[i],b,k)}return o};
   /* 고른 관: rows=[{o,X,Z,r}], 위에서 아래로. 돌려주는 값은 [줄][칸] 점 번호 */
-  function tube(m,rows,N,wf){const G=rows.map((q,j)=>Array.from({length:N},(_,i)=>{const a=i/N*TAU,p=add(add(q.o,q.X,Math.sin(a)*q.r[i]),q.Z,Math.cos(a)*q.r[i]);return put(m,p,wf(p,j,i))}));for(let j=1;j<G.length;j++)strip(m,G[j-1],G[j]);return G}
+  function tube(m,rows,N,wf){const G=rows.map((q,j)=>Array.from({length:N},(_,i)=>{const a=i/N*TAU,p=add(add(q.o,q.X,Math.sin(a)*q.r[i]),q.Z,Math.cos(a)*q.r[i]);if(q.dy)p[1]+=q.dy[i];return put(m,p,wf(p,j,i))}));/* lip: 안으로 접힌 밑단. 점을 따로 두고 결을 아래로 눕혀, 윤곽선이 밑단 바로 아래에 한 줄로 그어짐 */for(let j=1;j<G.length;j++)if(rows[j].lip){const d=unit(sub(rows[j-1].o,rows[j].o)),E=G[j-1].map(v=>put(m,vt(m,v),m.w[v]));m.nf??=new Map();for(const v of[...E,...G[j]])m.nf.set(v,d);strip(m,G[j-1],E);strip(m,E,G[j])}else strip(m,G[j-1],G[j]);return G}
   /* 관의 겉에서 한 자리: 줄 u, 각 a(라디안) */
   const onTube=(m,G,u,a,up=0)=>{const N=G[0].length,j=clamp(Math.floor(u),0,G.length-2),k=clamp(u-j),f=((a/TAU%1)+1)%1*N,i=Math.floor(f)%N,h=f-Math.floor(f),i2=(i+1)%N,A=G[j][i],B_=G[j][i2],C=G[j+1][i],D=G[j+1][i2],p=lerp3(lerp3(vt(m,A),vt(m,B_),h),lerp3(vt(m,C),vt(m,D),h),k),n=unit(cross(sub(vt(m,C),vt(m,A)),sub(vt(m,B_),vt(m,A))));return{p:add(p,n,up),n,w:mixW(mixW(m.w[A],m.w[B_],h),mixW(m.w[C],m.w[D],h),k)}};
   /* 옷 겉면에 자를 대고 자리를 찾음: 앞(뒤)에서 곧게, 또는 안쪽 한 점에서 밖으로 */

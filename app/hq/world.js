@@ -44,7 +44,7 @@ const dup=m=>{if(m.userData.c){const c=m.clone();c.clippingPlanes=m.clippingPlan
 const toon=(o={})=>paint(new THREE.MeshToonMaterial({gradientMap:steps,...o}));
 const flat=paint(new THREE.MeshLambertMaterial({vertexColors:true})), glassM=paint(new THREE.MeshLambertMaterial({color:'#cfe0de',transparent:true,opacity:.27,depthWrite:false,side:THREE.DoubleSide}));
 /* 모서리 선: 화면에서 늘 같은 굵기로 그리는 얇은 띠. 면 속으로 파묻혀 끊기지 않게 조금 앞으로 당김 */
-const INK={value:new THREE.Vector2(.002,.002)};
+const INK={value:new THREE.Vector2(.002,.002)},/* 그림에서 잰 윤곽선 굵기(6.6mm). H 화면 높이(점), h 보이는 높이(m) */inkW=(H,h)=>.0132*H/h;
 const lineOf=(color,opacity,cut=true)=>{const m=new THREE.ShaderMaterial({transparent:true,opacity,depthWrite:false,side:THREE.DoubleSide,clipping:cut,clippingPlanes:cut?CUT:null,uniforms:{},vertexShader:`#include <clipping_planes_pars_vertex>
 attribute vec3 to;attribute float sd;uniform vec2 px;void main(){vec4 A=vec4(position,1.),B=vec4(to,1.);
 #ifdef USE_INSTANCING
