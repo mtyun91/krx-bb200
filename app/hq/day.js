@@ -35,12 +35,12 @@ function coatMake(o,p){const c=coatOf(p.base||p.sp,p.id).tc,d=mixC(c,'#2c2a2a',.
   for(const s of[-1,1]){o.geo(cloth([[-.085,.018,.02,0,.006,.1*s],[-.13,.031,.035,0,.012,.137*s],[-.25,.031,.036,.05,.017,.152*s],[-.4,.028,.033,.06,.022,.155*s],[-.49,.03,.036,0,.024,.156*s]],18,3),l);o.geo(cloth([[-.452,.0305,.0365,0,.0235,.1557*s],[-.466,.0308,.0368,0,.0237,.1558*s]],18,3),d)}
   o.geo(cloth([[.004,.02,.034],[-.02,.038,.062],[-.05,.044,.088],[-.066,.04,.092]],24,2),d)}
 /* 서울의 달마다 보통 기온. 날씨를 아직 받지 못했을 때만 씀 */
-const chilly=()=>SKY.temp??[0,2,8,14,19,23,26,27,22,15,8,1][kstNow().getUTCMonth()];
-const coatDay=p=>{const t=chilly();return t<9||t<14&&hashOf(p.id+'coat')%3>0};
+const NORM_=[0,2,8,14,19,23,26,27,22,15,8,1],chilly=()=>SKY.temp??NORM_[kstNow().getUTCMonth()];
+/* 추운 날에는 모두, 선선한 날에는 세 사람에 둘이 외투를 입음 */const coatDay=p=>{const t=chilly();return t<10||t<16&&hashOf(p.id+'coat')%3>0};
 const coatC=(sp,id)=>{const n=hashOf(id+'coat'),b=new THREE.Color(/^dress/.test(sp.top)?sp.tc:sp.bc),L=COATS.map((_,k)=>COATS[(n+k)%COATS.length]);return L.find(c=>{const q=new THREE.Color(c);return Math.hypot(q.r-b.r,q.g-b.g,q.b-b.b)>.2})||L[0]};
 function coatOf(sp,id){const one=/^dress/.test(sp.top);return{...sp,top:'trench',tc:coatC(sp,id),ic:one?'#f4f1ea':sp.top==='blazerN'?'#ffffff':/^(blazer|trench)/.test(sp.top)?sp.ic||'#f4f1ea':sp.tc,...(one?{bot:sp.top==='dressL'?'skirtL':'skirt',bc:sp.tc}:{}),outer:1}}
 /* 먹는 중이거나 가방과 외투를 지녔거나 자리를 비운 사람은 다른 사람이 부르지 않음 */
-const tied=o=>!!(o.chg||o.food||o.hk||o.coat||o.going||o.tale||o.tome||o.cake_||o.push_);
+const tied=o=>!!(o.chg||o.food||o.hk||o.coat||o.going||o.tale||o.tome||o.cake_||o.push_||o.nite||o.mat_);
 const dayKey=()=>{const d=kstNow();return d.getUTCMonth()*40+d.getUTCDate()};
 
 /* 문을 열고, 넣거나 꺼내고, 물러나 닫음. 시각은 시작한 때부터 초: b 가방, o 입고 벗기, h 외투 걸기 */
@@ -74,15 +74,15 @@ Object.assign(EXTRA,{stow(q){atLocker(this,q,true)},gear(q){atLocker(this,q,fals
 
 Object.assign(Person.prototype,{
   /* 외투를 입히거나 벗김. 몸을 새로 짓는 일이라 tick 밖에서만 부름 */
-  outer(on){const k=folk.indexOf(this),sp=people[k]||this.base||this.sp;if(on)this.base=sp;this.quilt=this.pm=this.pm0=this.hb_=null;this.pk=undefined;this.coat=on;this.dress(on?coatOf(sp,this.id):sp)},
+  outer(on){const k=folk.indexOf(this),sp=people[k]||this.base||this.sp;if(on)this.base=sp;this.pm=this.pm0=this.hb_=null;this.pk=undefined;this.coat=on;this.dress(on?coatOf(sp,this.id):sp)},
   /* 캐비닛에 넣기(true) · 꺼내기(false). only: 외투만 */
   do_lock(inn,only){const c=lockOf(this),w=this.coat;this.lock??={bag:true,coat:coatDay(this)};if(!inn&&!w&&this.hk!=='coat')this.lock.coat=coatDay(this);const held=this.hk==='coat',bag=inn?this.hk==='bag':this.lock.bag&&!only&&!this.hk,coat=inn?!!w:!w&&(held||this.lock.coat);if(!bag&&!coat&&!held)return false;
     if(!c||(this.lt=(this.lt||0)+1)>5){/* 캐비닛이 없거나 닿지 못하면 조용히 챙김 */this.lt=0;this.hk=inn?null:bag?'bag':null;this.hi_=0;this.lock={bag:inn,coat:inn&&(coat||held)};if(coat!==!!w||inn&&w)this.redo=!inn;return false}
     if(folk.some(o=>o!==this&&o.lk&&o.lk.i===c.i&&Math.abs(o.lk.x-c.x)<.75)){/* 옆 칸을 쓰는 사람이 있으면 캐비닛 가까이 가서 기다림 */const i=c.i,l=this.lvNow(),[wx,wz]=this.where(),to=()=>Math.atan2(i.x-this.where()[0],i.z-this.where()[1]);if(l===i.lv&&Math.hypot(wx-i.x,wz-i.z)<4){this.lt--;this.stay('idle',to(),1.2+rnd()*1.4);return true}const busy=q=>folk.some(o=>{if(o===this||o.away||o.lvNow()!==i.lv)return false;const w=o.path?.at(-1)||o.where();return Math.hypot(w[0]-q[0],w[1]-q[1])<.9});for(let n=0;n<8;n++){const e=(n+(this.seed>5?1:0))%2?1:-1,s=spin({x:e*(T.locker.w/2+.8+rnd()*1.3),z:.3+rnd()*1.6},i.x,i.z,i.a),q=near(i.lv,s.x,s.z,.6);if(q&&!busy(q)&&this.goTo(i.lv,q,()=>this.stay('idle',to(),.6+rnd())))return true}return false}
     const L=lockTimes(inn,bag,coat,held);if(!this.useAt(c.i,inn?'stow':'gear',c.x-.13,L.T,()=>{this.lk=null;this.lt=0},.46))return false;const go=this.then;this.then=()=>{go();if(this.u&&/stow|gear/.test(this.u.k)){this.u.L=L;this.u.slot=c.s}};this.lk=c;return true},
-  /* 추운 날 나갈 때: 외투부터 꺼내 입음. 안 입고 나가는 사람도 있음 */
+  /* 추운 날 밖에 나갈 때는 누구나 외투부터 꺼내 입음 */
   coatThen(why,go){this.going=why;let n=0;const get=()=>{if(this.coat||n++>18)return false;const r=this.do_lock(false,true);if(r&&!this.lk)this.todo.unshift(get);return r};this.todo=[get,go];if(this.next())return true;this.going=null;return false},
-  coatFirst(){return!(this.coat||this.going||this.box||this.pack||!coatDay(this)||hashOf(this.id+dayKey()+'s')%4===0)&&this.coatThen('stroll',()=>this.do_stroll())},
+  coatFirst(go=()=>this.do_stroll()){return!(this.lvNow()===4||this.coat||this.going||this.box||this.pack||!coatDay(this))&&this.coatThen('stroll',go)},
   /* 들어와 있는데 가방이나 외투를 아직 지녔으면 그것부터 */
   stows(){if(this.going){if(this.todo)return false;this.going=null}if(this.duty==='off'||!this.hk&&!this.coat)return false;return this.do_lock(true)},
   /* 손에 매달려 늘 아래로 늘어지는 가방과 외투 */
@@ -112,7 +112,7 @@ Object.assign(Person.prototype,{
     for(const s of L){const p=near(s.lv,s.x+1.02,s.z+s.s*.72,.6);if(p&&this.goTo(s.lv,p,()=>{this.need=0;this.mode='wc';this.left=99;if(this.cupped)this.vs=null;this.bt=null;this.chg={wc:s,i:{id:s.id},n:0,u:0,v:0,w0:0,T:75+rnd()*105,then:()=>{if(!this.do_wash(s.lv))this.stay('idle',null,.5)}}})){this.spot=s.id;return true}}
     if((this.nt=(this.nt||0)+1)>6){this.nt=0;this.need=0}return false},
   /* 점심: 외투를 챙겨 나가거나, 냉장고에서 꺼내 앉아서 먹음 */
-  do_lunch(){const M=mealOf(this);if(M.out&&this.duty!=='work'&&!this.box&&!this.pack){M.done=true;this.going='lunch';const out=()=>{const q=near(4,11+(rnd()-.5)*2,41);return!!q&&this.goTo(4,q,()=>{this.trip={back:M.back};this.away=true;this.g.visible=false})};if(!this.coat&&coatDay(this)&&hashOf(this.id+dayKey())%5?this.coatThen('lunch',out):out())return true;this.going=null;return false}
+  do_lunch(){const M=mealOf(this);if(M.out&&this.duty!=='work'&&!this.box&&!this.pack){M.done=true;this.going='lunch';const out=()=>{const q=near(4,11+(rnd()-.5)*2,41);return!!q&&this.goTo(4,q,()=>{this.trip={back:M.back};this.away=true;this.g.visible=false})};if(!this.coat&&coatDay(this)?this.coatThen('lunch',out):out())return true;this.going=null;return false}
     if(this.cupped)return false;return this.do_meal()},
   do_meal(){const i=this.pick(i=>i.t==='fridge'&&!folk.some(o=>o!==this&&o.spot===i.id)),M=mealOf(this),bar=()=>{const S=[];for(const s of items)if(s.t==='stool'&&items.some(o=>/^(island|saloon)$/.test(o.t)&&o.lv===s.lv&&s.lv===1&&Math.hypot(o.x-s.x,o.z-s.z)<1.9)&&!taken({id:s.id,n:0},this))S.push({id:s.id,n:0});return S[rnd()*S.length|0]};if(!i)return false;
     const box=this.duty!=='work'&&!!bar(),seat=()=>{const b=box&&bar(),ok=b?this.toSeat(b):byId(this.home)&&!taken({id:this.home,n:0},this)&&this.toSeat({id:this.home,n:0});if(!ok){this.food=null;return false}this.food.k=b?'lunch':'bread';return true};
@@ -177,7 +177,7 @@ function lockers(dt){for(const i of items)if(i.t==='locker'&&!LOCKS.has(i.id)){c
       d.leaf.rotation.y=d.k}
     const key=[...L.open.keys()].sort().join()+'|'+(i.c||'');if(key!==L.key){L.key=key;if(L.shut){L.g.remove(L.shut);drop(L.shut)}const b=new Batch(),o=at(b,0,0,0);for(let s=0;s<16;s++)if(!L.open.has(s))lockLeaf(o,lockX(s),lockY(s),LK.z,s,i);L.shut=b.build();L.g.add(L.shut)}}}
 /* 외투를 입고 벗는 순간. 새로 지은 몸이 같은 장면에서 바로 자세를 잡도록 tick 앞에서 부름 */
-function robe(p){if(p.redo!=null){const on=p.redo;p.redo=null;if(on!==!!p.coat||on!==!!p.sp.outer)p.outer(on)}else if(p.coat&&!p.sp.outer&&!p.wet)p.outer(true)}
+function robe(p){barefoot(p);if(p.redo!=null){const on=p.redo;p.redo=null;if(on!==!!p.coat||on!==!!p.sp.outer)p.outer(on)}else if(p.coat&&!p.sp.outer&&!p.wet)p.outer(true)}
 function dayRun(dt){lockers(dt);stalls(dt);const m=minuteNow();
   for(const p of folk){if(p.lk&&!p.path&&!(p.mode==='use'&&p.u?.i===p.lk.i))p.lk=null;p.lock??={bag:true,coat:coatDay(p)};
     if(p.away){if(p.duty==='off')p.trip=p.due=null;else if(p.due!=null&&NOW>=p.due)enter(p);else if(p.trip&&(m>=p.trip.back||m<700||p.duty==='meet'||p.sum))enter(p);continue}

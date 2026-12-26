@@ -58,9 +58,9 @@ class Homey{
     /* 커튼 */const cu=['#e9e2d5','#dfe5dc','#e8dcd2'][n%3];for(const[x,s]of[[a-.02,1],[e+.02,-1]])for(let i=0;i<4;i++)bx(.09,top-.05,.05,x+s*i*.085-s*.1,.08,.05+i%2*.02,cu,0);bx(e-a+.5,.025,.025,(a+e)/2,top+.06,.06,'#b9a58a',0);
     /* 그림 액자 */if(n%3!==1){const z=n%2?3.7:1.9;bx(.03,.62,.46,HW-.016,1.45,z,'#a78358');bx(.012,.5,.34,HW-.034,1.51,z,'#fbfaf5',0);bx(.012,.2,.2,HW-.042,1.62,z,['#c97b5f','#5f7f7a','#d9a95c','#8fa9a2'][n%4],0)}
     G.add(b.build());const sky=new THREE.Mesh(new THREE.PlaneGeometry(e-a,top-y),new THREE.MeshBasicMaterial({map:outlook(S.v,night,n,(e-a)/(top-y))}));sky.position.set(x0+(a+e)/2,Y0+(y+top)/2,z0-.1);G.add(sky);this.sky=sky;
-    within(L,()=>{const f=bake(L.filter(i=>!ROLL[i.t]),null),c=chairs('h',L.filter(i=>ROLL[i.t]&&(SL.delete(i.id),1)),null);f.position.y=c.position.y=Y0;G.add(f,c);this.map=homeLamps()});
+    for(const i of L)i.box=G;within(L,()=>{const f=bake(L.filter(i=>!ROLL[i.t]&&!T[i.t].lie),null),b_=(()=>{F.live=true;try{return bake(L.filter(i=>T[i.t].lie),null)}finally{F.live=false}})(),c=chairs('h',L.filter(i=>ROLL[i.t]&&(SL.delete(i.id),1)),null);f.position.y=b_.position.y=c.position.y=Y0;G.add(f,b_,c);bedsRun(L);this.map=homeLamps()});
     this.grid=homeGrid(local);this.A=chores(local,this.grid);
-    const own=fitsOf(this.who.f),sp={...this.who,...FITS[own[hashOf(p.id)%own.length]],shoe:'bare',hat:'none'},q=this.man=new Person(sp);q.solo=q.inn=true;q.id=p.id;q.tr=p.tr;q.under=new Under(.36,1.62);G.add(q.g,q.under.a,q.under.b);
+    const own=fitsOf(this.who.f),sp=/* 잘 시간이면 잠옷 */drowsy({...p,duty:null,away:false})?{...sleepOf(this.who,p.id),shoe:'bare'}:{...this.who,...FITS[own[hashOf(p.id)%own.length]],shoe:'bare',hat:'none'},q=this.man=new Person(sp);q.solo=q.inn=true;q.id=p.id;q.tr=p.tr;q.under=new Under(.36,1.62);G.add(q.g,q.under.a,q.under.b);
     G.traverse(o=>{o.castShadow=false;o.receiveShadow=false});G.visible=false;scene.add(G);this.pick(p);this.put(this.now)}
   pick(p){let W=homeWish(p,this.A);if(!W.length)W=this.A;let a=W[rnd()*W.length|0];for(let k=0;k<4&&a===this.now&&a.k!=='bed';k++)a=W[rnd()*W.length|0];this.now=a;this.left=a.k==='bed'?1e9:35+rnd()*45}
   world(p){return[X(p[0]+this.O[0]),Z(p[1]+this.O[1])]}
@@ -74,10 +74,10 @@ class Homey{
     if(q.path){const[x,z]=q.path[Math.min(q.i,q.path.length-1)],dx=x-q.g.position.x,dz=z-q.g.position.z,d=Math.hypot(dx,dz),last=q.i>=q.path.length-1;let a=Math.atan2(dx,dz)-q.g.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));if(d<(last?.05:.12)){if(last){q.path=null;const g=this.going;q.v*=.4;if(g.seat)this.sit(g);else{q.mode={cook:'brew'}[g.k]||g.k;q.face0=g.a}}else q.i++}
       else{q.w+=(K.clamp(a*3.6,-2.3,2.3)-q.w)*Math.min(1,dt*6);q.g.rotation.y+=q.w*dt;const want=.86*Math.max(.04,Math.cos(Math.min(1.53,Math.abs(a)*1.25)))*(last?K.clamp(d*1.8,.25,1):1);q.v+=K.clamp(want-q.v,-dt*3.4,dt*1.7);const s=Math.min(d,q.v*dt);q.g.position.x+=dx/d*s;q.g.position.z+=dz/d*s}}
     if(q.mode!=='sit'&&q.sitK<=0)q.g.position.y=Y0+.012;
-    q.tel=!!p.info?.call;within(this.L,()=>q.tick(dt,t));
+    q.tel=!!p.info?.call;within(this.L,()=>{barefoot(q);q.tick(dt,t);bedsRun(this.L)});
     q.under.on(q.g.position,1-q.sitK,q.k,true);q.under.b.visible=false}
   get text(){const q=this.man;return q.path||this.leave?'걸어가는 중':this.now.text}
-  off(){scene.remove(this.g);drop(this.g);this.map.dispose();this.sky.material.map.dispose()}}
+  off(){for(const i of this.L)QUILTS.delete(i);scene.remove(this.g);drop(this.g);this.map.dispose();this.sky.material.map.dispose()}}
 /* 집의 등불 그림 */
 function homeLamps(){const N=512,W=56,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),px=v=>(v+17)/W*N,pz=v=>(v+9)/W*N;g.fillStyle='#000';g.fillRect(0,0,N,N);g.globalCompositeOperation='lighter';const L=[...items.filter(i=>T[i.t].lamp).flatMap(i=>T[i.t].lamp.map(([x,z,y,r,k,s])=>{const q=spin({x,z},i.x,i.z,i.a);return[q.x,q.z,r,k,s*.72]})),[11,13,7,'#ffd6a4',.62]];
   for(const[x,z,r,k,s]of L){const f=g.createRadialGradient(px(x),pz(z),0,px(x),pz(z),r/W*N),C=new THREE.Color(k).getStyle(),a=v=>C.replace('rgb','rgba').replace(')',`,${v*s})`);f.addColorStop(0,a(.92));f.addColorStop(.35,a(.66));f.addColorStop(.7,a(.28));f.addColorStop(1,a(0));g.fillStyle=f;g.fillRect(0,0,N,N)}

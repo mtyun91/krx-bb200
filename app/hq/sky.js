@@ -1,6 +1,6 @@
 /* 새 사옥 6/7 — 고성 천진의 하늘: 해와 달, 구름, 눈과 비, 그리고 밤에 켜지는 등 */
 'use strict';
-const PLACE=[38.26,128.55],SKY={ms:0,code:null,cloud:.15,rain:0,snow:0,depth:0,wind:2,temp:null,fog:0},NOWSKY={cloud:.15,rain:0,snow:0,fog:0,gust:.8,first:true};
+const PLACE=[38.26,128.55],SKY={ms:0,code:null,cloud:.15,rain:0,snow:0,depth:0,wind:2,temp:null,fog:0,/* 어제 0시부터의 시간별 예보 {at, T 기온, P 비나 눈이 올 확률, C 날씨 부호} */hr:null},NOWSKY={cloud:.15,rain:0,snow:0,fog:0,gust:.8,first:true};
 const mixN=(a,b,k)=>a+(b-a)*k,smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)},tint=(a,b,k)=>new THREE.Color(a).lerp(new THREE.Color(b),k);
 /* 해의 높이와 방위(도). 북에서 시계 방향 */
 function sunAt(ms){const D=Math.PI/180,d=ms/864e5+2440587.5-2451545,g=(357.529+.98560028*d)*D,q=280.459+.98564736*d,L=(q+1.915*Math.sin(g)+.02*Math.sin(2*g))*D,e=23.439*D,ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L)),dec=Math.asin(Math.sin(e)*Math.sin(L)),H=((18.697374558+24.06570982441908*d)%24*15+PLACE[1])*D-ra,la=PLACE[0]*D,el=Math.asin(Math.sin(la)*Math.sin(dec)+Math.cos(la)*Math.cos(dec)*Math.cos(H)),az=Math.atan2(-Math.sin(H),Math.tan(dec)*Math.cos(la)-Math.sin(la)*Math.cos(H));return{el:el/D,az:(az/D+360)%360}}
