@@ -51,13 +51,13 @@ def make(i):
     if e:rec+=[i16(e[0]),i16(e[1],32)]
     rec+=[i16(R_ if h.kind==1 else R_[:NP//2+1]),np.packbits(np.r_[bits,np.zeros(-len(bits)%16,np.uint8)],bitorder='little').view(np.int16)]
     rec+=[i16(B_['I']),i16(B_['O']),i16(B_['J0'][:,1:]),i16(B_['J1'][:,1:]),i16(B_['uj'],30000),i16(B_['V'],30000)]
-    np.savez(OUT/('%02d.npz'%i),rec=np.concatenate(rec));a=np.clip(np.round(at),0,255).astype(np.uint8);Image.fromarray(a[...,[2,1,0,3]],'RGBA').save(R+'face/h%02d.webp'%i,quality=88,method=6,exact=True,alpha_quality=100)
+    np.savez(OUT/('%02d.npz'%i),rec=np.concatenate(rec),hoop=np.array(hoop_at(i,e) if i in HOOP and e else [],np.int64));a=np.clip(np.round(at),0,255).astype(np.uint8);Image.fromarray(a[...,[2,1,0,3]],'RGBA').save(R+'face/h%02d.webp'%i,quality=88,method=6,exact=True,alpha_quality=100)
     print(i,FT[i],'귀' if e else '-','긴' if h.long else '짧','자료',len(np.concatenate(rec))*2,'그림',a.shape[0],os.path.getsize(R+'face/h%02d.webp'%i)//1024,'KB')
-def hoop_at(i):# 귓불에 매달린 자리: 귀의 면과 같은 깊이
-    x,y,r,t,c=HOOP[i];f=Face(i,SEX[i]);v,u,_,_=ear_geo(f,Hair(f).fit() if ear_kind(f)==2 else None);n=22;d=np.hypot(u[:2*n,0]-x,u[:2*n,1]-y);k=np.argsort(d)[:4];w=1/(d[k]+1);p=(v[k]*w[:,None]).sum(0)/w.sum();return [*[int(round(q*1e5)) for q in p],int(round(r*S_*1e5)),int(round(t*S_*1e5)),int(c[1:],16)]
+def hoop_at(i,e):# 귓불에 매달린 자리: 이 얼굴에 붙인 귀 e 의 면과 같은 깊이
+    x,y,r,t,c=HOOP[i];v,u=e[:2];n=22;d=np.hypot(u[:2*n,0]-x,u[:2*n,1]-y);k=np.argsort(d)[:4];w=1/(d[k]+1);p=(v[k]*w[:,None]).sum(0)/w.sum();return [*[int(round(q*1e5)) for q in p],int(round(r*S_*1e5)),int(round(t*S_*1e5)),int(c[1:],16)]
 def bundle():
-    import glob;at={};D_=[];o=0
-    for p in sorted(glob.glob(str(OUT/'??.npz'))):q=np.load(p)['rec'];at[int(os.path.basename(p)[:2])]=o;D_.append(q);o+=len(q)
+    import glob;at={};D_=[];o=0;hoop={}
+    for p in sorted(glob.glob(str(OUT/'??.npz'))):z=np.load(p);q=z['rec'];i=int(os.path.basename(p)[:2]);at[i]=o;hoop.update({i:z['hoop'].tolist()} if len(z['hoop']) else {});D_.append(q);o+=len(q)
     f=Face(1,0);h=Hair(f);e=ear_geo(f);b64=lambda a:base64.b64encode(np.asarray(a,np.int16).tobytes()).decode();F=h.sk[1]
-    js='/* 새 사옥 — 얼굴마다의 입체 자료. tools/build_heads.py 가 만든 파일이라 손으로 고치지 않음 */\n\'use strict\';\nconst HEADB='+json.dumps(dict(np=NP,hh=HH,near=b64(NEAR),mi=b64(MI),face=b64(F.ravel()),ear=b64(e[3].ravel()),pl=b64(e[2]),ov=OVAL,ty={i:TY[i] for i in at},gl={i:pack_glass(i) for i in at if i in GL},hoop={i:hoop_at(i) for i in at if i in HOOP},at=at,d=b64(np.concatenate(D_))),separators=(',',':'))+';\n'
+    js='/* 새 사옥 — 얼굴마다의 입체 자료. tools/build_heads.py 가 만든 파일이라 손으로 고치지 않음 */\n\'use strict\';\nconst HEADB='+json.dumps(dict(np=NP,hh=HH,near=b64(NEAR),mi=b64(MI),face=b64(F.ravel()),ear=b64(e[3].ravel()),pl=b64(e[2]),ov=OVAL,ty={i:TY[i] for i in at},gl={i:pack_glass(i) for i in at if i in GL},hoop=hoop,at=at,d=b64(np.concatenate(D_))),separators=(',',':'))+';\n'
     open(R+'heads.js','w').write(js);print('heads.js',len(js)//1024,'KB',len(at),'얼굴')

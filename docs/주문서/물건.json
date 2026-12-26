@@ -695,24 +695,24 @@
      "id": "wc",
      "n": "변기",
      "w": 40,
-     "d": 60,
-     "h": 85,
+     "d": 68,
+     "h": 89,
      "use": ""
     },
     {
      "id": "urinal",
      "n": "소변기",
-     "w": 36,
-     "d": 27,
-     "h": 62,
+     "w": 35,
+     "d": 30,
+     "h": 77,
      "use": ""
     },
     {
      "id": "basin",
      "n": "세면대",
      "w": 94,
-     "d": 52,
-     "h": 31,
+     "d": 53,
+     "h": 122,
      "use": "손 씻는 자리"
     },
     {
@@ -750,9 +750,9 @@
     {
      "id": "shower",
      "n": "샤워실",
-     "w": 98,
+     "w": 95,
      "d": 95,
-     "h": 201,
+     "h": 207,
      "use": ""
     },
     {
@@ -2777,7 +2777,7 @@
      "n": "세면대 벽",
      "en": "white wall with two wash basins",
      "w": 205,
-     "d": 70,
+     "d": 71,
      "h": 300,
      "use": "손 씻는 자리"
     },
@@ -3027,17 +3027,17 @@
      "n": "세면대, 물 나옴",
      "en": "wash basin with a thin stream of water from the tap",
      "w": 94,
-     "d": 52,
-     "h": 31,
+     "d": 53,
+     "h": 122,
      "use": "물 나옴"
     },
     {
      "id": "shower",
      "n": "샤워실, 물 나옴",
      "en": "shower with soft falling water and light steam behind the glass",
-     "w": 98,
+     "w": 95,
      "d": 95,
-     "h": 201,
+     "h": 207,
      "use": "물 나옴"
     },
     {
@@ -3045,8 +3045,8 @@
      "n": "변기, 뚜껑 올림",
      "en": "toilet with its lid raised and its seat down",
      "w": 40,
-     "d": 60,
-     "h": 85,
+     "d": 68,
+     "h": 89,
      "use": "뚜껑 올림"
     },
     {
@@ -3149,7 +3149,7 @@
     {
      "n": "커피잔",
      "en": "small white cup without a handle, filled with coffee",
-     "w": 7,
+     "w": 11,
      "d": 7,
      "h": 8,
      "use": "들고 마심"
@@ -3167,7 +3167,7 @@
      "en": "small reusable water bottle",
      "w": 6,
      "d": 6,
-     "h": 19,
+     "h": 18,
      "use": "꺼내 마심"
     },
     {
