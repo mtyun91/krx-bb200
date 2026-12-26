@@ -40,7 +40,7 @@ const coatDay=p=>{const t=chilly();return t<9||t<14&&hashOf(p.id+'coat')%3>0};
 const coatC=(sp,id)=>{const n=hashOf(id+'coat'),b=new THREE.Color(/^dress/.test(sp.top)?sp.tc:sp.bc),L=COATS.map((_,k)=>COATS[(n+k)%COATS.length]);return L.find(c=>{const q=new THREE.Color(c);return Math.hypot(q.r-b.r,q.g-b.g,q.b-b.b)>.2})||L[0]};
 function coatOf(sp,id){const one=/^dress/.test(sp.top);return{...sp,top:'trench',tc:coatC(sp,id),ic:one?'#f4f1ea':sp.top==='blazerN'?'#ffffff':/^(blazer|trench)/.test(sp.top)?sp.ic||'#f4f1ea':sp.tc,...(one?{bot:sp.top==='dressL'?'skirtL':'skirt',bc:sp.tc}:{}),outer:1}}
 /* 먹는 중이거나 가방과 외투를 지녔거나 자리를 비운 사람은 다른 사람이 부르지 않음 */
-const tied=o=>!!(o.chg||o.food||o.hk||o.coat||o.going||o.tale||o.tome||o.cake_||o.push_);
+const tied=o=>!!(o.chg||o.food||o.hk||o.coat||o.going||o.tale||o.tome||o.cake_||o.push_||o.nite||o.mat_);
 const dayKey=()=>{const d=kstNow();return d.getUTCMonth()*40+d.getUTCDate()};
 
 /* 문을 열고, 넣거나 꺼내고, 물러나 닫음. 시각은 시작한 때부터 초: b 가방, o 입고 벗기, h 외투 걸기 */
@@ -74,7 +74,7 @@ Object.assign(EXTRA,{stow(q){atLocker(this,q,true)},gear(q){atLocker(this,q,fals
 
 Object.assign(Person.prototype,{
   /* 외투를 입히거나 벗김. 몸을 새로 짓는 일이라 tick 밖에서만 부름 */
-  outer(on){const k=folk.indexOf(this),sp=people[k]||this.base||this.sp;if(on)this.base=sp;this.quilt=this.pm=this.pm0=this.hb_=null;this.pk=undefined;this.coat=on;this.dress(on?coatOf(sp,this.id):sp)},
+  outer(on){const k=folk.indexOf(this),sp=people[k]||this.base||this.sp;if(on)this.base=sp;this.pm=this.pm0=this.hb_=null;this.pk=undefined;this.coat=on;this.dress(on?coatOf(sp,this.id):sp)},
   /* 캐비닛에 넣기(true) · 꺼내기(false). only: 외투만 */
   do_lock(inn,only){const c=lockOf(this),w=this.coat;this.lock??={bag:true,coat:coatDay(this)};if(!inn&&!w&&this.hk!=='coat')this.lock.coat=coatDay(this);const held=this.hk==='coat',bag=inn?this.hk==='bag':this.lock.bag&&!only&&!this.hk,coat=inn?!!w:!w&&(held||this.lock.coat);if(!bag&&!coat&&!held)return false;
     if(!c||(this.lt=(this.lt||0)+1)>5){/* 캐비닛이 없거나 닿지 못하면 조용히 챙김 */this.lt=0;this.hk=inn?null:bag?'bag':null;this.hi_=0;this.lock={bag:inn,coat:inn&&(coat||held)};if(coat!==!!w||inn&&w)this.redo=!inn;return false}
@@ -177,7 +177,7 @@ function lockers(dt){for(const i of items)if(i.t==='locker'&&!LOCKS.has(i.id)){c
       d.leaf.rotation.y=d.k}
     const key=[...L.open.keys()].sort().join()+'|'+(i.c||'');if(key!==L.key){L.key=key;if(L.shut){L.g.remove(L.shut);drop(L.shut)}const b=new Batch(),o=at(b,0,0,0);for(let s=0;s<16;s++)if(!L.open.has(s))lockLeaf(o,lockX(s),lockY(s),LK.z,s,i);L.shut=b.build();L.g.add(L.shut)}}}
 /* 외투를 입고 벗는 순간. 새로 지은 몸이 같은 장면에서 바로 자세를 잡도록 tick 앞에서 부름 */
-function robe(p){if(p.redo!=null){const on=p.redo;p.redo=null;if(on!==!!p.coat||on!==!!p.sp.outer)p.outer(on)}else if(p.coat&&!p.sp.outer&&!p.wet)p.outer(true)}
+function robe(p){barefoot(p);if(p.redo!=null){const on=p.redo;p.redo=null;if(on!==!!p.coat||on!==!!p.sp.outer)p.outer(on)}else if(p.coat&&!p.sp.outer&&!p.wet)p.outer(true)}
 function dayRun(dt){lockers(dt);stalls(dt);const m=minuteNow();
   for(const p of folk){if(p.lk&&!p.path&&!(p.mode==='use'&&p.u?.i===p.lk.i))p.lk=null;p.lock??={bag:true,coat:coatDay(p)};
     if(p.away){if(p.duty==='off')p.trip=p.due=null;else if(p.due!=null&&NOW>=p.due)enter(p);else if(p.trip&&(m>=p.trip.back||m<700||p.duty==='meet'||p.sum))enter(p);continue}

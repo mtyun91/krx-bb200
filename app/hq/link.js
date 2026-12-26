@@ -15,7 +15,7 @@ function staff(list,g={},market=false){
     const D=o.off?'off':g[o.id]&&g[o.id].at!=='desk'?'meet':o.work||o.on||o.desk?'work':!o.rest&&market&&o.id!=='boss'?'work':null;
     if(D==='meet'){if(!seats.includes(p.chairAt)||folk.some(q=>q!==p&&q.chairAt===p.chairAt))p.chairAt=seats.find(s=>!folk.some(q=>q!==p&&q.chairAt===s))||null}else p.chairAt=null;
     if(o.by&&p.byAt!==o.by&&manOf(o.by)){p.byAt=o.by;p.errand={to:o.by,text:''};p.left=Math.min(p.left,.5)}else if(!o.by)p.byAt='';
-    if(D!==was||!crewSeen){p.duty=D;
+    if(D!==was||!crewSeen){p.duty=D;if(!crewSeen&&D&&p.nite){unbed(p);if(D==='work'&&byId(p.home))p.sitOn({id:p.home,n:0},true)}
       if(!crewSeen){if(D==='off'){p.unpair();p.seat=null;p.sitK=0;p.path=null;p.away=true;p.g.visible=false}else if(D==='meet'&&p.chairAt)p.sitOn({id:p.chairAt,n:0},true)}
       else if(p.away&&D!=='off'){if(!p.trip)comes(p,D==='meet')}
       else if(D==='meet'||D==='off'||D==='work'&&(p.mode!=='sit'||p.seat?.id!==p.home))p.left=D==='off'?rnd()*8:rnd()*1.5}
