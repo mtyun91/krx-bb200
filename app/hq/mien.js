@@ -66,5 +66,5 @@ Object.assign(Person.prototype,{
     const z=this.gz||[0,0],h=this.ne,free=h&&!this.asleep&&!this.path&&!this.pn&&this.sitK*(1-this.sitK)===0,dx=free?K_((z[0]-h.y)*1.1,-.8,.8):0,dy=free&&!this.desk?K_((z[1]-h.x)*1.3,-.6,.6):0,up=F.up?k:0,r=Math.min(1,dt*13);
     M.x+=(dx+(M.gx||0)*(1-up)+up*(this.seed%2<1?.45:-.45)-M.x)*r;M.y+=(dy+(M.gy||0)*(1-up)-up*.9-M.y)*r;
     /* 빈 손으로 입을 가림 */this.yawns(dt,M.yw>0&&M.yh&&!this.pm?yw:0)},
-  yawns(dt,w){const k=this.yh_=K_((this.yh_||0)+(w>.15?dt*2.2:-dt*2),0,1);if(k<.01)return;const e=smooth(0,1,k),H=this.headAt(V(-.012,.019,.138)),F=this.dir(.02,.6,.8).normalize();this.hold2(1,H.addScaledVector(F,-.092*this.hn),e,V(this.arm[1][2]*.7,-1,.1),'rest');this.aim(1,F,this.dir(-.95,-.05,.1),e)}
+  yawns(dt,w){const k=this.yh_=K_((this.yh_||0)+(w>.15?dt*2.2:-dt*2),0,1);if(k<.01)return;const e=smooth(0,1,k),H=this.mouthAt(V(-.030,.014,.042)),F=this.dir(.02,.6,.8).normalize();this.hold2(1,H.addScaledVector(F,-.092*this.hn),e,V(this.arm[1][2]*.7,-1,.1),'rest');this.aim(1,F,this.dir(-.95,-.05,.1),e)}
 });

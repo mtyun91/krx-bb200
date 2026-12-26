@@ -39,10 +39,10 @@ Object.assign(EXTRA,{
   /* 한 걸음 물러나 팔짱을 끼고 봄 */
   see({w,wob,S_}){this.hold(1,S_(.23,-.05,1.12),w*.9,.4,'arm');this.hold(0,S_(.2,.03,1.09),w*.85,.4,'arm');this.head.rotation.y+=wob(.47,.13)*w;this.head.rotation.x+=wob(.31,.05)*w},
   print({u,q,w,P,S_,H,E,lean}){lean(.1*E(.1,5.4));if(q<1.9)H(0,P(.12+(q*2.6|0)%3*.035,1.13+Math.abs(Math.sin(q*8))*.02,.42),E(.1,1.8,.3));u.out=smooth(1.9,2.5,q)*.5+smooth(3.1,3.7,q)*.5;if(q>4.1&&q<5.5)H(1,P(-.05,.83,.5),E(4.1,5.9));if(q<=5.1)return;u.out=0;const r=smooth(5.1,6,q);this.spread(1,'paper',P(-.05,.86,.44).lerp(S_(.31,-.03,1.16),r),this.dir(-.1-.6*r,0,.9-.2*r),this.dir(.9-.2*r,0,.1+.6*r),w);this.head.rotation.x+=.2*r*w;return'paper'},
-  toss({u,q,w,P,H,E,lean}){const F=u.meal||(u.meal=this.food?.k==='lunch'),n=!F&&(this.coffee||u.cup)?0:1;if(!n)u.cup=1;lean(.14*E(.2,2.3));H(n,P(u.x,1.04,.14),E(.15,2.3));if(q>1.2&&!u.put){u.put=1;plop(F?'lunch':n?'paper':'cup',this.arm[n][3].localToWorld(V(0,-.08*this.k,0)),floorY(u.i.lv)+.72);if(F)this.food=null;else if(n)this.carry=false;else this.coffee=false}return n&&!u.put?F?'lunch':'paper':undefined}
+  toss({u,q,w,P,H,E,lean}){const W=u.what??=this.food?.k==='lunch'?'lunch':this.bt?'bottle':'paper';lean(.14*E(.2,2.3));H(1,P(u.x,1.04,.14),E(.15,2.3));if(q>1.2&&!u.put){u.put=1;plop(W,this.arm[1][3].localToWorld(V(0,-.08*this.k,0)),floorY(u.i.lv)+.72);if(W==='lunch')this.food=null;else if(W==='bottle')this.bt=null;else this.carry=false}return u.put?undefined:W}
 });
 /* 손에서 놓은 것이 통 안으로 떨어짐 */
-const falls=[];function plop(kind,p,y){const b=new Batch();MADE[kind](b);const m=b.build();m.position.copy(p);m.scale.setScalar(kind==='paper'?.6:1);scene.add(m);falls.push({m,y,v:0})}
+const falls=[];function plop(kind,p,y){const b=new Batch();MADE[kind](b);const m=b.build();MADE[kind].more?.(m);if(m.water)m.water.visible=false;m.position.copy(p);m.scale.setScalar(kind==='paper'?.6:1);scene.add(m);falls.push({m,y,v:0})}
 
 /* ── 택배 ── porch 문 앞 · held 드는 중 · desk 자리 옆. 받는 사람이 휴대폰 알림을 보고 나가서 가져옴 */
 const PACKS=[],PORCH=[[12.95,26.45],[13.55,26.5],[13.25,26.98]],SIZES=[[.42,.3,.32],[.3,.22,.24],[.54,.32,.4]],flapS=(o,s)=>{o.children.forEach((f,i)=>{f.rotation.z=(i?-1:1)*s*2.1})};
@@ -54,14 +54,14 @@ function packOff(b){for(const o of[b.m,b.card]){scene.remove(o);o.traverse(m=>m.
 Object.assign(Person.prototype,{
   do_board(at){const i=at||this.pick(i=>i.t==='wboard'&&!folk.some(o=>o!==this&&o.spot===i.id));if(!i)return false;const b=boardOf(i),n=(Math.max(0,b.n)+1+(rnd()*(DRAW.length-1)|0))%DRAW.length,look=()=>{const ok=this.useAt(i,'see',(rnd()-.5)*.7,6+rnd()*6,undefined,1.1);this.spot=null;return ok};if(!at&&b.n>=0&&rnd()<.28)return look();const go=()=>{if(!this.useAt(i,'write',-.1,DRAW[n].T+.7))return false;const f=this.then;this.then=()=>{f();if(this.u?.k==='write')this.u.n=n};return true};this.todo=b.n>=0?[go,look]:[look];if(b.n>=0?this.useAt(i,'wipe',-.5,4.9):go())return true;this.todo=null;return false},
   do_print(){const i=this.pick(i=>i.t==='printer'&&!folk.some(o=>o!==this&&o.spot===i.id)),home={id:this.home,n:0};if(!i)return false;this.todo=[()=>{if(rnd()<.35&&this.do_visit(true))return true;this.carry=!!byId(this.home)&&!taken(home,this)&&this.toSeat(home);return this.carry}];if(this.useAt(i,'print',0,8.2))return true;this.todo=null;return false},
-  /* 다 마신 잔이나 필요 없는 종이 */
-  do_bin(){const i=this.pick(i=>i.t==='bins'&&!folk.some(o=>o!==this&&o.spot===i.id));if(!i)return false;const cup=!!this.coffee;if(!this.useAt(i,'toss',cup?.53:-.35,2.7))return false;this.carry=!cup;return true},
+  /* 다 마신 병이나 필요 없는 종이 */
+  do_bin(){const i=this.pick(i=>i.t==='bins'&&!folk.some(o=>o!==this&&o.spot===i.id));if(!i)return false;const b=!!this.bt;if(!this.useAt(i,'toss',b?.18:-.35,2.7)){this.bt=null;return false}if(!b)this.carry=true;return true},
   do_tel(){if(this.id==='boss')return false;const S=[[1.5,22.6,-1],[1.5,12.4,-1],[20.4,18.2,1],[6.4,24.6,0],[16.2,24.6,0],[8.3,18.6,0]],q=S[rnd()*S.length|0],p=near(1,q[0],q[1]);return p&&this.goTo(1,p,()=>{this.tt=1.1;this.stay('tel',q[2]?q[2]*Math.PI/2:0,16+rnd()*14)})},
   /* 택배: 다음 할 일을 정할 때 봄 */
   fetches(){const b=this.pack;if(this.box){if(!this.box.bin&&!this.box.far&&this.hm!=='lift'){this.stay('lower',null,2.5);return true}}if(!b)return false;if(!PACKS.includes(b)){this.pack=null;return false}
     if(b.st==='held'){if(b.bin){const i=byId(b.bin.id),q=i&&spin({x:-.35,z:.62},i.x,i.z,i.a),p=q&&near(i.lv,q.x,q.z,.45,.2);b.far=1;if(p&&this.goTo(i.lv,p,()=>{b.far=0;this.stay('dump',i.a+Math.PI,2.4)}))return true;packOff(b);return false}
       const c=byId(this.home);b.far=1;for(const s of rnd()<.5?[1,-1]:[-1,1]){const p=c&&near(c.lv,c.x-Math.sin(c.a)*.55+Math.cos(c.a)*s*.7,c.z-Math.cos(c.a)*.55-Math.sin(c.a)*s*.7,.9);if(p&&this.goTo(c.lv,p,()=>{b.far=0;this.stay('lower',c.a+s*.5,2.5)}))return true}b.far=0;this.stay('lower',null,2.5);return true}
-    if(b.st==='porch'){if(b.call<0&&this.coffee&&this.do_bin())return true;const p=b.call<0&&near(4,b.x+(rnd()-.5)*.1,b.z+.72,.8);if(!p)return false;return this.goTo(4,p,()=>{if(b.st!=='porch')return this.stay('idle',null,.5);const w=this.where();this.stay('lift',Math.atan2(b.x-w[0],b.z-w[1]),2.5)})}
+    if(b.st==='porch'){if(b.call<0&&(this.cupped&&this.rid()||this.bt&&this.do_bin()))return true;const p=b.call<0&&near(4,b.x+(rnd()-.5)*.1,b.z+.72,.8);if(!p)return false;return this.goTo(4,p,()=>{if(b.st!=='porch')return this.stay('idle',null,.5);const w=this.where();this.stay('lift',Math.atan2(b.x-w[0],b.z-w[1]),2.5)})}
     if(b.st==='desk'){const w=this.where(),d=Math.hypot(b.x-w[0],b.z-w[1]);if(this.lvNow()!==b.lv||d>.85||d<.25){if(b.o&&NOW<b.till)return false;const p=near(b.lv,b.x-Math.sin(b.a)*.6,b.z-Math.cos(b.a)*.6,.7);if(!p||(b.no=(b.no||0)+1)>5){packOff(b);return false}return this.goTo(b.lv,p,()=>this.stay('idle',Math.atan2(b.x-this.where()[0],b.z-this.where()[1]),.7))}
       const f=Math.atan2(b.x-w[0],b.z-w[1]);if(!b.o){this.stay('unbox',f,3.9);return true}if(NOW<b.till)return false;const i=items.find(i=>i.t==='bins');if(!i){packOff(b);return false}if(!b.flat){this.stay('fold',f,2.6);return true}b.bin=i;this.stay('lift',f,2.5);return true}
     return false},
@@ -73,7 +73,7 @@ Object.assign(Person.prototype,{
     const A=g.rotation.y,k=this.k,F=V(Math.sin(A),0,Math.cos(A)),R=V(-Math.cos(A),0,Math.sin(A)),at_=(f,r,y)=>V(g.position.x,g.position.y+y*k,g.position.z).addScaledVector(F,f).addScaledVector(R,r);
     if(md==='pull'){const e=smooth(0,.6,q)*(1-smooth(3.4,3.9,q)),c=q*1.5%1,y=1.62-.42*(c<.7?c/.7:1-(c-.7)/.3);for(const i of[0,1])this.hold(i,at_(.31,(i?-1:1)*.03,y+(i?-.14:0)),e,.5,'grip');this.head.rotation.x-=.2*e;if(q>.8&&this.pull!=null){BLIND[this.pull].go=1;this.pull=null}return}
     const[w0,h0,d0]=b.s,w=b.flat?w0+.1:w0,h=b.flat?h0+.16:h0,d=b.flat?.03:d0,hold_=at_(.19+d/2,0,1.03+(b.flat?.04:0)),y0=packY(b),G=V(X(b.x),y0+h/2+.004,Z(b.z));let low=0,e=1,C=hold_,turnTo=null;
-    if(md==='lift'){const s=smooth(1.15,2.25,q);low=smooth(0,.95,q)*(1-s);e=smooth(.45,.95,q);C=G.lerp(hold_,s);if(q>1.15&&!this.box){this.box=b;this.coffee=false;b.st='held';b.a=A}}
+    if(md==='lift'){const s=smooth(1.15,2.25,q);low=smooth(0,.95,q)*(1-s);e=smooth(.45,.95,q);C=G.lerp(hold_,s);if(q>1.15&&!this.box){this.box=b;if(this.cupped)this.vs=null;this.bt=null;b.st='held';b.a=A}}
     else if(md==='lower'){const s=smooth(.05,1.1,q);low=s*(1-smooth(1.35,2.4,q));e=1-smooth(1.25,1.7,q);const f=at_(.36+d/2,0,0);f.y=floorY(this.lvNow())+h/2+.004;if(this.lvNow()===4)f.y=Y0+elev(f.x+11,f.z+13,0)+h/2;C=q<1.2?hold_.lerp(f,s):G;if(q>=1.2&&this.box){b.st='desk';b.x=f.x+11;b.z=f.z+13;b.lv=this.lvNow();b.a=A;b.far=0;this.box=null;C=f}}
     else if(md==='dump'){/* 접은 상자를 종이 칸의 긴 틈에 세워 넣음 */const i=b.bin,z=spin({x:-.35,z:0},i.x,i.z,i.a),s=smooth(.05,.95,q),f=V(X(z.x),floorY(i.lv)+.9+h/2,Z(z.z));C=hold_.lerp(f,s);C.y-=smooth(1.05,1.6,q)*(h+.05);e=1-smooth(1.15,1.45,q);turnTo=i.a+Math.PI;if(q>1.7){packOff(b);return}}
     else if(md==='unbox'||md==='fold'){low=smooth(0,.8,q)*(1-smooth(md==='fold'?1.7:3,md==='fold'?2.5:3.8,q));e=0;const s=md==='fold'?1:b.o=smooth(1.1,2,q),z=smooth(.5,.95,q)*(1-smooth(md==='fold'?1.5:2.8,md==='fold'?1.9:3.3,q));if(md==='fold'&&q>1.25&&!b.flat)b.flat=1;if(md==='unbox'&&q>3.7)b.till=NOW+80+rnd()*120;for(const i of[0,1]){const r=i?-1:1,m=md==='fold'?w0/2+.05-.1*smooth(1,1.3,q):.05+(w0/2+.03)*s+Math.sin(t*5+i)*.012*(1-s);this.hold(i,V().copy(G).addScaledVector(R,r*m).addScaledVector(F,-.06).setY(y0+h0+.07-.05*s+(md==='unbox'&&q>2?Math.sin(t*4+i*2)*.03-.03:0)),z,.4,'open')}}
@@ -82,7 +82,7 @@ Object.assign(Person.prototype,{
     if(this.box===b){b.c=C;b.ca=turnTo==null?A:A+turn_(turnTo-A)*smooth(0,.8,q)}},
   /* 통화: 듣다가 짧게 대답함 */
   chats(dt,t){const me=!!this.word&&!this.word.mind;this.say=(this.say||0)+((me?1:0)-(this.say||0))*Math.min(1,dt*4);const w=this.say*K01(.5+Math.sin(t*1.3+this.seed)*.8),A=this.g.rotation.y,g=this.g;if(w>.01)this.hold(0,V(g.position.x+Math.sin(A)*.28-Math.cos(A)*(.2+Math.sin(t*1.9)*.05),g.position.y+(1.02+Math.sin(t*2.6)*.05)*this.k,g.position.z+Math.cos(A)*.28+Math.sin(A)*(.2+Math.sin(t*1.9)*.05)),w,0,'talk');
-    if((this.turn_t=(this.turn_t||4)-dt)<0){this.turn_t=4+rnd()*5;this.face0+=(rnd()-.5)*1.1}
+    if((this.turn_t=(this.turn_t||4)-dt)<0){this.turn_t=4+rnd()*5;this.face0=(this.face0??this.g.rotation.y)+(rnd()-.5)*1.1}
     if((this.tt-=dt)<0&&!this.word&&!this.info?.on&&this.id!=='chief'){const end=this.left<4.5,L=end?TELS[2]:this.tn?TELS[1]:TELS[0];utter(this,L[rnd()*L.length|0],false);this.tn=end?0:1;this.tt=this.word.t+(end?9:1.4+rnd()*3.4)}}
 });
 HELD.pen={y:[.42,.7,.58],z:[1,0,0],o:[.009,.091,.054],how:'write'};MADE.pen=b=>{b.tube(.0075,.115,0,-.07,0,'#474a50');b.tube(.003,.014,0,.045,0,'#474a50',.006)};

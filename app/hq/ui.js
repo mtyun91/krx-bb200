@@ -20,7 +20,7 @@ function shoot(o,w,h,{cy,size,az=38,el=28}){const k=2;if(mini.domElement.width!=
 const jobs=[],waits=[];let jobGen=0;const later=(img,fn)=>jobs.push([img,fn,jobGen]);function work1(){const t=performance.now();while(jobs.length&&performance.now()-t<12){const[i,f,g]=jobs.shift();if(!i.isConnected)continue;const u=f();if(u)i.src=u;else(waits.push([i,f,g]))}}
 const itemPic={};function picItem(t){return itemPic[t]??=(()=>{const d=T[t],g=bake([{t,x:11,z:13,a:0}]),R=Math.hypot(d.w,d.d),s=Math.max((R*.5+d.h*.88)*1.12,R*1.0*84/96*1.12,.55);const u=shoot(g,96,84,{cy:d.h/2,size:s}).toDataURL('image/webp',.9);drop(g);return u})()}
 /* 바닥에서 머리 아래까지. 키가 달라도 그림에 꼭 맞춤 */const headY=p=>p.head.getWorldPosition(V()).y-p.g.position.y;
-function picMan(sp,shot,w=76,h=76){if(sp.pic!=null&&!FACE_T[sp.pic]?.ok){faceTex(sp.pic,()=>jobs.push(...waits.splice(0)));return ''}const p=new Person(sp);p.seed=1;p.solo=true;p.tick(.001,.2);p.g.updateMatrixWorld(true);const k=p.k,y=headY(p),v={head:{cy:y+.075,size:.47,az:24,el:6},full:{cy:(y+.24)/2,size:(y+.24)*1.08,az:26,el:10},top:{cy:y-.31,size:.98,az:26,el:10},legs:{cy:.5*k,size:1.16,az:30,el:12},feet:{cy:.13,size:.42,az:44,el:22}}[shot],u=shoot(p.g,w,h,v).toDataURL('image/webp',.9);p.g.traverse(m=>{m.geometry?.dispose();if(m.userData.own){m.material.map?.dispose();m.material.dispose()}});return u}
+function picMan(sp,shot,w=76,h=76){if(sp.pic!=null&&!faceOk(sp.pic)){faceCome(sp.pic,()=>jobs.push(...waits.splice(0)));return ''}const p=new Person(sp);p.seed=1;p.solo=true;p.tick(.001,.2);p.g.updateMatrixWorld(true);const k=p.k,y=headY(p),v={head:{cy:y+.075,size:.47,az:24,el:6},full:{cy:(y+.24)/2,size:(y+.24)*1.08,az:26,el:10},top:{cy:y-.31,size:.98,az:26,el:10},legs:{cy:.5*k,size:1.16,az:30,el:12},feet:{cy:.13,size:.42,az:44,el:22}}[shot],u=shoot(p.g,w,h,v).toDataURL('image/webp',.9);p.g.traverse(m=>{m.geometry?.dispose();if(m.userData.own){if(m.userData.own<2)m.material.map?.dispose();m.material.dispose()}});return u}
 
 /* 가구 배치 */
 const curLv=()=>VIEWS[view].lv??1, ray=new THREE.Raycaster();
@@ -65,7 +65,7 @@ function setWho(i){who=i;press('who',i);$('who').children[i].scrollIntoView({blo
 function wear(patch){/* 윗옷을 바꾸면 그 옷을 늘 입는 대로(넣어 입기 · 빼 입기) */if(patch.top&&!('in'in patch))patch={...patch,in:undefined};const sp=people[who]={...people[who],...patch};folk[who].dress(sp);pv.dress(sp);wardrobe[STAFF[who][2]]=sp;store.set('people',wardrobe);outward('people');later($('who').children[who].firstChild,()=>picMan(sp,'head',62,62));renderer.shadowMap.needsUpdate=true;marks()}
 /* 막대를 끄는 동안: 얼굴은 재질 값만, 몸은 앞의 한 사람만 바꾸고 손을 떼면 저장 */
 let slideT=0;function slide(key,k,v,end){const sp=people[who],q={...sp[key]};if(v===0&&k!=='tone'||v==null)delete q[k];else q[k]=v;const next={...sp,[key]:Object.keys(q).length?q:undefined};if(end)return wear({[key]:next[key]});people[who]=next;
-  if(key==='fs'&&k!=='tone'&&pv.faceM?.material.userData.u){shapeFace(pv.faceM.material,next);return}cancelAnimationFrame(slideT);slideT=requestAnimationFrame(()=>pv.dress(people[who]))}
+  if(key==='fs'&&k!=='tone'&&pv.faceM?.material.userData.u){faceSet(pv,next);return}cancelAnimationFrame(slideT);slideT=requestAnimationFrame(()=>pv.dress(people[who]))}
 const same=(patch)=>Object.entries(patch).every(([k,v])=>(people[who][k]??({...FACE0,...FIT0,body:'norm',tall:1}[k]))===v);
 let live_=[];function marks(){for(const[b,p]of live_)b.setAttribute('aria-pressed',same(p));for(const b of $('sex').children)b.setAttribute('aria-pressed',+b.dataset.f===(people[who].f?1:0))}
 /* 남자와 여자는 얼굴 · 체형 · 옷 목록이 따로임. 다시 돌아오면 입던 그대로 */
