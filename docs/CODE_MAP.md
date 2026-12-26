@@ -748,46 +748,46 @@
 
 ## app/hq/world.js
 
-165줄
+166줄
 
 - `shadeFit`: 21
-- `paint`: 33
-- `Batch`: 67
-- `wood`: 94
+- `paint`: 34
+- `Batch`: 68
+- `wood`: 95
 
 ## app/hq/items.js
 
-329줄
+335줄
 
 - `at`: 5
-- `ins`: 102
-- `espresso`: 144
-- `bathing`: 192
-- `grow`: 194
-- `grow3`: 196
-- `layout0`: 197
-- `chairsOf`: 230
-- `spin`: 231
-- `defMine`: 235
-- `loadItems`: 236
-- `grow6`: 237
-- `more`: 239
-- `shape`: 244
-- `bake`: 246
-- `furnish`: 257
-- `perch`: 265
-- `hits`: 279
-- `free`: 280
-- `regrid`: 291
-- `near`: 299
-- `along`: 300
-- `route`: 304
-- `route_`: 306
-- `viaDoor`: 311
-- `round_`: 313
-- `hop`: 317
-- `knit`: 321
-- `elev`: 324
+- `ins`: 104
+- `espresso`: 146
+- `bathing`: 198
+- `grow`: 200
+- `grow3`: 202
+- `layout0`: 203
+- `chairsOf`: 236
+- `spin`: 237
+- `defMine`: 241
+- `loadItems`: 242
+- `grow6`: 243
+- `more`: 245
+- `shape`: 250
+- `bake`: 252
+- `furnish`: 263
+- `perch`: 271
+- `hits`: 285
+- `free`: 286
+- `regrid`: 297
+- `near`: 305
+- `along`: 306
+- `route`: 310
+- `route_`: 312
+- `viaDoor`: 317
+- `round_`: 319
+- `hop`: 323
+- `knit`: 327
+- `elev`: 330
 
 ## app/hq/modular.js
 
@@ -825,38 +825,38 @@
 
 ## app/hq/body.js
 
-88줄
+89줄
 
 - `flesh`: 15
-- `normals`: 27
-- `bones`: 30
-- `clip`: 40
-- `refine`: 44
-- `hull`: 49
-- `ring`: 54
-- `lend`: 58
-- `zip`: 62
-- `rims`: 67
-- `tube`: 71
-- `face`: 75
-- `brush`: 81
-- `sheet`: 83
+- `normals`: 28
+- `bones`: 31
+- `clip`: 41
+- `refine`: 45
+- `hull`: 50
+- `ring`: 55
+- `lend`: 59
+- `zip`: 63
+- `rims`: 68
+- `tube`: 72
+- `face`: 76
+- `brush`: 82
+- `sheet`: 84
 
 ## app/hq/closet.js
 
-199줄
+200줄
 
-- `make`: 12
-- `shell`: 26
-- `pants`: 59
-- `shoes`: 74
-- `bare`: 95
-- `pack`: 101
-- `tops`: 108
-- `skirtOf`: 188
-- `up`: 196
-- `slip`: 197
-- `pantsIn`: 198
+- `make`: 13
+- `shell`: 27
+- `pants`: 60
+- `shoes`: 75
+- `bare`: 96
+- `pack`: 102
+- `tops`: 109
+- `skirtOf`: 189
+- `up`: 197
+- `slip`: 198
+- `pantsIn`: 199
 
 ## app/hq/people.js
 
@@ -874,12 +874,12 @@
 
 ## app/hq/poise.js
 
-39줄
+49줄
 
 
 ## app/hq/hold.js
 
-47줄
+43줄
 
 
 ## app/hq/phone.js
@@ -963,8 +963,8 @@
 59줄
 
 - `wayOf`: 6
-- `pour`: 50
-- `useRun`: 51
+- `pour`: 51
+- `useRun`: 52
 
 ## app/hq/office.js
 
@@ -1156,10 +1156,10 @@
 
 ## app/hq/sound.js
 
-22줄
+23줄
 
-- `loud`: 20
-- `aloud`: 21
+- `loud`: 21
+- `aloud`: 22
 
 ## app/hq/spots.js
 
