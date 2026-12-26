@@ -30,14 +30,15 @@ const LAMP=`uniform sampler2D lm0,lm1,lm2;uniform float on,deep;
 vec3 lamp(vec3 w){vec2 q=vec2((w.x+28.)/56.,1.-(w.z+22.)/56.);bool room=abs(w.x)<11.3&&w.z>-13.3&&w.z<13.3;vec3 c=w.y>7.1?vec3(0.):w.y>3.58&&room?texture2D(lm2,q).rgb*on:w.y<-.15?texture2D(lm0,q).rgb:texture2D(lm1,q).rgb*on*(1.-deep);float m=max(c.r,max(c.g,c.b));if(m<.004)return vec3(0.);float l=m*m;l=mix(l,smoothstep(0.,1.,l),.35);l=.8*(1.-exp(-l*1.7));return c/m*vec3(1.04,.97,.86)*mix(l,floor(l*7.+.5)/7.,.03);}`;
 const CUT=[new THREE.Plane(new THREE.Vector3(0,-1,0),40)];
 const bound=s=>{for(const k in U)s.uniforms[k]=U[k]};
+/* 둥근 면의 그늘을 손그림처럼 단으로 나눔. 평평한 면(결이 바뀌지 않는 면)은 그대로 */const BANDS='{float bend_=dot(fwidth(vNormal),vec3(1.));if(bend_>2e-5||soft_>.5){vec3 b_=diffuseColor.rgb+1e-4;float l_=dot(outgoingLight/b_,vec3(.333)),q_=l_*4.6,f_=fract(q_),w_=clamp(fwidth(q_),.001,.5);outgoingLight*=(floor(q_)+smoothstep(.5-w_,.5+w_,f_))/max(q_,.001);}}\n';
 function paint(m,cut=true){
   if(cut){m.clippingPlanes=CUT;m.clipShadows=true}
-  m.onBeforeCompile=s=>{bound(s);s.vertexShader='varying vec3 wp;varying float up;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n#ifdef USE_INSTANCING\nwp=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#else\nwp=(modelMatrix*vec4(transformed,1.)).xyz;\n#endif\nup=normalize(mat3(modelMatrix)*objectNormal).y;');
-    s.fragmentShader='varying vec3 wp;varying float up;uniform float snow,wet;uniform vec3 tone;float em=0.;\n'+LAMP+'\n'+s.fragmentShader.replace('#include <color_fragment>',`#ifdef USE_COLOR
+  m.onBeforeCompile=s=>{bound(s);s.vertexShader='varying vec3 wp;varying float up,soft_;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n#ifdef USE_INSTANCING\nwp=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#else\nwp=(modelMatrix*vec4(transformed,1.)).xyz;\n#endif\nup=normalize(mat3(modelMatrix)*objectNormal).y;soft_=step(length(objectNormal),.99);');
+    s.fragmentShader='varying vec3 wp;varying float up,soft_;uniform float snow,wet;uniform vec3 tone;float em=0.;\n'+LAMP+'\n'+s.fragmentShader.replace('#include <color_fragment>',`#ifdef USE_COLOR
  vec3 vc=vColor;em=step(1.5,vc.r);vc-=2.*em;diffuseColor.rgb*=vc;
 #endif
  bool outer=abs(wp.x)>11.02||abs(wp.z)>13.02||wp.y>7.45;if(outer){diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.955,.98),snow*smoothstep(.55,.85,up));diffuseColor.rgb*=1.-wet*.13*step(.5,up);}`)
-    .replace('#include <opaque_fragment>',`bool cave=wp.y<-.15&&wp.x>-9.7&&wp.x<6.6&&wp.z<8.4&&wp.z>-13.1;if(cave)outgoingLight=diffuseColor.rgb*mix(vec3(.3,.25,.215),vec3(.42,.355,.31),clamp(up,0.,1.));outgoingLight+=diffuseColor.rgb*lamp(wp)*1.15;outgoingLight=mix(outgoingLight,diffuseColor.rgb*1.12,em*(cave?1.:on));
+    .replace('#include <opaque_fragment>',(m.isMeshLambertMaterial&&!m.transparent?BANDS:'')+`bool cave=wp.y<-.15&&wp.x>-9.7&&wp.x<6.6&&wp.z<8.4&&wp.z>-13.1;if(cave)outgoingLight=diffuseColor.rgb*mix(vec3(.3,.25,.215),vec3(.42,.355,.31),clamp(up,0.,1.));outgoingLight+=diffuseColor.rgb*lamp(wp)*1.15;outgoingLight=mix(outgoingLight,diffuseColor.rgb*1.12,em*(cave?1.:on));
 #include <opaque_fragment>`)};
   m.customProgramCacheKey=()=>'hq';return m}
 const dup=m=>{if(m.userData.c){const c=m.clone();c.clippingPlanes=m.clippingPlanes;c.userData.c=m.userData.c;return inked(c)}const c=m.clone();c.onBeforeCompile=m.onBeforeCompile;c.customProgramCacheKey=m.customProgramCacheKey;c.clippingPlanes=m.clippingPlanes;c.clipShadows=m.clipShadows;return c};
@@ -66,10 +67,10 @@ const LINEM=lineOf(LINE,.6);
 /* 여러 조각을 한 덩어리로 묶는 그릇 */
 class Batch{
   p=[];n=[];c=[];l=[];g=[];
-  add(geo,m,color,edge=25){
+  /* soft: 쿠션처럼 통째로 둥근 물건. 결의 길이를 조금 줄여 적어, 평평한 가운데도 둘레와 같은 단으로 그늘지게 함 */add(geo,m,color,edge=25,soft=0){
     const e=edge?new THREE.EdgesGeometry(geo,edge).applyMatrix4(m).attributes.position.array:[]; const q=geo.index?geo.toNonIndexed():geo.clone(); q.applyMatrix4(m);
     const a=q.attributes.position.array,b=q.attributes.normal.array;
-    if(color==='glass')for(const v of a)this.g.push(v); else{const hot=color[0]==='@',k=new THREE.Color(hot?color.slice(1):color);if(hot){k.r+=2;k.g+=2;k.b+=2}for(let i=0;i<a.length;i++){this.p.push(a[i]);this.n.push(b[i])}for(let i=0;i<a.length/3;i++)this.c.push(k.r,k.g,k.b)}
+    if(color==='glass')for(const v of a)this.g.push(v); else{const hot=color[0]==='@',k=new THREE.Color(hot?color.slice(1):color);if(hot){k.r+=2;k.g+=2;k.b+=2}for(let i=0;i<a.length;i++){this.p.push(a[i]);this.n.push(soft?b[i]*.98:b[i])}for(let i=0;i<a.length/3;i++)this.c.push(k.r,k.g,k.b)}
     for(const v of e)this.l.push(v);
   }
   box(w,h,d,x,y,z,color=WHITE,edge=25,ry=0){this.add(new THREE.BoxGeometry(w,h,d),new THREE.Matrix4().makeRotationY(ry).setPosition(x,y+h/2,z),color,edge)}

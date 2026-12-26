@@ -32,7 +32,7 @@ function changing(p,dt){const c=p.chg;if(!c||c.wc)return;const g=p.g.position,a=
 function lifeRun(dt,t){cheerRun(dt,t);useRun(dt,t);officeRun(dt,t);dayRun(dt);season(dt,t);party(dt,t);
   for(const p of folk){changing(p,dt);if(p.mode==='sit'&&p.sitK===1&&p.seat){const i=byId(p.seat.id);if(i&&!T[i.t].lie)p.asleep=!p.desk&&!p.wet&&!p.path&&drowsy(p)}}
   const on=bas>.4,i=items.find(i=>i.t==='spa');
-  tubRun(dt,t,on,i);
+  tubRun(dt,t,on,i);elementsRun(dt,t);
   for(const b of items.filter(i=>i.t==='booth')){let c=curtains.get(b.id);if(c?.hue!==(b.c||'')){if(c){scene.remove(c);drop(c)}const q=new Batch(),o=at(q,0,0,0);for(let k=0;k<9;k++)o.pad(.115,1.66,.05,.055+k*.105,.2,k%2*.02,hueAt(b,k%2?'#e9e2d5':'#f3eee4'),0,0,.02);c=q.build();c.hue=b.c||'';curtains.set(b.id,c);scene.add(c)}
     const p=folk.find(p=>p.chg?.i===b||p.chg?.i.id===b.id),k=p?p.chg.k||0:0,q=spin({x:-.48,z:T.booth.d/2-.05},b.x,b.z,b.a);c.visible=b.lv===0?on:true;c.position.set(X(q.x),floorY(b.lv),Z(q.z));c.rotation.y=b.a;c.scale.x=.2+.8*k}
   for(const[id,c]of curtains)if(!items.some(i=>i.id===id&&i.t==='booth')){scene.remove(c);drop(c);curtains.delete(id)}}
