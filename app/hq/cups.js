@@ -45,7 +45,7 @@ Object.defineProperties(Person.prototype,{
   /* 마실 것이 남은 잔이 있음. 켜면 가득 찬 흰 잔을 받아 듦 */
   coffee:{get(){return!!this.vs&&this.vs.f>.02},set(v){if(v){this.vs??={own:0,at:null,f:1};this.vs.f=Math.max(.95,this.vs.f)}else this.vs=null}},
   /* 지금 오른손에 잔이 있음 · 두 손이 다 참 */
-  cupped:{get(){return!!this.vs&&!this.vs.at&&!this.vs.rest}},laden:{get(){return this.cupped&&this.vs.pl===1}}});
+  cupped:{get(){return!!this.vs&&!this.vs.at&&!this.vs.rest}},laden:{get(){return this.cupped&&(this.vs.pl===1||!!this.kitted)}}});
 Object.assign(Person.prototype,{
   /* 몸을 새로 지은 뒤 잔을 다시 쥐여 줌 */
   cupUp(){if(this.cup?.parent)this.cup.parent.remove(this.cup);const g=this.cup=new THREE.Group();g.add(new THREE.Mesh(cupGeo(WARE),flat),new THREE.Mesh(cupGeo(WARE),INKP),this.joe=new THREE.Mesh(LIQG,this.joe?.material||juice('#5a3725','#a06f47',CUPIN.r)));g.children[1].name='ink';g.visible=false;this.cupAt()},
@@ -90,7 +90,7 @@ Object.assign(Person.prototype,{
   /* 앉은 자리에서 잔을 다룸. H 손에 들고 있는 자리, go 마실 때 · 탁자가 있으면 내려놓기 set · 한 모금 sip · 젓기 stir · 챙기기 take */
   atTable(dt,S_,go,H){const v=this.vs;let c=this.cv;if(!v||v.at&&!this.byMe(v.at)){this.cv=null;return}if(this.cw?.seat!==this.seat?.id)this.cw={...this.cupSpot(S_),seat:this.seat?.id};const W=v.at||this.cw;
     /* 놓을 탁자가 없는 자리: 손에 든 채로 마심 */if(W.x==null){this.sp_=K_((this.sp_||0)+(go||this.sg>0?dt/.75:-dt/.75),0,1);this.sg=go?3:(this.sg||0)-dt;if(v.pl===1){const D=H.clone();D.y-=.035;this.plate(D,1)}this.mug(H,1,v.f>.02?this.sp_:0);return}
-    if(!c){if(!v.at)c=v.go?null:{k:'set',t:0};else if(v.pl&&!v.mix&&v.f>.8)c={k:'stir',t:0};else if(go&&v.f>.02)c={k:'sip',t:0};if(!c){if(!v.at){if(v.pl===1){const D=H.clone();D.y-=.035;this.plate(D,1)}this.mug(H,1,0)}return}this.cv=c}
+    if(!c){if(!v.at){if(v.go&&this.left>6)v.go=0;c=v.go?null:{k:'set',t:0}}else if(v.pl&&!v.mix&&v.f>.8)c={k:'stir',t:0};else if(go&&v.f>.02)c={k:'sip',t:0};if(!c){if(!v.at){if(v.pl===1){const D=H.clone();D.y-=.035;this.plate(D,1)}this.mug(H,1,0)}return}this.cv=c}
     c.t+=dt;const q=c.t,C=V(W.x,W.y,W.z);
     if(c.k==='set'||c.k==='take'){const T_=c.k==='take',g=T_?1-smooth(.6,1.4,q):smooth(.1,1,q),L=H.clone().lerp(C,g);L.y+=.06*Math.sin(Math.PI*g);if(T_?q>.55&&v.at:q>1.1&&!v.at){v.at=T_?null:W;if(v.pl)v.pl=T_?1:2;if(T_)v.go=1}const h=T_?smooth(0,.5,q):1-smooth(1.15,1.6,q);this.mug(L,h,0,W.a);if(v.pl){const D=L.clone();D.y-=.035;this.plate(D,h)}this.chest.rotation.x+=.12*g*h;if(q>1.6)this.cv=null}
     else if(c.k==='sip'){const s=smooth(.62,1.5,q)*(1-smooth(3,3.85,q));if(q>.55&&q<3.95&&v.at)v.at=null;if(q>=3.95&&!v.at)v.at=W;this.mug(C,smooth(0,.5,q)*(1-smooth(4,4.45,q)),s,W.a);this.chest.rotation.x+=.13*(smooth(0,.5,q)*(1-smooth(.7,1.4,q))+smooth(3.1,3.8,q)*(1-smooth(4,4.4,q)));if(q>4.45)this.cv=null}
@@ -131,7 +131,7 @@ const BOTL={b:-.0565,h:.155,r:.0288,top:.116,rim:.0118,lie:0},BOTG=wheel([[0,-.0
 MADE.bottle=b=>{b.tube(.0145,.013,0,.112,0,'#f4f3ee');b.add(wheel([[.0314,-.03],[.0314,.018]],20),I4,'#b9cdb2',0)};
 const bottled=(m,p)=>{const w=new THREE.Mesh(BOTW,p?(p.ju??=juice('#8fbfc9','#c9e4e8',BOTL.r,.72)):juice("#8fbfc9","#c9e4e8",BOTL.r,.72)),g=new THREE.Mesh(BOTG,glazeM);w.renderOrder=2;g.renderOrder=3;m.add(w,g);m.water=w;return m};
 MADE.bottle.more=bottled;
-function cupsRun(dt,t){restRun();for(const p of folk){const v=p.vs,m=p.cup;if(!m)continue;if(p.away&&v)p.vs=p.cv=null;if(!p.vs||p.away){m.visible=false;continue}/* 커피가 잔에 차오르고 식음. 다른 층을 보고 있어도 그대로 흐름 */{const u=p.u;if(p.mode==='use'&&u?.k==='pull'&&v.at&&u.t>3.12&&u.t<4.9){v.f=Math.max(v.f,K_((u.t-3.15)/1.65,0,.97));v.hot=1;v.mix=0}v.hot=Math.max(0,(v.hot??1)-dt/200)}const c=v.own?mugOf(p):WARE;if(m.hue!==c){m.hue=c;m.children[0].geometry=m.children[1].geometry=cupGeo(c)}
+function cupsRun(dt,t){restRun();for(const p of folk){const v=p.vs,m=p.cup;/* 잔이 사라졌으면 잔을 다루던 손도 거기서 끝 */if(p.away&&v||p.cv&&!v)p.vs=p.cv=null;if(!m)continue;if(!p.vs||p.away){m.visible=false;continue}/* 커피가 잔에 차오르고 식음. 다른 층을 보고 있어도 그대로 흐름 */{const u=p.u;if(p.mode==='use'&&u?.k==='pull'&&v.at&&u.t>3.12&&u.t<4.9){v.f=Math.max(v.f,K_((u.t-3.15)/1.65,0,.97));v.hot=1;v.mix=0}v.hot=Math.max(0,(v.hot??1)-dt/200)}const c=v.own?mugOf(p):WARE;if(m.hue!==c){m.hue=c;m.children[0].geometry=m.children[1].geometry=cupGeo(c)}
     /* 왼손의 받침 위에 놓인 잔 */const on_=v.rest&&p.pm&&/dish|saucer/.test(p.pk)&&p.mode==='use',C_=on_&&p.pm.localToWorld(V(0,.0352,0));p.cupAt(on_?{x:C_.x,y:C_.y,z:C_.z,a:p.g.rotation.y+.35}:v.at);const lv=v.at?v.at.lv:p.lvNow(),on=seen_(lv);m.visible=on&&(!!v.at||p.g.visible&&!(p.sitK>0&&T[byId(p.seat?.id)?.t]?.lie));if(!m.visible)continue;
     if(cam.h<34)brimOf(m,p.joe,v.f,CUPIN,p.sl_??={},dt);else p.joe.visible=false;
     /* 김 */if(cam.h<7&&v.f>.2&&v.hot>.05&&p.mode!=='use'&&!(p.sup>.3)){const C=m.localToWorld(V(0,.05,0));for(let k=0;k<2;k++){const n='h'+p.id+k,s=wisp(n),x=(t*.34+k/2+p.seed)%1;s.visible=true;s.material.opacity=.6*v.hot*Math.sin(x*Math.PI);s.scale.set(k?.8:-.8,.8,.8);s.rotation.y=Math.atan2(camera.position.x-ctl.target.x,camera.position.z-ctl.target.z);s.position.set(C.x+(k?.012:-.01),C.y+x*.13,C.z);used.add(n)}}

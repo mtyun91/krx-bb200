@@ -3,7 +3,7 @@
    가는 곳은 그 사람이 정말로 가고 있는 곳, 날씨는 받아 온 예보에서만 옴. 글은 talks.js 의 MEET. AI 를 부르지 않음 */
 'use strict';
 const PASSING=[],SEEN_=new Map(),BYE_={brew:'brew',seat:'rest',spa:'rest',sun:'rest',cellar:'rest',stroll:'rest',sleep:'sleep',lunch:'meal',meal:'meal',off:'off',called:'called',meet:'meet',wc:'wc',box:'box',water:'water',print:'work',board:'work',hand:'work',visit:'work',errand:'work',neat:'work',sink:'work',bag:'work'},
-  WHY_={book:'read',nap:'sleep',toss:'bin',tidy:'neat',use:'any',phone:'any',lock:'any',cake:''},SPOT_={'라운지':'라운지','커피 바':'커피 바','바':'바','자쿠지':'자쿠지','탈의실':'탈의실','대표실':'대표실','비서실':'비서실','회의':'회의실','서버':'서버실'};
+  WHY_={book:'read',nap:'sleep',toss:'bin',tidy:'neat',use:'any',phone:'any',lock:'any',kit:'any',cake:''},SPOT_={'라운지':'라운지','커피 바':'커피 바','바':'바','자쿠지':'자쿠지','탈의실':'탈의실','대표실':'대표실','비서실':'비서실','회의':'회의실','서버':'서버실'};
 /* 무엇을 하러 나섰는지 적어 둠: [하려는 일, 그때 정한 갈 곳] */
 for(const k of Object.getOwnPropertyNames(Person.prototype))if(k.startsWith('do_')){const f=Person.prototype[k];Person.prototype[k]=function(...a){const r=f.apply(this,a);if(r&&this.path)this.for_=[k.slice(3),this.goal_];return r}}
 /* 만나러 가는 사람 */
