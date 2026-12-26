@@ -757,7 +757,7 @@
 
 ## app/hq/items.js
 
-335줄
+338줄
 
 - `at`: 5
 - `ins`: 104
@@ -785,9 +785,9 @@
 - `route_`: 312
 - `viaDoor`: 317
 - `round_`: 319
-- `hop`: 323
-- `knit`: 327
-- `elev`: 330
+- `hop`: 325
+- `knit`: 330
+- `elev`: 333
 
 ## app/hq/modular.js
 
@@ -860,21 +860,21 @@
 
 ## app/hq/people.js
 
-265줄
+261줄
 
 - `faceTex`: 14
 - `facePic`: 18
 - `Under`: 34
 - `Person`: 41
-- `crowd`: 255
-- `seatAll`: 260
-- `live`: 261
-- `greets`: 263
-- `reroute`: 265
+- `crowd`: 251
+- `seatAll`: 256
+- `live`: 257
+- `greets`: 259
+- `reroute`: 261
 
 ## app/hq/poise.js
 
-49줄
+50줄
 
 
 ## app/hq/hold.js
@@ -901,12 +901,12 @@
 
 ## app/hq/talks.js
 
-122줄
+210줄
 
 
 ## app/hq/mind.js
 
-58줄
+57줄
 
 - `setBonds`: 11
 - `closer`: 13
@@ -919,9 +919,9 @@
 - `startChat`: 35
 - `endChat`: 36
 - `mindRun`: 39
-- `five`: 51
-- `fives`: 52
-- `slap`: 53
+- `five`: 50
+- `fives`: 51
+- `slap`: 52
 
 ## app/hq/touch.js
 
