@@ -82,7 +82,7 @@ Object.assign(Person.prototype,{
     if(this.box===b){b.c=C;b.ca=turnTo==null?A:A+turn_(turnTo-A)*smooth(0,.8,q)}},
   /* 통화: 듣다가 짧게 대답함 */
   chats(dt,t){const me=!!this.word&&!this.word.mind;this.say=(this.say||0)+((me?1:0)-(this.say||0))*Math.min(1,dt*4);const w=this.say*K01(.5+Math.sin(t*1.3+this.seed)*.8),A=this.g.rotation.y,g=this.g;if(w>.01)this.hold(0,V(g.position.x+Math.sin(A)*.28-Math.cos(A)*(.2+Math.sin(t*1.9)*.05),g.position.y+(1.02+Math.sin(t*2.6)*.05)*this.k,g.position.z+Math.cos(A)*.28+Math.sin(A)*(.2+Math.sin(t*1.9)*.05)),w,0,'talk');
-    if((this.turn_t=(this.turn_t||4)-dt)<0){this.turn_t=4+rnd()*5;this.face0+=(rnd()-.5)*1.1}
+    if((this.turn_t=(this.turn_t||4)-dt)<0){this.turn_t=4+rnd()*5;this.face0=(this.face0??this.g.rotation.y)+(rnd()-.5)*1.1}
     if((this.tt-=dt)<0&&!this.word&&!this.info?.on&&this.id!=='chief'){const end=this.left<4.5,L=end?TELS[2]:this.tn?TELS[1]:TELS[0];utter(this,L[rnd()*L.length|0],false);this.tn=end?0:1;this.tt=this.word.t+(end?9:1.4+rnd()*3.4)}}
 });
 HELD.pen={y:[.42,.7,.58],z:[1,0,0],o:[.009,.091,.054],how:'write'};MADE.pen=b=>{b.tube(.0075,.115,0,-.07,0,'#474a50');b.tube(.003,.014,0,.045,0,'#474a50',.006)};

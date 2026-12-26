@@ -155,13 +155,13 @@ Object.assign(Person.prototype,{
     f.t+=dt;if(f.t>f.T){if(!f.end){f.end=1;this.left=Math.min(this.left,.4)}if(f.k==='bread')this.food=null;return}this.left=Math.max(this.left,1.5);this.idea=null;
     const a=this.g.rotation.y,g=this.g.position,q=(f.t*.62+this.seed)%4.4,k=smooth(0,.8,f.t),Y=this.lvNow(),talk=this.tk&&this.word;
     if(f.k==='lunch'){const y=floorY(Y)+.96,C=V(g.x+Math.sin(a)*.47,y,g.z+Math.cos(a)*.47);if(!this.fm){this.fm=trayMake();scene.add(this.fm)}this.fm.position.copy(C);this.fm.rotation.y=a+Math.PI;this.fm.visible=this.g.visible;
-      const r=talk?0:smooth(.9,1.7,q)*(1-smooth(2.5,3.2,q)),d=V(C.x,y+.075+.03*Math.abs(Math.sin(q*3))*(1-r),C.z).add(this.dir(.0,.03-.05*Math.sin(f.t*.4),0)),M=this.headAt(V(-.012,-.022,.11)).add(this.dir(.045,.05,-.035));
+      const r=talk?0:smooth(.9,1.7,q)*(1-smooth(2.5,3.2,q)),d=V(C.x,y+.075+.03*Math.abs(Math.sin(q*3))*(1-r),C.z).add(this.dir(.0,.03-.05*Math.sin(f.t*.4),0)),M=this.mouthAt(V(-.012,-.008,.008)).add(this.dir(.045,.05,-.035));
       this.stick_=true;this.grab(0,'sticks',d.addScaledVector(this.dir(-.05,.05,.05),1).lerp(M,r),this.dir(.55-.35*r,-.55+.1*r,-.62+.72*r),this.dir(.1-.6*r,-.35,-.9+.55*r),k);this.hold(1,V(C.x,y+.06,C.z).add(this.dir(-.1,-.19,0)),k*.95,.9,'desk');this.chest.rotation.x+=.1*k;this.head.rotation.x+=(.3*(1-r)+.05)*k}
     else{const r=talk?0:smooth(.6,1.4,q)*(1-smooth(2,2.8,q));this.bun_(r,k,1-.62*f.t/f.T)}
     /* 씹는 동안 */if(q>2.6&&q<4.3&&!talk)this.head.rotation.x+=Math.sin(f.t*9)*.012*k},
   bus(){if(this.fm){scene.remove(this.fm);drop(this.fm);this.fm=null}},
   lunch_(){const n=this.path||this.mode==='up'||this.mode==='sit'||this.mode==='walk'||this.mode==='idle'?1:0;if(!n)return;this.grab(1,'lunch',this.facing().add(V(0,-.06,0)),this.dir(.5,.72,.05),V(0,1,0),.95,'open');this.prop('lunch')},
-  bun_(r=0,k=.9,s=1){this.prop('bread');this.grab(1,'bread',this.facing().add(this.dir(0,-.06,-.02)).lerp(this.headAt(V(0,-.022,.108)),r),this.dir(.55-.45*r,.62,.35+.25*r),this.dir(-.25-.5*r,.3,.85-.4*r),k);if(this.pm&&this.pk==='bread')this.pm.scale.setScalar(s)},
+  bun_(r=0,k=.9,s=1){this.prop('bread');this.grab(1,'bread',this.facing().add(this.dir(0,-.06,-.02)).lerp(this.mouthAt(V(0,-.008,.008)),r),this.dir(.55-.45*r,.62,.35+.25*r),this.dir(-.25-.5*r,.3,.85-.4*r),k);if(this.pm&&this.pk==='bread')this.pm.scale.setScalar(s)},
   /* 젓가락: 오른손에 쥔 것 */
   chop(){if(this.stick_){if(!this.sm)this.sm=this.attach(0,'sticks')}else if(this.sm){this.sm.parent?.remove(this.sm);this.sm.traverse(m=>m.geometry?.dispose());this.sm=null}this.stick_=false}
 });

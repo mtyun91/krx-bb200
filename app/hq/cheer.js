@@ -23,7 +23,7 @@ Object.assign(Person.prototype,{
   bear(C,k){for(const i of[1,0]){const s=i?-1:1,F=this.dir(.8,-s*.6,.05).normalize();this.hold2(i,C.clone().add(this.dir(-.02,s*.055,-.022)).addScaledVector(F,-.1*this.hn),k,V(this.arm[i][2]*.6,-1,-.25),'open');this.aim(i,F,V(0,1,0).add(this.dir(0,-s*.25,0)),k)}},
   palmOf(i){const h=this.arm[i][3],[a,b,c]=[0,.085,.03];return h.localToWorld(V(0,-b,-c))},
   /* 놀람과 촛불 끄기 */
-  gasp(dt){const w=(this.wow_||0)-NOW,b=(this.blow_||0)-NOW,k=this.wk=K_((this.wk||0)+(w>0?dt*4:-dt*2.2),0,1);if(k>.01){const e=smooth(0,1,k),H=this.headAt(V(0,-.045,.1));for(const i of this.laden?[]:this.cupped?[1]:[0,1]){const s=i?-1:1,F=this.dir(.1,-s*.42,.9).normalize();this.hold2(i,H.clone().add(this.dir(.015,s*.045,-.02)).addScaledVector(F,-.1*this.hn),e*(i?1:.94),V(this.arm[i][2]*.6,-1,.1),'open');this.aim(i,F,this.dir(-.9,-s*.3,.1),e)}this.chest.rotation.x-=.07*e}
+  gasp(dt){const w=(this.wow_||0)-NOW,b=(this.blow_||0)-NOW,k=this.wk=K_((this.wk||0)+(w>0?dt*4:-dt*2.2),0,1);if(k>.01){const e=smooth(0,1,k),H=this.mouthAt(V(0,-.03,0));for(const i of this.laden?[]:this.cupped?[1]:[0,1]){const s=i?-1:1,F=this.dir(.1,-s*.42,.9).normalize();this.hold2(i,H.clone().add(this.dir(.015,s*.045,-.02)).addScaledVector(F,-.1*this.hn),e*(i?1:.94),V(this.arm[i][2]*.6,-1,.1),'open');this.aim(i,F,this.dir(-.9,-s*.3,.1),e)}this.chest.rotation.x-=.07*e}
     const n=b>0?smooth(0,.7,2.4-b)*smooth(0,.6,b):0;if(n>.01){this.chest.rotation.x+=.24*n;this.head.rotation.x+=.1*n;this.puff_=n}else this.puff_=0},
   /* 냉장고에서 케이크 꺼내기 */
   do_cake(){const i=this.pick(i=>i.t==='fridge'&&!folk.some(o=>o!==this&&o.spot===i.id));if(!i||!this.useAt(i,'fridge',-.64,5.7))return false;this.cakeGo=true;return true}

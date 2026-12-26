@@ -3,7 +3,7 @@
    [엄지 쪽, 손가락 쪽, 손바닥 쪽] 으로 적음: y 물건의 위, z 물건의 앞, o 손목에서 물건 가운데까지.
    o 와 손가락 굽힘(poise.js GRIP)은 남녀 손 모두 물건을 뚫지 않고 닿도록 셈으로 찾은 값. 손이 크면 o 도 그만큼 멀어짐 */
 'use strict';
-const FL=a=>[Math.sin(a),Math.cos(a),0],HELD={bottle:{y:[1,0,0],z:[0,1,0],o:[.031,.084,.055],how:'cup'},phone:{y:FL(1.02),z:[0,0,1],o:[.01,.121,.032]},paper:{y:FL(1.3),z:[0,0,1],o:[.059,.176,.033]},book:{y:FL(.75),z:[0,0,1],o:[-.044,.188,.019]},can:{y:[0,-1,0],z:[1,0,0],o:[-.011,.059,.029],how:'grip'},bread:{y:[.3,.2,.93],z:[1,0,0],o:[.013,.136,.06],how:'pinch'},porta:{y:[0,-1,0],z:[1,0,0],o:[0,.062,.03],how:'grip'},tip:{y:[0,1,0],z:[0,0,1],o:[.018,.158,0],how:'point'}};
+const FL=a=>[Math.sin(a),Math.cos(a),0],HELD={bottle:{y:[1,0,0],z:[0,1,0],o:[.031,.084,.055],how:'cup'},phone:{y:FL(1.02),z:[0,0,1],o:[.01,.121,.032]},/* 귀에 댄 전화는 손을 따라 길게 쥠 */call:{y:FL(.5),z:[0,0,1],o:[.006,.118,.032],how:'phone'},paper:{y:FL(1.3),z:[0,0,1],o:[.059,.176,.033]},book:{y:FL(.75),z:[0,0,1],o:[-.044,.188,.019]},can:{y:[0,-1,0],z:[1,0,0],o:[-.011,.059,.029],how:'grip'},bread:{y:[.3,.2,.93],z:[1,0,0],o:[.013,.136,.06],how:'pinch'},porta:{y:[0,-1,0],z:[1,0,0],o:[0,.062,.03],how:'grip'},tip:{y:[0,1,0],z:[0,0,1],o:[.018,.158,0],how:'point'}};
 /* 물건의 모양. 가운데가 원점, 위가 y, 보는 면이 z */
 const MADE={
   /* 커피 내리는 손잡이. 잔과 병은 cups.js */porta(b){const o=at(b,0,0,0);o.rod(0,0,-.055,0,0,.06,.0125,'#4a5150');o.tube(.036,.03,0,-.01,.095,'#c3caca')},
@@ -13,6 +13,7 @@ const MADE={
   can(b){b.tube(.082,.15,0,-.232,0,'#a9c3a0',.072,20);b.add(new THREE.CylinderGeometry(.011,.017,.25,10),new THREE.Matrix4().makeRotationX(.92).setPosition(0,-.118,.165),'#a9c3a0',30);b.add(new THREE.CylinderGeometry(.03,.012,.025,14),new THREE.Matrix4().makeRotationX(.92).setPosition(0,-.04,.268),'#a9c3a0',30);b.add(new THREE.TorusGeometry(.066,.0085,8,20,Math.PI),new THREE.Matrix4().makeRotationY(Math.PI/2).setPosition(0,-.078,0),'#8aa583',0)},
   bread(b){b.add(new THREE.SphereGeometry(.05,18,12).scale(1.05,.62,.8),new THREE.Matrix4(),'#c89a62',0);for(const x of[-.02,0,.02])b.add(new THREE.BoxGeometry(.004,.004,.045),new THREE.Matrix4().makeRotationY(.5).setPosition(x,.0295,0),'#e7c795',0)}
 };
+MADE.call=MADE.phone;
 const EL=new THREE.Quaternion(),HQ=new THREE.Quaternion();
 Object.assign(Person.prototype,{
   /* 몸 기준 [앞, 오른쪽, 위] 방향을 세상 방향으로 */
@@ -38,5 +39,5 @@ Object.assign(Person.prototype,{
   scan(C,k,u=1,tap=0,t=0){if(k<=.01)return;const n=this.headAt(V(0,.05,.06)).sub(C).normalize(),L=this.dir(.42,-.1,1),l=L.addScaledVector(n,-L.dot(n)).normalize(),[a,b]=HELD.phone.y,F=l.clone().multiplyScalar(b).addScaledVector(V().crossVectors(n,l),-a);this.grab(1,'phone',C,this.dir(.12,.05,-1).lerp(F,u),this.dir(0,1,.05).lerp(n,u),k,undefined,V(.42,-1,-.2));
     if(tap>.01){const q=t*1.6+this.seed,w=Math.sin(q)>.2?Math.sin(q*2.2):0,x=V().crossVectors(l,n);this.grab(0,'tip',C.clone().addScaledVector(n,.012+.02*(1-Math.abs(w))).addScaledVector(l,-.02+w*.022).addScaledVector(x,.008),/* 손목은 휴대폰 아래 오른쪽에서 낮게 */n.clone().multiplyScalar(-.46).addScaledVector(x,-.5).addScaledVector(l,.72),n.clone().multiplyScalar(-.85).addScaledVector(l,-.3).addScaledVector(x,-.35),tap*k,undefined,V(-.3,-1,-.2))}},
   /* 귀에 댄 전화 */
-  calling(dt,t){const on=!!this.tel&&!this.path,k=this.cl=(this.cl||0)+((on?1:0)-(this.cl||0))*Math.min(1,dt*3);if(k<.02||this.asleep)return;const s=this.arm[1][2],C=this.headAt(V(s*.098,-.03,.032));this.prop(on?'phone':undefined);this.spread(1,'phone',C,this.headAt(V(0,-.034,.036)).sub(C),this.headAt(V(s*.104,.05,-.012)).sub(C),k,undefined,V(s*.42,-1,.3));this.head.rotation.x+=Math.max(0,Math.sin(t*2.3))*.06*k}
+  calling(dt,t){const on=!!this.tel&&!this.path,k=this.cl=(this.cl||0)+((on?1:0)-(this.cl||0))*Math.min(1,dt*3);if(k<.02||this.asleep)return;const s=this.arm[1][2],[e,e1]=this.sideOf(s),C=this.earAt(s,e,-.032,.050);this.prop(on?'call':undefined);this.spread(1,'call',C,this.earAt(s,-.1,-.040,.036).sub(C),this.earAt(s,e1,.013,-.0076).sub(C),k,undefined,V(s*.42,-1,.3));this.head.rotation.x+=Math.max(0,Math.sin(t*2.3))*.06*k}
 });
