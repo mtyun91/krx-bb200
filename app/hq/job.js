@@ -93,7 +93,7 @@ const JOBS={scan:[[2,'scan'],[1,'pick'],[0,'look'],[1,'pick'],[4,'type']],chart:
 /* 손을 한 차례 놀린 뒤 다음에 할 일: 이어서 하거나, 창을 바꾸거나, 잠깐 생각하거나 기댐. 맡은 일이 없을 때는 쉬엄쉬엄 */
 function nextBout(p,o){const ac=p.act,k=taskOf(p);let J=p.job;if(!J||J.k!==k||J.o!==o)J=p.job={k,o,i:-1,n:0,q:[],tired:0};
   if(!J.q.length){const easy=p.info&&!p.info.on&&!p.info.work;
-    if(J.tired&&jr()<(easy?.7:.36)){J.tired=0;const u=jr();ac.k=p.vs?.at?.home&&p.coffee&&u<.42?'sip':u<(easy?.6:.74)?'think':'lean';ac.t=ac.k==='sip'?4.7:ac.k==='think'?3+jr(easy?7:2.6):2.6+jr(easy?6:2);return}
+    if(J.tired&&jr()<(easy?.7:.36)){J.tired=0;const u=jr();ac.k=p.vs?.at?.home&&p.coffee&&u<.42?'sip':p.kit?.at?.home&&!p.vs?.go&&!p.guest&&!p.kitted&&jr()<.3?'own':u<(easy?.6:.74)?'think':'lean';/* 제 일감을 들고 봄 */ac.t=ac.k==='own'?10+jr(9):ac.k==='sip'?4.7:ac.k==='think'?3+jr(easy?7:2.6):2.6+jr(easy?6:2);return}
     J.tired=1;if(--J.n<0){J.i=(J.i+1)%JOBS[k].length;J.n=jr(2)|0}const[s,h]=JOBS[k][J.i];
     if(o.kind!==s)J.q.push(['mouse',()=>[{to:tabOf(s)},{wait:.13},{hit:1,fn:o=>flip(o,s)},{wait:jr(.35,.8)}]]);
     /* 가끔은 표를 뒤지는 대신 이름을 쳐서 찾음 */if((s===0||s===1)&&h!=='draw'&&jr()<.3)J.q.push(['type','find']);

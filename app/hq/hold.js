@@ -20,7 +20,7 @@ Object.assign(Person.prototype,{
   dir(f,r,u){const a=this.g.rotation.y;return V(Math.sin(a)*f-Math.cos(a)*r,u,Math.cos(a)*f+Math.sin(a)*r)},
   /* 이 사람 손에서 물건 가운데가 놓이는 자리 */
   palmAt(kind){const o=HELD[kind].o,n=this.hn;return[o[0]*n,o[1]*n,o[2]+(n-1)*.014]},
-  attach(i,kind){const b=new Batch(),H=HELD[kind],s=this.arm[i][2],v=q=>V(-s*q[0],-q[1],-q[2]),y=v(H.y).normalize(),z=v(H.z),x=V().crossVectors(y,z).normalize();MADE[kind](b);const m=b.build();m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,V().crossVectors(x,y)));m.position.copy(v(this.palmAt(kind)));this.arm[i][3].add(m);return m},
+  attach(i,kind){const b=new Batch(),H=HELD[kind],s=this.arm[i][2],v=q=>V(-s*q[0],-q[1],-q[2]),y=v(H.y).normalize(),z=v(H.z),x=V().crossVectors(y,z).normalize();OWNER_=this;MADE[kind](b);const m=b.build();m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,V().crossVectors(x,y)));m.position.copy(v(this.palmAt(kind)));this.arm[i][3].add(m);return m},
   /* 왼손에 드는 것은 한 장면의 끝에서 한 번만 바꿈 */
   prop(kind){this.pn=kind},
   take(kind){if(this.pk===kind||kind===undefined&&this.mode==='use'&&(this.pk==='bread'||this.pk==='bottle'))return;this.pk=kind;if(this.pm){this.arm[1][3].remove(this.pm);this.pm.traverse(m=>m.geometry?.dispose());this.pm=null}if(kind){this.pm=this.attach(1,kind);MADE[kind].more?.(this.pm,this)}},

@@ -886,7 +886,7 @@
 
 ## app/hq/phone.js
 
-35줄
+36줄
 
 
 ## app/bond.js
