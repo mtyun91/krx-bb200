@@ -63,7 +63,7 @@ Object.assign(Person.prototype,{
   /* 놓인 방향 a 를 앞으로 볼 때의 앞 · 오른쪽 */
   dirAt(a,f,r){return V(Math.sin(a)*f-Math.cos(a)*r,0,Math.cos(a)*f+Math.sin(a)*r)},
   /* 놓인 잔이나 놓을 자리 W 곁으로 가서 k 를 함 */
-  byCup(W,k,T_,then){const lv=W.lv,x=W.x+11,z=W.z+13,c=this.where(),S=[];for(let j=0;j<16;j++){const a=j*Math.PI/8;for(const r of[.5,.62]){const p=near(lv,x+Math.sin(a)*r,z+Math.cos(a)*r,.3,.24);if(!p)continue;const d=Math.hypot(p[0]-x,p[1]-z);if(d<.36||d>.76)continue;/* 잔을 쥐는 방향이 몸 앞에 올수록 좋음 */const f=Math.atan2(x-p[0],z-p[1]);S.push([Math.abs(turn_(W.a-f))*1.2+Math.abs(d-.52)*2+(this.lvNow()===lv?Math.hypot(p[0]-c[0],p[1]-c[1])*.12:0),p])}}S.sort((a,b)=>a[0]-b[0]);
+  byCup(W,k,T_,then){const lv=W.lv,x=W.x+11,z=W.z+13,c=this.where(),S=[];for(let j=0;j<16;j++){const a=j*Math.PI/8;for(const r of[.5,.62,.76]){const p=near(lv,x+Math.sin(a)*r,z+Math.cos(a)*r,.3,.24);if(!p)continue;const d=Math.hypot(p[0]-x,p[1]-z);if(d<.36||d>.83)continue;/* 잔을 쥐는 방향이 몸 앞에 올수록 좋음 */const f=Math.atan2(x-p[0],z-p[1]);S.push([Math.abs(turn_(W.a-f))*1.2+Math.abs(d-.52)*2+(this.lvNow()===lv?Math.hypot(p[0]-c[0],p[1]-c[1])*.12:0),p])}}S.sort((a,b)=>a[0]-b[0]);
     for(const[,p]of S.slice(0,5))if(this.goTo(lv,p,()=>{const w=this.where();this.u={k,i:W.i||byId(this.home)||items[0],t:0,T:T_,W,then,w:0,most:.3};this.stay('use',Math.atan2(x-w[0],z-w[1])-.12,T_)})){this.spot=null;return true}return false},
   /* 놓아 둔 잔을 집음 · 들고 있는 잔을 내려놓음 */
   picks(){const v=this.vs;return!!v?.at&&this.byCup(v.at,'pickup',v.pl?2.2:1.5)},
