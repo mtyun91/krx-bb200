@@ -13,11 +13,6 @@ const PUPPY=(()=>{let ac=null,busy=0;
   const SONG=[t=>{cry(t,[760,1180,900],.24,.05);cry(t+.36,[820,1260,860],.3,.055)},t=>{cry(t,[900,1340,1120,780],.46,.05)},t=>{sniff(t,.12);sniff(t+.14,.1);cry(t+.36,[780,1120,840],.26,.05)},t=>{for(let i=0;i<3;i++)cry(t+i*.21,[880+i*40,1220+i*40,920],.15,.042)}];
   let last=-1;
   return{whine(){try{ac??=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();if(ac.currentTime<busy)return false;let k=Math.random()*SONG.length|0;if(k===last)k=(k+1)%SONG.length;last=k;SONG[k](ac.currentTime+.02);busy=ac.currentTime+.7;return true}catch{return false}}}})();
-/* 직원들의 말소리: 말풍선에 나오는 말을 브라우저 음성으로 작게. 층 전체를 볼 때는 희미하고, 다가갈수록 서서히 커짐(foley.js 의 hear).
-   말하는 동안에도 쉼표와 마침표마다 지금 거리의 크기로 맞춤.
-   한 번에 한 사람만 말하고, 프로그램이 읽거나 듣는 동안에는 내지 않음(app/voice.js PartisanMurmur). 속마음은 읽지 않음. 켜고 끈 것은 이 기기에만 남음 */
-let speaker=null,voiceOn=store.get('voice')!==false;
-const voicing=p=>speaker===p;
-function loud(p){if(!VIEWS[view].open&&view!==6||!p.g.visible)return 0;const g=p.g.position;return hear(g.x,g.y+1.3,g.z)?.k||0}
-function aloud(p,text){if(!voiceOn||speaker||tw)return;const k=loud(p),M=HOST?.PartisanMurmur||globalThis.PartisanMurmur,V_=HOST?.PartisanPersona||globalThis.PartisanPersona;if(k<.04||!M)return;try{const tone=V_?.VOICE[p.id]?V_.tone(p.id):{man:!p.sp.f,rate:1,pitch:1,n:hashOf(p.id)%5};if(M.say(text,tone,()=>.03+.8*loud(p),()=>{if(speaker===p)speaker=null}))speaker=p}catch{speaker=null}}
-{const b=$('vo'),show=()=>b.setAttribute('aria-pressed',voiceOn);show();b.onclick=()=>{voiceOn=!voiceOn;store.set('voice',voiceOn);show();if(!voiceOn&&speaker)(HOST?.PartisanMurmur||globalThis.PartisanMurmur)?.off();if(!voiceOn)speaker=null}}
+/* 사옥 소리와 말소리 켜고 끄기. 목소리는 vox.js. 이 기기에만 남음 */
+let voiceOn=store.get('voice')!==false;
+{const b=$('vo'),show=()=>b.setAttribute('aria-pressed',voiceOn);show();b.onclick=()=>{voiceOn=!voiceOn;store.set('voice',voiceOn);show();if(!voiceOn)hushAll()}}

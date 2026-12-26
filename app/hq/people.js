@@ -255,7 +255,9 @@ function crowd(){
   /* 처음부터 몇 사람은 돌아다님 */for(const i of[1,4,6,8,11])folk[i].left=.2+i*.35;for(const i of[2,9])folk[i].left=6+i;
 }
 function seatAll(){folk.forEach((p,i)=>{const h={id:p.home,n:0};if(byId(p.home)&&p.sitOn(h,true)){p.left=16+rnd()*60}else{const s=near(1,11,18.5+i*.3)||[11,19];p.g.position.set(X(s[0]),p.y0,Z(s[1]));p.mode='idle';p.left=1+i}})}
-function live(dt,t){greets(dt);for(const p of folk){if(!p.path&&['idle','up','sit','talk','stretch'].includes(p.mode))p.spot=null;if(mode!=='items')p.plan(dt,t);if(!p.away){robe(p);p.tick(dt,t)}else p.under?.on(p.g.position,0,1,false)}}
+/* 한 사람이나 한 장면의 잘못이 사옥 전체를 멈추지 않게: 오류로 남기고(시험은 이것을 실패로 셈), 그 사람은 하던 일을 놓고 다시 시작함 */
+let oops_=0;function oops(e,p){if(oops_++<30)(window.reportError||console.error)(e);if(!p)return;p.path=p.then=p.todo=p.going=p.u=p.lk=p.nr_=p.give_=p.tale=null;p.greet=null;if(p.mode!=='sit')p.mode='idle';p.left=2}
+function live(dt,t){greets(dt);for(const p of folk)try{if(!p.path&&['idle','up','sit','talk','stretch'].includes(p.mode))p.spot=null;if(mode!=='items')p.plan(dt,t);if(!p.away){robe(p);p.tick(dt,t)}else p.under?.on(p.g.position,0,1,false)}catch(e){oops(e,p)}}
 /* 마주 지나가면 눈을 맞추고 인사하거나 말을 건넴(passby.js) */
 function greets(dt){for(const p of folk)p.hi=Math.max(0,(p.hi||0)-dt);for(let i=0;i<folk.length;i++){const p=folk[i];if(!p.path||p.hi>0||p.away||p.hid)continue;const a=p.g.position,A=p.g.rotation.y;for(let j=0;j<folk.length;j++){const o=folk[j];if(o===p||o===p.pal||o===p.along||o.hi>0||o.away||o.hid||o.mode==='sit'||o.mode==='talk')continue;const b=o.g.position,dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d>3.6||d<.8||Math.abs(a.y-b.y)>1.2)continue;if((dx*Math.sin(A)+dz*Math.cos(A))/d<.6||(-dx*Math.sin(o.g.rotation.y)-dz*Math.cos(o.g.rotation.y))/d<.4)continue;if(!(onStep(p)&&onStep(o))&&!sees(p.lvNow(),p.where(),o.where()))continue;if(meets(p,o,d))break}}}
 /* 가구가 바뀐 뒤: 길을 다시 찾고, 막힌 자리에 선 사람은 옆으로 */

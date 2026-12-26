@@ -32,7 +32,8 @@ const skyFresh=(p,sec)=>p.in_&&NOW-p.in_<sec&&p.skyd!==p.in_;
 function skyTalk(p,o,sec){const a=skyFresh(p,sec)?p:skyFresh(o,sec)?o:null,b=a===p?o:p,S=a&&b.id!=='boss'&&a.id!=='boss'&&MEET.sky[skyKind()];if(!S)return null;a.skyd=a.in_;const F=skyFill();return{a,b,L:[lineOf_(S[0],a,F),lineOf_(S[1],b,F)]}}
 
 /* ── 말 고르기 ── */
-function lineOf_(s,p,F={}){const L=s.split('|'),a=(L[MEET.manner[p.id]||0]||L[0]).split('/').filter(x=>!(p.said_||[]).includes(x)),t=a.length?a:(L[MEET.manner[p.id]||0]||L[0]).split('/'),r=t[rnd()*t.length|0];/* 방금 한 말은 다시 하지 않음 */(p.said_??=[]).push(r);if(p.said_.length>7)p.said_.shift();return r.replace(/\{w\}로/,()=>F.w+(/[지하바]$/.test(F.w)||!((([...F.w].at(-1)).charCodeAt(0)-0xac00)%28)||(([...F.w].at(-1)).charCodeAt(0)-0xac00)%28===8?'로':'으로')).replace(/\{(\w)\}/g,(_,k)=>F[k]??'')}
+const fillLine=(r,F)=>r.replace(/\{w\}로/,()=>F.w+(/[지하바]$/.test(F.w)||!((([...F.w].at(-1)).charCodeAt(0)-0xac00)%28)||(([...F.w].at(-1)).charCodeAt(0)-0xac00)%28===8?'로':'으로')).replace(/\{(\w)\}/g,(_,k)=>F[k]??'');
+function lineOf_(s,p,F={}){const L=s.split('|'),a=(L[MEET.manner[p.id]||0]||L[0]).split('/').filter(x=>!(p.said_||[]).includes(x)),t=a.length?a:(L[MEET.manner[p.id]||0]||L[0]).split('/'),r=t[rnd()*t.length|0];/* 방금 한 말은 다시 하지 않음 */(p.said_??=[]).push(r);if(p.said_.length>7)p.said_.shift();return fillLine(r,F)}
 const skyFill=()=>({t:SKY.temp==null?'':degrees(SKY.temp),d:Math.abs(Math.round(sinceYest()||0)),h:soonFall()?.h||''}),
   timeKey=()=>{const h=minuteNow()/60;return h>=5&&h<10?'am':h>=18&&h<22?'pm':h>=22||h<5?'late':''},hello_=p=>{const k=timeKey();return k&&rnd()<.7?lineOf_(MEET.time[k],p):HELLO[p.id]||HELLO.any};
 /* 어디 가는지 묻고, 대답하고, 보냄 */

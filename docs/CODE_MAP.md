@@ -861,7 +861,7 @@
 
 ## app/hq/people.js
 
-262줄
+264줄
 
 - `faceTex`: 14
 - `facePic`: 18
@@ -869,9 +869,10 @@
 - `Person`: 41
 - `crowd`: 252
 - `seatAll`: 257
-- `live`: 258
-- `greets`: 260
-- `reroute`: 262
+- `oops`: 259
+- `live`: 260
+- `greets`: 262
+- `reroute`: 264
 
 ## app/hq/poise.js
 
@@ -907,7 +908,7 @@
 
 ## app/hq/mind.js
 
-57줄
+58줄
 
 - `setBonds`: 11
 - `closer`: 13
@@ -920,9 +921,9 @@
 - `startChat`: 35
 - `endChat`: 36
 - `mindRun`: 39
-- `five`: 50
-- `fives`: 51
-- `slap`: 52
+- `five`: 51
+- `fives`: 52
+- `slap`: 53
 
 ## app/hq/touch.js
 
@@ -1156,10 +1157,8 @@
 
 ## app/hq/sound.js
 
-23줄
+18줄
 
-- `loud`: 21
-- `aloud`: 22
 
 ## app/hq/spots.js
 

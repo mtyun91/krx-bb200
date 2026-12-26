@@ -17,8 +17,8 @@ class Page(SimpleHTTPRequestHandler):
 
     def end_headers(self):
         self.send_header("X-Partisan-Page", MARK)
-        if "/vendor/" not in self.path:   # 글꼴·차트 라이브러리만 브라우저가 보관
-            self.send_header("Cache-Control", "no-store")
+        if "/vendor/" not in self.path:   # 글꼴·차트 라이브러리만 브라우저가 보관. 목소리는 커서 갖고 있다가 바뀌었는지만 물어봄
+            self.send_header("Cache-Control", "no-cache" if "/hq/voice/" in self.path else "no-store")
         super().end_headers()
 
     def log_message(self, *a):   # 창 없이(pythonw) 돌면 쓸 곳이 없어 오류가 나므로 기록하지 않음

@@ -47,8 +47,9 @@ Object.assign(Person.prototype,{
   /* 표정은 다른 동작이 다 정해진 뒤에 */
   emote(dt,t){const M=this.mien,v=M.v,text=linesOf(this),n=NOW,W_=this.word;
     /* 새로 꺼낸 말 */if(text!==M.text){M.text=text;if(text){M.L=lipsFor(text);M.s=n;M.j=0;M.w=feelOf(text)}}if(W_?.mind&&W_!==M.W){M.W=W_;M.w=feelOf(W_.text)}
-    const q=text?n-M.s:0,heard=text&&voicing(this),say=M.say=!!text&&(q<M.L.T||heard&&q<M.L.T*1.7);
-    let O=0,wd=0,rd=0;if(say){const L=M.L,u=q%(L.T+.01);if(!(L[M.j]?.[0]<=u))M.j=0;while(M.j<L.length-1&&L[M.j+1][0]<=u)M.j++;const s=L[M.j],loud=.82+.24*this.tr.lively;O=s[1]*loud*(.86+.14*Math.sin(n*3.1+this.seed));wd=s[2];rd=s[3]}
+    /* 소리가 나는 동안에는 소리에 맞춤 */const V=text&&voxAt(this);if(V&&M.V!==V.v){M.V=V.v;M.L=lipsFor(V.v.text);M.j=0}
+    const q=text?n-M.s:0,heard=text&&voicing(this),say=M.say=!!text&&(V?V.q<1:q<M.L.T||heard&&q<M.L.T*1.7);
+    let O=0,wd=0,rd=0;if(say){const L=M.L,u=V?V.q*L.T:q%(L.T+.01);if(!(L[M.j]?.[0]<=u))M.j=0;while(M.j<L.length-1&&L[M.j+1][0]<=u)M.j++;const s=L[M.j],loud=.82+.24*this.tr.lively;O=s[1]*loud*(.86+.14*Math.sin(n*3.1+this.seed))*(V?V.e<.08?0:.35+.8*V.e:1);wd=s[2];rd=s[3]}
     else if(this.tel&&Math.sin(n*.55+this.seed)>-.1){/* 전화: 말소리는 들리지 않음 */O=Math.max(0,Math.sin(n*17)+Math.sin(n*11.3))*3.4;wd=Math.sin(n*5.1)*.4;rd=wd<0?.5:0}
     /* 먹는 입 */M.bite=0;if(this.food?.t>0){const f=this.food,e=(f.t*.62+this.seed)%4.4,b=f.k==='lunch'?1.25:.95,c=!(this.tk&&this.word);M.bite=c?smooth(b,b+.3,e)*(1-smooth(b+.55,b+.95,e)):0;if(c&&e>b+1&&e<4.3){O=Math.max(0,Math.sin(f.t*9))*1.6;wd=-.18+Math.sin(f.t*4.5)*.16}}
     /* 하품 */if(M.yw>0)M.yw-=dt;else if((M.yt=(M.yt??50+luck()*260)-dt)<=0){M.yt=170+luck()*330;if(yawny(this)){M.yw=3.1;M.yh=!this.pm&&!this.desk||this.act?.k!=='sip'}else M.yt=30+luck()*60}
