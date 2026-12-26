@@ -46,7 +46,8 @@ function askLines(p,o,stop){const wp=whither(p),wo=whither(o);if(!wp&&!wo)return
 const chatty=(p,g)=>!p.tk&&!p.tale&&!p.tel&&!p.fn_&&!p.food&&!p.asleep&&!p.chg&&(g||!p.give_)&&!p.push_&&!p.cake_&&!p.wet&&!p.clap&&!p.giv&&!(p.word&&!p.word.mind),
   onStep=p=>{const[x,z]=p.where();return x>13.8&&x<17.1&&z<4.7&&p.lvNow()!==4};
 /* 멈춰 서도 되는 곳: 넓고, 문이나 계단에서 떨어진 곳. 불려 가거나 회의에 가는 사람은 서지 않음 */
-const haltable=p=>{const[x,z]=p.where(),l=p.lvNow();return!onStep(p)&&room(l,x,z)>.5&&!p.sum&&p.duty!=='meet'&&p.duty!=='off'&&!p.hurry&&!p.box&&!gates.some(g=>g.lv===l&&Math.hypot(g.x+11-x,g.z+13-z)<1.6)};
+/* 멈춰 서서 이야기할 만한 데인지. 가방을 든 채로는, 또 캐비닛이나 커피 기계를 쓰려는 사람이 있는 앞에서는 걸으면서만 말함 */
+const haltable=p=>{const[x,z]=p.where(),l=p.lvNow();return!onStep(p)&&!p.hk&&!items.some(i=>(i.t==='locker'||i.t==='coffee')&&i.lv===l&&Math.hypot(i.x-x,i.z-z)<3.4&&(lineAt(i).length||folk.some(o=>(o.lk||o.nr_)?.i===i)))&&room(l,x,z)>.5&&!p.sum&&p.duty!=='meet'&&p.duty!=='off'&&!p.hurry&&!p.box&&!gates.some(g=>g.lv===l&&Math.hypot(g.x+11-x,g.z+13-z)<1.6)};
 function kindOf(p,o,ago){if(p.id==='boss'||o.id==='boss')return ago>600&&chatty(p)&&chatty(o)?'boss':'nod';if(!chatty(p)||!chatty(o))return'nod';
   const W=bondOf(p,o)+16*(Math.sqrt(p.tr.social*o.tr.social)-1),u=rnd(),q=NOW-Math.max(p.askd??-1e9,o.askd??-1e9)>100;if(ago<300)return W>=42&&u<.35?'again':'nod';
   /* 밖에서 막 들어온 사람 */if(W>=36&&u<.85&&skyKind()&&(skyFresh(p,150)||skyFresh(o,150)))return'sky';
@@ -62,7 +63,7 @@ function meets(p,o,d){const k=BD.pair(p.id,o.id);let m=SEEN_.get(k);if(!m||NOW-m
   if(K==='stop'&&!(haltable(p)&&haltable(o)))K='ask';if(K==='ask'||K==='stop'){const c=askLines(p,o,K==='stop');if(!c)return plain();p.askd=o.askd=NOW;openPass({...c,stop:K==='stop'});return true}
   return plain()}
 /* 마주 선 두 사람 c = {a, b, L 말, stop 멈춰 섬, here 멈춘 뒤, slow 걸음} */
-function openPass(c){Object.assign(c,{i:0,t:.1,now:null,pass:true,slow:c.slow||(c.stop?.8:onStep(c.a)||onStep(c.b)?.8:.55)});for(const p of[c.a,c.b]){const o=p===c.a?c.b:c.a;p.tk=p.pass_=c;p.word=null;if(!p.greet||p.greet.o!==o)p.greet={o,t:14,soft:1};if(!p.path&&p.mode!=='sit'){p.left=Math.max(p.left,c.stop?10:5);if(p.mode==='idle')p.face0=p.toward(o)}}PASSING.push(c)}
+function openPass(c){Object.assign(c,{i:0,t:.1,now:null,pass:true,slow:c.slow||(c.stop?.8:onStep(c.a)||onStep(c.b)?.8:.55)});for(const p of[c.a,c.b]){const o=p===c.a?c.b:c.a;p.tk=p.pass_=c;p.word=null;if(!p.greet||p.greet.o!==o)p.greet={o,t:14,soft:1};if(!p.path&&p.mode!=='sit'&&/* 캐비닛 차례를 기다리는 사람은 제 차례가 오면 바로 감 */!(p.hk||p.coat&&p.lvNow()!==4)){p.left=Math.max(p.left,c.stop?10:5);if(p.mode==='idle')p.face0=p.toward(o)}}PASSING.push(c)}
 /* 헤어질 때 오른쪽으로 비켜 감 */
 function sideStep(p,o){const l=p.lvNow(),w=p.where(),a=p.toward(o),q=[w[0]+Math.sin(a)*.62-Math.cos(a)*.37,w[1]+Math.cos(a)*.62+Math.sin(a)*.37];if(!p.path||room(l,...q)<.3||!sees(l,w,q))return;while(p.i<p.path.length-1&&gap_(p.path[p.i],w)<1.15)p.i++;p.path.splice(p.i,0,q)}
 function closePass(c,done){PASSING.splice(PASSING.indexOf(c),1);for(const p of[c.a,c.b]){const o=p===c.a?c.b:c.a;if(p.tk===c)p.tk=null;p.pass_=null;p.greet=done&&!p.away&&farOf(p,o)<3?{o,t:.55,wave:false}:null;p.hi=Math.max(p.hi||0,20);p.idle_=Math.max(p.idle_||0,6+rnd()*8);p.mute=Math.max(p.mute||0,9);if(c.here)sideStep(p,o)}

@@ -757,7 +757,7 @@
 
 ## app/hq/items.js
 
-338줄
+339줄
 
 - `at`: 5
 - `ins`: 104
@@ -770,24 +770,25 @@
 - `spin`: 237
 - `defMine`: 241
 - `loadItems`: 242
-- `grow6`: 243
-- `more`: 245
-- `shape`: 250
-- `bake`: 252
-- `furnish`: 263
-- `perch`: 271
-- `hits`: 285
-- `free`: 286
-- `regrid`: 297
-- `near`: 305
-- `along`: 306
-- `route`: 310
-- `route_`: 312
-- `viaDoor`: 317
-- `round_`: 319
-- `hop`: 325
-- `knit`: 330
-- `elev`: 333
+- `grow8`: 243
+- `grow6`: 244
+- `more`: 246
+- `shape`: 251
+- `bake`: 253
+- `furnish`: 264
+- `perch`: 272
+- `hits`: 286
+- `free`: 287
+- `regrid`: 298
+- `near`: 306
+- `along`: 307
+- `route`: 311
+- `route_`: 313
+- `viaDoor`: 318
+- `round_`: 320
+- `hop`: 326
+- `knit`: 331
+- `elev`: 334
 
 ## app/hq/modular.js
 
@@ -860,17 +861,17 @@
 
 ## app/hq/people.js
 
-261줄
+262줄
 
 - `faceTex`: 14
 - `facePic`: 18
 - `Under`: 34
 - `Person`: 41
-- `crowd`: 251
-- `seatAll`: 256
-- `live`: 257
-- `greets`: 259
-- `reroute`: 261
+- `crowd`: 252
+- `seatAll`: 257
+- `live`: 258
+- `greets`: 260
+- `reroute`: 262
 
 ## app/hq/poise.js
 
@@ -948,23 +949,22 @@
 
 ## app/hq/desk.js
 
-124줄
+147줄
 
-- `panes`: 101
-- `deskScreens`: 107
-- `mouseAt`: 112
-- `panesUp`: 113
-- `whoSits`: 115
-- `flip`: 116
-- `deskRun`: 117
+- `panes`: 124
+- `deskScreens`: 130
+- `mouseAt`: 135
+- `panesUp`: 136
+- `whoSits`: 138
+- `deskRun`: 139
 
 ## app/hq/use.js
 
-59줄
+60줄
 
 - `wayOf`: 6
-- `pour`: 51
-- `useRun`: 52
+- `pour`: 52
+- `useRun`: 53
 
 ## app/hq/office.js
 

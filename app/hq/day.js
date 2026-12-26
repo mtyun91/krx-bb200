@@ -64,6 +64,17 @@ function atLocker(p,{u,i,q,w,P,G,S_,E,dt,on},inn){const L=u.L,s=u.slot,up=s<8,x=
       else{G(0,D.lerp(A,smooth(.72,1.15,t)),smooth(0,.5,t)*(q>O+.1?1-smooth(O+.1,O+.4,q):1),'grip','can');if(on&&t>.66&&p.lock.coat){p.lock.coat=false;p.hk='coat';p.hi_=0}}}
   /* 물러나 문 바깥쪽을 손바닥으로 밀어 닫음 */if(q>z){const t=q-z,m=1-smooth(.34,.6,t),f=smooth(1.24,1.5,t);G(0,at_(.24+.05*m,.025+.044*p.hn*p.k+.13*m+.12*f,up?hy:hy+.05),smooth(.16,.55,t)*(1-smooth(1.26,1.62,t)),'desk',undefined,V(0,1,0).addScaledVector(D_(c,-e),.22).normalize(),D_(-e,-c))}
   p.head.rotation.x+=(up?.06:.16*dn+.1)*w}
+/* ── 캐비닛 차례 ── 가까이 온 사람부터. 옆 칸 사람과 .75 m 넘게 떨어질 때만 다가가고, 그동안은 한 걸음 뒤 빈 곳에서 기다림. 앉아 있던 사람은 제 차례가 될 때까지 일어나지 않음.
+   lk 쓰고 있거나 바로 앞까지 온 칸 · nr_ 멀리서 걸어오는 칸(자리를 맡지는 않음) · lkG 그때의 갈 곳 · LINE_ 캐비닛마다 [{p 사람, x 제 칸, t 마지막으로 물은 때, g 기다릴 곳으로 가는 길}] */
+const LINE_=new Map(),lineAt=i=>{let L=LINE_.get(i.id);if(!L)LINE_.set(i.id,L=[]);for(let n=L.length;n--;){const e=L[n],p=e.p;if(p.away||p.lk||p.bar===i.id||!folk.includes(p)||NOW-e.t>9&&!(p.path&&p.goal_===e.g))L.splice(n,1)}return L},
+  atLock=(i,p)=>folk.filter(o=>o!==p&&o.lk?.i===i),nextTo=(x,c)=>Math.abs(x-c.x)<.75,/* 제 칸 앞까지 몇 걸음 안 남음 */closeTo=(p,c)=>{const f=spin({x:c.x,z:.7},c.i.x,c.i.z,c.i.a);return p.lvNow()===c.i.lv&&gap_(p.where(),[f.x,f.z])<4.4},
+  signUp=(p,c)=>{const L=lineAt(c.i);let e=L.find(e=>e.p===p);if(!e)L.push(e={p,x:c.x});e.t=NOW;return e},
+  /* 나보다 먼저 쓸 사람들이 설 자리 */foots=(i,p)=>{const L=lineAt(i),n=L.findIndex(e=>e.p===p),X=(n<0?L:L.slice(0,n)).map(e=>e.x);for(const o of folk){const k=o!==p&&!o.away&&(o.lk||o.nr_);if(k?.i===i)X.push(k.x)}return X.map(x=>{const f=spin({x:x-.13,z:.7},i.x,i.z,i.a);return[f.x,f.z]})},
+  /* 줄에 없이 그 앞에 서 있는 사람에게는 비켜 달라고 함 */shoo=(p,c)=>{const f=spin({x:c.x-.13,z:.7},c.i.x,c.i.z,c.i.a),F=[f.x,f.z],L=lineAt(c.i);for(const o of folk)if(o!==p&&!o.away&&!o.path&&o.lvNow()===c.i.lv&&gap_(o.where(),F)<1&&['idle','phone','stretch','read'].includes(o.mode)&&!L.some(e=>e.p===o)&&!o.tale&&!o.tk&&!o.pal&&!o.guest&&!o.todo?.length)o.budge(p,F,c.i.lv)},
+  /* 앞사람이 돌아서 나올 때까지 그 자리에 들어서지 않음 */myTurn=(p,c)=>{const e=signUp(p,c),L=lineAt(c.i),U=atLock(c.i,p),f=spin({x:c.x-.13,z:.7},c.i.x,c.i.z,c.i.a);return U.length<4&&!U.some(o=>nextTo(o.lk.x,c))&&!L.slice(0,L.indexOf(e)).some(o=>nextTo(o.x,c))&&!folk.some(o=>o!==p&&!o.away&&!o.hid&&o.lvNow()===c.i.lv&&gap_(o.where(),[f.x,f.z])<1)},
+  lockBusy=p=>{const c=lockOf(p);if(!c)return false;const L=lineAt(c.i).filter(e=>e.p!==p).map(e=>e.x),U=folk.filter(o=>o!==p&&(o.lk||o.nr_)?.i===c.i).map(o=>(o.lk||o.nr_).x);return U.length+L.length>3||U.concat(L).some(x=>nextTo(x,c))};
+/* 커피 기계를 누가 쓰고 있거나 먼저 기다리는 사람이 있음 */
+const barBusy=(i,me)=>{const L=lineAt(i),n=L.findIndex(e=>e.p===me);return folk.some(o=>o!==me&&o.bar===i.id&&(o.mode==='use'||o.path)&&o.duty!=='meet'&&o.duty!=='off')||(n<0?L.length:n)>0};
 /* 열어 둔 문짝도 팔이 비켜 갈 물건 */
 const NONE_=[];NONE_.lo=[9,9,9];NONE_.hi=[-9,-9,-9];
 function lockBox(p){const c=p.lk;if(!c)return[];const i=c.i,l=LK.leaf/2,h=LK.h/2,o={k:0,c:[-l,h,0],U:[1,0,0,0,1,0,0,0,1],h:[l,h,.012],lo:[-2*l,0,-.012],hi:[0,2*h,.012],pl:2},B=[o],at=()=>spin({x:c.x+.165,z:LK.z},i.x,i.z,i.a);B.lo=o.lo;B.hi=o.hi;return[{i:0,y:floorY(i.lv)+lockY(c.s),get B(){const u=p.u;return u?.L&&u.i===i&&u.t>1.55&&u.t<u.L.z?B:NONE_},w:{get x(){return at().x},get z(){return at().z},get a(){return i.a+(p.u?.door||0)}}}]}
@@ -78,11 +89,23 @@ Object.assign(Person.prototype,{
   /* 캐비닛에 넣기(true) · 꺼내기(false). only: 외투만 */
   do_lock(inn,only){const c=lockOf(this),w=this.coat;this.lock??={bag:true,coat:coatDay(this)};if(!inn&&!w&&this.hk!=='coat')this.lock.coat=coatDay(this);const held=this.hk==='coat',bag=inn?this.hk==='bag':this.lock.bag&&!only&&!this.hk,coat=inn?!!w:!w&&(held||this.lock.coat);if(!bag&&!coat&&!held)return false;
     if(!c||(this.lt=(this.lt||0)+1)>5){/* 캐비닛이 없거나 닿지 못하면 조용히 챙김 */this.lt=0;this.hk=inn?null:bag?'bag':null;this.hi_=0;this.lock={bag:inn,coat:inn&&(coat||held)};if(coat!==!!w||inn&&w)this.redo=!inn;return false}
-    if(folk.some(o=>o!==this&&o.lk&&o.lk.i===c.i&&Math.abs(o.lk.x-c.x)<.75)){/* 옆 칸을 쓰는 사람이 있으면 캐비닛 가까이 가서 기다림 */const i=c.i,l=this.lvNow(),[wx,wz]=this.where(),to=()=>Math.atan2(i.x-this.where()[0],i.z-this.where()[1]);if(l===i.lv&&Math.hypot(wx-i.x,wz-i.z)<4){this.lt--;this.stay('idle',to(),1.2+rnd()*1.4);return true}const busy=q=>folk.some(o=>{if(o===this||o.away||o.lvNow()!==i.lv)return false;const w=o.path?.at(-1)||o.where();return Math.hypot(w[0]-q[0],w[1]-q[1])<.9});for(let n=0;n<8;n++){const e=(n+(this.seed>5?1:0))%2?1:-1,s=spin({x:e*(T.locker.w/2+.8+rnd()*1.3),z:.3+rnd()*1.6},i.x,i.z,i.a),q=near(i.lv,s.x,s.z,.6);if(q&&!busy(q)&&this.goTo(i.lv,q,()=>this.stay('idle',to(),.6+rnd())))return true}return false}
-    const L=lockTimes(inn,bag,coat,held);if(!this.useAt(c.i,inn?'stow':'gear',c.x-.13,L.T,()=>{this.lk=null;this.lt=0},.46))return false;const go=this.then;this.then=()=>{go();if(this.u&&/stow|gear/.test(this.u.k)){this.u.L=L;this.u.slot=c.s}};this.lk=c;return true},
-  /* 추운 날 밖에 나갈 때는 누구나 외투부터 꺼내 입음 */
-  coatThen(why,go){this.going=why;let n=0;const get=()=>{if(this.coat||n++>18)return false;const r=this.do_lock(false,true);if(r&&!this.lk)this.todo.unshift(get);return r};this.todo=[get,go];if(this.next())return true;this.going=null;return false},
-  coatFirst(go=()=>this.do_stroll()){return!(this.lvNow()===4||this.coat||this.going||this.box||this.pack||!coatDay(this))&&this.coatThen('stroll',go)},
+    /* 나가려는 사람은 붐비면 있던 데서 조금 더 있고, 들어온 사람은 뒤에서 기다림 */if(!inn&&!lineAt(c.i).some(e=>e.p===this)&&lockBusy(this)){this.lt--;this.stay('idle',null,2+rnd()*2);return true}
+    const by=closeTo(this,c);if(by&&!myTurn(this,c)){this.lt--;shoo(this,c);return this.linger(c)}
+    const L=lockTimes(inn,bag,coat,held);if(!this.useAt(c.i,inn?'stow':'gear',c.x-.13,L.T,()=>{this.lk=null;this.lt=0},.46))return false;const go=this.then;this.then=()=>{go();if(this.u&&/stow|gear/.test(this.u.k)){this.u.L=L;this.u.slot=c.s;this.lk=c;this.nr_=null}};this[by?'lk':'nr_']=c;this.lkG=this.goal_;return true},
+  /* 걸어오다 가까워지면 그때 차례를 봄: 비었으면 그대로 다가가고, 아니면 뒤에서 기다림 */
+  nearing(){const c=this.nr_;if(!closeTo(this,c))return;this.nr_=null;if(myTurn(this,c))this.lk=c;else{this.lt=Math.max(0,this.lt-1);this.linger(c)}},
+  /* 차례를 기다릴 곳: 제 칸에서 한 걸음 반 뒤, 둘레가 비고 다른 사람과 떨어진 자리. 서 있던 데가 그런 곳이면 그대로 */
+  linger(c){const i=c.i,lv=i.lv,l=this.lvNow(),w=this.where(),e=signUp(this,c),face=()=>{const q=spin({x:c.x,z:.25},i.x,i.z,i.a),w=this.where();return Math.atan2(q.x-w[0],q.z-w[1])},/* 기다릴 곳까지 걸어오는 동안에도 줄에서 빠지지 않음 */rest=()=>{signUp(this,c);this.stay('idle',face(),.4+rnd()*.5)},S=[],F=spin({x:c.x,z:.8},i.x,i.z,i.a),
+      full=q=>folk.some(o=>{if(o===this||o.away||o.hid||o.lvNow()!==lv)return false;const g=o.path?o.goal_?.[0]===lv&&o.goal_[1]:o.where();return g&&gap_(g,q)<.85}),
+      /* 먼저 쓸 사람이 설 자리 앞은 비워 둠 */A=foots(i,this),inWay=q=>A.some(f=>gap_(f,q)<1.08);
+    if(l===lv&&!this.path&&e.at&&gap_(w,e.at)<.4&&!full(w)&&!inWay(w)){rest();return true}
+    for(let z=1.5;z<3.7;z+=.35)for(let x=-2.8;x<2.9;x+=.4){const s=spin({x,z},i.x,i.z,i.a),q=[s.x,s.z],r=room(lv,...q);if(r<.5||full(q)||!sees(lv,q,[F.x,F.z]))continue;S.push([Math.hypot(x-c.x,z-1.6)+(inWay(q)?9:0)+Math.max(0,.9-r)*3+(l===lv?gap_(w,q)*.25:0),q])}
+    S.sort((a,b)=>a[0]-b[0]);for(const[,q]of S.slice(0,4)){const n=near(lv,...q,.3,.4);if(n&&this.goTo(lv,n,rest)){e.at=n;e.g=this.goal_;return true}}this.stay('idle',null,1.5+rnd());return true},
+  /* 추운 날 밖에 나갈 때는 누구나 외투부터 꺼내 입음. 차례가 너무 늦으면 나가기를 그만둠 */
+  coatThen(why,go){this.going=why;const t0=NOW,get=()=>{if(this.coat)return false;if(NOW-t0>75){this.todo=this.going=null;return false}const r=this.do_lock(false,true);if(r&&!this.lk)this.todo.unshift(get);return r};this.todo=[get,go];if(this.next())return true;this.going=null;return false},
+  coatFirst(go=()=>this.do_stroll()){return!(this.lvNow()===4||this.coat||this.going||this.box||this.pack||!coatDay(this)||lockBusy(this))&&this.coatThen('stroll',go)},
+  /* 이제 나갈 사람인데 캐비닛이 붐비면 앉은 채로 기다림 */
+  holds(D){return this.mode==='sit'&&this.lvNow()!==4&&!this.hk&&!this.coat&&(D==='off'||!D&&!this.need&&hungry(this)&&mealOf(this).out&&coatDay(this))&&lockBusy(this)},
   /* 들어와 있는데 가방이나 외투를 아직 지녔으면 그것부터 */
   stows(){if(this.going){if(this.todo)return false;this.going=null}if(this.duty==='off'||!this.hk&&!this.coat)return false;return this.do_lock(true)},
   /* 손에 매달려 늘 아래로 늘어지는 가방과 외투 */
@@ -95,7 +118,12 @@ Object.assign(Person.prototype,{
 function enter(p){const q=near(4,11+(rnd()-.5)*2,40.5)||[11,40],back=p.trip;p.trip=p.going=p.due=null;p.came=NOW;if(back)mealOf(p).was='out';p.away=false;p.path=null;p.seat=null;p.sitK=0;p.g.visible=true;p.g.position.set(X(q[0]),elev(...q,-3,1)||0,Z(q[1]));p.g.rotation.y=Math.PI;p.mode='idle';p.out='x';p.left=.2+rnd()*2;p.lk=null;p.lt=0;
   if(!back){p.lock={bag:false,coat:false};p.hk='bag';p.hi_=0;const c=coatDay(p);if(c!==!!p.coat)p.outer(c)}}
 /* 여럿이 한꺼번에 나오는 아침에는 몇 초씩 사이를 둠 */
-function comes(p,now){p.due=NOW+(now?0:folk.filter(q=>q!==p&&q.away&&q.due>NOW-.1).length*(5+rnd()*6))}
+function comes(p,now){p.due=NOW+(now?0:folk.filter(q=>q!==p&&q.away&&q.due>NOW-.1).length*(3+rnd()*5))}
+/* 때가 된 사람을 한 명씩 들임: 앞사람과 네 걸음 넘게 떨어져서, 캐비닛까지 걸어오는 동안 옆 칸 사람이 볼일을 마칠 것 같을 때 */
+let cameAt=-9;function arrivals(m){if(NOW-cameAt<4.4&&NOW>cameAt)return;const W=folk.filter(p=>p.away&&p.duty!=='off'&&(p.due!=null&&NOW>=p.due||p.due==null&&p.trip&&(m>=p.trip.back||m<700||p.duty==='meet'||p.sum)));if(!W.length)return;
+  const on=p=>NOW+33/p.tr.pace+2,B=folk.filter(o=>!o.away&&(o.lk||o.duty!=='off'&&(o.hk||o.coat)&&!o.going)).map(o=>{const c=lockOf(o),w=o.where(),u=o.u?.L;return c&&{c,u,t:u?NOW+Math.max(0,u.T-o.u.t):NOW+(Math.abs(w[1]-c.i.z)+Math.abs(w[0]-c.i.x)*.4)/(1.16*o.tr.pace)+2.5}}).filter(Boolean).sort((a,b)=>a.t-b.t);
+  /* 앞사람들이 차례로 쓰고 물러나는 때 */B.forEach((b,n)=>{if(!b.u)b.t=Math.max(b.t,...B.slice(0,n).filter(a=>a.c.i===b.c.i&&nextTo(a.c.x,b.c)).map(a=>a.t))+11.5});
+  const ok=p=>{const c=lockOf(p);return!c||B.length<6&&B.every(b=>b.c.i!==c.i||!nextTo(b.c.x,c)||on(p)>b.t+3)},p=W.filter(ok).sort((a,b)=>!!(b.sum||b.duty==='meet')-!!(a.sum||a.duty==='meet')||(a.due||0)-(b.due||0))[0];if(p){enter(p);cameAt=NOW}}
 
 /* ── 점심 ── 열두 시부터 열두 시 사십 분까지. 나갈지 안에서 먹을지는 사람과 날마다 다름 */
 function mealOf(p){const d=dayKey();if(p.meal?.d===d)return p.meal;const m=minuteNow(),t=chilly();return p.meal={d,out:hashOf(p.id+d+'m')%100<(!dry()?16:t<0?34:t>31?38:55),at:720+hashOf(d+p.id)%11,back:752+hashOf(p.id+'b'+d)%8,done:m>=750}}
@@ -112,7 +140,7 @@ Object.assign(Person.prototype,{
     for(const s of L){const p=near(s.lv,s.x+1.02,s.z+s.s*.72,.6);if(p&&this.goTo(s.lv,p,()=>{this.need=0;this.mode='wc';this.left=99;if(this.cupped)this.vs=null;this.bt=null;this.chg={wc:s,i:{id:s.id},n:0,u:0,v:0,w0:0,T:75+rnd()*105,then:()=>{if(!this.do_wash(s.lv))this.stay('idle',null,.5)}}})){this.spot=s.id;return true}}
     if((this.nt=(this.nt||0)+1)>6){this.nt=0;this.need=0}return false},
   /* 점심: 외투를 챙겨 나가거나, 냉장고에서 꺼내 앉아서 먹음 */
-  do_lunch(){const M=mealOf(this);if(M.out&&this.duty!=='work'&&!this.box&&!this.pack){M.done=true;this.going='lunch';const out=()=>{const q=near(4,11+(rnd()-.5)*2,41);return!!q&&this.goTo(4,q,()=>{this.trip={back:M.back};this.away=true;this.g.visible=false})};if(!this.coat&&coatDay(this)?this.coatThen('lunch',out):out())return true;this.going=null;return false}
+  do_lunch(){const M=mealOf(this);if(M.out&&this.duty!=='work'&&!this.box&&!this.pack){if(!this.coat&&coatDay(this)&&lockBusy(this))return false;this.going='lunch';const out=()=>{const q=near(4,11+(rnd()-.5)*2,41);return!!q&&this.goTo(4,q,()=>{this.trip={back:M.back};this.away=true;this.g.visible=false})&&(M.done=true)};if(!this.coat&&coatDay(this)?this.coatThen('lunch',out):out())return true;this.going=null;return false}
     if(this.cupped)return false;return this.do_meal()},
   do_meal(){const i=this.pick(i=>i.t==='fridge'&&!folk.some(o=>o!==this&&o.spot===i.id)),M=mealOf(this),bar=()=>{const S=[];for(const s of items)if(s.t==='stool'&&items.some(o=>/^(island|saloon)$/.test(o.t)&&o.lv===s.lv&&s.lv===1&&Math.hypot(o.x-s.x,o.z-s.z)<1.9)&&!taken({id:s.id,n:0},this))S.push({id:s.id,n:0});return S[rnd()*S.length|0]};if(!i)return false;
     const box=this.duty!=='work'&&!!bar(),seat=()=>{const b=box&&bar(),ok=b?this.toSeat(b):byId(this.home)&&!taken({id:this.home,n:0},this)&&this.toSeat({id:this.home,n:0});if(!ok){this.food=null;return false}this.food.k=b?'lunch':'bread';return true};
@@ -178,8 +206,8 @@ function lockers(dt){for(const i of items)if(i.t==='locker'&&!LOCKS.has(i.id)){c
     const key=[...L.open.keys()].sort().join()+'|'+(i.c||'');if(key!==L.key){L.key=key;if(L.shut){L.g.remove(L.shut);drop(L.shut)}const b=new Batch(),o=at(b,0,0,0);for(let s=0;s<16;s++)if(!L.open.has(s))lockLeaf(o,lockX(s),lockY(s),LK.z,s,i);L.shut=b.build();L.g.add(L.shut)}}}
 /* 외투를 입고 벗는 순간. 새로 지은 몸이 같은 장면에서 바로 자세를 잡도록 tick 앞에서 부름 */
 function robe(p){barefoot(p);if(p.redo!=null){const on=p.redo;p.redo=null;if(on!==!!p.coat||on!==!!p.sp.outer)p.outer(on)}else if(p.coat&&!p.sp.outer&&!p.wet)p.outer(true)}
-function dayRun(dt){lockers(dt);stalls(dt);const m=minuteNow();
-  for(const p of folk){if(p.lk&&!p.path&&!(p.mode==='use'&&p.u?.i===p.lk.i))p.lk=null;p.lock??={bag:true,coat:coatDay(p)};
-    if(p.away){if(p.duty==='off')p.trip=p.due=null;else if(p.due!=null&&NOW>=p.due)enter(p);else if(p.trip&&(m>=p.trip.back||m<700||p.duty==='meet'||p.sum))enter(p);continue}
+function dayRun(dt){lockers(dt);stalls(dt);const m=minuteNow();arrivals(m);
+  for(const p of folk){if(p.nr_)p.path&&p.goal_===p.lkG?p.nearing():p.nr_=null;if(p.lk&&(p.path?p.goal_!==p.lkG:!(p.mode==='use'&&p.u?.i===p.lk.i)))p.lk=null;p.lock??={bag:true,coat:coatDay(p)};
+    if(p.away){if(p.duty==='off')p.trip=p.due=null;continue}
     if(p.chg?.wc)toileting(p,dt);else p.hid=false;
     const w=wcDay(p);if(w.n<w.L.length&&m>=w.L[w.n]){w.n++;if(!p.asleep)p.need=1}}}
