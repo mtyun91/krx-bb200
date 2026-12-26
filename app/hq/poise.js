@@ -17,7 +17,7 @@ Object.assign(Person.prototype,{
     if(this.path){/* 가려는 길의 한 걸음 반 앞. 똑바로 걸을 때는 가끔 옆도 봄 */let x=p.x,z=p.z,L=1.5;for(let i=this.i;i<this.path.length&&L>0;i++){const q=this.path[i],a=this.solo?q[0]:X(q[0]),b=this.solo?q[1]:Z(q[1]),d=Math.hypot(a-x,b-z);if(d<=L){x=a;z=b;L-=d}else{x+=(a-x)*L/d;z+=(b-z)*L/d;L=0}}
       const far=Math.hypot(x-p.x,z-p.z),y=far>.35?to(x,z):0;if(G.t<=0){G.s=G.s?0:(rnd()<.5?-1:1)*(.18+rnd()*.26);G.t=G.s?.8+rnd()*.8:4+rnd()*6}return[K_(y+(Math.abs(y)<.25?G.s:0),-1.15,1.15),this.ris<0?.24:.03]}
     if(this.face0!=null&&this.sitK<=0){const a=turn_(this.face0-A);if(Math.abs(a)>.3)return[K_(a,-1.1,1.1),.03]}
-    if(this.desk&&this.sitK>.6){const k=this.act.k;if(G.t<=0||G.k!==k){G.k=k;const u=rnd();G.t=k==='type'?1+rnd()*2.8:1.8+rnd()*3.4;if(k==='think'){G.y=(rnd()-.5)*.2;G.x=.06+rnd()*.08}else if(k==='type'&&u<.26){G.y=(rnd()-.5)*.08;G.x=.38}else{G.y=(rnd()-.5)*.14;G.x=.16+rnd()*.07}}return[G.y,G.x]}
+    if(this.desk&&this.sitK>.6){const k=this.act.k,o=this.pane;/* 마우스를 쥐고 있을 때는 화살표를 따라 봄 */if(k==='mouse'&&o?.who===this){G.k=k;return[(.5-o.cx)*.3,.2-(o.cy-.5)*.17]}if(G.t<=0||G.k!==k){G.k=k;const u=rnd();G.t=k==='type'?1+rnd()*2.8:1.8+rnd()*3.4;if(k==='think'){G.y=(rnd()-.5)*.2;G.x=.06+rnd()*.08}else if(k==='type'&&u<.26){G.y=(rnd()-.5)*.08;G.x=.38}else{G.y=(rnd()-.5)*.14;G.x=.16+rnd()*.07}}return[G.y,G.x]}
     if(G.t<=0){const W=this.mode==='sit'?.4:.46;G.t=1.6+rnd()*4;if(rnd()<.45){G.y=(rnd()-.5)*.14;G.x=.03}else{G.y=(rnd()-.5)*2*W;G.x=-.08+rnd()*.2}}return[G.y,G.x]},
   /* 장면의 끝에서: 정해진 고개로 목이 천천히 따라감. 몸이 돌아도 보던 곳은 그대로 봄 */
   /* 골반부터 고개까지의 돌림(옆으로 누운 만큼은 뺌) */yaw_(){return this.chest.rotation.y+this.hip.rotation.y-(this.lay_?.y||0)},
@@ -45,6 +45,6 @@ Object.assign(Person.prototype,{
   resthand(i,S_){const{s,d,v}=this.ls,r=i?-1:1,top=i===d;return s==='cross'?!top&&v<.45&&S_.wide?[-.12,r*.235,-.09+.045*this.hn]:[top?.33:.27,(d?-1:1)*(top?.03:-.02),top?.2:.215]:s==='four'?top?[.33,(d?-1:1)*-.02,.2]:[.22,r*.14,.125]:s==='ankle'?[.25,r*.045,.125]:s==='prim'?[.29,r*.03,i?.13:.15]:s==='fwd'?[.46,r*.03,i?.0:.025]:[.31,r*.085,.09]},
   /* 손 모양: i 0 오른손, 1 왼손 */
   shape(i,how){(this.gp??=[])[i]=how},
-  hands(dt){const r=Math.min(1,dt*9);this.fin.forEach((F,i)=>{const s=this.arm[i][2],P=GRIP[this.gp?.[i]]||GRIP[this.v>.5?'walk':'rest'],c=(this.fg??=[])[i]??=[...P],[a=0,b=0]=this.tap?.[i]||[];for(let j=0;j<8;j++)c[j]+=(P[j]-c[j])*r;F.ip.rotation.x=c[0]+a;F.iq.rotation.x=c[1]+a*.4;F.op.rotation.x=c[2]+b;F.oq.rotation.x=c[3]+b*.4;F.tp.rotation.set(c[4],s*c[5],s*c[6]);F.tq.rotation.x=c[7];
+  hands(dt){const r=Math.min(1,dt*9);this.fin.forEach((F,i)=>{const s=this.arm[i][2],P=GRIP[this.gp?.[i]]||GRIP[this.v>.5?'walk':'rest'],c=(this.fg??=[])[i]??=[...P],[a=0,b=0,m=0]=this.tap?.[i]||[];for(let j=0;j<8;j++)c[j]+=(P[j]-c[j])*r;F.ip.rotation.x=c[0]+a;F.iq.rotation.x=c[1]+a*.4;F.op.rotation.x=c[2]+b;F.oq.rotation.x=c[3]+b*.4;F.tp.rotation.set(c[4]+m,s*c[5],s*c[6]);F.tq.rotation.x=c[7];
       /* 손목이 돌면 아래팔도 반쯤 따라 돎 */const q=this.arm[i][3].quaternion;F.tw.rotation.y=turn_(2*Math.atan2(q.y,q.w))*.5});this.gp=this.tap=null}
 });

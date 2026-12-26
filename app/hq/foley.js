@@ -1,4 +1,4 @@
-/* 새 사옥 — 소리. 손이 닿고 물건이 움직이는 그 순간을 보고 있다가 소리를 냄. 녹음한 파일 없이 울림과 바람 소리로 그 자리에서 만들어 냄.
+/* 새 사옥 — 소리. 손이 닿고 물건이 움직이는 그 순간을 보고 있다가 소리를 냄. 자판은 실제 자판을 녹음한 소리(keys.js)이고, 나머지는 울림과 바람 소리로 그 자리에서 만들어 냄.
    멀리 보면 거의 들리지 않고 가까이 갈수록 서서히 커짐. 보이지 않는 층과 사람은 소리를 내지 않음.
    자판은 손이 자판 위에 있고 손끝이 실제로 눌린 때에만 남. 말소리와 같은 스피커 단추로 켜고 끔 */
 'use strict';
@@ -19,12 +19,12 @@ class Grain{
   shape(f){const{sr,B}=this;for(let n=0;n<B.length;n++)B[n]*=f(n/sr);return this}
 }
 /* 이름:[길이, 가짓수, 크기, 그리기] */
-const KEY_=[[124,.42,.03],[246,.88,.025],[412,1,.02],[705,.78,.0145],[1190,.7,.0098],[1940,.4,.0062],[3020,.13,.0036]],UP_=[[330,.3,.013],[650,.6,.011],[1250,.95,.0088],[2080,.55,.006],[3250,.17,.0036]],MOUSE_=[[410,.32,.008],[1720,.85,.0042],[2850,.55,.0032],[4300,.2,.002]],CHINA_=[[1180,.42,.045],[2380,.8,.05],[3920,.42,.036],[5600,.16,.024]],DOOR_=[[74,.8,.06],[132,.9,.05],[246,.7,.034],[430,.4,.02],[760,.2,.011]],WOOD_=[[128,.7,.038],[236,.9,.032],[412,.75,.024],[690,.45,.016],[1180,.22,.009]];
+const KEY_=[[190,.10,.02],[760,.25,.012],[1150,.55,.01],[1520,1,.0105],[1980,.6,.007],[2560,.35,.005],[3300,.12,.003]],UP_=[[900,.3,.008],[1500,.8,.007],[2050,1,.006],[2900,.4,.004],[3900,.12,.0025]],MOUSE_=[[410,.32,.008],[1720,.85,.0042],[2850,.55,.0032],[4300,.2,.002]],CHINA_=[[1180,.42,.045],[2380,.8,.05],[3920,.42,.036],[5600,.16,.024]],DOOR_=[[74,.8,.06],[132,.9,.05],[246,.7,.034],[430,.4,.02],[760,.2,.011]],WOOD_=[[128,.7,.038],[236,.9,.032],[412,.75,.024],[690,.45,.016],[1180,.22,.009]];
 const HITS={
-  /* 자판: 낮고 둥근 '도' · 떼는 짧은 '각' · 띄어쓰기 */
-  key:[.17,10,.15,b=>b.body(KEY_,b.r(.88,1.14)).air(.13,700,3400,.0008,.0055).air(.05,180,900,.002,.022)],
-  up:[.1,8,.06,b=>b.body(UP_,b.r(.9,1.12)).air(.12,1300,4600,.0006,.004)],
-  bar:[.22,4,.17,b=>b.body(KEY_,b.r(.68,.76)).body(UP_,.8,.012,.3).air(.13,500,2600,.001,.008)],
+  /* 자판: 녹음한 소리를 받기 전이나 받지 못했을 때 대신 냄. 누름 · 뗌 · 큰 글쇠 */
+  key:[.09,8,.1,b=>b.body(KEY_,b.r(.93,1.08)).air(.12,900,3000,.0008,.005)],
+  up:[.07,6,.05,b=>b.body(UP_,b.r(.92,1.08)).air(.1,1500,4200,.0006,.003)],
+  bar:[.12,4,.12,b=>b.body(KEY_,b.r(.72,.8)).body(UP_,.8,.012,.25).air(.1,600,2400,.001,.007)],
   click:[.06,4,.045,b=>b.body(MOUSE_,b.r(.95,1.05)).air(.16,1900,6000,.0003,.0022)],
   clack:[.05,4,.026,b=>b.body(MOUSE_,b.r(1.14,1.24)).air(.14,2400,7000,.0003,.0018)],
   /* 발 */
@@ -103,28 +103,30 @@ const FLOWS={
   roof:[4.4,.035,b=>b.air(.4,160,900).crack(60,300,1300,.3,.005)],
   wind:[8,.05,b=>b.air(.5,70,420).air(.14,1700,5200).shape(t=>.35+.65*Math.pow(.5+.5*Math.sin(t*6.283/8+Math.sin(t*6.283/4)*.8),1.6))]
 };
-const SND=(()=>{let ac=null,low,wet,out,n_=0,up=0;const cut={},live_=new Map(),dress_=(sr,k,j)=>{const H=HITS[k],b=new Grain(sr,H[0],j*31+k.length*7+k.charCodeAt(0));H[3](b);/* 작은 스피커에서도 들리도록 아주 낮은 울림은 덜어 냄 */{const q=1-Math.exp(-6.28319*230/sr);let l=0;for(let n=0;n<b.B.length;n++){l+=(b.B[n]-l)*q;b.B[n]-=l*.78}}let m=1e-6;for(const v of b.B)m=Math.max(m,Math.abs(v));const N=b.B.length,f=Math.min(N,sr*.004|0);for(let n=0;n<N;n++)b.B[n]/=m;for(let n=0;n<f;n++)b.B[N-1-n]*=n/f;return b.B},
+const SND=(()=>{let ac=null,low,wet,out,n_=0,up=0,REC=null,asked=false;const cut={},live_=new Map(),dress_=(sr,k,j)=>{const H=HITS[k],b=new Grain(sr,H[0],j*31+k.length*7+k.charCodeAt(0));H[3](b);/* 작은 스피커에서도 들리도록 아주 낮은 울림은 덜어 냄 */{const q=1-Math.exp(-6.28319*230/sr);let l=0;for(let n=0;n<b.B.length;n++){l+=(b.B[n]-l)*q;b.B[n]-=l*.78}}let m=1e-6;for(const v of b.B)m=Math.max(m,Math.abs(v));const N=b.B.length,f=Math.min(N,sr*.004|0);for(let n=0;n<N;n++)b.B[n]/=m;for(let n=0;n<f;n++)b.B[N-1-n]*=n/f;return b.B},
   /* 이음매가 들리지 않게 뒤쪽을 앞에 겹침 */ring=(sr,k)=>{const H=FLOWS[k],b=new Grain(sr,H[0]+.25,k.length*17+k.charCodeAt(0));H[2](b);const N=sr*H[0]|0,f=b.B.length-N,O=b.B.slice(0,N);for(let n=0;n<f;n++){const u=n/f;O[n]=O[n]*Math.sqrt(u)+b.B[N+n]*Math.sqrt(1-u)}let s=0;for(const v of O)s+=v*v;s=.22/Math.sqrt(s/N+1e-9);for(let n=0;n<N;n++)O[n]*=s;return O},
   box=(B,sr)=>{const q=ac.createBuffer(1,B.length,sr);q.copyToChannel(B,0);return q},
   wire=c=>{ac=c;low=c.createBiquadFilter();low.type='lowpass';low.Q.value=.4;low.frequency.value=6000;out=c.createGain();out.gain.value=0;wet=c.createGain();wet.gain.value=.16;/* 방의 울림: 짧고 부드럽게 */const v=c.createConvolver(),q=c.createBuffer(2,c.sampleRate*.42|0,c.sampleRate);for(const i of[0,1])q.copyToChannel(new Grain(c.sampleRate,q.length/c.sampleRate-.001,i+3).air(1,160,3300,.004,.075).B.subarray(0,q.length),i);v.buffer=q;low.connect(out);low.connect(wet);wet.connect(v);v.connect(out);const m=c.createDynamicsCompressor();m.threshold.value=-16;m.ratio.value=4;out.connect(m);m.connect(c.destination)},
+  /* 자판과 마우스 소리 묶음: 소리를 켜고 처음 칠 때 불러와 풂. [자판 넷][글자 다섯 줄 · 사이띄개 · 엔터 · 지우개 · 떼기 · 큰 글쇠 떼기], [4][마우스 누름 셋 · 뗌 셋] */
+  rec=()=>{if(REC)return REC;const R=window.KEYREC;if(!R){if(!asked){asked=true;const e=document.createElement('script');e.src='keys.js';document.head.append(e)}return null}const s=atob(R.b);REC=R.t.map(L=>L.map(([o,n,g])=>{const B=new Float32Array(n);for(let i=0;i<n;i++){const v=(s.charCodeAt(o+i)-128)/127;B[i]=Math.sign(v)*(256**Math.abs(v)-1)/255*g}return box(B,R.sr)}));window.KEYREC=null;return REC},
+  play=(B,g,pan,r,w)=>{const s=ac.createBufferSource(),a=ac.createGain(),p=ac.createStereoPanner();s.buffer=B;s.playbackRate.value=r;a.gain.value=g;p.pan.value=pan;s.connect(a);a.connect(p);p.connect(low);n_++;s.onended=()=>{n_--;p.disconnect()};s.start((ac.nowAt??ac.currentTime)+w)},
   ready=()=>{if(ac===false)return false;if(!ac){if(!voiceOn||navigator.userActivation&&!navigator.userActivation.hasBeenActive)return false;try{wire(new(window.AudioContext||window.webkitAudioContext)())}catch{ac=false;return false}}if(ac.state==='suspended'&&!ac.offline&&!document.hidden&&NOW-up>1){up=NOW;ac.resume()}return ac.state==='running'||ac.offline};
   return{get on(){return!!ac},wire,dress_,ring,/* 시험에서 무슨 소리가 언제 났는지 봄 */ear:null,
-    hit(k,g,pan=0,r=1,w=0){if(!ready()||n_>36&&!ac.offline)return;g*=HITS[k][2];if(g<.001)return;const j=Math.random()*HITS[k][1]|0,B=(cut[k]??=[])[j]??=box(dress_(HITS[k][0]>.7?24000:ac.sampleRate,k,j),HITS[k][0]>.7?24000:ac.sampleRate),s=ac.createBufferSource(),a=ac.createGain(),p=ac.createStereoPanner();s.buffer=B;s.playbackRate.value=r*(.97+Math.random()*.06);a.gain.value=g;p.pan.value=pan;s.connect(a);a.connect(p);p.connect(low);n_++;s.onended=()=>{n_--;p.disconnect()};s.start((ac.nowAt??ac.currentTime)+w)},
+    hit(k,g,pan=0,r=1,w=0){if(!ready()||n_>36&&!ac.offline)return;if((k==='click'||k==='clack')&&rec()){if(g*KEYG>.0008)play(REC[4][(k==='click'?0:3)+(Math.random()*3|0)],g*KEYG,pan,r*(.97+Math.random()*.06),w);return}g*=HITS[k][2];if(g<.001)return;const j=Math.random()*HITS[k][1]|0;play((cut[k]??=[])[j]??=box(dress_(HITS[k][0]>.7?24000:ac.sampleRate,k,j),HITS[k][0]>.7?24000:ac.sampleRate),g,pan,r*(.97+Math.random()*.06),w)},
+    /* 글쇠 하나. b 몇째 자판, row 윗줄 0 · 가운뎃줄 1 · 아랫줄 2 */key(k,b,row,g,pan,r,w){if(!ready()||n_>44&&!ac.offline)return;const L=rec();if(!L)return this.hit({key:'key',up:'up',upb:'up'}[k]||'bar',g,pan,r,w);g*=KEYG*10**((Math.random()-.5)*.25);if(g>.0008)play(L[b&3][{bar:5,enter:6,back:7,up:8,upb:9}[k]??K_(row+1+(Math.random()<.3?Math.random()<.5?-1:1:0),0,4)],g,pan,r*(.965+Math.random()*.07),w)},
     flow(k,key,g,pan=0,r=1){if(!ready())return;g*=FLOWS[k][1];let o=live_.get(key);const t=ac.nowAt??ac.currentTime;if(!o){if(g<.0006)return;const s=ac.createBufferSource(),a=ac.createGain(),p=ac.createStereoPanner(),B=(cut['~'+k]??=box(ring(24000,k),24000));s.buffer=B;s.loop=true;s.playbackRate.value=r;a.gain.value=0;p.pan.value=pan;s.connect(a);a.connect(p);p.connect(low);s.start(t,Math.random()*FLOWS[k][0]);live_.set(key,o={s,a,p,u:-9})}o.t=NOW;if(NOW-o.u<.045)return;o.u=NOW;/* 장면이 멎어도 소리가 남아 있지 않게, 다음 부름이 없으면 스스로 잦아듦 */o.a.gain.cancelScheduledValues(t);o.a.gain.setTargetAtTime(g,t,.07);if(!ac.offline)o.a.gain.setTargetAtTime(0,t+.6,.12);o.p.pan.setTargetAtTime(pan,t,.1);o.s.playbackRate.setTargetAtTime(r,t,.06)},
     /* 장면마다: 부르지 않은 소리는 끄고, 멀수록 높은 소리를 깎음 */
     keep(on,far,room){if(!ac)return;const t=ac.nowAt??ac.currentTime;for(const[k,o]of live_)if(NOW-o.t>.2||!on){o.a.gain.cancelScheduledValues(t);o.a.gain.setTargetAtTime(0,t,.09);o.s.stop(t+.6);o.s.onended=()=>o.p.disconnect();live_.delete(k)}const m=on?1.6:0;if(this.m!==m){this.m=m;out.gain.setTargetAtTime(m,t,.12)}low.frequency.setTargetAtTime(1100+8400*far,t,.15);wet.gain.setTargetAtTime(room,t,.3)}
   }})();
+const KEYG=.24;/* 자판과 마우스 소리의 크기 */
 /* 그 자리에서 들리는 크기와 좌우 */
 const EAR_=V(),earK=()=>1/(1+(cam.h/7.5)**2);
 function hear(x,y,z){if(mode!=='view'||document.hidden)return null;EAR_.set(x,y,z).project(camera);const e=Math.max(Math.abs(EAR_.x),Math.abs(EAR_.y));return e>1.5?null:{k:earK()*(1-.72*smooth(.3,1.45,e)),pan:K_(EAR_.x*.7,-.8,.8)}}
 function tok(k,x,y,z,g=1,r=1,w=0){SND.ear?.(k,g,x,y,z);const h=voiceOn&&hear(x,y,z);if(h)SND.hit(k,h.k*g,h.pan,r,w)}
+function keyTok(p,k,row,x,y,z,g,w){SND.ear?.(k,g,x,y,z,w);const h=voiceOn&&hear(x,y,z),n=hashOf(p.id+'key');if(h)SND.key(k,n>>3&3,row,h.k*g,h.pan,.96+n%9*.01,w)}
 function run_(k,key,x,y,z,g=1,r=1){SND.ear?.('~'+k,g,x,y,z);const h=voiceOn&&hear(x,y,z);if(h)SND.flow(k,key,h.k*g,h.pan,r)}
 /* 앞 장면의 값 */
 const WAS_=new WeakMap(),old_=(o,k,v)=>{let m=WAS_.get(o);if(!m)WAS_.set(o,m={});const p=m[k];m[k]=v;return p};
-/* 손가락 하나의 한 번: 들어 올렸다가 내려쳐 누르고(.42~.56) 떼고 쉼. 고르지 않게 가끔 건너뜀 */
-function strike(p,n,j,x,w){x/=6.28319;const c=Math.floor(x),q=x-c,i=n*2+j,L=p.sk??=[],a=L[i],on=Math.abs(Math.sin(c*12.9898+i*4.1+p.seed)*437.585)%1>.24;L[i]=q;if(a!=null&&on&&w>.5&&!p.solo){if(a<.42&&q>=.42)(p.hits??=[]).push([n,Math.abs(Math.sin(c*7.3+p.seed)*91.7)%1<.13?'bar':'key',.62+.38*w]);if(a<.56&&q>=.56)(p.hits??=[]).push([n,'up',.7*w])}return on?(q<.42?-.24*Math.sin(Math.PI*Math.pow(q/.42,.62)):q<.56?.05*Math.sin(Math.PI*(q-.42)/.14):0)*w:0}
-/* 마우스: 3초에 한두 번 딸깍 */
-function clicks(p,x,w){x/=6.28319;const c=Math.floor(x),q=x-c,two=Math.abs(Math.sin(c*5.17+p.seed)*73.1)%1<.35,dn=q>=.23&&q<.265||two&&q>=.3&&q<.335,a=p.mk_;p.mk_=dn;if(a!=null&&a!==dn&&w>.9&&!p.solo)(p.hits??=[]).push([0,dn?'click':'clack',1]);return dn?w:0}
 /* 바닥: 방마다 다름 */
 function groundOf(lv,x,z){if(lv===4)return z>26&&(z<28.9||x>8.8&&x<13.6)?'stone':'grass';if(items.some(i=>i.lv===lv&&T[i.t].flat&&/rug|mat/.test(i.t)&&(o=>Math.abs(o.x)<T[i.t].w/2&&Math.abs(o.z)<T[i.t].d/2)(spin({x:x-i.x,z:z-i.z},0,0,-i.a))))return'rug';return'hard'}
 /* 물건을 쓰는 때마다: [때, 소리, 크기, 손(0 오른손 1 왼손)] */
@@ -133,7 +135,7 @@ const HARD=/^(strap|boot|loaf)$/,handAt=(p,n)=>p.arm[n][3].getWorldPosition(V())
 let hum_=0;
 function foley(dt,off){const on=!off&&voiceOn&&mode==='view'&&!document.hidden,far=earK();SND.keep(on,far,VIEWS[view].open?.16:.04);if(off||!on&&!SND.ear){for(const p of folk)p.hits=null;return}
   for(const p of folk){const H=p.hits;p.hits=null;if(p.away||!p.g.visible||p.hid)continue;const g=p.g.position,u=p.mode==='use'?p.u:null;
-    /* 자판과 마우스: 손이 정말 그 자리에 있을 때만 */if(H)for(const[n,k,a]of H){const w=handAt(p,n),c=p.kp?.[n];if(!c||w.distanceTo(c)>.05)continue;tok(k,w.x,w.y,w.z,a*(.7+Math.random()*.4),k==='key'||k==='bar'||k==='up'?.96+hashOf(p.id+'key')%9*.012:1)}
+    /* 자판과 마우스: 손이 정말 그 자리에 있을 때만 */if(H)for(const[n,k,a,d=0,row]of H){const w=handAt(p,n),c=p.kp?.[n];if(!c||w.distanceTo(c)>.05)continue;row==null?tok(k,w.x,w.y,w.z,a*(.7+Math.random()*.4),1,d):keyTok(p,k,row,w.x,w.y,w.z,a,d)}
     /* 발이 바닥에 닿는 때 */if(p.soles&&p.sitK<.05)for(const o of p.soles){const a=old_(o,'u',o.u);if(a<1&&o.u>=1){const lv=p.lvNow(),f=groundOf(lv,o.x+11,o.z+13),s=p.sp.shoe,k=f==='grass'?'grass':s==='bare'?p.soak>.15?'wet':'bare':f==='rug'?'sole':f==='stone'?'stone':HARD.test(s)?'heel':'sole';tok(k,o.x,o.y,o.z,(f==='rug'?.35:1)*(p.v>.16?.45+.55*Math.min(1,p.v/1.2):.22),1.06-.05*(p.k||1))}}
     /* 앉고 일어섬 */{const a=old_(p,'sit',p.sitK),t=byId(p.seat?.id)?.t,y=g.y+.5;if(a!=null&&t&&t!=='spa'){if(a<.86&&p.sitK>=.86){tok(/tonet|stool|bench|alu/.test(t)?'set':'puff',g.x,y,g.z,.8);if(ROLL[t])tok('creak',g.x,y,g.z,.7,t==='tonet'?1.3:1,.05)}else if(a>.7&&p.sitK<=.7&&!p.path&&p.mode!=='sit')tok(ROLL[t]?'creak':'puff',g.x,y,g.z,.5,1.15)}}
     /* 물건 쓰기 */if(u?.in&&CUES[u.k]){const a=old_(u,'t',u.t)??0;for(const[t,k,m,n]of CUES[u.k])if(a<t&&u.t>=t&&t<u.T){const w=handAt(p,n);tok(k,w.x,w.y,w.z,m)}}

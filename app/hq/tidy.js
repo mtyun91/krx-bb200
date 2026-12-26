@@ -11,7 +11,7 @@ const astray=(i,S)=>{if(!i||!T[i.t].chair||!ROLL[i.t]?.slide)return null;S??=slo
 const freeSeat=i=>ROLL[i.t]?.slide&&(T[i.t].chair||i.t==='alu')&&!owned(i)&&!folk.some(p=>p.chairAt===i.id)&&!slotted(i)&&!deskPlace(i)&&!items.some(d=>{if(d.lv!==i.lv||d.t!=='meet')return false;const q=spin({x:i.x-d.x,z:i.z-d.z},0,0,-d.a);return Math.abs(q.x)<T.meet.w/2+1&&Math.abs(q.z)<T.meet.d/2+1});
 /* 의자의 제자리를 책상 앞으로 바꿈. 보이는 의자는 아직 놓여 있던 그대로 */
 function settleTo(i,s){const o=poseOf(i);SL.set(i.id,{x:o.x,z:o.z,a:o.a});i.x=s.x;i.z=s.z;i.a=s.a;regrid(i.lv)}
-const PUSH=.62,stored=()=>{store.set('items',{v:LAY,up:7,list:items});outward('items')};
+const PUSH=.62,stored=()=>{store.set('items',{v:LAY,up:8,list:items});outward('items')};
 Object.assign(Person.prototype,{
   /* 떨어진 의자 곁으로 가서 잡고 책상 앞까지 밀고 감. seat 가 있으면 거기 앉고, 없으면 책상에 넣어 둠 */
   do_tidy(i,s,seat){const o=poseOf(i),l=i.lv,me=this.where(),end=near(l,s.x-Math.sin(s.a)*1,s.z-Math.cos(s.a)*1,.4);if(!end||Math.hypot(end[0]-s.x,end[1]-s.z)>1.5)return false;const L=[];for(let k=0;k<12;k++){const th=k*30-180,a=o.a+th*deg,p=near(l,o.x+Math.sin(a)*.78,o.z+Math.cos(a)*.78,.3);if(p&&Math.hypot(p[0]-o.x,p[1]-o.z)>.55)L.push([Math.hypot(p[0]-me[0],p[1]-me[1])*.25+Math.hypot(p[0]-end[0],p[1]-end[1])+(180-Math.abs(th))*.003,p])}
