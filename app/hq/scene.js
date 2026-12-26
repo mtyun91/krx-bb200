@@ -44,10 +44,11 @@ const NEXT={home:p=>!!byId(p.home)&&!taken({id:p.home,n:0},p)&&p.toSeat({id:p.ho
 const nearer=(a,b)=>{if(a.id==='boss'||b.id==='boss')return;const k=BD.pair(a.id,b.id);if(!HOST)setBonds({...bonds,[k]:Math.min(100,bondOf(a,b)+.6)});outward('chat',{a:a.id,b:b.id})};
 function close_(R){STAGES.splice(STAGES.indexOf(R),1);const L=R.live;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++)nearer(L[i],L[j]);
   for(const p of R.live){free_(R,p);p.left=.4+rnd()*1.6}for(const[w,k]of R.out){const p=R.P[w];if(!p||p.tale||p.away)continue;if(k==='home'&&atHome(p)){p.left=p.spell();continue}p.todo=[()=>!!NEXT[k](p)];p.left=.2+rnd()*.9}for(const p of R.live)if(atHome(p)&&!R.out.some(([w])=>R.P[w]===p))p.left=p.spell()}
-/* 글의 { } 를 실제 값으로 */
-function fillIn(R,t){const{a,b,c}=R.P,A=a.info||{},B=b.info||{},me=SELF[b.id]||SELF.any,my=SELF[a.id]||SELF.any,his=SELF[c?.id]||SELF.any,M=B.met||A.met,v=R.v,q=indexMove?.q,
-    F={a:()=>callOf(a),b:()=>callOf(b),c:()=>c?callOf(c):'',m:()=>M?.name,bs:()=>oneOf(SIDES[B.met?.s]||SIDES.중립),as:()=>oneOf(A.met&&A.met.s===B.met?.s?SIDEA.same:SIDEA[A.met?.s]||SIDEA.중립),end:()=>ENDS[M?.r||''],todo:()=>B.job,ask:()=>A.asks?`결재하실 게 ${A.asks}건`:'',cw:()=>c?whereIs(c):'',q:()=>q==null?'':`${indexMove.n} ${q>0?'+':''}${q.toFixed(1)}`,temp:()=>SKY.temp==null?'':`${SKY.temp<0?'영하 ':''}${Math.abs(Math.round(SKY.temp))}도`,ln:()=>B.last?.name,aim:()=>me.aim,how:()=>me.how,aima:()=>my.aim,bel:()=>me.bel,bela:()=>my.bel,off:()=>me.off[0],offa:()=>my.off[0],offd:()=>me.off[1],yes:()=>his.yes,q1:()=>his.ask[0],q2:()=>his.ask[1],q3:()=>his.ask[2],dish:()=>v.dish};
-  let ok=true;const s=t.replace(/\{([a-z0-9]+)(은|이|을)?\}/g,(_,k,j)=>{const x=k==='cw'?F.cw():v[k]??=F[k]?.();if(!x){ok=false;return''}return j?josa(x,j,{은:'는',이:'가',을:'를'}[j]):x});return ok?s:''}
+/* 글의 { } 를 실제 값으로. say 면 소리로 읽을 말: 종목 이름, 할 일, 지수처럼 그때그때 다른 값은 뜻이 같은 말로 바꿔 읽음 */
+const SPOKE={m:()=>'그',ln:()=>'그',todo:()=>'적어 둔 그거',ask:()=>'결재하실 게',q:()=>indexMove.q>0?'지수가 올랐':'지수가 내렸어요',cw:x=>x.replace(/객실 \d/,'객실').replace(' · ',' ')};
+function fillIn(R,t,say){const{a,b,c}=R.P,A=a.info||{},B=b.info||{},me=SELF[b.id]||SELF.any,my=SELF[a.id]||SELF.any,his=SELF[c?.id]||SELF.any,M=B.met||A.met,v=R.v,q=indexMove?.q,
+    F={a:()=>callOf(a),b:()=>callOf(b),c:()=>c?callOf(c):'',m:()=>M?.name,bs:()=>oneOf(SIDES[B.met?.s]||SIDES.중립),as:()=>oneOf(A.met&&A.met.s===B.met?.s?SIDEA.same:SIDEA[A.met?.s]||SIDEA.중립),end:()=>ENDS[M?.r||''],todo:()=>B.job,ask:()=>A.asks?`결재하실 게 ${A.asks}건`:'',cw:()=>c?whereIs(c):'',q:()=>q==null?'':`${indexMove.n} ${q>0?'+':''}${q.toFixed(1)}%`,temp:()=>SKY.temp==null?'':`${SKY.temp<0?'영하 ':''}${Math.abs(Math.round(SKY.temp))}도`,ln:()=>B.last?.name,aim:()=>me.aim,how:()=>me.how,aima:()=>my.aim,bel:()=>me.bel,bela:()=>my.bel,off:()=>me.off[0],offa:()=>my.off[0],offd:()=>me.off[1],yes:()=>his.yes,q1:()=>his.ask[0],q2:()=>his.ask[1],q3:()=>his.ask[2],dish:()=>v.dish};
+  let ok=true;const s=t.replace(/\{([a-z0-9]+)(은|이|을)?\}/g,(_,k,j)=>{const x=k==='cw'?F.cw():v[k]??=F[k]?.();if(!x){ok=false;return''}if(say&&SPOKE[k])return j?'그건':SPOKE[k](x);return j?josa(x,j,{은:'는',이:'가',을:'를'}[j]):x});return ok?s:''}
 
 /* ── 같이 하는 일 ── 한 가지를 마칠 때까지 여러 순간에 걸쳐 이어짐. false 면 장면을 그만둠 */
 const walk_=(R,p,f)=>{p.unpair();p.todo=[()=>{if(p.tale!==R||!f()){R.bad=true;p.stay('idle',null,1)}return true}];p.left=Math.min(p.left,.1+rnd()*.6)};
@@ -120,7 +121,7 @@ function stageRun(dt){for(const R of[...STAGES]){thin_(R);const L=R.live;if(L.so
     const w=R.tk.now;if((R.t-=dt)>0||w&&voicing(w))continue;const q=R.q[R.n++];if(!q){close_(R);continue}
     if(q.k==='do'){R.out.push(q.x);R.t=0;continue}for(const p of L)p.word=null;
     if(q.k){R.tk.now=null;R.eye=null;R.k=q.k;R.g=DO[q.k](R,q.x);continue}
-    const p=R.P[q.w],t=fillIn(R,q.t);if(!t||p.tale!==R){quit(R);continue}R.tk.now=p;R.said=NOW;utter(p,t,false);R.t=p.word.t+.16+rnd()*.4}
+    const p=R.P[q.w],t=fillIn(R,q.t);if(!t||p.tale!==R){quit(R);continue}R.tk.now=p;R.said=NOW;utter(p,t,false,fillIn(R,q.t,1));R.t=p.word.t+.16+rnd()*.4}
   /* 누가 먼저 다가갈지: 저마다 쉬는 시간이 지난 사람 가운데서 */if((castT-=dt)>0)return;castT=26+rnd()*44;if(STAGES.length>=(folk.filter(p=>!p.away&&!p.asleep).length>8?2:1))return;const L=folk.filter(p=>alone(p)&&NOW>(p.calm_||0)),P=[];if(L.length<2)return;for(let n=0;n<3;n++){const a=L[rnd()*L.length|0],O=L.filter(o=>o!==a&&(o.lvNow()===a.lvNow()||a.lvNow()!==4&&o.lvNow()!==4&&rnd()<.4));if(!O.length)continue;const b=closer(a,O);P.push([a,b],[b,a])}const c=cast1(P);if(c)begin(c[0],c[1],false)}
 let castT=16;
 /* 마주 섰거나 나란히 앉은 두 사람이 이야기를 시작할 때 */

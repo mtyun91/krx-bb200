@@ -6,8 +6,8 @@ const RANK={boss:9,lead:8,value:7,risk:7,hunt:6,audit:6,chart:5,chief:4,past:2,t
 /* 길을 고를 때 돌아갈 곳: [x, z, 반지름, 더하는 값] */
 STILL=(lv,from)=>{const L=[];for(const o of folk){if(o.away||o.hid||o.path&&!o.pass_?.here||o.sitK>.6||o.lvNow()!==lv)continue;const w=o.where();if(gap_(w,from)>.35)L.push([...w,.95,6])}for(const R of STAGES)if(R.crowd&&R.spot.lv===lv&&!R.live.some(p=>gap_(p.where(),from)<.35))L.push([...R.spot.m,1.75,5]);if(dog.g&&dog.lv===lv&&!dog.path&&gap_(dog.at,from)>.35)L.push([...dog.at,.6,4]);return L};
 /* 지금 자리에서 길을 따라 s 만큼 간 곳, 그 길과 어떤 자리의 거리 */
-const ahead=(p,s)=>{let[x,z]=p.where();for(let i=p.i;i<p.path.length;i++){const q=p.path[i],d=Math.hypot(q[0]-x,q[1]-z);if(d>=s)return[x+(q[0]-x)/d*s,z+(q[1]-z)/d*s];s-=d;[x,z]=q}return[x,z]},
-  offLine=(p,q,s)=>{let[x,z]=p.where(),m=9;for(let i=p.i;i<p.path.length&&s>0;i++){const n=p.path[i],l=Math.hypot(n[0]-x,n[1]-z)||1e-6,u=[(n[0]-x)/l,(n[1]-z)/l],t=K_((q[0]-x)*u[0]+(q[1]-z)*u[1],0,Math.min(l,s));m=Math.min(m,Math.hypot(q[0]-x-u[0]*t,q[1]-z-u[1]*t));s-=l;[x,z]=n}return m};
+const ahead=(p,s)=>{let[x,z]=p.where();for(let i=p.i;i<p.path?.length;i++){const q=p.path[i],d=Math.hypot(q[0]-x,q[1]-z);if(d>=s)return[x+(q[0]-x)/d*s,z+(q[1]-z)/d*s];s-=d;[x,z]=q}return[x,z]},
+  offLine=(p,q,s)=>{let[x,z]=p.where(),m=9;/* 서 있는 사람에게는 길이 없음 */for(let i=p.i;i<p.path?.length&&s>0;i++){const n=p.path[i],l=Math.hypot(n[0]-x,n[1]-z)||1e-6,u=[(n[0]-x)/l,(n[1]-z)/l],t=K_((q[0]-x)*u[0]+(q[1]-z)*u[1],0,Math.min(l,s));m=Math.min(m,Math.hypot(q[0]-x-u[0]*t,q[1]-z-u[1]*t));s-=l;[x,z]=n}return m};
 const onStairs=(l,w)=>l!==4&&w[0]>13.7&&w[0]<17.2&&w[1]<6.2;
 Object.assign(Person.prototype,{
   replan(){const G=this.goal_;if(!G||this.midway()!=null)return false;const r=trip(this.lvNow(),this.where(),...G);if(!r)return false;this.path=r;this.i=Math.min(1,r.length-1);return true},

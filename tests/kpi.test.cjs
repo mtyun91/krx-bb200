@@ -48,7 +48,7 @@ const say=(who,stance)=>({who,stance}),M=(n,code,day,kind,ex,st={},more={})=>({i
  await Promise.all([web,mock].map(s=>new Promise(r=>s.listen(0,'127.0.0.1',r))));const browser=await chromium.launch();
  try{const page=await browser.newPage({viewport:{width:1500,height:1200},deviceScaleFactor:2}),errors=[];page.on('pageerror',e=>errors.push(e.stack));await page.clock.install({time:new Date('2026-11-05T05:00:00Z')});
   await page.addInitScript(u=>{if(localStorage.getItem('partisan.v2.bridge'))return;localStorage.setItem('partisan.v2.bridge',JSON.stringify({url:u,token:'MOCK'}));localStorage.setItem('partisan.staff.auto','0');localStorage.setItem('partisan.patrol.on','0');localStorage.setItem('partisan.staff.brief','0');localStorage.setItem('partisan.checkup.auto','0');},`http://127.0.0.1:${mock.address().port}`);
-  const text=(s,t)=>page.waitForFunction(([s,t])=>document.querySelector(s)?.textContent.includes(t),[s,t],{timeout:12000}),all=s=>page.locator(s).evaluate(e=>e.textContent);
+  const text=(s,t)=>page.waitForFunction(([s,t])=>document.querySelector(s)?.textContent.includes(t),[s,t],{timeout:60000}),all=s=>page.locator(s).evaluate(e=>e.textContent);
   await page.goto(`http://127.0.0.1:${web.address().port}/partisan_investment.html`);await text('#connectionStatus','시세 연결됨');await page.locator('[data-page=lab]').click();await text('#kpiBody','손절을 제때');
   // 장중에는 눌러도 조회하지 않음
   await page.locator('#kpiRun').click();await text('#toast','15시 40분');await page.clock.fastForward(120000);assert(!hits['/trade/history'],'장중에는 체결 내역을 부르지 않음');

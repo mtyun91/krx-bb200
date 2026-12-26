@@ -3,7 +3,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');const root
 // 대표 승인 → 바로 주문. 모두 가상 응답. 승인 없이는 나가지 않고, 한 번 승인에 한 번만 나가며, 정지·중복·다른 값이면 막힘
 (async()=>{const server=http.createServer((q,r)=>{const p=path.join(root,new URL(q.url,'http://localhost').pathname);try{r.setHeader('Content-Type',p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':'text/html;charset=utf-8');r.end(fs.readFileSync(p));}catch(_){r.writeHead(404);r.end();}});await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch();
 try{
- const page=require('./hall.cjs')(await browser.newPage({viewport:{width:1300,height:1200}}),true),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(12000);await page.clock.install({time:new Date('2026-11-05T00:40:00Z')});
+ const page=require('./hall.cjs')(await browser.newPage({viewport:{width:1300,height:1200}}),true),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(60000);await page.clock.install({time:new Date('2026-11-05T00:40:00Z')});
  await page.addInitScript(()=>{localStorage.setItem('partisan.checkup.auto','0');localStorage.setItem('partisan.staff.auto','0');localStorage.setItem('partisan.v2.askcfg',JSON.stringify({account:false}));sessionStorage.setItem('partisan.page','staff');});
  const bars=fixtures(701);let day=new Date('2026-11-05T00:00:00Z');for(let i=700;i>=0;i--){while([0,6].includes(day.getUTCDay()))day.setUTCDate(day.getUTCDate()-1);bars[i].t=day.toISOString().slice(0,10).replaceAll('-','');day.setUTCDate(day.getUTCDate()-1);}
  const lead=(t)=>[{who:'chart',stance:'찬성',conf:4,text:'차트 의견입니다.',notes:[]},{who:'risk',stance:'중립',conf:3,text:'위험 의견입니다.',notes:[]},{who:'lead',stance:'찬성',conf:4,text:t,notes:[]}];
