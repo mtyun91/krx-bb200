@@ -109,11 +109,11 @@ Object.assign(Person.prototype,{
   /* 몸이 먼저인 일: 화장실, 점심 */
   needs(){if(this.duty==='meet'||this.duty==='off'||this.sum)return false;return!!this.need&&this.do_wc()||hungry(this)&&this.do_lunch()},
   do_wc(){const l=this.lvNow(),L=STALLS.filter(s=>!!s.f===!!this.sp.f&&!folk.some(o=>o!==this&&o.spot===s.id)&&items.some(i=>i.t==='wc'&&i.lv===s.lv&&Math.abs(i.x-s.x-.58)<.5&&Math.abs(i.z-s.z+s.s*1.15)<.8)).sort((a,b)=>Math.abs(a.lv-l)-Math.abs(b.lv-l)||rnd()-.5);
-    for(const s of L){const p=near(s.lv,s.x+1.02,s.z+s.s*.72,.6);if(p&&this.goTo(s.lv,p,()=>{this.need=0;this.mode='wc';this.left=99;this.coffee=false;this.chg={wc:s,i:{id:s.id},n:0,u:0,v:0,w0:0,T:75+rnd()*105,then:()=>{if(!this.do_wash(s.lv))this.stay('idle',null,.5)}}})){this.spot=s.id;return true}}
+    for(const s of L){const p=near(s.lv,s.x+1.02,s.z+s.s*.72,.6);if(p&&this.goTo(s.lv,p,()=>{this.need=0;this.mode='wc';this.left=99;if(this.cupped)this.vs=null;this.bt=null;this.chg={wc:s,i:{id:s.id},n:0,u:0,v:0,w0:0,T:75+rnd()*105,then:()=>{if(!this.do_wash(s.lv))this.stay('idle',null,.5)}}})){this.spot=s.id;return true}}
     if((this.nt=(this.nt||0)+1)>6){this.nt=0;this.need=0}return false},
   /* 점심: 외투를 챙겨 나가거나, 냉장고에서 꺼내 앉아서 먹음 */
   do_lunch(){const M=mealOf(this);if(M.out&&this.duty!=='work'&&!this.box&&!this.pack){M.done=true;this.going='lunch';const out=()=>{const q=near(4,11+(rnd()-.5)*2,41);return!!q&&this.goTo(4,q,()=>{this.trip={back:M.back};this.away=true;this.g.visible=false})};if(!this.coat&&coatDay(this)&&hashOf(this.id+dayKey())%5?this.coatThen('lunch',out):out())return true;this.going=null;return false}
-    if(this.coffee)return false;return this.do_meal()},
+    if(this.cupped)return false;return this.do_meal()},
   do_meal(){const i=this.pick(i=>i.t==='fridge'&&!folk.some(o=>o!==this&&o.spot===i.id)),M=mealOf(this),bar=()=>{const S=[];for(const s of items)if(s.t==='stool'&&items.some(o=>/^(island|saloon)$/.test(o.t)&&o.lv===s.lv&&s.lv===1&&Math.hypot(o.x-s.x,o.z-s.z)<1.9)&&!taken({id:s.id,n:0},this))S.push({id:s.id,n:0});return S[rnd()*S.length|0]};if(!i)return false;
     const box=this.duty!=='work'&&!!bar(),seat=()=>{const b=box&&bar(),ok=b?this.toSeat(b):byId(this.home)&&!taken({id:this.home,n:0},this)&&this.toSeat({id:this.home,n:0});if(!ok){this.food=null;return false}this.food.k=b?'lunch':'bread';return true};
     this.todo=[seat,()=>this.food&&this.do_toss()];if(!this.useAt(i,'fridge',-.64,5.7)){this.todo=null;return false}M.done=true;M.was='in';this.food={k:box?'lunch':'bread',t:0,T:box?330+rnd()*210:170+rnd()*120};return true},
